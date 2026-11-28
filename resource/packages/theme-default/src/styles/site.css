@@ -4,7 +4,7 @@
 @source "../../../../apps/web/src/site/**/*.{ts,tsx}";
 @source "../../../../apps/web/src/host/**/*.{ts,tsx}";
 
-.gf-content-diagram-mermaid {
+:is(.gf-content-diagram-mermaid, [data-math="block"]) {
   min-width: 0;
   min-height: 3.875rem;
   margin-block: .75rem;
@@ -15,6 +15,11 @@
   background: color-mix(in oklab, var(--muted) 20%, transparent);
 }
 
+[data-math="block"] {
+  text-align: center;
+  white-space: normal;
+}
+
 .gf-content-diagram-mermaid > svg {
   display: block;
   max-width: 100%;
@@ -23,19 +28,19 @@
 }
 
 @media (hover: hover) {
-  .mermaid-editor-block:not(:hover):not(:focus-within) > .mermaid-editor-toolbar {
+  :is(.mermaid-editor-block, .math-editor-block):not(:hover):not(:focus-within) > :is(.mermaid-editor-toolbar, .math-editor-toolbar) {
     opacity: 0;
     pointer-events: none;
   }
 }
 
 @media (hover: none) {
-  .mermaid-editor-block > .mermaid-editor-toolbar {
+  :is(.mermaid-editor-toolbar, .math-editor-toolbar) {
     position: static;
     margin-block-end: .375rem;
   }
 
-  .mermaid-editor-block > .gf-content-diagram-mermaid {
+  :is(.mermaid-editor-block, .math-editor-block) > :is(.gf-content-diagram-mermaid, [data-math="block"]) {
     margin-block-start: 0;
   }
 }

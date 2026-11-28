@@ -5,7 +5,9 @@ import anchor from "markdown-it-anchor";
 import taskLists from "markdown-it-task-lists";
 import TurndownService from "turndown";
 import { forumExtensions } from "./extensions";
+import { mathExtension } from "./math";
 export { forumExtensions, mentionMarkdown, mentionQuery, parseExtensionHeader } from "./extensions";
+export { isMathMarkdownSource, mathExtension, mathMarkdown } from "./math";
 
 const renderer = new MarkdownIt({
   html: false,
@@ -17,6 +19,7 @@ const renderer = new MarkdownIt({
   })
   .use(taskLists, { enabled: true });
 renderer.use(forumExtensions);
+renderer.use(mathExtension);
 renderer.renderer.rules.s_open = () => "<del>";
 renderer.renderer.rules.s_close = () => "</del>";
 const turndown = new TurndownService({

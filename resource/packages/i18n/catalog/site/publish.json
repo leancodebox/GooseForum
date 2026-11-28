@@ -784,6 +784,114 @@
       "fr": {"text":"Markdown","sourceRevision":"7a2f9f1c588ae27c43f21f91525ed796daf37a125b558c9ff0337f0d23f1cd50","reviewed":true}
     }
   },
+  "math.apply": {
+    "source": "应用公式",
+    "context": "确认新增或更新帖子中的数学公式",
+    "translations": {
+      "en": {"text":"Apply formula","sourceRevision":"5737764ae9ce7daef83db7fc2c34f3c3a6c8418a8fb2cd56b29b22c2b0348f81","reviewed":true},
+      "ja": {"text":"数式を適用","sourceRevision":"5737764ae9ce7daef83db7fc2c34f3c3a6c8418a8fb2cd56b29b22c2b0348f81","reviewed":true},
+      "it": {"text":"Applica formula","sourceRevision":"5737764ae9ce7daef83db7fc2c34f3c3a6c8418a8fb2cd56b29b22c2b0348f81","reviewed":true},
+      "ru": {"text":"Применить формулу","sourceRevision":"5737764ae9ce7daef83db7fc2c34f3c3a6c8418a8fb2cd56b29b22c2b0348f81","reviewed":true},
+      "ko": {"text":"수식 적용","sourceRevision":"5737764ae9ce7daef83db7fc2c34f3c3a6c8418a8fb2cd56b29b22c2b0348f81","reviewed":true},
+      "fr": {"text":"Appliquer la formule","sourceRevision":"5737764ae9ce7daef83db7fc2c34f3c3a6c8418a8fb2cd56b29b22c2b0348f81","reviewed":true}
+    }
+  },
+  "math.block": {
+    "source": "独立公式",
+    "context": "插入数学公式菜单项和独立公式块对话框标题",
+    "translations": {
+      "en": {"text":"Display formula","sourceRevision":"2529b321e395bbb07eb51881e348c542684cdab464551cb6ee563ae128e80eb1","reviewed":true},
+      "ja": {"text":"独立した数式","sourceRevision":"2529b321e395bbb07eb51881e348c542684cdab464551cb6ee563ae128e80eb1","reviewed":true},
+      "it": {"text":"Formula a blocco","sourceRevision":"2529b321e395bbb07eb51881e348c542684cdab464551cb6ee563ae128e80eb1","reviewed":true},
+      "ru": {"text":"Отдельная формула","sourceRevision":"2529b321e395bbb07eb51881e348c542684cdab464551cb6ee563ae128e80eb1","reviewed":true},
+      "ko": {"text":"독립 수식","sourceRevision":"2529b321e395bbb07eb51881e348c542684cdab464551cb6ee563ae128e80eb1","reviewed":true},
+      "fr": {"text":"Formule en bloc","sourceRevision":"2529b321e395bbb07eb51881e348c542684cdab464551cb6ee563ae128e80eb1","reviewed":true}
+    }
+  },
+  "math.delete": {
+    "source": "删除公式",
+    "context": "可视化编辑器或公式编辑对话框中删除已有公式的按钮",
+    "translations": {
+      "en": {"text":"Delete formula","sourceRevision":"32b15b28824d4bf28410c84cac07d77af21cf39c5c18c486a5a33f05d4d1cd82","reviewed":true},
+      "ja": {"text":"数式を削除","sourceRevision":"32b15b28824d4bf28410c84cac07d77af21cf39c5c18c486a5a33f05d4d1cd82","reviewed":true},
+      "it": {"text":"Elimina formula","sourceRevision":"32b15b28824d4bf28410c84cac07d77af21cf39c5c18c486a5a33f05d4d1cd82","reviewed":true},
+      "ru": {"text":"Удалить формулу","sourceRevision":"32b15b28824d4bf28410c84cac07d77af21cf39c5c18c486a5a33f05d4d1cd82","reviewed":true},
+      "ko": {"text":"수식 삭제","sourceRevision":"32b15b28824d4bf28410c84cac07d77af21cf39c5c18c486a5a33f05d4d1cd82","reviewed":true},
+      "fr": {"text":"Supprimer la formule","sourceRevision":"32b15b28824d4bf28410c84cac07d77af21cf39c5c18c486a5a33f05d4d1cd82","reviewed":true}
+    }
+  },
+  "math.documentChanged": {
+    "source": "帖子内容已更新，请关闭窗口后重新打开公式。",
+    "context": "数学公式编辑期间帖子内容被其他操作更新",
+    "translations": {
+      "en": {"text":"The post has changed. Close this window and reopen the formula.","sourceRevision":"8426dc783fababd7f720e523fa6d5e420c5be17e4894315be5f3d9a91e3cab24","reviewed":true},
+      "ja": {"text":"投稿内容が更新されました。この画面を閉じて、数式を開き直してください。","sourceRevision":"8426dc783fababd7f720e523fa6d5e420c5be17e4894315be5f3d9a91e3cab24","reviewed":true},
+      "it": {"text":"Il post è cambiato. Chiudi questa finestra e riapri la formula.","sourceRevision":"8426dc783fababd7f720e523fa6d5e420c5be17e4894315be5f3d9a91e3cab24","reviewed":true},
+      "ru": {"text":"Сообщение изменилось. Закройте это окно и снова откройте формулу.","sourceRevision":"8426dc783fababd7f720e523fa6d5e420c5be17e4894315be5f3d9a91e3cab24","reviewed":true},
+      "ko": {"text":"게시글이 변경되었습니다. 이 창을 닫고 수식을 다시 여세요.","sourceRevision":"8426dc783fababd7f720e523fa6d5e420c5be17e4894315be5f3d9a91e3cab24","reviewed":true},
+      "fr": {"text":"Le message a changé. Fermez cette fenêtre et rouvrez la formule.","sourceRevision":"8426dc783fababd7f720e523fa6d5e420c5be17e4894315be5f3d9a91e3cab24","reviewed":true}
+    }
+  },
+  "math.edit": {
+    "source": "编辑公式",
+    "context": "可视化编辑器中的公式编辑按钮",
+    "translations": {
+      "en": {"text":"Edit formula","sourceRevision":"b9cc1703be122b62b0c9afe08fc61baac1e276058b1677a59e06da9d333abaf5","reviewed":true},
+      "ja": {"text":"数式を編集","sourceRevision":"b9cc1703be122b62b0c9afe08fc61baac1e276058b1677a59e06da9d333abaf5","reviewed":true},
+      "it": {"text":"Modifica formula","sourceRevision":"b9cc1703be122b62b0c9afe08fc61baac1e276058b1677a59e06da9d333abaf5","reviewed":true},
+      "ru": {"text":"Изменить формулу","sourceRevision":"b9cc1703be122b62b0c9afe08fc61baac1e276058b1677a59e06da9d333abaf5","reviewed":true},
+      "ko": {"text":"수식 편집","sourceRevision":"b9cc1703be122b62b0c9afe08fc61baac1e276058b1677a59e06da9d333abaf5","reviewed":true},
+      "fr": {"text":"Modifier la formule","sourceRevision":"b9cc1703be122b62b0c9afe08fc61baac1e276058b1677a59e06da9d333abaf5","reviewed":true}
+    }
+  },
+  "math.inline": {
+    "source": "行内公式",
+    "context": "插入数学公式菜单项和行内公式对话框标题",
+    "translations": {
+      "en": {"text":"Inline formula","sourceRevision":"ea022037fe5abb02805ecff443c259e35ee87745fee4553ade61c8d855087639","reviewed":true},
+      "ja": {"text":"インライン数式","sourceRevision":"ea022037fe5abb02805ecff443c259e35ee87745fee4553ade61c8d855087639","reviewed":true},
+      "it": {"text":"Formula in linea","sourceRevision":"ea022037fe5abb02805ecff443c259e35ee87745fee4553ade61c8d855087639","reviewed":true},
+      "ru": {"text":"Формула в строке","sourceRevision":"ea022037fe5abb02805ecff443c259e35ee87745fee4553ade61c8d855087639","reviewed":true},
+      "ko": {"text":"인라인 수식","sourceRevision":"ea022037fe5abb02805ecff443c259e35ee87745fee4553ade61c8d855087639","reviewed":true},
+      "fr": {"text":"Formule en ligne","sourceRevision":"ea022037fe5abb02805ecff443c259e35ee87745fee4553ade61c8d855087639","reviewed":true}
+    }
+  },
+  "math.invalid": {
+    "source": "无法显示公式，请检查 LaTeX 语法。",
+    "context": "数学公式渲染或 Markdown 定界符无效时的提示",
+    "translations": {
+      "en": {"text":"Could not render the formula. Check the LaTeX syntax.","sourceRevision":"1e72a0c6fbb8f022875de379061d714ccf7ee44b0d72ff54bf67f5405145de57","reviewed":true},
+      "ja": {"text":"数式を表示できません。LaTeX の構文を確認してください。","sourceRevision":"1e72a0c6fbb8f022875de379061d714ccf7ee44b0d72ff54bf67f5405145de57","reviewed":true},
+      "it": {"text":"Impossibile visualizzare la formula. Controlla la sintassi LaTeX.","sourceRevision":"1e72a0c6fbb8f022875de379061d714ccf7ee44b0d72ff54bf67f5405145de57","reviewed":true},
+      "ru": {"text":"Не удалось отобразить формулу. Проверьте синтаксис LaTeX.","sourceRevision":"1e72a0c6fbb8f022875de379061d714ccf7ee44b0d72ff54bf67f5405145de57","reviewed":true},
+      "ko": {"text":"수식을 표시할 수 없습니다. LaTeX 문법을 확인하세요.","sourceRevision":"1e72a0c6fbb8f022875de379061d714ccf7ee44b0d72ff54bf67f5405145de57","reviewed":true},
+      "fr": {"text":"Impossible d’afficher la formule. Vérifiez la syntaxe LaTeX.","sourceRevision":"1e72a0c6fbb8f022875de379061d714ccf7ee44b0d72ff54bf67f5405145de57","reviewed":true}
+    }
+  },
+  "math.source": {
+    "source": "LaTeX 源码",
+    "context": "数学公式编辑输入框的无障碍标签",
+    "translations": {
+      "en": {"text":"LaTeX source","sourceRevision":"3b44d96d9b0ccf9e6cf5ff02196c1c7bff58f1082a47fe6471630473d5a790c6","reviewed":true},
+      "ja": {"text":"LaTeX ソース","sourceRevision":"3b44d96d9b0ccf9e6cf5ff02196c1c7bff58f1082a47fe6471630473d5a790c6","reviewed":true},
+      "it": {"text":"Codice LaTeX","sourceRevision":"3b44d96d9b0ccf9e6cf5ff02196c1c7bff58f1082a47fe6471630473d5a790c6","reviewed":true},
+      "ru": {"text":"Код LaTeX","sourceRevision":"3b44d96d9b0ccf9e6cf5ff02196c1c7bff58f1082a47fe6471630473d5a790c6","reviewed":true},
+      "ko": {"text":"LaTeX 소스","sourceRevision":"3b44d96d9b0ccf9e6cf5ff02196c1c7bff58f1082a47fe6471630473d5a790c6","reviewed":true},
+      "fr": {"text":"Code LaTeX","sourceRevision":"3b44d96d9b0ccf9e6cf5ff02196c1c7bff58f1082a47fe6471630473d5a790c6","reviewed":true}
+    }
+  },
+  "math.title": {
+    "source": "数学公式",
+    "context": "发帖与回复编辑工具栏的公式菜单标签",
+    "translations": {
+      "en": {"text":"Math formula","sourceRevision":"af9ae2d6a6ee5ed9f5f358c5bf2fee3c98f58ec1dad1821d5a129b15c8439030","reviewed":true},
+      "ja": {"text":"数式","sourceRevision":"af9ae2d6a6ee5ed9f5f358c5bf2fee3c98f58ec1dad1821d5a129b15c8439030","reviewed":true},
+      "it": {"text":"Formula matematica","sourceRevision":"af9ae2d6a6ee5ed9f5f358c5bf2fee3c98f58ec1dad1821d5a129b15c8439030","reviewed":true},
+      "ru": {"text":"Математическая формула","sourceRevision":"af9ae2d6a6ee5ed9f5f358c5bf2fee3c98f58ec1dad1821d5a129b15c8439030","reviewed":true},
+      "ko": {"text":"수식","sourceRevision":"af9ae2d6a6ee5ed9f5f358c5bf2fee3c98f58ec1dad1821d5a129b15c8439030","reviewed":true},
+      "fr": {"text":"Formule mathématique","sourceRevision":"af9ae2d6a6ee5ed9f5f358c5bf2fee3c98f58ec1dad1821d5a129b15c8439030","reviewed":true}
+    }
+  },
   "maxCategories": {
     "source": "最多 3 个",
     "translations": {

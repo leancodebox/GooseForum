@@ -6,6 +6,7 @@ import { cn } from "@gooseforum/ui/lib/utils";
 import { enhanceContentTables } from "./content-tables";
 import { readImageMetadata } from "./image-metadata";
 import { renderMermaid } from "./render-mermaid";
+import { enhanceMath } from "./render-math";
 
 const ImagePreviewDialog = lazy(() => import("./image-preview-dialog"));
 
@@ -28,7 +29,9 @@ export function RenderedContent({
     if (root.current) return enhanceContentTables(root.current);
   }, [html, variant]);
   useEffect(() => {
-    if (root.current) void enhanceMermaid(root.current);
+    if (!root.current) return;
+    void enhanceMermaid(root.current);
+    enhanceMath(root.current);
   }, [html, variant]);
   useEffect(() => {
     if (!root.current || variant !== "post") {

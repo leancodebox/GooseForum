@@ -57,8 +57,8 @@ func TestSharedMentionFixtures(t *testing.T) {
 }
 
 func TestMarkdownVersions(t *testing.T) {
-	if got := GetPostVersion(); got != 7 {
-		t.Fatalf("GetPostVersion() = %d, want 7", got)
+	if got := GetPostVersion(); got != 8 {
+		t.Fatalf("GetPostVersion() = %d, want 8", got)
 	}
 	if GetParser() == nil {
 		t.Fatal("GetParser() returned nil")
@@ -340,4 +340,28 @@ func loadMarkdownCompatFixtures(t *testing.T) []markdownCompatCase {
 	}
 	sort.Slice(fixtures, func(i, j int) bool { return fixtures[i].Name < fixtures[j].Name })
 	return fixtures
+}
+func TestPostMathDelimiters(t *testing.T) {
+	source := "Formula $x_1^2$ with $20 and $30. Literal \\$x\\$ and `$code$`.\n\n$$\n\\frac{a}{b}\n$$\n\n> $$\n> y^2\n> $$\n\n$$\nunclosed"
+	for _, version := range []uint8{0, 1} {
+		html := PostMarkdownToHTMLVersion(source, version)
+		for _, want := range []string{
+			`<span data-math="inline" data-math-source="x_1^2">`,
+			`data-math="block" data-math-source="\frac{a}{b}"`,
+			`data-math="block" data-math-source="y^2"`,
+			`$20 and $30`,
+			`Literal $x$ and <code>$code$</code>`,
+		} {
+			if !strings.Contains(html, want) {
+				t.Errorf("version %d missing %q in %s", version, want, html)
+			}
+		}
+		if strings.Count(html, `data-math=`) != 3 {
+			t.Errorf("version %d expected three formulas in %s", version, html)
+		}
+		price := PostMarkdownToHTMLVersion("Price $20 per book ($x^2$) and $2 + 3$.", version)
+		if !strings.Contains(price, `Price $20 per book (<span data-math="inline" data-math-source="x^2">$x^2$</span>) and <span data-math="inline" data-math-source="2 + 3">`) {
+			t.Errorf("version %d mixed price and formula rendered incorrectly: %s", version, price)
+		}
+	}
 }

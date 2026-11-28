@@ -910,6 +910,27 @@ function mermaidCardStyle(element: Element) {
   }
 }
 
+test('loads KaTeX on a topic when a formula needs typesetting', async ({ page }) => {
+  const requests: string[] = []
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname
+    if (/\/katex(?:-[^/]+)?\.m?js$|\/katex\/dist\//.test(path)) requests.push(path)
+  })
+  const payload = structuredClone(topicPage)
+  const post = payload.props.postStream.posts[0]
+  post.renderedContent = '<p>Cost $20 and literal <code>$x^2$</code>.</p>'
+  await page.route('**/__goose_page/p/**', route => route.fulfill({ json: payload }))
+  await page.goto('/p/test/60?lang=en')
+  await expect(page.locator('[data-slot="post-body"] code')).toHaveText('$x^2$')
+  await page.waitForLoadState('networkidle')
+  expect(requests).toEqual([])
+
+  post.renderedContent += '<p><span data-math="inline" data-math-source="x^2">$x^2$</span></p>'
+  await page.reload()
+  await expect(page.locator('[data-slot="post-body"] math msup')).toBeVisible()
+  expect(requests.length).toBeGreaterThan(0)
+})
+
 test('loads Mermaid on a topic only when a diagram is present', async ({ page }) => {
   const requests: string[] = []
   page.on('request', request => {
@@ -2047,6 +2068,69 @@ test('inserts a stable mention and preserves it across editor modes', async ({ p
   await expect(body).toHaveValue('Hello [mention user="12"]@alice[/mention]')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   await page.screenshot({ path: testInfo.outputPath('stable-mention-editor.png'), fullPage: true })
+})
+
+test('inserts and edits inline and display math in the visual editor', async ({ page }) => {
+  await page.goto('/publish?lang=en')
+  const editor = page.getByRole('textbox', { name: 'Write and format the body directly' })
+  const menu = page.getByRole('button', { name: 'Math formula', exact: true })
+  await editor.fill('Energy ')
+  await menu.click()
+  await page.getByRole('menuitem', { name: 'Inline formula' }).click()
+  const inlineDialog = page.getByRole('dialog', { name: 'Inline formula' })
+  await inlineDialog.getByLabel('LaTeX source').fill('E=mc^2')
+  await expect(inlineDialog.locator('math msup')).toBeVisible()
+  await inlineDialog.getByRole('button', { name: 'Apply formula' }).click()
+  const inline = editor.getByRole('button', { name: 'Edit formula' })
+  await expect(inline.locator('math')).toBeVisible()
+  await expect(editor.locator('p').filter({ has: page.getByRole('button', { name: 'Edit formula' }) })).toContainText('Energy')
+
+  await inline.click()
+  await expect(inlineDialog.getByLabel('LaTeX source')).toHaveValue('E=mc^2')
+  await inlineDialog.getByLabel('LaTeX source').fill('\\frac{')
+  await expect(inlineDialog.getByRole('alert')).toContainText('Check the LaTeX syntax')
+  await expect(inlineDialog.getByRole('button', { name: 'Apply formula' })).toBeDisabled()
+  await inlineDialog.getByLabel('LaTeX source').fill('\\sqrt{x}')
+  await inlineDialog.getByRole('button', { name: 'Apply formula' }).click()
+  await expect(inline.locator('math msqrt')).toBeVisible()
+
+  await menu.click()
+  await page.getByRole('menuitem', { name: 'Display formula' }).click()
+  const blockDialog = page.getByRole('dialog', { name: 'Display formula' })
+  await blockDialog.getByLabel('LaTeX source').fill('\\frac{1}{2}')
+  await blockDialog.getByRole('button', { name: 'Apply formula' }).click()
+  const block = editor.locator('.math-editor-block')
+  await expect(block.locator('math mfrac')).toBeVisible()
+  if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) await block.hover()
+  await block.getByRole('button', { name: 'Edit formula' }).click()
+  await expect(blockDialog.getByLabel('LaTeX source')).toHaveValue('\\frac{1}{2}')
+  await blockDialog.getByLabel('LaTeX source').fill('\\frac{3}{4}')
+  await blockDialog.getByRole('button', { name: 'Apply formula' }).click()
+  await expect(block.locator('math mfrac')).toHaveText('34')
+
+  await page.getByRole('radio', { name: 'Markdown', exact: true }).click()
+  const body = page.getByPlaceholder('Enter body text, Markdown supported; paste or drag images here')
+  await expect(body).toHaveValue(/\$\\sqrt\{x\}\$/)
+  await expect(body).toHaveValue(/\$\$\n\\frac\{3\}\{4\}\n\$\$/)
+  await page.getByRole('radio', { name: 'Preview', exact: true }).click()
+  const preview = page.locator('[data-slot="markdown-composer-preview"]')
+  await expect(preview.locator('[data-math="inline"] math msqrt')).toBeVisible()
+  await expect(preview.locator('[data-math="block"] math mfrac')).toHaveText('34')
+
+  await page.getByRole('radio', { name: 'Editor', exact: true }).click()
+  if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) await block.hover()
+  await block.getByRole('button', { name: 'Delete formula' }).click()
+  await expect(block).toHaveCount(0)
+  await editor.press('ControlOrMeta+z')
+  await expect(block.locator('math mfrac')).toHaveText('34')
+
+  const payload = structuredClone(topicPage)
+  payload.props.postStream.posts[0].renderedContent = '<p>Energy <span data-math="inline" data-math-source="\\sqrt{x}">$\\sqrt{x}$</span></p>'
+    + '<div data-math="block" data-math-source="\\frac{3}{4}">$$\n\\frac{3}{4}\n$$</div>'
+  await page.route('**/__goose_page/p/**', route => route.fulfill({ json: payload }))
+  await page.goto('/p/test/60?lang=en')
+  await expect(page.locator('[data-slot="post-body"] [data-math="inline"] math msqrt')).toBeVisible()
+  await expect(page.locator('[data-slot="post-body"] [data-math="block"] math mfrac')).toHaveText('34')
 })
 
 test('previews and edits Mermaid diagrams in the visual editor', async ({ page }) => {

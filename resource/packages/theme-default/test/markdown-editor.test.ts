@@ -3,6 +3,22 @@ import { insertBlock, insertInline, markdownFence, renderMarkdown, selectedMarkd
 import { parseEditableVisualMarkdown, serializeVisualMarkdown } from "../src/site/editor/visual-markdown-schema";
 
 describe("React Markdown editor primitives", () => {
+  it("round-trips inline and display formulas while keeping currency and literal dollars as text", () => {
+    const source = "# Formula $x_1^2$\n\nPrices $20 and $30. Literal \\$x\\$ and `$code$`.\n\n> $$\n> \\frac{a}{b}\n> $$";
+    const doc = parseEditableVisualMarkdown(source);
+    const formulaTypes: string[] = [];
+    doc.descendants((node) => { if (node.type.name.startsWith("math_")) formulaTypes.push(node.type.name); });
+    expect(formulaTypes).toEqual(["math_inline", "math_block"]);
+    const result = serializeVisualMarkdown(doc);
+    expect(result).toContain("# Formula $x_1^2$");
+    expect(result).toContain("> $$\n> \\frac{a}{b}\n> $$");
+    expect(renderMarkdown(result)).toContain("Prices $20 and $30. Literal $x$ and <code>$code$</code>.");
+    expect(renderMarkdown("Before\n$$\ny^2\n$$\nAfter")).toContain('data-math="block" data-math-source="y^2"');
+    expect(renderMarkdown("Price $20 per book ($x^2$) and $2 + 3$.")).toContain(
+      'Price $20 per book (<span data-math="inline" data-math-source="x^2">$x^2$</span>) and <span data-math="inline" data-math-source="2 + 3">',
+    );
+  });
+
   it("round-trips visual Markdown marks, lists, code, and tables", () => {
     const source = [
       "# Heading",

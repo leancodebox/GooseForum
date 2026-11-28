@@ -1,9 +1,10 @@
 import MarkdownIt from "markdown-it";
-import { forumExtensions } from "@gooseforum/markdown";
+import { forumExtensions, mathExtension, mathMarkdown } from "@gooseforum/markdown";
 import {
   Fragment,
   Schema,
   type Node as ProseMirrorNode,
+  type NodeSpec,
 } from "prosemirror-model";
 import {
   defaultMarkdownParser,
@@ -14,8 +15,26 @@ import {
 } from "prosemirror-markdown";
 import { tableNodes } from "prosemirror-tables";
 
+function mathNode(display: boolean): NodeSpec {
+  const kind = display ? "block" : "inline";
+  const tag = display ? "div" : "span";
+  return {
+    inline: !display,
+    group: kind,
+    atom: true,
+    attrs: { source: {} },
+    leafText: (node) => mathMarkdown(node.attrs.source as string, display),
+    toDOM: (node) => [tag, { "data-math": kind, "data-math-source": node.attrs.source as string }, mathMarkdown(node.attrs.source as string, display)],
+    parseDOM: [{ tag: `${tag}[data-math="${kind}"][data-math-source]`, getAttrs: (element) => ({ source: element.getAttribute("data-math-source") }) }],
+  };
+}
+
 // Keep paragraph first: ProseMirror uses the first block type to fill empty documents.
-const nodes = baseSchema.spec.nodes.addBefore("text", "gallery", {
+const nodes = baseSchema.spec.nodes.update("heading", {
+  ...baseSchema.spec.nodes.get("heading"), content: "(text | image | math_inline)*",
+}).addBefore("text", "math_inline", mathNode(false))
+  .addBefore("text", "math_block", mathNode(true))
+  .addBefore("text", "gallery", {
   group: "block", content: "paragraph*", isolating: true,
   attrs: { mode: { default: "grid" } },
   toDOM: (node) => ["div", { class: `image-gallery image-gallery--${node.attrs.mode}`, "data-gallery": node.attrs.mode as string, tabindex: "0" }, 0],
@@ -47,7 +66,7 @@ const marks = baseSchema.spec.marks.addBefore("code", "strike", {
   toDOM: () => ["del", 0],
 });
 export const visualMarkdownSchema = new Schema({ nodes, marks });
-const boundaryTypes = new Set(["code_block", "horizontal_rule", "table", "gallery"]);
+const boundaryTypes = new Set(["code_block", "math_block", "horizontal_rule", "table", "gallery"]);
 export const isBoundaryBlock = (node: ProseMirrorNode) =>
   boundaryTypes.has(node.type.name);
 const tokenizer = new MarkdownIt({
@@ -56,11 +75,14 @@ const tokenizer = new MarkdownIt({
   typographer: false,
 });
 tokenizer.use(forumExtensions);
+tokenizer.use(mathExtension);
 export const visualMarkdownParser = new MarkdownParser(
   visualMarkdownSchema,
   tokenizer,
   {
     ...defaultMarkdownParser.tokens,
+    math_inline: { node: "math_inline", getAttrs: (token) => ({ source: token.content }) },
+    math_block: { node: "math_block", getAttrs: (token) => ({ source: token.content }) },
     gallery: { block: "gallery", getAttrs: (token) => ({ mode: token.attrGet("data-gallery") }) },
     mention: { node: "mention", getAttrs: (token) => ({ user: (token.meta as { id: string }).id, label: token.content }) },
     s: { mark: "strike" },
@@ -127,6 +149,17 @@ function normalizeGalleries(node: ProseMirrorNode): ProseMirrorNode {
 export const visualMarkdownSerializer = new MarkdownSerializer(
   {
     ...defaultMarkdownSerializer.nodes,
+    math_inline(state, node, parent, index) {
+      const previous = index > 0 ? parent.child(index - 1) : null;
+      const next = parent.maybeChild(index + 1);
+      if (previous?.type === node.type || previous?.text?.endsWith("$")) state.write(" ");
+      state.write(mathMarkdown(node.attrs.source as string, false));
+      if (next?.text && /^[\d$]/.test(next.text)) state.write(" ");
+    },
+    math_block(state, node) {
+      state.text(mathMarkdown(node.attrs.source as string, true), false);
+      state.closeBlock(node);
+    },
     gallery(state, node) {
       state.write(`[gallery mode="${node.attrs.mode}"]\n`);
       state.renderContent(normalizeGalleryItems(node));
@@ -173,6 +206,7 @@ export const visualMarkdownSerializer = new MarkdownSerializer(
       expelEnclosingWhitespace: true,
     },
   },
+  { escapeExtraCharacters: /\$/g },
 );
 export function parseVisualMarkdown(markdown: string, sourceVersion: 0 | 1 = 1) {
   return normalizeGalleries(visualMarkdownParser.parse(markdown || "", { sourceVersion }));

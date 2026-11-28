@@ -24,6 +24,7 @@ import {
   ListOrdered,
   MessageSquareQuote,
   Minus,
+  Sigma,
   Strikethrough,
   Table2,
   Workflow,
@@ -31,6 +32,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { Badge } from "@gooseforum/ui/components/badge";
 import { Button } from "@gooseforum/ui/components/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@gooseforum/ui/components/dropdown-menu";
 import {
   Popover,
   PopoverContent,
@@ -47,6 +49,7 @@ import {
   insertInline,
   markdownFence,
   markdownFromClipboard,
+  mathMarkdown,
   renderMarkdown,
   selectedMarkdownFence,
   mentionMarkdown,
@@ -55,6 +58,8 @@ import {
 import { optimizeImage, validateImage } from "./image";
 import { MermaidDialog } from "./mermaid-dialog";
 import { mermaidNodeView } from "./mermaid-node-view";
+import { MathDialog } from "./math-dialog";
+import { mathNodeView } from "./math-node-view";
 import {
   VisualMarkdownEditor,
   type EditableCodeBlock,
@@ -64,7 +69,7 @@ import {
 
 type EditorMode = "visual" | "markdown";
 type Selection = { start: number; end: number };
-type DiagramEdit = {
+type SourceEdit = {
   mode: EditorMode;
   documentValue: string;
   initialSource?: string;
@@ -112,7 +117,8 @@ export function MarkdownComposer({
   );
   const mode = hasUnsupportedVisualMarkdown(value, sourceVersion) ? "markdown" : selectedMode;
   const [preview, setPreview] = useState(false);
-  const [diagram, setDiagram] = useState<DiagramEdit | null>(null);
+  const [diagram, setDiagram] = useState<SourceEdit | null>(null);
+  const [formula, setFormula] = useState<(SourceEdit & { display: boolean }) | null>(null);
   const [imageLayout, setImageLayout] = useState("individual");
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<[number, number]>([
@@ -137,6 +143,18 @@ export function MarkdownComposer({
   }
   const openVisualDiagramRef = useRef(openVisualDiagram);
   useLayoutEffect(() => { openVisualDiagramRef.current = openVisualDiagram; });
+  function editVisualFormula(current: EditableCodeBlock, display: boolean, trigger: HTMLButtonElement) {
+    setFormula({
+      display, mode: "visual", documentValue: value, initialSource: current.source,
+      apply: current.replace, remove: current.remove,
+      restoreFocus: () => {
+        if (trigger.isConnected) trigger.focus();
+        else visual.current?.focus();
+      },
+    });
+  }
+  const editVisualFormulaRef = useRef(editVisualFormula);
+  useLayoutEffect(() => { editVisualFormulaRef.current = editVisualFormula; });
   const pendingSelection = useRef<Selection | undefined>(undefined);
   const [query, setQuery] = useState<string | null>(null);
   const [candidateResult, setCandidateResult] = useState<{
@@ -311,6 +329,27 @@ export function MarkdownComposer({
         replace(current?.replace(next) ?? insertBlock(source, start, end, markdownFence(next, "mermaid")));
       },
       remove: current ? () => replace(current.remove()) : undefined,
+    });
+  }
+  function insertFormula(display: boolean) {
+    if (mode === "visual") {
+      setFormula({ display, mode, documentValue: value, apply: (source) => visual.current?.insertMath(source, display) });
+      return;
+    }
+    const field = textarea.current;
+    if (!field) return;
+    const { value: source, selectionStart: start, selectionEnd: end } = field;
+    setFormula({
+      display, mode, documentValue: value, initialSource: source.slice(start, end).trim() || undefined,
+      apply(next) {
+        const markdown = mathMarkdown(next, display);
+        if (display) { replace(insertBlock(source, start, end, markdown)); return; }
+        const before = source.slice(0, start);
+        const after = source.slice(end);
+        const inline = `${before.endsWith("$") ? " " : ""}${markdown}${/^[\d$]/.test(after) ? " " : ""}`;
+        const cursor = start + inline.length;
+        replace({ value: before + inline + after, start: cursor, end: cursor });
+      },
     });
   }
   function insertLink() {
@@ -532,6 +571,17 @@ export function MarkdownComposer({
           >
             <Workflow />
           </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="ghost" size="icon-sm" title={t("math.title")} aria-label={t("math.title")} disabled={preview}>
+                <Sigma />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" onCloseAutoFocus={(event) => event.preventDefault()}>
+              <DropdownMenuItem onSelect={() => insertFormula(false)}>{t("math.inline")}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => insertFormula(true)}>{t("math.block")}</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <label
             className="inline-flex size-7 cursor-pointer items-center justify-center rounded-lg hover:bg-muted"
             title={t("uploadImageTitle")}
@@ -613,6 +663,15 @@ export function MarkdownComposer({
         onClose={() => setDiagram(null)}
         onRestoreFocus={diagram.restoreFocus ?? (() => mode === "visual" ? visual.current?.focus() : textarea.current?.focus())}
       />}
+      {formula && <MathDialog
+        display={formula.display}
+        initialSource={formula.initialSource}
+        documentChanged={formula.documentValue !== value || formula.mode !== mode}
+        onApply={(source) => { formula.apply(source); setFormula(null); }}
+        onDelete={formula.remove ? () => { formula.remove?.(); setFormula(null); } : undefined}
+        onClose={() => setFormula(null)}
+        onRestoreFocus={formula.restoreFocus ?? (() => mode === "visual" ? visual.current?.focus() : textarea.current?.focus())}
+      />}
       <div
         className={cn(
           toolbarPlacement === "bottom" && "min-h-0 flex-1 overflow-auto p-3 sm:p-4",
@@ -674,6 +733,11 @@ export function MarkdownComposer({
             )
           ) : mode === "visual" ? (
             <VisualMarkdownEditor
+              mathNodeView={(context) => mathNodeView(
+                context,
+                { edit: t("math.edit"), remove: t("math.delete") },
+                (block, display, trigger) => editVisualFormulaRef.current(block, display, trigger),
+              )}
               codeBlockNodeView={(context) => mermaidNodeView(
                 context,
                 { edit: t("mermaid.edit"), remove: t("mermaid.delete"), rendering: t("mermaid.rendering"), error: t("mermaid.error") },

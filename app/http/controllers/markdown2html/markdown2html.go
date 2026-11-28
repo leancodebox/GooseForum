@@ -20,7 +20,7 @@ import (
 )
 
 func GetPostVersion() uint32 {
-	return 7
+	return 8
 }
 
 var md = goldmark.New(
@@ -31,13 +31,14 @@ var md = goldmark.New(
 		extension.Linkify,
 		extension.TaskList,
 		extension.Typographer,
+		markdownext.MathExtension{},
 	),
 	goldmark.WithParserOptions(
 		parser.WithAutoHeadingID(),
 	),
 )
 
-var mdExtended = goldmark.New(goldmark.WithExtensions(extension.GFM, extension.Linkify, extension.Typographer, markdownext.Extension{}), goldmark.WithParserOptions(parser.WithAutoHeadingID()))
+var mdExtended = goldmark.New(goldmark.WithExtensions(extension.GFM, extension.Linkify, extension.Typographer, markdownext.Extension{}, markdownext.MathExtension{}), goldmark.WithParserOptions(parser.WithAutoHeadingID()))
 
 func ParseExtended(content string) ([]byte, ast.Node) {
 	source := []byte(content)
