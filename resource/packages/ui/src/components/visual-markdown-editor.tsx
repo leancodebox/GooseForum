@@ -1,5 +1,5 @@
 import { galleryDragPlugin, galleryNodeView, groupAdjacentImages, type GalleryLabels } from "../lib/gallery-editor";
-import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef } from "react";
 import { mentionQuery } from "@gooseforum/markdown";
 import {
   baseKeymap,
@@ -9,14 +9,14 @@ import {
   toggleMark,
   wrapIn,
 } from "prosemirror-commands";
-import { history, redo, undo } from "prosemirror-history";
+import { closeHistory, history, redo, undo } from "prosemirror-history";
 import {
   inputRules,
   textblockTypeInputRule,
   wrappingInputRule,
 } from "prosemirror-inputrules";
 import { keymap } from "prosemirror-keymap";
-import type { Node as ProseMirrorNode } from "prosemirror-model";
+import { DOMSerializer, type Node as ProseMirrorNode } from "prosemirror-model";
 import {
   liftListItem,
   sinkListItem,
@@ -25,13 +25,14 @@ import {
 } from "prosemirror-schema-list";
 import {
   EditorState,
+  NodeSelection,
   Plugin,
   TextSelection,
   type Command,
   type Transaction,
 } from "prosemirror-state";
 import { goToNextCell, tableEditing } from "prosemirror-tables";
-import { EditorView, Decoration, DecorationSet } from "prosemirror-view";
+import { EditorView, Decoration, DecorationSet, type NodeView } from "prosemirror-view";
 import {
   isBoundaryBlock,
   normalizeGalleryItems,
@@ -90,12 +91,38 @@ export type EditorAction =
   | "orderedList"
   | "horizontalRule"
   | "hardBreak";
+
+export type EditableCodeBlock = { source: string; replace(source: string): void; remove(): void };
+export type CodeBlockViewContext = {
+  node: ProseMirrorNode;
+  getBlock(): EditableCodeBlock | null;
+  select(): void;
+  focus(): void;
+};
+export type CodeBlockNodeView = (context: CodeBlockViewContext) => NodeView | undefined;
+
+function editableCodeBlock(view: EditorView, node: ProseMirrorNode, pos: number): EditableCodeBlock {
+  const isCurrent = () => !view.isDestroyed && view.editable && view.state.doc.nodeAt(pos) === node;
+  return {
+    source: node.textContent,
+    replace(source) {
+      if (!isCurrent() || source === node.textContent) return;
+      view.dispatch(view.state.tr.insertText(source, pos + 1, pos + node.nodeSize - 1).scrollIntoView());
+    },
+    remove() {
+      if (!isCurrent()) return;
+      view.dispatch(closeHistory(view.state.tr).deleteRange(pos, pos + node.nodeSize).scrollIntoView());
+    },
+  };
+}
+
 export interface VisualMarkdownEditorHandle {
   groupImages(mode: "grid" | "carousel"): boolean;
   insertMention(id: string, username: string): void;
   focus(): void;
   applyAction(action: EditorAction): void;
   insertMarkdown(markdown: string): void;
+  selectedCodeBlock(language: string): EditableCodeBlock | null;
   insertText(text: string): void;
   setBlock(
     block: "paragraph" | "code_block" | `heading_${1 | 2 | 3 | 4 | 5 | 6}`,
@@ -106,6 +133,7 @@ export interface VisualMarkdownEditorHandle {
 export const VisualMarkdownEditor = forwardRef<
   VisualMarkdownEditorHandle,
   {
+    codeBlockNodeView?: CodeBlockNodeView;
     galleryLabels?: GalleryLabels;
     value: string;
     placeholder: string;
@@ -119,11 +147,14 @@ export const VisualMarkdownEditor = forwardRef<
     onDrop?(event: DragEvent): void;
   }
 >(function VisualMarkdownEditor(
-  { value, galleryLabels, placeholder, disabled = false, editorClassName, onChange, onPaste, onDrop, sourceVersion = 1, onMentionQuery, onMentionKeyDown },
+  { value, codeBlockNodeView, galleryLabels, placeholder, disabled = false, editorClassName, onChange, onPaste, onDrop, sourceVersion = 1, onMentionQuery, onMentionKeyDown },
   ref,
 ) {
   const galleryLabelsRef = useRef(galleryLabels);
   galleryLabelsRef.current = galleryLabels;
+  const codeBlockNodeViewRef = useRef(codeBlockNodeView);
+  useLayoutEffect(() => { codeBlockNodeViewRef.current = codeBlockNodeView; }, [codeBlockNodeView]);
+  const hasCodeBlockNodeView = codeBlockNodeView !== undefined;
   const root = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const valueRef = useRef(value);
@@ -205,7 +236,29 @@ export const VisualMarkdownEditor = forwardRef<
     if (!root.current) return;
     const view = new EditorView(root.current, {
       state: createState(valueRef.current),
-      nodeViews: { gallery: (node, editor, getPos) => galleryNodeView(node, editor, getPos, () => galleryLabelsRef.current ?? { grid: "Grid", carousel: "Carousel", ungroup: "Ungroup", moveBefore: "Move image earlier", moveAfter: "Move image later", previous: "Previous image", next: "Next image", moveOut: "Move out of group" }) },
+      nodeViews: {
+        gallery: (node, editor, getPos) => galleryNodeView(node, editor, getPos, () => galleryLabelsRef.current ?? { grid: "Grid", carousel: "Carousel", ungroup: "Ungroup", moveBefore: "Move image earlier", moveAfter: "Move image later", previous: "Previous image", next: "Next image", moveOut: "Move out of group" }),
+        ...(hasCodeBlockNodeView && {
+          code_block: (node, editor, getPos) => codeBlockNodeViewRef.current?.({
+            node,
+            getBlock() {
+              const pos = getPos();
+              if (pos === undefined || !editor.editable) return null;
+              const current = editor.state.doc.nodeAt(pos);
+              return current?.type === node.type ? editableCodeBlock(editor, current, pos) : null;
+            },
+            select() {
+              const pos = getPos();
+              if (pos === undefined || !editor.editable) return;
+              editor.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, pos)));
+              editor.focus();
+            },
+            focus() {
+              if (!editor.isDestroyed) editor.focus();
+            },
+          }) ?? DOMSerializer.renderSpec(editor.dom.ownerDocument, node.type.spec.toDOM!(node)),
+        }),
+      },
       dispatchTransaction(transaction) {
         const next = view.state.apply(transaction);
         view.updateState(next);
@@ -241,7 +294,7 @@ export const VisualMarkdownEditor = forwardRef<
       view.destroy();
       viewRef.current = null;
     };
-  }, [editorClassName, placeholder]);
+  }, [editorClassName, placeholder, hasCodeBlockNodeView]);
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
@@ -275,6 +328,7 @@ export const VisualMarkdownEditor = forwardRef<
       focus: () => viewRef.current?.focus(),
       applyAction,
       insertMarkdown,
+      selectedCodeBlock,
       insertText,
       setBlock,
       insertTable,
@@ -333,6 +387,16 @@ export const VisualMarkdownEditor = forwardRef<
         .scrollIntoView(),
     );
     view.focus();
+  }
+  function selectedCodeBlock(language: string) {
+    const view = viewRef.current;
+    if (!view?.editable) return null;
+    const { selection } = view.state;
+    const block = selection instanceof NodeSelection ? { node: selection.node, pos: selection.from } : ancestor("code_block");
+    if (!block || block.node.type.name !== "code_block" || String(block.node.attrs.params).trim().split(/\s+/, 1)[0] !== language) return null;
+    const { node, pos } = block;
+    if (!(selection instanceof NodeSelection) && selection.to >= pos + node.nodeSize) return null;
+    return editableCodeBlock(view, node, pos);
   }
   function insertText(text: string) {
     const view = viewRef.current;

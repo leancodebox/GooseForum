@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   useEffect,
+  useLayoutEffect,
   type ChangeEvent,
   type ClipboardEvent as ReactClipboardEvent,
   type DragEvent as ReactDragEvent,
@@ -25,6 +26,7 @@ import {
   Minus,
   Strikethrough,
   Table2,
+  Workflow,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@gooseforum/ui/components/badge";
@@ -43,20 +45,33 @@ import {
   hasUnsupportedVisualMarkdown,
   insertBlock,
   insertInline,
+  markdownFence,
   markdownFromClipboard,
   renderMarkdown,
+  selectedMarkdownFence,
   mentionMarkdown,
   mentionQuery,
 } from "@gooseforum/markdown";
 import { optimizeImage, validateImage } from "./image";
+import { MermaidDialog } from "./mermaid-dialog";
+import { mermaidNodeView } from "./mermaid-node-view";
 import {
   VisualMarkdownEditor,
+  type EditableCodeBlock,
   type EditorAction,
   type VisualMarkdownEditorHandle,
 } from "./visual-markdown-editor";
 
 type EditorMode = "visual" | "markdown";
 type Selection = { start: number; end: number };
+type DiagramEdit = {
+  mode: EditorMode;
+  documentValue: string;
+  initialSource?: string;
+  apply(source: string): void;
+  remove?(): void;
+  restoreFocus?(): void;
+};
 const toolbar: Array<{ action: EditorAction; icon: typeof Bold }> = [
   { action: "bold", icon: Bold },
   { action: "italic", icon: Italic },
@@ -97,6 +112,7 @@ export function MarkdownComposer({
   );
   const mode = hasUnsupportedVisualMarkdown(value, sourceVersion) ? "markdown" : selectedMode;
   const [preview, setPreview] = useState(false);
+  const [diagram, setDiagram] = useState<DiagramEdit | null>(null);
   const [imageLayout, setImageLayout] = useState("individual");
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<[number, number]>([
@@ -108,6 +124,19 @@ export function MarkdownComposer({
   const [error, setError] = useState("");
   const textarea = useRef<HTMLTextAreaElement>(null);
   const visual = useRef<VisualMarkdownEditorHandle>(null);
+  function openVisualDiagram(current?: EditableCodeBlock | null, trigger?: HTMLButtonElement) {
+    setDiagram({
+      mode: "visual", documentValue: value, initialSource: current?.source,
+      apply: current?.replace ?? ((source) => visual.current?.insertMarkdown(markdownFence(source, "mermaid"))),
+      remove: current?.remove,
+      restoreFocus: trigger ? () => {
+        if (trigger.isConnected) trigger.focus();
+        else visual.current?.focus();
+      } : undefined,
+    });
+  }
+  const openVisualDiagramRef = useRef(openVisualDiagram);
+  useLayoutEffect(() => { openVisualDiagramRef.current = openVisualDiagram; });
   const pendingSelection = useRef<Selection | undefined>(undefined);
   const [query, setQuery] = useState<string | null>(null);
   const [candidateResult, setCandidateResult] = useState<{
@@ -174,6 +203,12 @@ export function MarkdownComposer({
 
   function updateMode(next: string) {
     if (!next) return;
+    if (next === "preview") {
+      setError("");
+      setPreview(true);
+      updateQuery(null);
+      return;
+    }
     if (next === "visual" && hasUnsupportedVisualMarkdown(value,sourceVersion)) {
       setError(t("visualUnsupported"));
       return;
@@ -259,6 +294,24 @@ export function MarkdownComposer({
       const { start, end } = selected();
       replace(insertBlock(value, start, end, markdown));
     }
+  }
+  function openDiagram() {
+    if (mode === "visual") {
+      openVisualDiagram(visual.current?.selectedCodeBlock("mermaid"));
+      return;
+    }
+    const field = textarea.current;
+    if (!field) return;
+    const { value: source, selectionStart: start, selectionEnd: end } = field;
+    const current = selectedMarkdownFence(source, start, end, "mermaid", sourceVersion);
+    setDiagram({
+      mode, documentValue: value, initialSource: current?.source,
+      apply(next) {
+        if (current && current.source === next) return;
+        replace(current?.replace(next) ?? insertBlock(source, start, end, markdownFence(next, "mermaid")));
+      },
+      remove: current ? () => replace(current.remove()) : undefined,
+    });
   }
   function insertLink() {
     if (mode === "visual")
@@ -466,6 +519,19 @@ export function MarkdownComposer({
           >
             <Table2 />
           </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            title={t("toolbar.mermaid")}
+            aria-label={t("toolbar.mermaid")}
+            aria-haspopup="dialog"
+            disabled={preview}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={openDiagram}
+          >
+            <Workflow />
+          </Button>
           <label
             className="inline-flex size-7 cursor-pointer items-center justify-center rounded-lg hover:bg-muted"
             title={t("uploadImageTitle")}
@@ -483,20 +549,21 @@ export function MarkdownComposer({
           </label>
           {sourceVersion === 1 ? (
             <Select value={imageLayout} disabled={uploading} onValueChange={setImageLayout}>
-              <SelectTrigger size="sm" aria-label={t("imageLayout")} title={t("imageLayout")}><SelectValue /></SelectTrigger>
+              <SelectTrigger size="sm" className="gap-1 px-2" aria-label={t("imageLayout")} title={t("imageLayout")}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="individual">{t("imageIndividual")}</SelectItem>
-                <SelectItem value="grid">{t("imageGrid")}</SelectItem>
-                <SelectItem value="carousel">{t("imageCarousel")}</SelectItem>
+                <SelectItem value="grid">{t("imageGridShort")}</SelectItem>
+                <SelectItem value="carousel">{t("imageCarouselShort")}</SelectItem>
               </SelectContent>
             </Select>
           ) : null}
           {sourceVersion === 1 && mode === "visual" && !preview ? (
-            <Button type="button" variant="ghost" size="sm" title={t("groupImagesHint")}
+            <Button type="button" variant="outline" size="sm" className="px-2" aria-label={t("groupImages")} title={t("groupImagesHint")}
+              onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
                 if (visual.current?.groupImages(imageLayout === "carousel" ? "carousel" : "grid")) setMessage("");
                 else setMessage(t("groupImagesHint"));
-              }}>{t("groupImages")}</Button>
+              }}>{t("groupImagesShort")}</Button>
           ) : null}
           {uploading ? (
             <Badge variant="secondary">
@@ -510,26 +577,22 @@ export function MarkdownComposer({
         <div className="ml-auto flex items-center gap-1">
           <ToggleGroup
             type="single"
-            value={mode}
+            value={preview ? "preview" : mode}
             variant="outline"
             size="sm"
             spacing={0}
+            className="[&>[data-state=on]]:border-primary [&>[data-state=on]]:bg-primary [&>[data-state=on]]:text-primary-foreground"
             onValueChange={updateMode}
           >
             <ToggleGroupItem value="visual">{t("visualMode")}</ToggleGroupItem>
-            <ToggleGroupItem value="markdown">
-              {t("markdownMode")}
+            <ToggleGroupItem value="markdown" aria-label={t("markdownMode")} title={t("markdownMode")}>
+              MD
+            </ToggleGroupItem>
+            <ToggleGroupItem value="preview">
+              <Eye data-icon="inline-start" aria-hidden="true" />
+              {t("preview")}
             </ToggleGroupItem>
           </ToggleGroup>
-          <Button
-            type="button"
-            size="sm"
-            variant={preview ? "secondary" : "outline"}
-            onClick={() => setPreview((current) => !current)}
-          >
-            <Eye data-icon="inline-start" />
-            {t("preview")}
-          </Button>
           {actions}
         </div>
     </div>
@@ -542,6 +605,14 @@ export function MarkdownComposer({
       )}
     >
       {toolbarPlacement === "top" ? toolbarRow : null}
+      {diagram && <MermaidDialog
+        initialSource={diagram.initialSource}
+        documentChanged={diagram.documentValue !== value || diagram.mode !== mode}
+        onApply={(source) => { diagram.apply(source); setDiagram(null); }}
+        onDelete={diagram.remove ? () => { diagram.remove?.(); setDiagram(null); } : undefined}
+        onClose={() => setDiagram(null)}
+        onRestoreFocus={diagram.restoreFocus ?? (() => mode === "visual" ? visual.current?.focus() : textarea.current?.focus())}
+      />}
       <div
         className={cn(
           toolbarPlacement === "bottom" && "min-h-0 flex-1 overflow-auto p-3 sm:p-4",
@@ -603,6 +674,11 @@ export function MarkdownComposer({
             )
           ) : mode === "visual" ? (
             <VisualMarkdownEditor
+              codeBlockNodeView={(context) => mermaidNodeView(
+                context,
+                { edit: t("mermaid.edit"), remove: t("mermaid.delete"), rendering: t("mermaid.rendering"), error: t("mermaid.error") },
+                (block, trigger) => openVisualDiagramRef.current(block, trigger),
+              )}
                 galleryLabels={{ grid: t("imageGrid"), carousel: t("imageCarousel"), ungroup: t("ungroupImages"), moveBefore: t("moveImageBefore"), moveAfter: t("moveImageAfter"), previous: t("imagePrevious"), next: t("imageNext"), moveOut: t("moveImageOut") }}
               ref={visual}
               value={value}

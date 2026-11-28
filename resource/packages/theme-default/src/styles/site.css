@@ -3,3 +3,39 @@
 @source "../../../ui/src/**/*.{ts,tsx}";
 @source "../../../../apps/web/src/site/**/*.{ts,tsx}";
 @source "../../../../apps/web/src/host/**/*.{ts,tsx}";
+
+.gf-content-diagram-mermaid {
+  min-width: 0;
+  min-height: 3.875rem;
+  margin-block: .75rem;
+  padding: .75rem;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--muted) 20%, transparent);
+}
+
+.gf-content-diagram-mermaid > svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+
+@media (hover: hover) {
+  .mermaid-editor-block:not(:hover):not(:focus-within) > .mermaid-editor-toolbar {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@media (hover: none) {
+  .mermaid-editor-block > .mermaid-editor-toolbar {
+    position: static;
+    margin-block-end: .375rem;
+  }
+
+  .mermaid-editor-block > .gf-content-diagram-mermaid {
+    margin-block-start: 0;
+  }
+}

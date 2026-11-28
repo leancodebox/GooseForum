@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { insertBlock, insertInline, renderMarkdown } from "@gooseforum/markdown";
+import { insertBlock, insertInline, markdownFence, renderMarkdown, selectedMarkdownFence } from "@gooseforum/markdown";
 import { parseEditableVisualMarkdown, serializeVisualMarkdown } from "../src/site/editor/visual-markdown-schema";
 
 describe("React Markdown editor primitives", () => {
@@ -37,6 +37,48 @@ describe("React Markdown editor primitives", () => {
     expect(insertBlock("before", 6, 6, "after").value).toBe(
       "before\n\nafter",
     );
+  });
+
+  it("replaces only the selected diagram and preserves quote and list indentation", () => {
+    const source = "Before\n\n> 1. ~~~mermaid\n>    flowchart TD\n>      A --> B\n>    ~~~\n\nAfter";
+    const selection = source.indexOf("A --> B");
+    const block = selectedMarkdownFence(source, selection, selection, "mermaid", 1);
+    expect(block?.source).toBe("flowchart TD\n  A --> B");
+    const replaced = block!.replace("sequenceDiagram\n  A->>B: Done").value;
+    expect(replaced).toBe("Before\n\n> 1. ~~~mermaid\n>    sequenceDiagram\n>      A->>B: Done\n>    ~~~\n\nAfter");
+    expect(renderMarkdown(replaced)).toContain('<code class="language-mermaid">sequenceDiagram');
+    expect(block!.remove().value).toBe("Before\n\nAfter");
+    expect(selectedMarkdownFence(source, 0, selection, "mermaid", 1)).toBeNull();
+  });
+
+  it("preserves the list marker when deleting a diagram followed by content in its item", () => {
+    const source = "> 1. ~~~mermaid\n>    flowchart TD\n>    ~~~\n>    \n>    Keep this\n> 2. Next item";
+    const position = source.indexOf("flowchart TD");
+    const result = selectedMarkdownFence(source, position, position, "mermaid", 1)?.remove();
+    expect(result?.value).toBe("> 1.\n>    Keep this\n> 2. Next item");
+    expect(renderMarkdown(result!.value)).toContain("<li>Keep this</li>\n<li>Next item</li>");
+  });
+
+  it("preserves an outer list item when its child item only contains a diagram", () => {
+    const source = "- - ```mermaid\n    flowchart TD\n    ```\n\n  Keep this\n- Next item";
+    const position = source.indexOf("flowchart TD");
+    expect(selectedMarkdownFence(source, position, position, "mermaid", 1)?.remove().value)
+      .toBe("-\n  Keep this\n- Next item");
+  });
+
+  it.each([
+    ["Before\n```mermaid\nflowchart TD\n```\n---", "Before\n\n---"],
+    ["> Before\n> ```mermaid\n> flowchart TD\n> ```\n> After", "> Before\n>\n> After"],
+  ])("keeps a block boundary when deleting a diagram between adjacent Markdown blocks", (source, expected) => {
+    const position = source.indexOf("flowchart TD");
+    expect(selectedMarkdownFence(source, position, position, "mermaid", 1)?.remove().value).toBe(expected);
+  });
+
+  it("keeps embedded fence markers inside diagram source", () => {
+    const source = markdownFence('flowchart TD\n  A["```"] --> B', "mermaid");
+    expect(source).toBe('````mermaid\nflowchart TD\n  A["```"] --> B\n````');
+    const position = source.indexOf("flowchart");
+    expect(selectedMarkdownFence(source, position, position, "mermaid", 1)?.source).toBe('flowchart TD\n  A["```"] --> B');
   });
 
   it("renders safe Markdown without enabling raw HTML", () => {

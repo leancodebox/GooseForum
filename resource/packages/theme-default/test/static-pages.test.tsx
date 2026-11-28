@@ -1676,7 +1676,7 @@ describe("AppShell and static pages", () => {
     expect(markdownEditor.classList.contains("px-1")).toBe(true);
     expect(markdownEditor.classList.contains("py-4")).toBe(true);
     await user.type(markdownEditor, "Topic body");
-    await user.click(screen.getByRole("button", { name: "预览" }));
+    await user.click(screen.getByRole("radio", { name: "预览" }));
     const preview = document.querySelector(
       '[data-slot="markdown-composer-preview"]',
     );

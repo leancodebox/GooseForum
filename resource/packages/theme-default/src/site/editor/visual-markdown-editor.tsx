@@ -1,1 +1,1 @@
-export { VisualMarkdownEditor, type VisualMarkdownEditorHandle, type EditorAction } from "@gooseforum/ui/components/visual-markdown-editor";
+export { VisualMarkdownEditor, type VisualMarkdownEditorHandle, type EditorAction, type CodeBlockNodeView, type CodeBlockViewContext, type EditableCodeBlock } from "@gooseforum/ui/components/visual-markdown-editor";

@@ -34,6 +34,77 @@ export const hasUnsupportedVisualMarkdown = (value: string, sourceVersion: 0 | 1
   const tokens = renderer.parse(value, { sourceVersion });
   return tokens.some((token) => token.type === "forum_opaque" || token.children?.some((child) => child.type === "text" && /\[\/?[a-z][a-z0-9-]*(?:\s|\])/.test(child.content)));
 };
+
+export function markdownFence(source: string, info: string, markup = "```") {
+  let length = markup.length;
+  for (const match of source.matchAll(markup[0] === "~" ? /~+/g : /`+/g))
+    length = Math.max(length, match[0].length + 1);
+  const fence = markup[0].repeat(length);
+  return `${fence}${info}\n${source}\n${fence}`;
+}
+
+export function selectedMarkdownFence(
+  value: string,
+  start: number,
+  end: number,
+  language: string,
+  sourceVersion: 0 | 1,
+) {
+  const lineStarts = [0, ...Array.from(value.matchAll(/\n/g), (match) => match.index + 1)];
+  const tokens = renderer.parse(value, { sourceVersion });
+  for (const [index, token] of tokens.entries()) {
+    if (token.type !== "fence" || !token.map || renderer.utils.unescapeAll(token.info).trim().split(/\s+/, 1)[0] !== language)
+      continue;
+    const [firstLine, nextLine] = token.map;
+    const from = lineStarts[firstLine];
+    const next = lineStarts[nextLine];
+    const to = next === undefined ? value.length : next - 1;
+    if (start < from || end > to) continue;
+
+    const opening = value.slice(from, lineStarts[firstLine + 1] ?? to);
+    const prefix = opening.slice(0, opening.indexOf(token.markup));
+    // List markers occur only on the opening line. Subsequent lines keep the indentation and quote markers.
+    const continuation = prefix.replace(/[-+*]|\d+[.)]/g, (marker) => " ".repeat(marker.length));
+    return {
+      source: token.content.replace(/\n$/, ""),
+      replace(source: string) {
+        const block = prefix + markdownFence(source, token.info, token.markup).replaceAll("\n", `\n${continuation}`);
+        return { value: value.slice(0, from) + block + value.slice(to), start: from, end: from + block.length };
+      },
+      remove() {
+        let marker = "";
+        let after = next ?? value.length;
+        if (prefix !== continuation) {
+          const following = tokens.slice(index + 1).find((item) => item.map)?.map;
+          if (following) {
+            const survivingItems = tokens.slice(0, index).filter((item) =>
+              item.type === "list_item_open" && item.map?.[0] === firstLine && following[0] < item.map[1]);
+            // Keep the list markers still needed by blocks that follow the fence.
+            const lastMarker = Array.from(prefix.matchAll(/[-+*]|\d+[.)]/g))[survivingItems.length - 1];
+            if (lastMarker) {
+              marker = `${prefix.slice(0, lastMarker.index + lastMarker[0].length)}\n`;
+              after = lineStarts[following[0]];
+            }
+          }
+        }
+        const left = value.slice(0, from);
+        const right = value.slice(after);
+        const remainder = !marker && (!left || left.endsWith("\n\n")) && right.startsWith("\n") ? right.slice(1) : right;
+        const previousLine = left.slice(left.lastIndexOf("\n", left.length - 2) + 1, -1);
+        const followingLine = right.split("\n", 1)[0];
+        // A fence can separate blocks without blank lines. Keep that boundary after deleting it.
+        const quotePrefix = continuation.trimEnd();
+        const withinQuote = quotePrefix.includes(">") && previousLine.startsWith(quotePrefix) && followingLine.startsWith(quotePrefix);
+        const separator = !marker && !/^[\t >]*$/.test(previousLine) && !/^[\t >]*$/.test(followingLine)
+          ? `${withinQuote ? quotePrefix : ""}\n` : "";
+        const cursor = from + marker.length;
+        return { value: left + marker + separator + remainder, start: cursor, end: cursor };
+      },
+    };
+  }
+  return null;
+}
+
 export function insertInline(
   source: string,
   start: number,

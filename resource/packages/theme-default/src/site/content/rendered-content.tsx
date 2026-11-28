@@ -5,12 +5,9 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@gooseforum/ui/lib/utils";
 import { enhanceContentTables } from "./content-tables";
 import { readImageMetadata } from "./image-metadata";
+import { renderMermaid } from "./render-mermaid";
 
 const ImagePreviewDialog = lazy(() => import("./image-preview-dialog"));
-
-let diagramSequence = 0;
-let mermaidPromise: Promise<typeof import("mermaid").default> | undefined;
-let renderQueue = Promise.resolve();
 
 export function RenderedContent({
   html,
@@ -158,35 +155,12 @@ async function enhanceMermaid(root: HTMLElement) {
   const blocks = Array.from(
     root.querySelectorAll<HTMLElement>("pre > code.language-mermaid"),
   ).filter((block) => block.parentElement?.dataset.gfEnhancement !== "mermaid");
-  if (!blocks.length) return;
-  if (!mermaidPromise)
-    mermaidPromise = import("mermaid").then(({ default: mermaid }) => {
-      mermaid.initialize({
-        startOnLoad: false,
-        layout: "dagre",
-        securityLevel: "strict",
-        suppressErrorRendering: true,
-        fontFamily: "inherit",
-      });
-      return mermaid;
-    });
-  const mermaid = await mermaidPromise;
   for (const block of blocks) {
     const source = block.parentElement;
     if (!source?.isConnected || source.dataset.gfEnhancement) continue;
     source.dataset.gfEnhancement = "mermaid";
     try {
-      const result = renderQueue.then(() =>
-        mermaid.render(
-          `gf-mermaid-${++diagramSequence}`,
-          block.textContent || "",
-        ),
-      );
-      renderQueue = result.then(
-        () => undefined,
-        () => undefined,
-      );
-      const { svg, bindFunctions } = await result;
+      const { svg, bindFunctions } = await renderMermaid(block.textContent || "");
       if (!source.isConnected) continue;
       const diagram = document.createElement("div");
       diagram.className = "gf-content-diagram gf-content-diagram-mermaid";

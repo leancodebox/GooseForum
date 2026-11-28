@@ -296,6 +296,18 @@
       "fr": {"text":"Sélectionnez une image ou placez le curseur juste après pour regrouper les images voisines. Les paragraphes restent séparés.","sourceRevision":"b46df1124ba10340a34c7789edc1921a4bdba91973ddc45ce3f8bcac9ed85346","reviewed":true}
     }
   },
+  "groupImagesShort": {
+    "source": "合并",
+    "context": "发帖工具栏上的短按钮文案。合并相邻图片。",
+    "translations": {
+      "en": {"text":"Group","sourceRevision":"859f5ce1d74afeee5d636cd7d56479dec79405bff3027c11000d345d1c67538f","reviewed":true},
+      "ja": {"text":"まとめる","sourceRevision":"859f5ce1d74afeee5d636cd7d56479dec79405bff3027c11000d345d1c67538f","reviewed":true},
+      "it": {"text":"Raggruppa","sourceRevision":"859f5ce1d74afeee5d636cd7d56479dec79405bff3027c11000d345d1c67538f","reviewed":true},
+      "ru": {"text":"Объединить","sourceRevision":"859f5ce1d74afeee5d636cd7d56479dec79405bff3027c11000d345d1c67538f","reviewed":true},
+      "ko": {"text":"묶기","sourceRevision":"859f5ce1d74afeee5d636cd7d56479dec79405bff3027c11000d345d1c67538f","reviewed":true},
+      "fr": {"text":"Grouper","sourceRevision":"859f5ce1d74afeee5d636cd7d56479dec79405bff3027c11000d345d1c67538f","reviewed":true}
+    }
+  },
   "imageCarousel": {
     "source": "轮播图片组",
     "translations": {
@@ -305,6 +317,18 @@
       "ru": {"text":"Карусель изображений","sourceRevision":"3543c290aa122e0722432b4d071a8b6551f88ce6a1cdf896ddfbee42e9b0fb13","reviewed":true},
       "ko": {"text":"이미지 carousel","sourceRevision":"3543c290aa122e0722432b4d071a8b6551f88ce6a1cdf896ddfbee42e9b0fb13","reviewed":true},
       "fr": {"text":"Carrousel d’image","sourceRevision":"3543c290aa122e0722432b4d071a8b6551f88ce6a1cdf896ddfbee42e9b0fb13","reviewed":true}
+    }
+  },
+  "imageCarouselShort": {
+    "source": "轮播",
+    "context": "发帖工具栏图片排列下拉框里的短选项。",
+    "translations": {
+      "en": {"text":"Carousel","sourceRevision":"bc63722cb0e1d5d97f8c1904cbf2f39e665949403b515254fec3ad84de533691","reviewed":true},
+      "ja": {"text":"カルーセル","sourceRevision":"bc63722cb0e1d5d97f8c1904cbf2f39e665949403b515254fec3ad84de533691","reviewed":true},
+      "it": {"text":"Carosello","sourceRevision":"bc63722cb0e1d5d97f8c1904cbf2f39e665949403b515254fec3ad84de533691","reviewed":true},
+      "ru": {"text":"Карусель","sourceRevision":"bc63722cb0e1d5d97f8c1904cbf2f39e665949403b515254fec3ad84de533691","reviewed":true},
+      "ko": {"text":"캐러셀","sourceRevision":"bc63722cb0e1d5d97f8c1904cbf2f39e665949403b515254fec3ad84de533691","reviewed":true},
+      "fr": {"text":"Carrousel","sourceRevision":"bc63722cb0e1d5d97f8c1904cbf2f39e665949403b515254fec3ad84de533691","reviewed":true}
     }
   },
   "imageGrid": {
@@ -318,15 +342,28 @@
       "fr": {"text":"Grille d’images","sourceRevision":"126f3a9073e4f1ba99697918abb845080f824d3fec8563ff31a2c66917fa6774","reviewed":true}
     }
   },
-  "imageIndividual": {
-    "source": "逐张图片",
+  "imageGridShort": {
+    "source": "网格",
+    "context": "发帖工具栏图片排列下拉框里的短选项。",
     "translations": {
-      "en": {"text":"Individual images","sourceRevision":"f77417e288c5ed06711ce31f8b2c970e7ea7e871a962839a5293636deaae9ec1","reviewed":true},
-      "ja": {"text":"個別の画像","sourceRevision":"f77417e288c5ed06711ce31f8b2c970e7ea7e871a962839a5293636deaae9ec1","reviewed":true},
-      "it": {"text":"Immagini singole","sourceRevision":"f77417e288c5ed06711ce31f8b2c970e7ea7e871a962839a5293636deaae9ec1","reviewed":true},
-      "ru": {"text":"Отдельные изображения","sourceRevision":"f77417e288c5ed06711ce31f8b2c970e7ea7e871a962839a5293636deaae9ec1","reviewed":true},
-      "ko": {"text":"개인 이미지","sourceRevision":"f77417e288c5ed06711ce31f8b2c970e7ea7e871a962839a5293636deaae9ec1","reviewed":true},
-      "fr": {"text":"Images individuelles","sourceRevision":"f77417e288c5ed06711ce31f8b2c970e7ea7e871a962839a5293636deaae9ec1","reviewed":true}
+      "en": {"text":"Grid","sourceRevision":"28ebd2f75031727eb4fee60fac5b5c88a501b6162b8d0e426dfcfe977d084a7f","reviewed":true},
+      "ja": {"text":"グリッド","sourceRevision":"28ebd2f75031727eb4fee60fac5b5c88a501b6162b8d0e426dfcfe977d084a7f","reviewed":true},
+      "it": {"text":"Griglia","sourceRevision":"28ebd2f75031727eb4fee60fac5b5c88a501b6162b8d0e426dfcfe977d084a7f","reviewed":true},
+      "ru": {"text":"Сетка","sourceRevision":"28ebd2f75031727eb4fee60fac5b5c88a501b6162b8d0e426dfcfe977d084a7f","reviewed":true},
+      "ko": {"text":"그리드","sourceRevision":"28ebd2f75031727eb4fee60fac5b5c88a501b6162b8d0e426dfcfe977d084a7f","reviewed":true},
+      "fr": {"text":"Grille","sourceRevision":"28ebd2f75031727eb4fee60fac5b5c88a501b6162b8d0e426dfcfe977d084a7f","reviewed":true}
+    }
+  },
+  "imageIndividual": {
+    "source": "单张",
+    "context": "发帖工具栏图片排列下拉框里的短选项。逐张插入图片。",
+    "translations": {
+      "en": {"text":"Single","sourceRevision":"e7bcfe6f39001459fbca9de88ac7e82ae4020cfe8b9425cd5f7cf39046437353","reviewed":true},
+      "ja": {"text":"個別","sourceRevision":"e7bcfe6f39001459fbca9de88ac7e82ae4020cfe8b9425cd5f7cf39046437353","reviewed":true},
+      "it": {"text":"Singole","sourceRevision":"e7bcfe6f39001459fbca9de88ac7e82ae4020cfe8b9425cd5f7cf39046437353","reviewed":true},
+      "ru": {"text":"Отдельно","sourceRevision":"e7bcfe6f39001459fbca9de88ac7e82ae4020cfe8b9425cd5f7cf39046437353","reviewed":true},
+      "ko": {"text":"개별","sourceRevision":"e7bcfe6f39001459fbca9de88ac7e82ae4020cfe8b9425cd5f7cf39046437353","reviewed":true},
+      "fr": {"text":"Séparées","sourceRevision":"e7bcfe6f39001459fbca9de88ac7e82ae4020cfe8b9425cd5f7cf39046437353","reviewed":true}
     }
   },
   "imageInserted": {
@@ -791,6 +828,186 @@
       "fr": {"text":"Mentionner un utilisateur","sourceRevision":"581797825b61bf06d877c6c07b9490c3e55d9c979d707a40fcaa8a9b96396490","reviewed":true}
     }
   },
+  "mermaid.apply": {
+    "source": "应用图表",
+    "context": "确认新增或更新帖子中的 Mermaid 图表",
+    "translations": {
+      "en": {"text":"Apply diagram","sourceRevision":"8f09cc2dacb65a268a7144b38bee480fede5a0400f014d8c03813fb01e328a85","reviewed":true},
+      "ja": {"text":"図を適用","sourceRevision":"8f09cc2dacb65a268a7144b38bee480fede5a0400f014d8c03813fb01e328a85","reviewed":true},
+      "it": {"text":"Applica diagramma","sourceRevision":"8f09cc2dacb65a268a7144b38bee480fede5a0400f014d8c03813fb01e328a85","reviewed":true},
+      "ru": {"text":"Применить диаграмму","sourceRevision":"8f09cc2dacb65a268a7144b38bee480fede5a0400f014d8c03813fb01e328a85","reviewed":true},
+      "ko": {"text":"다이어그램 적용","sourceRevision":"8f09cc2dacb65a268a7144b38bee480fede5a0400f014d8c03813fb01e328a85","reviewed":true},
+      "fr": {"text":"Appliquer le diagramme","sourceRevision":"8f09cc2dacb65a268a7144b38bee480fede5a0400f014d8c03813fb01e328a85","reviewed":true}
+    }
+  },
+  "mermaid.delete": {
+    "source": "删除图表",
+    "context": "在 Mermaid 编辑窗口中删除当前已有图表的按钮。",
+    "translations": {
+      "en": {"text":"Delete diagram","sourceRevision":"83449724a5426762a12ca3633fc234929d063b85d0322c5b3d9ff235839ee5c0","reviewed":true},
+      "ja": {"text":"図を削除","sourceRevision":"83449724a5426762a12ca3633fc234929d063b85d0322c5b3d9ff235839ee5c0","reviewed":true},
+      "it": {"text":"Elimina diagramma","sourceRevision":"83449724a5426762a12ca3633fc234929d063b85d0322c5b3d9ff235839ee5c0","reviewed":true},
+      "ru": {"text":"Удалить диаграмму","sourceRevision":"83449724a5426762a12ca3633fc234929d063b85d0322c5b3d9ff235839ee5c0","reviewed":true},
+      "ko": {"text":"다이어그램 삭제","sourceRevision":"83449724a5426762a12ca3633fc234929d063b85d0322c5b3d9ff235839ee5c0","reviewed":true},
+      "fr": {"text":"Supprimer le diagramme","sourceRevision":"83449724a5426762a12ca3633fc234929d063b85d0322c5b3d9ff235839ee5c0","reviewed":true}
+    }
+  },
+  "mermaid.documentChanged": {
+    "source": "帖子内容已更新，请关闭窗口后重新打开图表。",
+    "context": "图表编辑时帖子被其他操作更新，应用按钮不可用",
+    "translations": {
+      "en": {"text":"The post has changed. Close this window and reopen the diagram.","sourceRevision":"cdc9c28b91b04b7519e96eac6b6c8e892b93a3d0343d5c333076d7980b3bc810","reviewed":true},
+      "ja": {"text":"投稿内容が更新されました。この画面を閉じて、図を開き直してください。","sourceRevision":"cdc9c28b91b04b7519e96eac6b6c8e892b93a3d0343d5c333076d7980b3bc810","reviewed":true},
+      "it": {"text":"Il contenuto del post è cambiato. Chiudi la finestra e riapri il diagramma.","sourceRevision":"cdc9c28b91b04b7519e96eac6b6c8e892b93a3d0343d5c333076d7980b3bc810","reviewed":true},
+      "ru": {"text":"Сообщение изменилось. Закройте это окно и снова откройте диаграмму.","sourceRevision":"cdc9c28b91b04b7519e96eac6b6c8e892b93a3d0343d5c333076d7980b3bc810","reviewed":true},
+      "ko": {"text":"게시글 내용이 변경되었습니다. 이 창을 닫고 다이어그램을 다시 여세요.","sourceRevision":"cdc9c28b91b04b7519e96eac6b6c8e892b93a3d0343d5c333076d7980b3bc810","reviewed":true},
+      "fr": {"text":"Le contenu du message a changé. Fermez cette fenêtre et rouvrez le diagramme.","sourceRevision":"cdc9c28b91b04b7519e96eac6b6c8e892b93a3d0343d5c333076d7980b3bc810","reviewed":true}
+    }
+  },
+  "mermaid.edit": {
+    "source": "编辑图表",
+    "context": "可视化编辑器中已有 Mermaid 图表上的编辑按钮。",
+    "translations": {
+      "en": {"text":"Edit diagram","sourceRevision":"54ad4367d841f20309636b1872ee32b1bd0899ff08503ec84adba643ee24085a","reviewed":true},
+      "ja": {"text":"図を編集","sourceRevision":"54ad4367d841f20309636b1872ee32b1bd0899ff08503ec84adba643ee24085a","reviewed":true},
+      "it": {"text":"Modifica diagramma","sourceRevision":"54ad4367d841f20309636b1872ee32b1bd0899ff08503ec84adba643ee24085a","reviewed":true},
+      "ru": {"text":"Изменить диаграмму","sourceRevision":"54ad4367d841f20309636b1872ee32b1bd0899ff08503ec84adba643ee24085a","reviewed":true},
+      "ko": {"text":"다이어그램 편집","sourceRevision":"54ad4367d841f20309636b1872ee32b1bd0899ff08503ec84adba643ee24085a","reviewed":true},
+      "fr": {"text":"Modifier le diagramme","sourceRevision":"54ad4367d841f20309636b1872ee32b1bd0899ff08503ec84adba643ee24085a","reviewed":true}
+    }
+  },
+  "mermaid.empty": {
+    "source": "输入 Mermaid 源码以查看预览。",
+    "context": "图表编辑窗口在源码为空时的预览提示",
+    "translations": {
+      "en": {"text":"Enter Mermaid source to see a preview.","sourceRevision":"d867e7c34220c0776c2ad4cc438756ea160905197400581b041df2fb9e50ef44","reviewed":true},
+      "ja": {"text":"Mermaid ソースを入力するとプレビューが表示されます。","sourceRevision":"d867e7c34220c0776c2ad4cc438756ea160905197400581b041df2fb9e50ef44","reviewed":true},
+      "it": {"text":"Inserisci il codice Mermaid per vedere l’anteprima.","sourceRevision":"d867e7c34220c0776c2ad4cc438756ea160905197400581b041df2fb9e50ef44","reviewed":true},
+      "ru": {"text":"Введите код Mermaid, чтобы увидеть предпросмотр.","sourceRevision":"d867e7c34220c0776c2ad4cc438756ea160905197400581b041df2fb9e50ef44","reviewed":true},
+      "ko": {"text":"Mermaid 소스를 입력하면 미리보기가 표시됩니다.","sourceRevision":"d867e7c34220c0776c2ad4cc438756ea160905197400581b041df2fb9e50ef44","reviewed":true},
+      "fr": {"text":"Saisissez du code Mermaid pour afficher un aperçu.","sourceRevision":"d867e7c34220c0776c2ad4cc438756ea160905197400581b041df2fb9e50ef44","reviewed":true}
+    }
+  },
+  "mermaid.error": {
+    "source": "无法生成图表，请检查 Mermaid 源码。",
+    "context": "Mermaid 图表编辑窗口的通用渲染错误提示",
+    "translations": {
+      "en": {"text":"Could not render the diagram. Check the Mermaid source.","sourceRevision":"8ae77f02e5337d87af720a5b422dc8e1b096975e9a0b690a72191b743e933aea","reviewed":true},
+      "ja": {"text":"図を表示できません。Mermaid ソースを確認してください。","sourceRevision":"8ae77f02e5337d87af720a5b422dc8e1b096975e9a0b690a72191b743e933aea","reviewed":true},
+      "it": {"text":"Impossibile visualizzare il diagramma. Controlla il codice Mermaid.","sourceRevision":"8ae77f02e5337d87af720a5b422dc8e1b096975e9a0b690a72191b743e933aea","reviewed":true},
+      "ru": {"text":"Не удалось отобразить диаграмму. Проверьте код Mermaid.","sourceRevision":"8ae77f02e5337d87af720a5b422dc8e1b096975e9a0b690a72191b743e933aea","reviewed":true},
+      "ko": {"text":"다이어그램을 표시할 수 없습니다. Mermaid 소스를 확인하세요.","sourceRevision":"8ae77f02e5337d87af720a5b422dc8e1b096975e9a0b690a72191b743e933aea","reviewed":true},
+      "fr": {"text":"Impossible d’afficher le diagramme. Vérifiez le code Mermaid.","sourceRevision":"8ae77f02e5337d87af720a5b422dc8e1b096975e9a0b690a72191b743e933aea","reviewed":true}
+    }
+  },
+  "mermaid.rendering": {
+    "source": "正在生成图表预览…",
+    "context": "Mermaid 图表编辑窗口正在渲染预览时的提示",
+    "translations": {
+      "en": {"text":"Rendering preview…","sourceRevision":"e4c1c6488076bec8de9c3c1ef2af3fb1ed50d8b42b10a3cd15a643b04ba9886e","reviewed":true},
+      "ja": {"text":"プレビューを生成中…","sourceRevision":"e4c1c6488076bec8de9c3c1ef2af3fb1ed50d8b42b10a3cd15a643b04ba9886e","reviewed":true},
+      "it": {"text":"Generazione dell’anteprima…","sourceRevision":"e4c1c6488076bec8de9c3c1ef2af3fb1ed50d8b42b10a3cd15a643b04ba9886e","reviewed":true},
+      "ru": {"text":"Создаём предпросмотр…","sourceRevision":"e4c1c6488076bec8de9c3c1ef2af3fb1ed50d8b42b10a3cd15a643b04ba9886e","reviewed":true},
+      "ko": {"text":"미리보기 생성 중…","sourceRevision":"e4c1c6488076bec8de9c3c1ef2af3fb1ed50d8b42b10a3cd15a643b04ba9886e","reviewed":true},
+      "fr": {"text":"Génération de l’aperçu…","sourceRevision":"e4c1c6488076bec8de9c3c1ef2af3fb1ed50d8b42b10a3cd15a643b04ba9886e","reviewed":true}
+    }
+  },
+  "mermaid.source": {
+    "source": "Mermaid 源码",
+    "context": "Mermaid 编辑窗口的源码输入框标题和移动端选项卡",
+    "translations": {
+      "en": {"text":"Mermaid source","sourceRevision":"8f9c4c49f428a6d05f30db5ed0e90351978ece543222ee13986934aa6bcdffa2","reviewed":true},
+      "ja": {"text":"Mermaid ソース","sourceRevision":"8f9c4c49f428a6d05f30db5ed0e90351978ece543222ee13986934aa6bcdffa2","reviewed":true},
+      "it": {"text":"Codice Mermaid","sourceRevision":"8f9c4c49f428a6d05f30db5ed0e90351978ece543222ee13986934aa6bcdffa2","reviewed":true},
+      "ru": {"text":"Код Mermaid","sourceRevision":"8f9c4c49f428a6d05f30db5ed0e90351978ece543222ee13986934aa6bcdffa2","reviewed":true},
+      "ko": {"text":"Mermaid 소스","sourceRevision":"8f9c4c49f428a6d05f30db5ed0e90351978ece543222ee13986934aa6bcdffa2","reviewed":true},
+      "fr": {"text":"Code Mermaid","sourceRevision":"8f9c4c49f428a6d05f30db5ed0e90351978ece543222ee13986934aa6bcdffa2","reviewed":true}
+    }
+  },
+  "mermaid.template": {
+    "source": "选择模板",
+    "context": "Mermaid 图表编辑窗口的模板选择器",
+    "translations": {
+      "en": {"text":"Choose a template","sourceRevision":"4d30f361622e5c5b4cbe514ce894a4921d2bc9e9111ea7bdd968fe5684c7fb51","reviewed":true},
+      "ja": {"text":"テンプレートを選択","sourceRevision":"4d30f361622e5c5b4cbe514ce894a4921d2bc9e9111ea7bdd968fe5684c7fb51","reviewed":true},
+      "it": {"text":"Scegli un modello","sourceRevision":"4d30f361622e5c5b4cbe514ce894a4921d2bc9e9111ea7bdd968fe5684c7fb51","reviewed":true},
+      "ru": {"text":"Выбрать шаблон","sourceRevision":"4d30f361622e5c5b4cbe514ce894a4921d2bc9e9111ea7bdd968fe5684c7fb51","reviewed":true},
+      "ko": {"text":"템플릿 선택","sourceRevision":"4d30f361622e5c5b4cbe514ce894a4921d2bc9e9111ea7bdd968fe5684c7fb51","reviewed":true},
+      "fr": {"text":"Choisir un modèle","sourceRevision":"4d30f361622e5c5b4cbe514ce894a4921d2bc9e9111ea7bdd968fe5684c7fb51","reviewed":true}
+    }
+  },
+  "mermaid.templates.blank": {
+    "source": "空白",
+    "context": "用于从头编写或粘贴 Mermaid 源码的空白模板",
+    "translations": {
+      "en": {"text":"Blank","sourceRevision":"05f67c83c020fb68bdf8291fee9184f8ea7a0ac273b4e379a4250e14bb18a8ce","reviewed":true},
+      "ja": {"text":"空白","sourceRevision":"05f67c83c020fb68bdf8291fee9184f8ea7a0ac273b4e379a4250e14bb18a8ce","reviewed":true},
+      "it": {"text":"Vuoto","sourceRevision":"05f67c83c020fb68bdf8291fee9184f8ea7a0ac273b4e379a4250e14bb18a8ce","reviewed":true},
+      "ru": {"text":"Пустой шаблон","sourceRevision":"05f67c83c020fb68bdf8291fee9184f8ea7a0ac273b4e379a4250e14bb18a8ce","reviewed":true},
+      "ko": {"text":"빈 템플릿","sourceRevision":"05f67c83c020fb68bdf8291fee9184f8ea7a0ac273b4e379a4250e14bb18a8ce","reviewed":true},
+      "fr": {"text":"Vierge","sourceRevision":"05f67c83c020fb68bdf8291fee9184f8ea7a0ac273b4e379a4250e14bb18a8ce","reviewed":true}
+    }
+  },
+  "mermaid.templates.flowchart": {
+    "source": "流程图",
+    "context": "Mermaid 图表模板类型",
+    "translations": {
+      "en": {"text":"Flowchart","sourceRevision":"a01c3caf773e58c12fc3386a11075f5955ecca05603c8d1c63ceb2c6ad867acf","reviewed":true},
+      "ja": {"text":"フローチャート","sourceRevision":"a01c3caf773e58c12fc3386a11075f5955ecca05603c8d1c63ceb2c6ad867acf","reviewed":true},
+      "it": {"text":"Diagramma di flusso","sourceRevision":"a01c3caf773e58c12fc3386a11075f5955ecca05603c8d1c63ceb2c6ad867acf","reviewed":true},
+      "ru": {"text":"Блок-схема","sourceRevision":"a01c3caf773e58c12fc3386a11075f5955ecca05603c8d1c63ceb2c6ad867acf","reviewed":true},
+      "ko": {"text":"순서도","sourceRevision":"a01c3caf773e58c12fc3386a11075f5955ecca05603c8d1c63ceb2c6ad867acf","reviewed":true},
+      "fr": {"text":"Diagramme de flux","sourceRevision":"a01c3caf773e58c12fc3386a11075f5955ecca05603c8d1c63ceb2c6ad867acf","reviewed":true}
+    }
+  },
+  "mermaid.templates.gantt": {
+    "source": "甘特图",
+    "context": "Mermaid 图表模板类型",
+    "translations": {
+      "en": {"text":"Gantt chart","sourceRevision":"76fea48f588fb3fccc0f65b499127f70b78f968da4ed43a660c2e485eae8d903","reviewed":true},
+      "ja": {"text":"ガントチャート","sourceRevision":"76fea48f588fb3fccc0f65b499127f70b78f968da4ed43a660c2e485eae8d903","reviewed":true},
+      "it": {"text":"Diagramma di Gantt","sourceRevision":"76fea48f588fb3fccc0f65b499127f70b78f968da4ed43a660c2e485eae8d903","reviewed":true},
+      "ru": {"text":"Диаграмма Ганта","sourceRevision":"76fea48f588fb3fccc0f65b499127f70b78f968da4ed43a660c2e485eae8d903","reviewed":true},
+      "ko": {"text":"간트 차트","sourceRevision":"76fea48f588fb3fccc0f65b499127f70b78f968da4ed43a660c2e485eae8d903","reviewed":true},
+      "fr": {"text":"Diagramme de Gantt","sourceRevision":"76fea48f588fb3fccc0f65b499127f70b78f968da4ed43a660c2e485eae8d903","reviewed":true}
+    }
+  },
+  "mermaid.templates.sequence": {
+    "source": "时序图",
+    "context": "Mermaid 图表模板类型",
+    "translations": {
+      "en": {"text":"Sequence diagram","sourceRevision":"68d62cf4c3c44d005b3a8f8cbdd202dea3253b2d69f6e5680ab82877b6f507eb","reviewed":true},
+      "ja": {"text":"シーケンス図","sourceRevision":"68d62cf4c3c44d005b3a8f8cbdd202dea3253b2d69f6e5680ab82877b6f507eb","reviewed":true},
+      "it": {"text":"Diagramma di sequenza","sourceRevision":"68d62cf4c3c44d005b3a8f8cbdd202dea3253b2d69f6e5680ab82877b6f507eb","reviewed":true},
+      "ru": {"text":"Диаграмма последовательности","sourceRevision":"68d62cf4c3c44d005b3a8f8cbdd202dea3253b2d69f6e5680ab82877b6f507eb","reviewed":true},
+      "ko": {"text":"시퀀스 다이어그램","sourceRevision":"68d62cf4c3c44d005b3a8f8cbdd202dea3253b2d69f6e5680ab82877b6f507eb","reviewed":true},
+      "fr": {"text":"Diagramme de séquence","sourceRevision":"68d62cf4c3c44d005b3a8f8cbdd202dea3253b2d69f6e5680ab82877b6f507eb","reviewed":true}
+    }
+  },
+  "mermaid.templates.state": {
+    "source": "状态图",
+    "context": "Mermaid 图表模板类型",
+    "translations": {
+      "en": {"text":"State diagram","sourceRevision":"77935110eaa7d917e746e343f4ae70691e38546fc79f064fd7539fa937b9b104","reviewed":true},
+      "ja": {"text":"状態遷移図","sourceRevision":"77935110eaa7d917e746e343f4ae70691e38546fc79f064fd7539fa937b9b104","reviewed":true},
+      "it": {"text":"Diagramma di stato","sourceRevision":"77935110eaa7d917e746e343f4ae70691e38546fc79f064fd7539fa937b9b104","reviewed":true},
+      "ru": {"text":"Диаграмма состояний","sourceRevision":"77935110eaa7d917e746e343f4ae70691e38546fc79f064fd7539fa937b9b104","reviewed":true},
+      "ko": {"text":"상태 다이어그램","sourceRevision":"77935110eaa7d917e746e343f4ae70691e38546fc79f064fd7539fa937b9b104","reviewed":true},
+      "fr": {"text":"Diagramme d’états","sourceRevision":"77935110eaa7d917e746e343f4ae70691e38546fc79f064fd7539fa937b9b104","reviewed":true}
+    }
+  },
+  "mermaid.title": {
+    "source": "Mermaid 图表",
+    "context": "编辑或插入 Mermaid 图表的窗口标题",
+    "translations": {
+      "en": {"text":"Mermaid diagram","sourceRevision":"a24b56fa8abb3b095308ea711158f21885deb54f56a39c466d3c52fdb3707fa0","reviewed":true},
+      "ja": {"text":"Mermaid 図","sourceRevision":"a24b56fa8abb3b095308ea711158f21885deb54f56a39c466d3c52fdb3707fa0","reviewed":true},
+      "it": {"text":"Diagramma Mermaid","sourceRevision":"a24b56fa8abb3b095308ea711158f21885deb54f56a39c466d3c52fdb3707fa0","reviewed":true},
+      "ru": {"text":"Диаграмма Mermaid","sourceRevision":"a24b56fa8abb3b095308ea711158f21885deb54f56a39c466d3c52fdb3707fa0","reviewed":true},
+      "ko": {"text":"Mermaid 다이어그램","sourceRevision":"a24b56fa8abb3b095308ea711158f21885deb54f56a39c466d3c52fdb3707fa0","reviewed":true},
+      "fr": {"text":"Diagramme Mermaid","sourceRevision":"a24b56fa8abb3b095308ea711158f21885deb54f56a39c466d3c52fdb3707fa0","reviewed":true}
+    }
+  },
   "moderationRejected": {
     "source": "内容已保存，但未通过敏感词审核，暂不公开。请修改后重新发布，或联系管理员复核。",
     "translations": {
@@ -1196,6 +1413,18 @@
       "ru": {"text":"Введите URL ссылки","sourceRevision":"3bbb1bf0fb23b1130453feeae4aa34781a760faa947f42a2778c04bfb6d261a6","reviewed":true},
       "ko": {"text":"링크 URL을 입력","sourceRevision":"3bbb1bf0fb23b1130453feeae4aa34781a760faa947f42a2778c04bfb6d261a6","reviewed":true},
       "fr": {"text":"Saisissez l’URL du lien","sourceRevision":"3bbb1bf0fb23b1130453feeae4aa34781a760faa947f42a2778c04bfb6d261a6","reviewed":true}
+    }
+  },
+  "toolbar.mermaid": {
+    "source": "插入或编辑 Mermaid 图表",
+    "context": "发帖和回复编辑器工具栏的按钮提示与无障碍标签。打开 Mermaid 图表编辑窗口。",
+    "translations": {
+      "en": {"text":"Insert or edit Mermaid diagram","sourceRevision":"60cc2e0ef208b9aa76ced08145d1c98a4b381c787b694275ba2a7d02a1b865a7","reviewed":true},
+      "ja": {"text":"Mermaid 図を挿入・編集","sourceRevision":"60cc2e0ef208b9aa76ced08145d1c98a4b381c787b694275ba2a7d02a1b865a7","reviewed":true},
+      "it": {"text":"Inserisci o modifica un diagramma Mermaid","sourceRevision":"60cc2e0ef208b9aa76ced08145d1c98a4b381c787b694275ba2a7d02a1b865a7","reviewed":true},
+      "ru": {"text":"Вставить или изменить диаграмму Mermaid","sourceRevision":"60cc2e0ef208b9aa76ced08145d1c98a4b381c787b694275ba2a7d02a1b865a7","reviewed":true},
+      "ko": {"text":"Mermaid 다이어그램 삽입 또는 편집","sourceRevision":"60cc2e0ef208b9aa76ced08145d1c98a4b381c787b694275ba2a7d02a1b865a7","reviewed":true},
+      "fr": {"text":"Insérer ou modifier un diagramme Mermaid","sourceRevision":"60cc2e0ef208b9aa76ced08145d1c98a4b381c787b694275ba2a7d02a1b865a7","reviewed":true}
     }
   },
   "toolbar.orderedList": {

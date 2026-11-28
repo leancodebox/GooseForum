@@ -897,6 +897,40 @@ test('Markdown tables preserve readable columns and scroll inside the post', asy
   await shell.screenshot({ path: `/tmp/gooseforum-table-${testInfo.project.name}.png` })
 })
 
+function mermaidCardStyle(element: Element) {
+  const style = getComputedStyle(element)
+  const svg = element.querySelector('svg')!.getBoundingClientRect()
+  const card = element.getBoundingClientRect()
+  return {
+    border: style.borderTop,
+    borderRadius: style.borderTopLeftRadius,
+    background: style.backgroundColor,
+    padding: style.padding,
+    centered: Math.abs(card.x + card.width / 2 - svg.x - svg.width / 2) < 1,
+  }
+}
+
+test('loads Mermaid on a topic only when a diagram is present', async ({ page }) => {
+  const requests: string[] = []
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname
+    if (/\/mermaid(?:\.core)?(?:-[^/]+)?\.m?js$|\/mermaid\/dist\//.test(path)) requests.push(path)
+  })
+  const payload = structuredClone(topicPage)
+  const post = payload.props.postStream.posts[0]
+  post.renderedContent += '<pre><code class="language-javascript">const example = 1</code></pre>'
+  await page.route('**/__goose_page/p/**', route => route.fulfill({ json: payload }))
+  await page.goto('/p/test/60?lang=en')
+  await expect(page.locator('[data-slot="post-body"] code')).toHaveText('const example = 1')
+  await page.waitForLoadState('networkidle')
+  expect(requests).toEqual([])
+
+  post.renderedContent += '<pre><code class="language-mermaid">flowchart TD\n A --&gt; B</code></pre>'
+  await page.reload()
+  await expect(page.locator('[data-gf-enhanced="mermaid"] svg')).toBeVisible()
+  expect(requests.length).toBeGreaterThan(0)
+})
+
 test('renders Mermaid diagrams and math while preserving invalid source', async ({ page }) => {
   const elkRequests: string[] = []
   page.on('request', request => { if (/\/elk-[^/]+\.(?:m?js)/.test(request.url())) elkRequests.push(request.url()) })
@@ -1199,7 +1233,7 @@ test('places the short-topic reply after the post and shares one composer action
   const toolbar = page.locator('[data-slot="markdown-composer-toolbar"]')
   await expect(toolbar.getByRole('button', { name: 'Post reply' })).toBeVisible()
   await expect(toolbar.getByRole('radio', { name: 'Markdown' })).toBeVisible()
-  await expect(toolbar.getByRole('button', { name: 'Preview' })).toBeVisible()
+  await expect(toolbar.getByRole('radio', { name: 'Preview' })).toBeVisible()
   if (testInfo.project.name === 'mobile-chromium') {
     const editor = page.locator('.markdown-composer-content').filter({ visible: true }).first()
     expect(await editor.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(16)
@@ -2013,6 +2047,186 @@ test('inserts a stable mention and preserves it across editor modes', async ({ p
   await expect(body).toHaveValue('Hello [mention user="12"]@alice[/mention]')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   await page.screenshot({ path: testInfo.outputPath('stable-mention-editor.png'), fullPage: true })
+})
+
+test('previews and edits Mermaid diagrams in the visual editor', async ({ page }) => {
+  await page.goto('/publish?lang=en')
+  const insertDiagram = page.getByRole('button', { name: 'Insert or edit Mermaid diagram' })
+  const dialog = page.getByRole('dialog', { name: 'Mermaid diagram' })
+  const source = dialog.getByRole('textbox', { name: 'Mermaid source' })
+  const sourceTab = dialog.getByRole('tab', { name: 'Mermaid source' })
+  const previewTab = dialog.getByRole('tab', { name: 'Preview' })
+  const preview = dialog.locator('[data-slot="mermaid-dialog-preview"]')
+  const apply = dialog.getByRole('button', { name: 'Apply diagram' })
+  const deleteDiagram = dialog.getByRole('button', { name: 'Delete diagram' })
+  const editor = page.getByRole('textbox', { name: 'Write and format the body directly' })
+  const chart = editor.locator('.mermaid-editor-block')
+  const chartCard = chart.locator('.gf-content-diagram-mermaid')
+  const chartToolbar = chart.locator('.mermaid-editor-toolbar')
+  const editDiagram = chart.getByRole('button', { name: 'Edit diagram' })
+  const deleteInline = chart.getByRole('button', { name: 'Delete diagram' })
+  const modes = page.locator('[data-slot="markdown-composer-toolbar"] [data-slot="toggle-group"]')
+  const editorMode = modes.getByRole('radio', { name: 'Editor', exact: true })
+  const markdownMode = modes.getByRole('radio', { name: 'Markdown', exact: true })
+  const previewMode = modes.getByRole('radio', { name: 'Preview', exact: true })
+
+  await expect(modes.getByRole('radio')).toHaveCount(3)
+  await expect(editorMode).toBeChecked()
+  await expect(markdownMode).toHaveText('MD')
+
+  await insertDiagram.click()
+  await expect(dialog).toBeVisible()
+  await expect(deleteDiagram).toHaveCount(0)
+  if (await previewTab.isVisible()) await previewTab.click()
+  await expect(preview.locator('svg')).toBeVisible()
+  for (const [template, declaration, label] of [
+    ['Sequence diagram', /^sequenceDiagram/, 'Request'],
+    ['State diagram', /^stateDiagram-v2/, 'Working'],
+    ['Gantt chart', /^gantt/, 'Delivery'],
+  ] as const) {
+    await dialog.getByRole('combobox', { name: 'Choose a template' }).click()
+    await page.getByRole('option', { name: template, exact: true }).click()
+    await expect(source).toHaveValue(declaration)
+    if (await previewTab.isVisible()) await previewTab.click()
+    await expect(preview.locator('svg')).toContainText(label)
+  }
+  if (await sourceTab.isVisible()) await sourceTab.click()
+  await source.fill('not a diagram')
+  if (await previewTab.isVisible()) await previewTab.click()
+  await expect(preview.getByRole('alert')).toContainText('Check the Mermaid source.')
+  await expect(apply).toBeDisabled()
+
+  if (await sourceTab.isVisible()) await sourceTab.click()
+  await source.fill('flowchart TD\n  A --> B[Done]')
+  await apply.click()
+  await expect(chart.locator('svg')).toContainText('Done')
+  await expect(editor.locator('pre[data-params="mermaid"]')).toHaveCount(0)
+  await expect(chartToolbar).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await expect(chartToolbar).toHaveCSS('column-gap', '8px')
+  const canHover = await page.evaluate(() => matchMedia('(hover: hover)').matches)
+  if (canHover) {
+    await page.mouse.move(0, 0)
+    await expect(chartToolbar).toHaveCSS('opacity', '0')
+    await chart.hover()
+    await expect(chartToolbar).toHaveCSS('opacity', '1')
+    await page.mouse.move(0, 0)
+    await editDiagram.focus()
+    await expect(chartToolbar).toHaveCSS('opacity', '1')
+    await editDiagram.press('Enter')
+  } else {
+    await expect(chartToolbar).toHaveCSS('opacity', '1')
+    await editDiagram.tap()
+  }
+  await expect(source).toHaveValue('flowchart TD\n  A --> B[Done]')
+  await source.fill('flowchart TD\n  A --> B[Updated]')
+  await apply.click()
+  await expect(chart).toHaveCount(1)
+  await expect(chart.locator('svg')).toContainText('Updated')
+  await expect(editDiagram).toBeFocused()
+  const cardStyle = await chartCard.evaluate(mermaidCardStyle)
+  expect(cardStyle).toMatchObject({ border: expect.stringMatching(/^1px solid /), centered: true })
+
+  const activeColor = await modes.evaluate(element => {
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--color-primary)'
+    element.append(probe)
+    const color = getComputedStyle(probe).color
+    probe.remove()
+    return color
+  })
+  await expect(editorMode).toHaveCSS('background-color', activeColor)
+  await markdownMode.click()
+  await expect(markdownMode).toBeChecked()
+  await expect(markdownMode).toHaveCSS('background-color', activeColor)
+  const body = page.getByPlaceholder('Enter body text, Markdown supported; paste or drag images here')
+  await expect(body).toHaveValue('```mermaid\nflowchart TD\n  A --> B[Updated]\n```')
+  await previewMode.click()
+  await expect(previewMode).toBeChecked()
+  await expect(previewMode).toHaveCSS('background-color', activeColor)
+  const postPreview = page.locator('[data-slot="markdown-composer-preview"] [data-gf-enhanced="mermaid"]')
+  await expect(postPreview).toContainText('Updated')
+  expect(await postPreview.evaluate(mermaidCardStyle)).toEqual(cardStyle)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+
+  await editorMode.click()
+  await chart.hover()
+  await editDiagram.click()
+  await deleteDiagram.click()
+  await expect(chart).toHaveCount(0)
+  await editor.press('ControlOrMeta+z')
+  await expect(chartCard.locator('svg')).toContainText('Updated')
+
+  if (canHover) {
+    await deleteInline.focus()
+    await expect(chartToolbar).toHaveCSS('opacity', '1')
+    await deleteInline.press('Enter')
+  } else await deleteInline.tap()
+  await expect(chart).toHaveCount(0)
+  await expect(editor).toBeFocused()
+  await editor.press('ControlOrMeta+z')
+  await expect(chartCard.locator('svg')).toContainText('Updated')
+
+  const payload = structuredClone(topicPage)
+  payload.props.postStream.posts[0].renderedContent = '<pre><code class="language-mermaid">flowchart TD\n  A --&gt; B[Updated]</code></pre>'
+  await page.route('**/__goose_page/p/**', route => route.fulfill({ json: payload }))
+  await page.goto('/p/test/60?lang=en')
+  const published = page.locator('[data-slot="post-body"] [data-gf-enhanced="mermaid"]')
+  await expect(published).toContainText('Updated')
+  expect(await published.evaluate(mermaidCardStyle)).toEqual(cardStyle)
+})
+
+test('edits a Mermaid fence in Markdown without changing its surrounding content', async ({ page }) => {
+  await page.goto('/publish?lang=en')
+  await page.getByRole('radio', { name: 'Markdown', exact: true }).click()
+  const body = page.getByPlaceholder('Enter body text, Markdown supported; paste or drag images here')
+  const insertDiagram = page.getByRole('button', { name: 'Insert or edit Mermaid diagram' })
+  const dialog = page.getByRole('dialog', { name: 'Mermaid diagram' })
+  const source = dialog.getByRole('textbox', { name: 'Mermaid source' })
+  await body.fill('Before\n\n> ~~~mermaid\n> flowchart TD\n>   A --> B\n> ~~~\n\nAfter')
+  await body.evaluate((field: HTMLTextAreaElement) => {
+    const position = field.value.indexOf('A --> B')
+    field.setSelectionRange(position, position)
+  })
+  await insertDiagram.click()
+  await expect(source).toHaveValue('flowchart TD\n  A --> B')
+  await source.fill('flowchart TD\n  A --> B[Done]')
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(body).toHaveValue('Before\n\n> ~~~mermaid\n> flowchart TD\n>   A --> B\n> ~~~\n\nAfter')
+
+  await insertDiagram.click()
+  await source.fill('flowchart TD\n  A --> B[Updated]')
+  await dialog.getByRole('button', { name: 'Apply diagram' }).click()
+  const edited = 'Before\n\n> ~~~mermaid\n> flowchart TD\n>   A --> B[Updated]\n> ~~~\n\nAfter'
+  await expect(body).toHaveValue(edited)
+
+  await body.evaluate((field: HTMLTextAreaElement) => field.setSelectionRange(field.value.length, field.value.length))
+  await insertDiagram.click()
+  await dialog.getByRole('button', { name: 'Apply diagram' }).click()
+  await expect(body).toHaveValue(`${edited}\n\n\`\`\`mermaid\nflowchart TD\n  A --> B\n\`\`\``)
+
+  await body.evaluate((field: HTMLTextAreaElement) => {
+    const position = field.value.indexOf('A --> B[Updated]')
+    field.setSelectionRange(position, position)
+  })
+  await insertDiagram.click()
+  await dialog.getByRole('button', { name: 'Delete diagram' }).click()
+  await expect(body).toHaveValue('Before\n\nAfter\n\n```mermaid\nflowchart TD\n  A --> B\n```')
+
+  await body.fill('```mermaid\nnot a diagram\n```\n\n```js\nconst value = 1\n```')
+  await page.getByRole('radio', { name: 'Editor', exact: true }).click()
+  const chart = page.locator('.mermaid-editor-block')
+  await expect(chart.getByRole('status')).toContainText('Check the Mermaid source.')
+  await chart.hover()
+  await chart.getByRole('button', { name: 'Edit diagram' }).click()
+  await expect(source).toHaveValue('not a diagram')
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+
+  const code = page.locator('.ProseMirror pre[data-params="js"] > code')
+  await expect(code).toHaveText('const value = 1')
+  await code.click()
+  await code.evaluate(element => window.getSelection()?.collapse(element, element.childNodes.length))
+  await page.keyboard.insertText(';')
+  await expect(code).toHaveText('const value = 1;')
 })
 
 for (const selection of ['click', 'keyboard'] as const) {
@@ -3283,8 +3497,10 @@ for (const mode of ['grid', 'carousel']) {
       return route.fulfill({ json: { code: 0, result: { url: `/static/pic/icons/icon-192.png?image=${uploads}` } } })
     })
     await page.goto('/publish?lang=en')
-    await page.getByRole('combobox', { name: 'Image layout (multiple uploads)' }).click()
-    await page.getByRole('option', { name: mode === 'grid' ? 'Image grid' : 'Image carousel', exact: true }).click()
+    const layout = page.getByRole('combobox', { name: 'Image layout (multiple uploads)' })
+    await expect(layout).toHaveText('Single')
+    await layout.click()
+    await page.getByRole('option', { name: mode === 'grid' ? 'Grid' : 'Carousel', exact: true }).click()
     await page.locator('input[type="file"][accept="image/*"]').first().setInputFiles([
       fileURLToPath(new URL('../static/pic/icons/icon-192.png', import.meta.url)),
       fileURLToPath(new URL('../static/pic/icons/favicon-32.png', import.meta.url)),
@@ -3296,7 +3512,7 @@ for (const mode of ['grid', 'carousel']) {
     await expect(body).toHaveValue(new RegExp(`\\[gallery mode="${mode}"\\]`))
     await page.getByRole('radio', { name: 'Editor', exact: true }).click()
     await expect(gallery.locator('img[src]')).toHaveCount(2)
-    await page.getByRole('button', { name: 'Preview', exact: true }).click()
+    await page.getByRole('radio', { name: 'Preview', exact: true }).click()
     await expect(page.locator(`[data-slot="markdown-composer-preview"] [data-gallery="${mode}"] img`)).toHaveCount(2)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     await page.screenshot({ path: testInfo.outputPath(`gallery-${mode}-editor.png`), fullPage: true })
@@ -3345,7 +3561,10 @@ test('image gallery editing groups existing images and changes layout without so
   await page.getByRole('radio', { name: 'Editor', exact: true }).click()
   const editor = page.getByRole('textbox', { name: 'Write and format the body directly' })
   await editor.getByRole('img', { name: 'First', exact: true }).click()
-  await page.getByRole('button', { name: 'Group nearby images', exact: true }).click()
+  const groupImages = page.getByRole('button', { name: 'Group nearby images', exact: true })
+  await expect(groupImages).toHaveText('Group')
+  await expect(groupImages).toHaveAttribute('data-variant', 'outline')
+  await groupImages.click()
   const group = editor.locator('.gallery-editor-block')
   await expect(group.locator('img[src]')).toHaveCount(2)
   await expect(group).not.toContainText('Keep this')
@@ -3435,7 +3654,7 @@ test('image gallery moves a selected image out and shares the post preview contr
   }
   await group.getByRole('img', { name: 'First', exact: true }).click()
   await group.getByRole('button', { name: 'Image carousel', exact: true }).click()
-  await page.getByRole('button', { name: 'Preview', exact: true }).click()
+  await page.getByRole('radio', { name: 'Preview', exact: true }).click()
   const preview = page.locator('[data-slot="markdown-composer-preview"]')
   await expect(preview.locator('[data-content-variant="post"]')).toHaveCount(1)
   await preview.getByRole('button', { name: 'Next image', exact: true }).click()
@@ -3511,7 +3730,7 @@ test('image gallery splits inline drop images and hides the carousel scrollbar',
   const lines = (await source.inputValue()).split('\n').filter(line => line.includes('!['))
   expect(lines).toHaveLength(3)
   expect(lines.every(line => line.match(/!\[/g)?.length === 1)).toBe(true)
-  await page.getByRole('button', { name: 'Preview', exact: true }).click()
+  await page.getByRole('radio', { name: 'Preview', exact: true }).click()
   const preview = page.locator('[data-slot="markdown-composer-preview"]')
   await expect(preview.locator('[data-gallery="carousel"]')).toHaveCSS('scrollbar-width', 'none')
   await preview.getByRole('button', { name: 'Next image', exact: true }).click()
