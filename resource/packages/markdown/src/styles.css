@@ -248,15 +248,35 @@
       color: var(--typeset-muted);
     }
 
-    &:where(ul.contains-task-list) {
+    &:where(ul.contains-task-list, ul:has(> li.visual-task-item)) {
       padding-inline-start: 0.25em;
       list-style-type: none;
     }
 
     &:where(li.task-list-item > input[type="checkbox"]) {
       margin-inline-end: 0.5em;
+      vertical-align: middle;
+    }
+
+    &:where(.visual-task-row) {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: start;
+      column-gap: 0.5em;
+    }
+
+    &:where(.visual-task-content > :first-child) {
+      margin-block-start: 0;
+    }
+
+    &:where(li.task-list-item > input[type="checkbox"], .visual-task-row > input[type="checkbox"]) {
+      inline-size: 0.875em;
+      block-size: 0.875em;
       accent-color: var(--color-primary, currentColor);
-      vertical-align: -0.1em;
+    }
+
+    &:where(.visual-task-row > input[type="checkbox"]) {
+      margin-block-start: calc((1lh - 0.875em) / 2);
     }
 
     &:where(details) {

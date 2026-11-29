@@ -1382,6 +1382,18 @@
       "fr": {"text":"Écrire un titre clair et choisir les catégories appropriées afin que la discussion soit plus facile à trouver.","sourceRevision":"82fcea6733a704c39465403adeba15705f978703ab0a5a2a8e885a3176f97f05","reviewed":true}
     }
   },
+  "taskCheckbox": {
+    "source": "任务",
+    "context": "可视化编辑器中任务项尚无文字时使用的复选框辅助功能名称。",
+    "translations": {
+      "en": {"text":"Task","sourceRevision":"d14eafb5a0d57838a399ce6b6df9d1bdb3bf90836739f00ae93289efb4fa7001","reviewed":true},
+      "ja": {"text":"タスク","sourceRevision":"d14eafb5a0d57838a399ce6b6df9d1bdb3bf90836739f00ae93289efb4fa7001","reviewed":true},
+      "it": {"text":"Attività","sourceRevision":"d14eafb5a0d57838a399ce6b6df9d1bdb3bf90836739f00ae93289efb4fa7001","reviewed":true},
+      "ru": {"text":"Задача","sourceRevision":"d14eafb5a0d57838a399ce6b6df9d1bdb3bf90836739f00ae93289efb4fa7001","reviewed":true},
+      "ko": {"text":"작업","sourceRevision":"d14eafb5a0d57838a399ce6b6df9d1bdb3bf90836739f00ae93289efb4fa7001","reviewed":true},
+      "fr": {"text":"Tâche","sourceRevision":"d14eafb5a0d57838a399ce6b6df9d1bdb3bf90836739f00ae93289efb4fa7001","reviewed":true}
+    }
+  },
   "titlePlaceholder": {
     "source": "输入主题标题",
     "translations": {
@@ -1722,17 +1734,6 @@
       "ru": {"text":"Пишите и форматируйте текст напрямую","sourceRevision":"d284a690f20b70c06dc4d34622d20f92bab5dfa807067ad5b48124c6fac42882","reviewed":true},
       "ko": {"text":"몸에 직접 쓰기 및 형식","sourceRevision":"d284a690f20b70c06dc4d34622d20f92bab5dfa807067ad5b48124c6fac42882","reviewed":true},
       "fr": {"text":"Écrire et formater le corps directement","sourceRevision":"d284a690f20b70c06dc4d34622d20f92bab5dfa807067ad5b48124c6fac42882","reviewed":true}
-    }
-  },
-  "visualUnsupported": {
-    "source": "当前正文包含任务列表，请继续使用 Markdown 模式编辑。",
-    "translations": {
-      "en": {"text":"This body contains task lists. Continue editing it in Markdown mode.","sourceRevision":"43b7e49fec19c0163d93af5694d6c43003221b1a307d782ef952b0aac6c53d5a","reviewed":true},
-      "ja": {"text":"本文にタスクリストが含まれています。Markdown モードで編集してください。","sourceRevision":"43b7e49fec19c0163d93af5694d6c43003221b1a307d782ef952b0aac6c53d5a","reviewed":true},
-      "it": {"text":"Il contenuto include elenchi di attività. Continua a modificarlo in modalità Markdown.","sourceRevision":"43b7e49fec19c0163d93af5694d6c43003221b1a307d782ef952b0aac6c53d5a","reviewed":true},
-      "ru": {"text":"В тексте есть списки задач. Продолжайте редактировать в режиме Markdown.","sourceRevision":"43b7e49fec19c0163d93af5694d6c43003221b1a307d782ef952b0aac6c53d5a","reviewed":true},
-      "ko": {"text":"이 몸은 작업 목록이 포함되어 있습니다. Markdown 모드에서 계속 편집하십시오.","sourceRevision":"43b7e49fec19c0163d93af5694d6c43003221b1a307d782ef952b0aac6c53d5a","reviewed":true},
-      "fr": {"text":"Ce corps contient des listes de tâches. Continuez à le modifier en mode Markdown.","sourceRevision":"43b7e49fec19c0163d93af5694d6c43003221b1a307d782ef952b0aac6c53d5a","reviewed":true}
     }
   },
   "visualUnsupportedSyntax": {

@@ -10,6 +10,28 @@ import { mathExtension } from "./math";
 export { forumExtensions, mentionMarkdown, mentionQuery, parseExtensionHeader } from "./extensions";
 export { isMathMarkdownSource, mathExtension, mathMarkdown } from "./math";
 
+export function taskListMarkdown(md: MarkdownIt, { renderCheckboxes = false } = {}) {
+  md.core.ruler.before("inline", "goose-task-list", ({ tokens, env }) => {
+    const render = renderCheckboxes && !(env as { visualRestriction?: boolean }).visualRestriction;
+    for (let index = 0; index < tokens.length - 2; index++) {
+      const [item, paragraph, inline] = [tokens[index], tokens[index + 1], tokens[index + 2]];
+      if (item.type !== "list_item_open" || paragraph.type !== "paragraph_open" || inline.type !== "inline") continue;
+      // Match Goldmark, including markers without a space or description after them.
+      const marker = /^\[([\t\r\n\f xX])\]\s*/.exec(inline.content);
+      if (!marker) continue;
+      const checked = marker[1].toLowerCase() === "x";
+      const label = inline.content.slice(marker[0].length);
+      if (render) {
+        // The preview plugin only recognizes markers followed by a space.
+        inline.content = `${checked ? "[x]" : "[ ]"} ${label}`;
+      } else {
+        item.attrSet("data-task-checked", String(checked));
+        inline.content = label;
+      }
+    }
+  });
+}
+
 const renderer = new MarkdownIt({
   html: false,
   linkify: true,
@@ -21,6 +43,7 @@ const renderer = new MarkdownIt({
   .use(taskLists, { enabled: true });
 renderer.use(forumExtensions);
 renderer.use(mathExtension);
+renderer.use(taskListMarkdown, { renderCheckboxes: true });
 renderer.renderer.rules.s_open = () => "<del>";
 renderer.renderer.rules.s_close = () => "</del>";
 const turndown = new TurndownService({
@@ -33,16 +56,8 @@ export const markdownFromClipboard = (data: DataTransfer | null) => {
   const html = data?.getData("text/html") || "";
   return html.trim() ? turndown.turndown(html).trim() : "";
 };
-export function visualMarkdownRestriction(value: string, sourceVersion: 0 | 1 = 1): "task-list" | "unsupported-syntax" | null {
-  const tokens = renderer.parse(value, { sourceVersion });
-  const hasTaskList = tokens.some((token, index) => {
-    if (token.type !== "list_item_open") return false;
-    if (token.attrGet("class")?.split(" ").includes("task-list-item")) return true;
-    // The server also recognizes markers without a following space.
-    const inline = tokens[index + 2];
-    return tokens[index + 1]?.type === "paragraph_open" && inline?.type === "inline" && /^\[[\t\r\n\f xX]\]/.test(inline.content);
-  });
-  if (hasTaskList) return "task-list";
+export function visualMarkdownRestriction(value: string, sourceVersion: 0 | 1 = 1): "unsupported-syntax" | null {
+  const tokens = renderer.parse(value, { sourceVersion, visualRestriction: true });
   const hasUnsupportedSyntax = tokens.some((token) => token.type === "forum_opaque" || token.children?.some((child) => child.type === "text" && /\[\/?[a-z][a-z0-9-]*(?:\s|\])/.test(child.content)));
   return hasUnsupportedSyntax ? "unsupported-syntax" : null;
 }

@@ -229,7 +229,7 @@ export function MarkdownComposer({
       return;
     }
     if (next === "visual" && visualRestriction) {
-      setError(t(visualRestriction === "task-list" ? "visualUnsupported" : "visualUnsupportedSyntax"));
+      setError(t("visualUnsupportedSyntax"));
       return;
     }
     setError("");
@@ -734,6 +734,7 @@ export function MarkdownComposer({
             )
           ) : mode === "visual" ? (
             <VisualMarkdownEditor
+              taskCheckboxLabel={t("taskCheckbox")}
               mathNodeView={(context) => mathNodeView(
                 context,
                 { edit: t("math.edit"), remove: t("math.delete") },

@@ -2609,18 +2609,88 @@ test('chooses a code language and highlights edited code in the visual editor', 
   await expect(markdown).toHaveValue('```plaintext title="example"\nconst answer = 42\n```')
 })
 
-test('keeps task lists and unsupported syntax in Markdown but allows task list examples in code', async ({ page }) => {
+test('aligns task checkboxes with the first line in the editor and preview', async ({ page }) => {
+  await page.goto('/publish?lang=en')
+  await page.getByRole('radio', { name: 'Markdown', exact: true }).click()
+  await page.getByPlaceholder('Enter body text, Markdown supported; paste or drag images here').fill([
+    '## 任务列表', '',
+    '- [x] 完成 Markdown 语法梳理',
+    `- [ ] ${'补充 Mermaid 图表和公式示例，'.repeat(8)}校对全文`,
+    '', '1. [ ] Ordered task',
+  ].join('\n'))
+  const visual = page.locator('.ProseMirror')
+  const preview = page.locator('[data-slot="markdown-composer-preview"]')
+  await page.getByRole('radio', { name: 'Editor', exact: true }).click()
+  await expect(visual.locator('ol > li')).toHaveCSS('display', 'list-item')
+  await page.evaluate(() => document.fonts.ready)
+
+  function checkboxLayout(item: Element) {
+    const checkbox = item.querySelector('input')!.getBoundingClientRect()
+    const text = document.createTreeWalker(item, NodeFilter.SHOW_TEXT)
+    let node = text.nextNode()
+    while (node && !node.textContent?.trim()) node = text.nextNode()
+    const start = node!.textContent!.search(/\S/)
+    const range = document.createRange()
+    range.setStart(node!, start)
+    range.setEnd(node!, start + 1)
+    const firstGlyph = range.getBoundingClientRect()
+    const list = item.parentElement!.getBoundingClientRect()
+    return {
+      indent: checkbox.x - list.x,
+      offset: checkbox.y + checkbox.height / 2 - firstGlyph.y - firstGlyph.height / 2,
+    }
+  }
+  const editorItems = visual.locator('ul > .visual-task-item')
+  const edited = [await editorItems.first().evaluate(checkboxLayout), await editorItems.last().evaluate(checkboxLayout)]
+  await page.getByRole('radio', { name: 'Preview', exact: true }).click()
+  const previewItems = preview.locator('ul > .task-list-item')
+  const rendered = [await previewItems.first().evaluate(checkboxLayout), await previewItems.last().evaluate(checkboxLayout)]
+  for (let index = 0; index < edited.length; index++) {
+    expect(Math.abs(edited[index].offset)).toBeLessThan(3)
+    expect(Math.abs(edited[index].indent - rendered[index].indent)).toBeLessThan(1)
+    expect(Math.abs(edited[index].offset - rendered[index].offset)).toBeLessThan(3)
+  }
+})
+
+test('toggles task lists in the visual editor and preserves their Markdown and code examples', async ({ page }) => {
   await page.goto('/publish?lang=en')
   const markdown = page.getByRole('radio', { name: 'Markdown', exact: true })
   const editor = page.getByRole('radio', { name: 'Editor', exact: true })
   const body = page.getByPlaceholder('Enter body text, Markdown supported; paste or drag images here')
+  const visualBody = page.getByRole('textbox', { name: 'Write and format the body directly' })
   await markdown.click()
 
   await body.fill('- [x] Done\n- [ ] Next')
   await editor.click()
+  await expect(editor).toBeChecked()
+  const done = page.getByRole('checkbox', { name: 'Done', exact: true })
+  const next = page.getByRole('checkbox', { name: 'Next', exact: true })
+  await expect(done).toBeChecked()
+  await expect(next).not.toBeChecked()
+  await next.press('Space')
+  await done.uncheck()
+  await expect(next).toBeChecked()
+  await markdown.click()
   await expect(markdown).toBeChecked()
-  await expect(body).toHaveValue('- [x] Done\n- [ ] Next')
-  await expect(page.getByText('This body contains task lists. Continue editing it in Markdown mode.')).toBeVisible()
+  await expect(body).toHaveValue('- [ ] Done\n- [x] Next')
+
+  await editor.click()
+  await expect(visualBody).toBeFocused()
+  await visualBody.locator('.visual-task-item p').last().evaluate(element => window.getSelection()?.collapse(element, element.childNodes.length))
+  await page.keyboard.press('Enter')
+  await page.keyboard.insertText('Added')
+  await expect(page.getByRole('checkbox', { name: 'Added', exact: true })).not.toBeChecked()
+  await markdown.click()
+  await expect(body).toHaveValue('- [ ] Done\n- [x] Next\n- [ ] Added')
+
+  await body.fill('- Ordinary')
+  await editor.click()
+  await expect(visualBody).toBeFocused()
+  await visualBody.locator('li p').evaluate(element => window.getSelection()?.collapse(element, 0))
+  await page.keyboard.type('[ ] ')
+  await expect(page.getByRole('checkbox', { name: 'Ordinary', exact: true })).not.toBeChecked()
+  await markdown.click()
+  await expect(body).toHaveValue('- [ ] Ordinary')
 
   await body.fill('[future]Example[/future]')
   await editor.click()

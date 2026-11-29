@@ -3,12 +3,30 @@ import { insertBlock, insertInline, markdownFence, renderMarkdown, selectedMarkd
 import { parseEditableVisualMarkdown, serializeVisualMarkdown } from "../src/site/editor/visual-markdown-schema";
 
 describe("React Markdown editor primitives", () => {
-  it("detects task items by their list context", () => {
-    for (const source of ["- [ ] Next\n- [x] Done", "> 1. [X] Done", "- Parent\n  - [x] Nested", "- [x]\tDone", "- [ ]"]) {
-      expect(visualMarkdownRestriction(source), source).toBe("task-list");
+  it("round-trips task items alongside ordinary lists and code examples", () => {
+    for (const [source, expected, checks] of [
+      ["- [ ] Next\n- [x] Done\n- Ordinary", "- [ ] Next\n- [x] Done\n- Ordinary", [false, true, null]],
+      ["> 1. [X] **Done**", "> 1. [x] **Done**", [true]],
+      ["- Parent\n  - [x] Nested", "- Parent\n  - [x] Nested", [null, true]],
+      ["- [x]\tDone\n- [ ]", "- [x] Done\n- [ ]", [true, false]],
+    ] as const) {
+      expect(visualMarkdownRestriction(source), source).toBeNull();
+      const doc = parseEditableVisualMarkdown(source);
+      const checked: unknown[] = [];
+      doc.descendants(node => { if (node.type.name === "list_item") checked.push(node.attrs.checked); });
+      expect(checked, source).toEqual(checks);
+      expect(serializeVisualMarkdown(doc)).toBe(expected);
+      for (const input of [source, expected]) {
+        const html = renderMarkdown(input);
+        expect(html.match(/type="checkbox"/g)).toHaveLength(checks.filter(check => check !== null).length);
+        expect(html.match(/checked=""/g) ?? []).toHaveLength(checks.filter(check => check === true).length);
+      }
     }
     for (const source of ["```markdown\n- [x] Example\n```", "    - [ ] Example", "`- [x] Example`", "- ```markdown\n  - [x] Example\n  ```"]) {
       expect(visualMarkdownRestriction(source), source).toBeNull();
+      parseEditableVisualMarkdown(source).descendants(node => {
+        if (node.type.name === "list_item") expect(node.attrs.checked, source).toBeNull();
+      });
     }
   });
 

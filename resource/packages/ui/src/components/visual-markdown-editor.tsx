@@ -12,6 +12,7 @@ import {
 } from "prosemirror-commands";
 import { closeHistory, history, redo, undo } from "prosemirror-history";
 import {
+  InputRule,
   inputRules,
   textblockTypeInputRule,
   wrappingInputRule,
@@ -42,6 +43,45 @@ import {
   serializeVisualMarkdown,
   visualMarkdownSchema,
 } from "../lib/visual-markdown-schema";
+
+function taskItemView(node: ProseMirrorNode, view: EditorView, getPos: () => number | undefined, label: () => string): NodeView {
+  const document = view.dom.ownerDocument;
+  const dom = document.createElement("li");
+  dom.className = "visual-task-item";
+  const checkbox = document.createElement("input");
+  checkbox.type = "checkbox";
+  checkbox.contentEditable = "false";
+  const row = document.createElement("div");
+  row.className = "visual-task-row";
+  const contentDOM = document.createElement("div");
+  contentDOM.className = "visual-task-content";
+  row.append(checkbox, contentDOM);
+  dom.append(row);
+
+  function update(next: ProseMirrorNode) {
+    if (next.type !== node.type || next.attrs.checked === null) return false;
+    checkbox.checked = next.attrs.checked === true;
+    checkbox.setAttribute("aria-label", next.firstChild?.textContent.trim() || label());
+    dom.dataset.taskChecked = String(checkbox.checked);
+    return true;
+  }
+  update(node);
+  checkbox.addEventListener("change", () => {
+    const pos = getPos();
+    if (pos === undefined || !view.editable) {
+      checkbox.checked = dom.dataset.taskChecked === "true";
+      return;
+    }
+    view.dispatch(view.state.tr.setNodeAttribute(pos, "checked", checkbox.checked));
+  });
+  return {
+    dom,
+    contentDOM,
+    update,
+    stopEvent: event => event.target === checkbox,
+    ignoreMutation: mutation => mutation.type !== "selection" && !contentDOM.contains(mutation.target),
+  };
+}
 
 function restoreBoundaryParagraphs(transaction: Transaction) {
   const galleries: Array<{ pos: number; node: ProseMirrorNode }> = [];
@@ -242,6 +282,7 @@ export const VisualMarkdownEditor = forwardRef<
     highlightCodeBlock?: CodeBlockHighlighter;
     mathNodeView?: CodeBlockNodeView;
     galleryLabels?: GalleryLabels;
+    taskCheckboxLabel?: string;
     value: string;
     placeholder: string;
     disabled?: boolean;
@@ -254,11 +295,13 @@ export const VisualMarkdownEditor = forwardRef<
     onDrop?(event: DragEvent): void;
   }
 >(function VisualMarkdownEditor(
-  { value, codeBlockNodeView, highlightCodeBlock, mathNodeView, galleryLabels, placeholder, disabled = false, editorClassName, onChange, onPaste, onDrop, sourceVersion = 1, onMentionQuery, onMentionKeyDown },
+  { value, codeBlockNodeView, highlightCodeBlock, mathNodeView, galleryLabels, taskCheckboxLabel = "Task", placeholder, disabled = false, editorClassName, onChange, onPaste, onDrop, sourceVersion = 1, onMentionQuery, onMentionKeyDown },
   ref,
 ) {
   const galleryLabelsRef = useRef(galleryLabels);
   galleryLabelsRef.current = galleryLabels;
+  const taskCheckboxLabelRef = useRef(taskCheckboxLabel);
+  taskCheckboxLabelRef.current = taskCheckboxLabel;
   const codeBlockNodeViewRef = useRef(codeBlockNodeView);
   useLayoutEffect(() => { codeBlockNodeViewRef.current = codeBlockNodeView; }, [codeBlockNodeView]);
   const mathNodeViewRef = useRef(mathNodeView);
@@ -286,6 +329,7 @@ export const VisualMarkdownEditor = forwardRef<
   dropRef.current = onDrop;
   const createState = useCallback((markdown: string) => {
     const listItem = visualMarkdownSchema.nodes.list_item;
+    const splitItem = splitListItem(listItem);
     return EditorState.create({
       doc: parseEditableVisualMarkdown(markdown, versionRef.current),
       plugins: [
@@ -305,6 +349,11 @@ export const VisualMarkdownEditor = forwardRef<
               visualMarkdownSchema.nodes.ordered_list,
               (match) => ({ order: Number(match[1]) }),
             ),
+            new InputRule(/^\[([ xX])\] $/, (state, match, from, to) => {
+              const start = state.doc.resolve(from);
+              if (start.depth < 2 || start.node(-1).type !== listItem || start.index(-1) !== 0 || start.node(-1).attrs.checked !== null) return null;
+              return state.tr.setNodeAttribute(start.before(-1), "checked", match[1].toLowerCase() === "x").delete(from, to);
+            }),
             textblockTypeInputRule(
               /^(#{1,6})\s$/,
               visualMarkdownSchema.nodes.heading,
@@ -322,7 +371,17 @@ export const VisualMarkdownEditor = forwardRef<
           "Mod-y": redo,
           "Mod-b": toggleMark(visualMarkdownSchema.marks.strong),
           "Mod-i": toggleMark(visualMarkdownSchema.marks.em),
-          Enter: splitListItem(listItem),
+          Enter: (state, dispatch, view) => {
+            const { $from } = state.selection;
+            if ($from.depth < 2 || $from.node(-1).type !== listItem || $from.node(-1).attrs.checked === null || !$from.parent.content.size) {
+              return splitItem(state, dispatch, view);
+            }
+            return splitItem(state, dispatch && (transaction => {
+              const cursor = transaction.selection.$from;
+              transaction.setNodeAttribute(cursor.before(-1), "checked", false);
+              dispatch(transaction);
+            }), view);
+          },
           Tab: chainCommands(goToNextCell(1), sinkListItem(listItem)),
           "Shift-Tab": chainCommands(goToNextCell(-1), liftListItem(listItem)),
         }),
@@ -350,6 +409,9 @@ export const VisualMarkdownEditor = forwardRef<
       state: createState(valueRef.current),
       nodeViews: {
         table: editableTableView,
+        list_item: (node, editor, getPos) => node.attrs.checked === null
+          ? DOMSerializer.renderSpec(editor.dom.ownerDocument, node.type.spec.toDOM!(node))
+          : taskItemView(node, editor, getPos, () => taskCheckboxLabelRef.current),
         gallery: (node, editor, getPos) => galleryNodeView(node, editor, getPos, () => galleryLabelsRef.current ?? { grid: "Grid", carousel: "Carousel", ungroup: "Ungroup", moveBefore: "Move image earlier", moveAfter: "Move image later", previous: "Previous image", next: "Next image", moveOut: "Move out of group" }),
         ...(hasCodeBlockNodeView && {
           code_block: sourceNodeView(() => codeBlockNodeViewRef.current),

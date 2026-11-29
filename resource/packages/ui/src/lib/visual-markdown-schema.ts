@@ -1,6 +1,6 @@
 import MarkdownIt from "markdown-it";
 import type Token from "markdown-it/lib/token.mjs";
-import { forumExtensions, mathExtension, mathMarkdown } from "@gooseforum/markdown";
+import { forumExtensions, mathExtension, mathMarkdown, taskListMarkdown } from "@gooseforum/markdown";
 import {
   Fragment,
   Schema,
@@ -41,6 +41,11 @@ const nodes = baseSchema.spec.nodes.update("heading", {
 }).update("horizontal_rule", {
   ...baseSchema.spec.nodes.get("horizontal_rule"),
   toDOM: () => ["hr"],
+}).update("list_item", {
+  ...baseSchema.spec.nodes.get("list_item"),
+  attrs: { checked: { default: null } },
+  toDOM: (node) => ["li", { "data-task-checked": node.attrs.checked === null ? null : String(node.attrs.checked) }, 0],
+  parseDOM: [{ tag: "li", getAttrs: (element) => ({ checked: taskChecked(element.getAttribute("data-task-checked")) }) }],
 }).addBefore("text", "math_inline", mathNode(false))
   .addBefore("text", "math_block", mathNode(true))
   .addBefore("text", "gallery", {
@@ -83,13 +88,18 @@ const tokenizer = new MarkdownIt({
   linkify: false,
   typographer: false,
 });
+function taskChecked(attribute: string | null) {
+  return attribute === null ? null : attribute === "true";
+}
 tokenizer.use(forumExtensions);
 tokenizer.use(mathExtension);
+tokenizer.use(taskListMarkdown);
 export const visualMarkdownParser = new MarkdownParser(
   visualMarkdownSchema,
   tokenizer,
   {
     ...defaultMarkdownParser.tokens,
+    list_item: { block: "list_item", getAttrs: (token) => ({ checked: taskChecked(token.attrGet("data-task-checked")) }) },
     math_inline: { node: "math_inline", getAttrs: (token) => ({ source: token.content }) },
     math_block: { node: "math_block", getAttrs: (token) => ({ source: token.content }) },
     gallery: { block: "gallery", getAttrs: (token) => ({ mode: token.attrGet("data-gallery") }) },
@@ -176,6 +186,15 @@ export const visualMarkdownSerializer = new MarkdownSerializer(
       state.closeBlock(node);
     },
     mention(state, node) { state.write(`[mention user="${node.attrs.user}"]${node.attrs.label}[/mention]`); },
+    list_item(state, node) {
+      if (node.attrs.checked !== null) {
+        const first = node.firstChild;
+        const hasLabel = first?.type.name === "paragraph" && first.content.size > 0;
+        state.write(`${node.attrs.checked ? "[x]" : "[ ]"}${hasLabel ? " " : ""}`);
+        if (!hasLabel && (node.childCount > 1 || first?.type.name !== "paragraph")) state.closeBlock(node);
+      }
+      state.renderContent(node);
+    },
     paragraph(state, node, parent, index) {
       if (!node.content.size) {
         (state as typeof state & { flushClose(): void }).flushClose();
