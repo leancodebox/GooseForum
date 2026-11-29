@@ -4625,3 +4625,34 @@ for (const provider of ['hcaptcha', 'recaptcha_v2', 'recaptcha_v3']) {
     await expect.poll(() => submitted).toMatchObject({ captchaToken: provider === 'recaptcha_v3' ? `public-key:${action}` : 'widget-token' })
   })
 }
+
+test('topic code blocks copy only their own source', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const source = '  const value = "<ok>";\n\n'
+  const post = { ...topicPage.props.postStream.posts[0], renderedContent: '<p><code>inline</code></p><pre><code>plain</code></pre><pre><code class="language-js">  const value = "&lt;ok&gt;";\n\n</code></pre>' }
+  await page.route('**/__goose_page/**', route => route.fulfill({ json: { ...topicPage, props: { ...topicPage.props, postStream: { ...topicPage.props.postStream, posts: [post] } } } }))
+  await page.goto('/p/test/60?lang=en')
+  const buttons = page.getByRole('button', { name: 'Copy code', exact: true })
+  await expect(buttons).toHaveCount(2)
+  const singleLine = page.locator('pre').filter({ hasText: 'plain' })
+  const verticalOffset = await singleLine.evaluate(pre => {
+    const button = pre.querySelector('button')!.getBoundingClientRect()
+    const block = pre.getBoundingClientRect()
+    return Math.abs(button.top + button.height / 2 - block.top - block.height / 2)
+  })
+  expect(verticalOffset).toBeLessThan(1)
+  const button = buttons.last()
+  const block = page.locator('pre').filter({ has: page.locator('code.language-js') })
+  await expect(block.locator('.gf-code-copy-overlay')).toHaveCSS('height', '0px')
+  if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) {
+    await expect(button).toHaveCSS('opacity', '0')
+    await button.focus()
+    await expect(button).toHaveCSS('opacity', '1')
+    await button.blur()
+    await block.hover()
+  }
+  await expect(button).toHaveCSS('opacity', '1')
+  await button.click()
+  await expect(page.getByRole('button', { name: 'Copied', exact: true })).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(source)
+})

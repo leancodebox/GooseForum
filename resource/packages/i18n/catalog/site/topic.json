@@ -98,6 +98,28 @@
       "fr": {"text":"Fermer","sourceRevision":"cd359a6a768eb1e10e9d6c7a6594aa7bb1e997582cceaa75e81bb1493c20bbff","reviewed":true}
     }
   },
+  "codeCopied": {
+    "source": "已复制",
+    "translations": {
+      "en": {"text":"Copied","sourceRevision":"7ba67a9c90baf6e22a04c819f47e08114688d0e18241ee11268ccb0aee3bdd31","reviewed":true},
+      "ja": {"text":"コピー済み","sourceRevision":"7ba67a9c90baf6e22a04c819f47e08114688d0e18241ee11268ccb0aee3bdd31","reviewed":true},
+      "it": {"text":"Copiato","sourceRevision":"7ba67a9c90baf6e22a04c819f47e08114688d0e18241ee11268ccb0aee3bdd31","reviewed":true},
+      "ru": {"text":"Скопировано","sourceRevision":"7ba67a9c90baf6e22a04c819f47e08114688d0e18241ee11268ccb0aee3bdd31","reviewed":true},
+      "ko": {"text":"복사됨","sourceRevision":"7ba67a9c90baf6e22a04c819f47e08114688d0e18241ee11268ccb0aee3bdd31","reviewed":true},
+      "fr": {"text":"Copié","sourceRevision":"7ba67a9c90baf6e22a04c819f47e08114688d0e18241ee11268ccb0aee3bdd31","reviewed":true}
+    }
+  },
+  "codeCopyFailed": {
+    "source": "复制失败，请手动复制",
+    "translations": {
+      "en": {"text":"Copy failed. Copy manually.","sourceRevision":"8c4231702de36f520606882988449d12a52d61778fc630302b5652d5dcab9342","reviewed":true},
+      "ja": {"text":"コピーできませんでした。手動でコピーしてください。","sourceRevision":"8c4231702de36f520606882988449d12a52d61778fc630302b5652d5dcab9342","reviewed":true},
+      "it": {"text":"Copia non riuscita. Copia manualmente.","sourceRevision":"8c4231702de36f520606882988449d12a52d61778fc630302b5652d5dcab9342","reviewed":true},
+      "ru": {"text":"Не удалось скопировать. Скопируйте вручную.","sourceRevision":"8c4231702de36f520606882988449d12a52d61778fc630302b5652d5dcab9342","reviewed":true},
+      "ko": {"text":"복사하지 못했습니다. 직접 복사해 주세요.","sourceRevision":"8c4231702de36f520606882988449d12a52d61778fc630302b5652d5dcab9342","reviewed":true},
+      "fr": {"text":"Échec de la copie. Copiez le code manuellement.","sourceRevision":"8c4231702de36f520606882988449d12a52d61778fc630302b5652d5dcab9342","reviewed":true}
+    }
+  },
   "collapseReply": {
     "source": "收起",
     "translations": {
@@ -140,6 +162,17 @@
       "ru": {"text":"Подтвердить восстановление","sourceRevision":"264e123c9a1d196bd83edd25d81ab154515f0c4f2cd8ec1bd20768111605240c","reviewed":true},
       "ko": {"text":"다시 표시하기","sourceRevision":"264e123c9a1d196bd83edd25d81ab154515f0c4f2cd8ec1bd20768111605240c","reviewed":true},
       "fr": {"text":"Rétablir","sourceRevision":"264e123c9a1d196bd83edd25d81ab154515f0c4f2cd8ec1bd20768111605240c","reviewed":true}
+    }
+  },
+  "copyCode": {
+    "source": "复制代码",
+    "translations": {
+      "en": {"text":"Copy code","sourceRevision":"bbe067960a950dfdba001a958d23b4982d502957ccd7e4106ab359cc30a61a2d","reviewed":true},
+      "ja": {"text":"コードをコピー","sourceRevision":"bbe067960a950dfdba001a958d23b4982d502957ccd7e4106ab359cc30a61a2d","reviewed":true},
+      "it": {"text":"Copia codice","sourceRevision":"bbe067960a950dfdba001a958d23b4982d502957ccd7e4106ab359cc30a61a2d","reviewed":true},
+      "ru": {"text":"Копировать код","sourceRevision":"bbe067960a950dfdba001a958d23b4982d502957ccd7e4106ab359cc30a61a2d","reviewed":true},
+      "ko": {"text":"코드 복사","sourceRevision":"bbe067960a950dfdba001a958d23b4982d502957ccd7e4106ab359cc30a61a2d","reviewed":true},
+      "fr": {"text":"Copier le code","sourceRevision":"bbe067960a950dfdba001a958d23b4982d502957ccd7e4106ab359cc30a61a2d","reviewed":true}
     }
   },
   "copyLink": {

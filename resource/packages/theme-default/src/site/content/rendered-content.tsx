@@ -19,14 +19,17 @@ export function RenderedContent({
   className,
   variant = "post",
   previewImages = false,
+  copyCode = false,
   mermaidLabels,
 }: {
   html: string;
   className?: string;
   variant?: "post" | "announcement";
   previewImages?: boolean;
+  copyCode?: boolean;
   mermaidLabels?: MermaidLabels;
 }) {
+  const { t } = useTranslation("site.topic");
   const diagramLabel = mermaidLabels?.diagram;
   const codeLabel = mermaidLabels?.code;
   const [lightbox, setLightbox] = useState<{ images: Array<{ src: string; alt: string }>; index: number } | null>(null);
@@ -39,6 +42,37 @@ export function RenderedContent({
   useEffect(() => {
     if (root.current) return enhanceCodeBlocks(root.current);
   }, [html, variant]);
+  useEffect(() => {
+    if (!copyCode || !root.current) return;
+    const controls = Array.from(root.current.querySelectorAll("pre > code"), code => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "gf-code-copy not-typeset";
+      button.textContent = t("copyCode");
+      button.setAttribute("aria-live", "polite");
+      const overlay = document.createElement("span");
+      overlay.className = "gf-code-copy-overlay";
+      overlay.append(button);
+      code.before(overlay);
+      let timer: ReturnType<typeof setTimeout>;
+      button.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(code.textContent ?? "");
+          button.textContent = t("codeCopied");
+        } catch {
+          button.textContent = t("codeCopyFailed");
+        }
+        if (!button.isConnected) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => { button.textContent = t("copyCode"); }, 2400);
+      };
+      return () => {
+        clearTimeout(timer);
+        overlay.remove();
+      };
+    });
+    return () => controls.forEach(remove => remove());
+  }, [copyCode, html, variant, t]);
   useEffect(() => {
     if (root.current) enhanceMath(root.current);
   }, [html, variant]);

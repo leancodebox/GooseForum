@@ -1487,7 +1487,7 @@ function PostRow({
           </div>
         ) : (
           <>
-            <RenderedContent html={post.renderedContent} mermaidLabels={{ diagram: t("mermaidDiagram"), code: t("mermaidCode") }} />
+            <RenderedContent copyCode html={post.renderedContent} mermaidLabels={{ diagram: t("mermaidDiagram"), code: t("mermaidCode") }} />
             <AttachmentList files={post.attachments || []} />
           </>
         )}
