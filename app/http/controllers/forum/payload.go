@@ -335,6 +335,7 @@ type TopicDetailPayload struct {
 	IsWatched     bool                   `json:"isWatched"`
 	CreatedAt     string                 `json:"createdAt"`
 	UpdatedAt     string                 `json:"updatedAt"`
+	LastPostedAt  string                 `json:"lastPostedAt"`
 }
 
 type PostPayload struct {
@@ -1425,6 +1426,10 @@ func buildTopicDetailPayload(c *gin.Context, topic *topics.Entity, firstPost *po
 		createdAt = firstPost.CreatedAt
 		updatedAt = firstPost.UpdatedAt
 	}
+	lastPostedAt := createdAt
+	if topic.LastPostedAt != nil && !topic.LastPostedAt.IsZero() {
+		lastPostedAt = *topic.LastPostedAt
+	}
 
 	return TopicDetailPayload{
 		ID:            topic.Id,
@@ -1446,6 +1451,7 @@ func buildTopicDetailPayload(c *gin.Context, topic *topics.Entity, firstPost *po
 		IsWatched:     isWatched,
 		CreatedAt:     createdAt.Format(time.DateTime),
 		UpdatedAt:     updatedAt.Format(time.DateTime),
+		LastPostedAt:  lastPostedAt.Format(time.DateTime),
 	}
 }
 

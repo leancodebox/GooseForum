@@ -361,6 +361,7 @@ export interface TopicDetailPayload {
   isWatched: boolean
   createdAt: string
   updatedAt: string
+  lastPostedAt?: string
 }
 
 export interface PostPayload {

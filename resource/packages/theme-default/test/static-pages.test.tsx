@@ -1781,6 +1781,7 @@ describe("AppShell and static pages", () => {
         isWatched: true,
         createdAt: post.createdAt,
         updatedAt: post.createdAt,
+        lastPostedAt: "2026-09-21 08:00:00",
       },
       postStream: {
         posts: [post],
@@ -1807,6 +1808,7 @@ describe("AppShell and static pages", () => {
             postNo: 2,
             content: "Second",
             renderedContent: "<p>Second</p>",
+            createdAt: "2026-09-21 08:00:00",
             isOwnPost: false,
           },
         ],
@@ -1943,7 +1945,7 @@ describe("AppShell and static pages", () => {
       screen.getByRole("button", { name: /^最早内容:/ }),
     ).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: /^最新回复:/ }),
+      screen.getByRole("button", { name: /^最新回复: .*9月21日$/ }),
     ).toBeTruthy();
     expect(
       screen

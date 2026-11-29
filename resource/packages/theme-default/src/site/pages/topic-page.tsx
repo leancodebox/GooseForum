@@ -1721,9 +1721,8 @@ function TopicAside({
   t: Translate;
   onSelect(value: number): Promise<number | undefined>;
 }) {
-  const endDate = hasAfter
-    ? page.topic.updatedAt
-    : posts.at(-1)?.createdAt || page.topic.updatedAt;
+  const loadedEndDate = hasAfter ? undefined : posts.at(-1)?.createdAt;
+  const endDate = loadedEndDate || page.topic.lastPostedAt || page.topic.createdAt;
   return (
     <aside className="contents min-w-0 xl:block">
       <div className="contents sticky top-19 xl:block">

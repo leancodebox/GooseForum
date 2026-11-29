@@ -196,6 +196,8 @@ func TestBuildTopicDetailPropsReadsTopicPostTables(t *testing.T) {
 	hotdataserve.ClearTopicCategoryCache()
 
 	now := time.Date(2026, 7, 7, 12, 0, 0, 0, time.UTC)
+	firstPostEditedAt := now.Add(time.Minute)
+	lastPostedAt := now.Add(2 * time.Minute)
 	topicID := uint64(990010)
 	firstPostID := uint64(990100)
 	replyPostID := uint64(990101)
@@ -230,15 +232,16 @@ func TestBuildTopicDetailPropsReadsTopicPostTables(t *testing.T) {
 		ProcessStatus:  0,
 		ReplyCount:     2,
 		PostSeq:        3,
+		LastPostedAt:   &lastPostedAt,
 		CreatedAt:      now,
 		UpdatedAt:      now,
 	}
 	conn.Create(&topic)
-	firstPost := posts.Entity{Id: firstPostID, TopicId: topicID, PostNo: 1, UserId: authorID, Content: "first", RenderedHTML: "<p>first</p>", RenderedVersion: 1, CreatedAt: now, UpdatedAt: now}
+	firstPost := posts.Entity{Id: firstPostID, TopicId: topicID, PostNo: 1, UserId: authorID, Content: "first", RenderedHTML: "<p>first</p>", RenderedVersion: 1, CreatedAt: now, UpdatedAt: firstPostEditedAt}
 	conn.Create(&firstPost)
 	conn.Model(&topics.Entity{}).Where("id = ?", topicID).Update("first_post_id", firstPost.Id)
 	conn.Create(&posts.Entity{Id: replyPostID, TopicId: topicID, PostNo: 2, UserId: replyerID, ReplyToPostId: firstPostID, Content: "reply", RenderedHTML: "<p>reply</p>", RenderedVersion: 1, CreatedAt: now.Add(time.Minute), UpdatedAt: now.Add(time.Minute)})
-	conn.Create(&posts.Entity{Id: secondReplyPostID, TopicId: topicID, PostNo: 3, UserId: replyerID, ReplyToPostId: firstPostID, Content: "second reply", RenderedHTML: "<p>second reply</p>", RenderedVersion: 1, CreatedAt: now.Add(2 * time.Minute), UpdatedAt: now.Add(2 * time.Minute)})
+	conn.Create(&posts.Entity{Id: secondReplyPostID, TopicId: topicID, PostNo: 3, UserId: replyerID, ReplyToPostId: firstPostID, Content: "second reply", RenderedHTML: "<p>second reply</p>", RenderedVersion: 1, CreatedAt: lastPostedAt, UpdatedAt: lastPostedAt})
 	conn.Create(&topicUserAction.Entity{UserId: authorID, TopicId: topicID, LikedAt: &now, WatchedAt: &now})
 
 	gin.SetMode(gin.TestMode)
@@ -248,6 +251,9 @@ func TestBuildTopicDetailPropsReadsTopicPostTables(t *testing.T) {
 
 	if props.Topic.ID != topicID || props.Topic.MaxPostNo != 3 {
 		t.Fatalf("topic payload mismatch: %#v", props.Topic)
+	}
+	if props.Topic.UpdatedAt != firstPostEditedAt.Format(time.DateTime) || props.Topic.LastPostedAt != lastPostedAt.Format(time.DateTime) {
+		t.Fatalf("topic timestamps: updatedAt = %q, lastPostedAt = %q", props.Topic.UpdatedAt, props.Topic.LastPostedAt)
 	}
 	if len(props.Topic.Categories) != 1 || props.Topic.Categories[0].Name != "General" {
 		t.Fatalf("categories mismatch: %#v", props.Topic.Categories)
