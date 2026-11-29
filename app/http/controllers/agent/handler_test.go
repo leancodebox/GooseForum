@@ -161,7 +161,8 @@ func TestAuthorizationForumWritesAndIsolation(t *testing.T) {
 	}
 	imageURL := uploaded["data"].(map[string]any)["url"].(string)
 	key := uuid.NewString()
-	body := map[string]any{"title": "Agent integration topic", "content": "A sufficiently long integration test message.\n\n![Agent image](" + imageURL + ")", "categoryIds": []string{"99001"}, "clientRequestId": key}
+	content := "A sufficiently long integration test message.\n\n![Agent image](" + imageURL + ")\n\n```mermaid\nflowchart LR\n  A[Draft] --> B[Review]\n```"
+	body := map[string]any{"title": "Agent integration topic", "content": content, "categoryIds": []string{"99001"}, "clientRequestId": key}
 	status, result := call("POST", "/api/agent/v1/topics", tokens.AccessToken, body)
 	if status != 201 {
 		t.Fatalf("create: %d %#v", status, result)
@@ -220,8 +221,16 @@ func TestAuthorizationForumWritesAndIsolation(t *testing.T) {
 	}
 	policy = pageConfig.DefaultTrustSettings()
 	applyPolicy()
-	if status, _ := call("GET", "/api/agent/v1/topics/"+topicID, "", nil); status != 200 {
+	status, result = call("GET", "/api/agent/v1/topics/"+topicID, "", nil)
+	if status != 200 {
 		t.Fatalf("public topic: %d", status)
+	}
+	firstPost := result["data"].(map[string]any)["firstPost"].(map[string]any)
+	if firstPost["content"] != content || firstPost["contentFormat"] != "markdown" {
+		t.Fatalf("public topic did not return the original Mermaid Markdown: %#v", firstPost)
+	}
+	if post := posts.Get(mustID(t, created["postId"].(string))); !strings.Contains(post.RenderedHTML, `<code class="language-mermaid">`) {
+		t.Fatalf("topic post HTML did not preserve the Mermaid fence: %q", post.RenderedHTML)
 	}
 	refreshed, err := provider.Refresh(context.Background(), core.TokenRequest{GrantType: "refresh_token", RefreshToken: tokens.RefreshToken, ClientID: client.ID, AuthMethod: core.ClientAuthNone})
 	if err != nil {

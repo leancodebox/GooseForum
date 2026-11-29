@@ -91,13 +91,14 @@ func (h *Handler) openapi(c *gin.Context) {
 func openAPIDocument(base string) gin.H {
 	id := schemaRef("ID")
 	requestID := gin.H{"type": "string", "format": "uuid"}
+	markdownContent := gin.H{"type": "string", "description": "Markdown source. Use a mermaid fenced code block to include a diagram."}
 	schemas := gin.H{
-		"EditTopic":   objectSchema(gin.H{"title": stringSchema(), "content": stringSchema(), "version": gin.H{"type": "integer", "minimum": 0}}, "title", "content", "version"),
-		"EditPost":    objectSchema(gin.H{"content": stringSchema(), "version": gin.H{"type": "integer", "minimum": 0}}, "content", "version"),
+		"EditTopic":   objectSchema(gin.H{"title": stringSchema(), "content": markdownContent, "version": gin.H{"type": "integer", "minimum": 0}}, "title", "content", "version"),
+		"EditPost":    objectSchema(gin.H{"content": markdownContent, "version": gin.H{"type": "integer", "minimum": 0}}, "content", "version"),
 		"EditResult":  objectSchema(gin.H{"topicId": id, "postId": id, "version": gin.H{"type": "integer", "minimum": 0}, "content": stringSchema(), "sourceVersion": gin.H{"type": "integer"}, "moderationStatus": stringSchema(), "url": stringSchema()}, "topicId", "version", "content", "sourceVersion", "moderationStatus", "url"),
 		"ID":          gin.H{"type": "string", "pattern": "^[1-9][0-9]*$", "description": "Positive uint64 decimal string"},
-		"CreateTopic": objectSchema(gin.H{"title": stringSchema(), "content": stringSchema(), "categoryIds": gin.H{"type": "array", "items": id, "minItems": 1, "maxItems": 3, "uniqueItems": true}, "clientRequestId": requestID}, "title", "content", "categoryIds", "clientRequestId"),
-		"CreatePost":  objectSchema(gin.H{"content": stringSchema(), "replyToPostId": id, "clientRequestId": requestID}, "content", "clientRequestId"),
+		"CreateTopic": objectSchema(gin.H{"title": stringSchema(), "content": markdownContent, "categoryIds": gin.H{"type": "array", "items": id, "minItems": 1, "maxItems": 3, "uniqueItems": true}, "clientRequestId": requestID}, "title", "content", "categoryIds", "clientRequestId"),
+		"CreatePost":  objectSchema(gin.H{"content": markdownContent, "replyToPostId": id, "clientRequestId": requestID}, "content", "clientRequestId"),
 		"Submission":  objectSchema(gin.H{"submissionId": id, "clientRequestId": requestID, "topicId": id, "postId": id, "postNo": gin.H{"type": "integer"}, "url": stringSchema(), "visible": gin.H{"type": "boolean"}, "moderationStatus": gin.H{"type": "string", "enum": []string{"none", "pending", "approved", "rejected", "denied"}}, "reused": gin.H{"type": "boolean"}}, "submissionId", "clientRequestId", "topicId", "postId", "visible", "moderationStatus", "reused", "postNo", "url"),
 		"Error":       objectSchema(gin.H{"error": objectSchema(gin.H{"code": stringSchema(), "message": stringSchema(), "details": gin.H{"type": "object", "additionalProperties": true}}, "code", "message", "details"), "requestId": requestID}, "error", "requestId"),
 	}

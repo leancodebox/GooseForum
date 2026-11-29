@@ -59,13 +59,17 @@ POST `/topics`:
 POST `/topics/123/posts`:
 
 ```json
-{"content":"Example reply.","replyToPostId":"456","clientRequestId":"fc1f7399-12cd-447e-a29f-9491c239ca2c"}
+{"content":"Here is the proposed workflow.\n\n```mermaid\nflowchart LR\n  A[Draft] --> B[Review]\n```","replyToPostId":"456","clientRequestId":"fc1f7399-12cd-447e-a29f-9491c239ca2c"}
 ```
 
 Use verified category/parent IDs and a fresh nonzero canonical UUID for each
 intentional submission. Choose 1..3 unique category IDs. Unknown body fields
 are rejected. Read current length limits from `/site`.
 Mentions use `[mention user="123"]@username[/mention]`; verify the user ID first.
+
+Topics and replies can include Mermaid diagrams in `mermaid` fenced blocks in
+`content` on both create and edit requests. Read responses return the Markdown source.
+The forum renders diagrams in the browser and displays the source if rendering fails.
 
 ## Editing existing content
 
