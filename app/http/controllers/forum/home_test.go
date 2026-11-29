@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 	"github.com/leancodebox/GooseForum/app/bundles/setting"
@@ -60,6 +61,31 @@ func TestHomeHTMLReturnsNoJSContent(t *testing.T) {
 	}
 	if strings.Contains(body, `goose-seo-content`) {
 		t.Fatalf("expected no hidden SEO duplicate in HTML: %s", body)
+	}
+}
+
+func TestHomeGzipResponseDeclaresHTMLContentType(t *testing.T) {
+	ensureForumTestAccessCategory(t, 994003)
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	router.Use(gzip.Gzip(gzip.DefaultCompression))
+	router.GET("/", Home)
+
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Header.Set("Accept-Encoding", "gzip")
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, req)
+	response := recorder.Result()
+	defer response.Body.Close()
+
+	if response.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d, want %d", response.StatusCode, http.StatusOK)
+	}
+	if got := response.Header.Get("Content-Encoding"); got != "gzip" {
+		t.Fatalf("Content-Encoding = %q, want gzip", got)
+	}
+	if got := response.Header.Get("Content-Type"); got != "text/html; charset=utf-8" {
+		t.Errorf("Content-Type = %q, want text/html; charset=utf-8", got)
 	}
 }
 

@@ -130,11 +130,15 @@ func renderPageWithStatus(c *gin.Context, status int, templateName string, paylo
 		c.String(http.StatusInternalServerError, "resource template registry is not initialized")
 		return
 	}
+	c.Header("Content-Type", "text/html; charset=utf-8")
 	if err := currentRegistry.render(c.Writer, filepath.Base(templateName), templateData{
 		Payload: payload,
 		Lang:    requestLang(c),
 	}); err != nil {
 		slog.Error("render resource template failed", "template", templateName, "err", err)
+		if !c.Writer.Written() {
+			c.Header("Content-Type", "")
+		}
 		c.String(http.StatusInternalServerError, err.Error())
 	}
 }
