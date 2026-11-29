@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasUnsupportedVisualMarkdown, renderMarkdown } from "@gooseforum/markdown";
+import { renderMarkdown, visualMarkdownRestriction } from "@gooseforum/markdown";
 import { parseEditableVisualMarkdown, serializeVisualMarkdown } from "../src/site/editor/visual-markdown-schema";
 
 describe("image galleries", () => {
@@ -13,7 +13,7 @@ describe("image galleries", () => {
   });
   for (const mode of ["grid", "carousel"]) it(`round-trips ${mode} with image metadata`, () => {
     const source = `[gallery mode="${mode}"]\n![First](/one.jpg "Caption")\n![Second](/two.jpg)\n[/gallery]`;
-    expect(hasUnsupportedVisualMarkdown(source)).toBe(false);
+    expect(visualMarkdownRestriction(source)).toBeNull();
     const serialized = serializeVisualMarkdown(parseEditableVisualMarkdown(source));
     const html = renderMarkdown(serialized);
     expect(html).toContain(`data-gallery="${mode}"`);

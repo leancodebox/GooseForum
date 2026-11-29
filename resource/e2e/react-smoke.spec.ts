@@ -2530,6 +2530,33 @@ test('chooses a code language and highlights edited code in the visual editor', 
   await expect(markdown).toHaveValue('```plaintext title="example"\nconst answer = 42\n```')
 })
 
+test('keeps task lists and unsupported syntax in Markdown but allows task list examples in code', async ({ page }) => {
+  await page.goto('/publish?lang=en')
+  const markdown = page.getByRole('radio', { name: 'Markdown', exact: true })
+  const editor = page.getByRole('radio', { name: 'Editor', exact: true })
+  const body = page.getByPlaceholder('Enter body text, Markdown supported; paste or drag images here')
+  await markdown.click()
+
+  await body.fill('- [x] Done\n- [ ] Next')
+  await editor.click()
+  await expect(markdown).toBeChecked()
+  await expect(body).toHaveValue('- [x] Done\n- [ ] Next')
+  await expect(page.getByText('This body contains task lists. Continue editing it in Markdown mode.')).toBeVisible()
+
+  await body.fill('[future]Example[/future]')
+  await editor.click()
+  await expect(markdown).toBeChecked()
+  await expect(page.getByText('This body contains syntax the visual editor does not support. Continue editing in Markdown mode.')).toBeVisible()
+
+  const example = '```markdown\n- [x] Done\n- [ ] Next\n```'
+  await body.fill(example)
+  await editor.click()
+  await expect(editor).toBeChecked()
+  await expect(page.locator('.ProseMirror pre code')).toHaveText('- [x] Done\n- [ ] Next')
+  await markdown.click()
+  await expect(body).toHaveValue(example)
+})
+
 test('previews and edits Mermaid diagrams in the visual editor', async ({ page }) => {
   await page.goto('/publish?lang=en')
   const insertDiagram = page.getByRole('button', { name: 'Insert or edit Mermaid diagram' })

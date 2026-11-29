@@ -2,6 +2,7 @@ import { RenderedContent } from "../content/rendered-content";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@gooseforum/ui/components/select";
 import { AttachmentEditor, type AttachmentEditorProps } from "./attachment-editor";
 import {
+  useMemo,
   useRef,
   useState,
   useEffect,
@@ -44,7 +45,6 @@ import { cn } from "@gooseforum/ui/lib/utils";
 import { useGooseRuntime, useLatestRequest } from "@gooseforum/runtime";
 import { useServerErrorMessage } from "@gooseforum/runtime/i18n/server-error";
 import {
-  hasUnsupportedVisualMarkdown,
   insertBlock,
   insertInline,
   markdownFence,
@@ -54,6 +54,7 @@ import {
   selectedMarkdownFence,
   mentionMarkdown,
   mentionQuery,
+  visualMarkdownRestriction,
 } from "@gooseforum/markdown";
 import { optimizeImage, validateImage } from "./image";
 import { MermaidDialog } from "./mermaid-dialog";
@@ -113,10 +114,9 @@ export function MarkdownComposer({
   const runtime = useGooseRuntime();
   const beginMentionRequest = useLatestRequest();
   const serverError = useServerErrorMessage();
-  const [selectedMode, setMode] = useState<EditorMode>(() =>
-    hasUnsupportedVisualMarkdown(value,sourceVersion) ? "markdown" : "visual",
-  );
-  const mode = hasUnsupportedVisualMarkdown(value, sourceVersion) ? "markdown" : selectedMode;
+  const visualRestriction = useMemo(() => visualMarkdownRestriction(value, sourceVersion), [value, sourceVersion]);
+  const [selectedMode, setMode] = useState<EditorMode>(visualRestriction ? "markdown" : "visual");
+  const mode = visualRestriction ? "markdown" : selectedMode;
   const [preview, setPreview] = useState(false);
   const [diagram, setDiagram] = useState<SourceEdit | null>(null);
   const [formula, setFormula] = useState<(SourceEdit & { display: boolean }) | null>(null);
@@ -228,8 +228,8 @@ export function MarkdownComposer({
       updateQuery(null);
       return;
     }
-    if (next === "visual" && hasUnsupportedVisualMarkdown(value,sourceVersion)) {
-      setError(t("visualUnsupported"));
+    if (next === "visual" && visualRestriction) {
+      setError(t(visualRestriction === "task-list" ? "visualUnsupported" : "visualUnsupportedSyntax"));
       return;
     }
     setError("");

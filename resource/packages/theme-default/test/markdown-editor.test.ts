@@ -1,8 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { insertBlock, insertInline, markdownFence, renderMarkdown, selectedMarkdownFence } from "@gooseforum/markdown";
+import { insertBlock, insertInline, markdownFence, renderMarkdown, selectedMarkdownFence, visualMarkdownRestriction } from "@gooseforum/markdown";
 import { parseEditableVisualMarkdown, serializeVisualMarkdown } from "../src/site/editor/visual-markdown-schema";
 
 describe("React Markdown editor primitives", () => {
+  it("detects task items by their list context", () => {
+    for (const source of ["- [ ] Next\n- [x] Done", "> 1. [X] Done", "- Parent\n  - [x] Nested", "- [x]\tDone", "- [ ]"]) {
+      expect(visualMarkdownRestriction(source), source).toBe("task-list");
+    }
+    for (const source of ["```markdown\n- [x] Example\n```", "    - [ ] Example", "`- [x] Example`", "- ```markdown\n  - [x] Example\n  ```"]) {
+      expect(visualMarkdownRestriction(source), source).toBeNull();
+    }
+  });
+
   it("round-trips inline and display formulas while keeping currency and literal dollars as text", () => {
     const source = "# Formula $x_1^2$\n\nPrices $20 and $30. Literal \\$x\\$ and `$code$`.\n\n> $$\n> \\frac{a}{b}\n> $$";
     const doc = parseEditableVisualMarkdown(source);

@@ -32,11 +32,19 @@ export const markdownFromClipboard = (data: DataTransfer | null) => {
   const html = data?.getData("text/html") || "";
   return html.trim() ? turndown.turndown(html).trim() : "";
 };
-export const hasUnsupportedVisualMarkdown = (value: string, sourceVersion: 0 | 1 = 1) => {
-  if (/^\s*(?:>\s*)*(?:[-+*]|\d+[.)])\s+\[[ xX]\]\s+/m.test(value)) return true;
+export function visualMarkdownRestriction(value: string, sourceVersion: 0 | 1 = 1): "task-list" | "unsupported-syntax" | null {
   const tokens = renderer.parse(value, { sourceVersion });
-  return tokens.some((token) => token.type === "forum_opaque" || token.children?.some((child) => child.type === "text" && /\[\/?[a-z][a-z0-9-]*(?:\s|\])/.test(child.content)));
-};
+  const hasTaskList = tokens.some((token, index) => {
+    if (token.type !== "list_item_open") return false;
+    if (token.attrGet("class")?.split(" ").includes("task-list-item")) return true;
+    // The server also recognizes markers without a following space.
+    const inline = tokens[index + 2];
+    return tokens[index + 1]?.type === "paragraph_open" && inline?.type === "inline" && /^\[[\t\r\n\f xX]\]/.test(inline.content);
+  });
+  if (hasTaskList) return "task-list";
+  const hasUnsupportedSyntax = tokens.some((token) => token.type === "forum_opaque" || token.children?.some((child) => child.type === "text" && /\[\/?[a-z][a-z0-9-]*(?:\s|\])/.test(child.content)));
+  return hasUnsupportedSyntax ? "unsupported-syntax" : null;
+}
 
 export function markdownFence(source: string, info: string, markup = "```") {
   let length = markup.length;

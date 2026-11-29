@@ -1734,5 +1734,17 @@
       "ko": {"text":"이 몸은 작업 목록이 포함되어 있습니다. Markdown 모드에서 계속 편집하십시오.","sourceRevision":"43b7e49fec19c0163d93af5694d6c43003221b1a307d782ef952b0aac6c53d5a","reviewed":true},
       "fr": {"text":"Ce corps contient des listes de tâches. Continuez à le modifier en mode Markdown.","sourceRevision":"43b7e49fec19c0163d93af5694d6c43003221b1a307d782ef952b0aac6c53d5a","reviewed":true}
     }
+  },
+  "visualUnsupportedSyntax": {
+    "source": "当前正文含有可视化编辑器不支持的语法，请继续使用 Markdown 模式编辑。",
+    "context": "正文含有未知或不支持的语法时，阻止从 Markdown 切换到可视化编辑所显示的提示。",
+    "translations": {
+      "en": {"text":"This body contains syntax the visual editor does not support. Continue editing in Markdown mode.","sourceRevision":"133b29f0fbbc86ffe89a1f0126a6b3813279adb61c1fdff0911e4bfae4cfb20e","reviewed":true},
+      "ja": {"text":"本文にビジュアルエディターが対応していない構文が含まれています。Markdown モードで編集を続けてください。","sourceRevision":"133b29f0fbbc86ffe89a1f0126a6b3813279adb61c1fdff0911e4bfae4cfb20e","reviewed":true},
+      "it": {"text":"Il testo contiene una sintassi non supportata dall'editor visuale. Continua a modificare il testo in modalità Markdown.","sourceRevision":"133b29f0fbbc86ffe89a1f0126a6b3813279adb61c1fdff0911e4bfae4cfb20e","reviewed":true},
+      "ru": {"text":"Текст содержит синтаксис, который не поддерживается визуальным редактором. Продолжайте редактирование в режиме Markdown.","sourceRevision":"133b29f0fbbc86ffe89a1f0126a6b3813279adb61c1fdff0911e4bfae4cfb20e","reviewed":true},
+      "ko": {"text":"본문에 시각 편집기가 지원하지 않는 문법이 포함되어 있습니다. Markdown 모드에서 계속 편집해 주세요.","sourceRevision":"133b29f0fbbc86ffe89a1f0126a6b3813279adb61c1fdff0911e4bfae4cfb20e","reviewed":true},
+      "fr": {"text":"Le texte contient une syntaxe que l’éditeur visuel ne prend pas en charge. Poursuivez la modification en mode Markdown.","sourceRevision":"133b29f0fbbc86ffe89a1f0126a6b3813279adb61c1fdff0911e4bfae4cfb20e","reviewed":true}
+    }
   }
 }

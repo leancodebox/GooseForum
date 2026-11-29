@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasUnsupportedVisualMarkdown, renderMarkdown, parseExtensionHeader } from "@gooseforum/markdown";
+import { renderMarkdown, parseExtensionHeader, visualMarkdownRestriction } from "@gooseforum/markdown";
 import { parseVisualMarkdown, serializeVisualMarkdown } from "../src/site/editor/visual-markdown-schema";
 import fixtures from "../../../../testdata/markdown-extensions/mentions.json";
 
@@ -22,10 +22,10 @@ describe("forum mention syntax", () => {
     }
   });
   it("keeps unsupported tags in source mode", () => {
-    expect(hasUnsupportedVisualMarkdown('[future key="123"]unknown[/future]')).toBe(true);
-    expect(hasUnsupportedVisualMarkdown('[mention user="123"]@alice[/mention]')).toBe(false);
-    expect(hasUnsupportedVisualMarkdown('[mention user="123"]@alice[/mention]',0)).toBe(true);
-    expect(hasUnsupportedVisualMarkdown('[mention user="bad"]@alice[/mention]')).toBe(true);
+    expect(visualMarkdownRestriction('[future key="123"]unknown[/future]')).toBe("unsupported-syntax");
+    expect(visualMarkdownRestriction('[mention user="123"]@alice[/mention]')).toBeNull();
+    expect(visualMarkdownRestriction('[mention user="123"]@alice[/mention]', 0)).toBe("unsupported-syntax");
+    expect(visualMarkdownRestriction('[mention user="bad"]@alice[/mention]')).toBe("unsupported-syntax");
   });
   it("validates the common attribute grammar",()=>{
     expect(parseExtensionHeader('[note text="a\\"b\\]c"]')?.attributes.text).toBe('a"b]c');
