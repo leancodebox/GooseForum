@@ -42,6 +42,9 @@ jobs:
       - name: Test Go with embedded React assets
         run: go test ./... -coverprofile=coverage.out -covermode=atomic
 
+      - name: Test Go with release build tag
+        run: go test -tags=nomsgpack ./...
+
       - name: Vet Go packages
         run: go vet ./...
 

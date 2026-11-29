@@ -125,7 +125,7 @@ func newServeRuntime(port string) (*serveRuntime, error) {
 		return nil, err
 	}
 	startupGate := middleware.NewStartupGate()
-	engine.Use(startupGate.Handler)
+	engine.Use(middleware.SecurityHeader, startupGate.Handler)
 	routes.RegisterByGin(engine)
 	host := ``
 	if setting.IsLocal() {

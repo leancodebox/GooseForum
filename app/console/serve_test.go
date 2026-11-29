@@ -6,7 +6,45 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 )
+
+func TestSecurityHeadersOnSiteResponses(t *testing.T) {
+	maintenance := preferences.GetBool("app.maintenance")
+	preferences.Set("app.maintenance", false)
+	t.Cleanup(func() { preferences.Set("app.maintenance", maintenance) })
+	runtime, err := newServeRuntime("0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = runtime.listener.Close() })
+
+	check := func(t *testing.T, wantStatus int) {
+		t.Helper()
+		recorder := httptest.NewRecorder()
+		runtime.server.Handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/robots.txt", nil))
+		response := recorder.Result()
+		defer response.Body.Close()
+		if response.StatusCode != wantStatus {
+			t.Fatalf("status = %d, want %d", response.StatusCode, wantStatus)
+		}
+		for header, want := range map[string]string{
+			"X-Frame-Options":        "SAMEORIGIN",
+			"X-Content-Type-Options": "nosniff",
+			"Referrer-Policy":        "strict-origin-when-cross-origin",
+		} {
+			if got := response.Header.Get(header); got != want {
+				t.Errorf("%s = %q, want %q", header, got, want)
+			}
+		}
+	}
+
+	t.Run("starting", func(t *testing.T) { check(t, http.StatusServiceUnavailable) })
+	runtime.startupGate.Complete()
+	t.Run("ready", func(t *testing.T) { check(t, http.StatusOK) })
+	preferences.Set("app.maintenance", true)
+	t.Run("maintenance", func(t *testing.T) { check(t, http.StatusServiceUnavailable) })
+}
 
 func TestVisitorIP(t *testing.T) {
 	engine, err := newGinEngine()

@@ -11,8 +11,6 @@ func RegisterByGin(ginApp *gin.Engine) {
 	ginApp.Use(middleware.Recovery())
 	ginApp.Use(middleware.SiteMaintenance)
 	ginApp.Use(middleware.SiteInfo)
-	//安全头中间件
-	ginApp.Use(middleware.SecurityHeader)
 	// 访问日志中间件
 	ginApp.Use(middleware.AccessLog)
 

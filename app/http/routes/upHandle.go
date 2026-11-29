@@ -1,6 +1,7 @@
 package routes
 
 import (
+	"mime"
 	"net/http"
 
 	"github.com/leancodebox/GooseForum/app/bundles/validate"
@@ -19,7 +20,7 @@ func ginUpNP(action func() component.Response) func(c *gin.Context) {
 
 func UpButterReq[T any](action func(ctx component.BetterRequest[T]) component.Response) func(c *gin.Context) {
 	return func(c *gin.Context) {
-		bindAndExecute(c, c.ShouldBind, action, false)
+		bindFormOrBody(c, action, false)
 	}
 }
 
@@ -47,8 +48,19 @@ func UpUriReq[T any](action func(ctx component.BetterRequest[T]) component.Respo
 // UpFormReq binds form or multipart form data.
 func UpFormReq[T any](action func(ctx component.BetterRequest[T]) component.Response) func(c *gin.Context) {
 	return func(c *gin.Context) {
-		bindAndExecute(c, c.ShouldBind, action, true)
+		bindFormOrBody(c, action, true)
 	}
+}
+
+func bindFormOrBody[T any](c *gin.Context, action func(component.BetterRequest[T]) component.Response, strict bool) {
+	mediaType, _, _ := mime.ParseMediaType(c.GetHeader("Content-Type"))
+	switch mediaType {
+	case "application/msgpack", "application/x-msgpack":
+		// Gin falls back to form binding when built with nomsgpack.
+		c.JSON(http.StatusUnsupportedMediaType, component.FailDataCode(component.MessageRequestInvalidFormat, nil))
+		return
+	}
+	bindAndExecute(c, c.ShouldBind, action, strict)
 }
 
 // bindAndExecute binds params, validates them, and executes the controller action.
