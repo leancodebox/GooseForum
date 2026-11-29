@@ -1,8 +1,8 @@
 import { spawnSync } from 'node:child_process'
 import { watch } from 'node:fs'
-import { mkdir, readFile, rm } from 'node:fs/promises'
+import { readFile, rm } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
-import { setTimeout as delay } from 'node:timers/promises'
+import { DatabaseSync } from 'node:sqlite'
 import { parseArgs } from 'node:util'
 import {
   catalogDirectory, catalogPath, messageId, parseJson, readCatalog, requiredLocales,
@@ -107,22 +107,15 @@ async function verifyRemoval(catalog, changed) {
 }
 
 async function withCatalogLock(work) {
-  const lock = join(dirname(catalogDirectory), '.catalog-lock')
-  const deadline = Date.now() + 60_000
-  while (true) {
-    try {
-      await mkdir(lock)
-      break
-    } catch (error) {
-      if (error.code !== 'EEXIST') throw error
-      if (Date.now() >= deadline) throw Error('Another i18n command is using the catalog.')
-      await delay(100)
-    }
-  }
+  // SQLite releases its OS file lock even when the process is killed.
+  // Keep the file in place so every process locks the same inode.
+  const lock = new DatabaseSync(join(dirname(catalogDirectory), '.catalog-lock.sqlite'))
   try {
+    lock.exec('PRAGMA busy_timeout = 60000')
+    lock.exec('BEGIN IMMEDIATE')
     return await work()
   } finally {
-    await rm(lock, { recursive: true, force: true })
+    lock.close()
   }
 }
 
