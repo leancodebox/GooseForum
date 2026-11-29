@@ -1,4 +1,3 @@
-import "@gooseforum/markdown/styles.css";
 import { use, useMemo } from "react";
 import { renderMarkdown } from "@gooseforum/markdown";
 import type { AuthLocale } from "@gooseforum/runtime/i18n/auth";
