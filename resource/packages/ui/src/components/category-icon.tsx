@@ -28,7 +28,7 @@ export function CategoryIcon({ icon, color, className, suspend }: {
       aria-hidden="true"
     >
       {name !== undefined ? (
-        <LucideIcon name={name} fallback={<span className="size-4 rounded-sm bg-current/25" />} />
+        <LucideIcon name={name} loadMissingFromCatalog fallback={<span className="size-4 rounded-sm bg-current/25" />} />
       ) : /^(https?:\/\/|\/)/.test(icon) ? (
         <img src={icon} alt="" loading="lazy" decoding="async" className="size-5 rounded object-cover" />
       ) : icon}

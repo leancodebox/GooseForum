@@ -1,7 +1,7 @@
 import { avatarInitial } from "@gooseforum/ui/lib/avatar-initial";
-import { memo, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import type { LayoutPayload, PagePayload, TopicPayload } from "@gooseforum/client";
+import type { PagePayload, TopicPayload } from "@gooseforum/client";
 import type { TFunction } from "i18next";
 import {
   ChevronLeft,
@@ -17,15 +17,14 @@ import {
   AvatarImage,
 } from "@gooseforum/ui/components/avatar";
 import { Button } from "@gooseforum/ui/components/button";
-import { CategoryIcon } from "@gooseforum/ui/components/category-icon";
-import { PageNavigationIcons } from "@gooseforum/ui/components/navigation-icon";
-import { cn } from "@gooseforum/ui/lib/utils";
 import { GooseLink, useGoosePageFetcher, useLatestRequest } from "@gooseforum/runtime";
 import { useServerErrorMessage } from "@gooseforum/runtime/i18n/server-error";
 import { UserCardPopover } from "../users/user-card-popover";
 import { userDisplayName } from "../users/display-name";
 import { appendUniqueById } from "../collection-utils";
+import { formatTopicActivityTime } from "../date-format";
 import { useIntersectionSentinel } from "../use-intersection-sentinel";
+import { TopicCategoryLink } from "./topic-category";
 
 export type TopicListMode = "waterfall" | "pagination";
 
@@ -65,7 +64,6 @@ export function useTopicList<T extends TopicPage>(page: T, pageUrl: string) {
   const fetchPage = useGoosePageFetcher();
   const serverError = useServerErrorMessage();
   const [topics, setTopics] = useState(page.topics);
-  const [appendedIcons, setAppendedIcons] = useState<LayoutPayload["icons"]>();
   const [pagination, setPagination] = useState(page.pagination);
   const [mode, setMode] = useState<TopicListMode>(readMode);
   const [loading, setLoading] = useState(false);
@@ -94,7 +92,6 @@ export function useTopicList<T extends TopicPage>(page: T, pageUrl: string) {
     currentPagination.current = page.pagination;
     beginRequest();
     setTopics(page.topics);
-    setAppendedIcons(undefined);
     setPagination(page.pagination);
     setLoading(false);
     setError("");
@@ -139,9 +136,6 @@ export function useTopicList<T extends TopicPage>(page: T, pageUrl: string) {
       )) as PagePayload<T>;
       if (!isCurrent()) return;
       setTopics((existing) => appendUniqueById(existing, next.props.topics));
-      if (next.layout.icons) {
-        setAppendedIcons((existing) => ({ ...existing, ...next.layout.icons }));
-      }
       setPagination(next.props.pagination);
     } catch (reason) {
       if (isCurrent()) {
@@ -165,14 +159,12 @@ export function useTopicList<T extends TopicPage>(page: T, pageUrl: string) {
     } catch {}
     if (next === "pagination") {
       setTopics(page.topics);
-      setAppendedIcons(undefined);
       setPagination(page.pagination);
     }
   }
 
   return {
     topics,
-    appendedIcons,
     pagination,
     mode,
     loading,
@@ -210,7 +202,6 @@ export function TopicListModeSwitch({
 
 export const TopicTable = memo(function TopicTable({
   topics,
-  appendedIcons,
   showPinned = false,
   showCategories = true,
   showHot = true,
@@ -218,18 +209,12 @@ export const TopicTable = memo(function TopicTable({
   t,
 }: {
   topics: TopicPayload[];
-  appendedIcons?: LayoutPayload["icons"];
   showPinned?: boolean;
   showCategories?: boolean;
   showHot?: boolean;
   renderDescription?: (topic: TopicPayload) => ReactNode;
   t: TFunction<"site.home">;
 }) {
-  const pageIcons = use(PageNavigationIcons);
-  const icons = useMemo(() => pageIcons && appendedIcons
-    ? { ...pageIcons, ...appendedIcons }
-    : pageIcons, [pageIcons, appendedIcons]);
-
   return (
     <div role="table" aria-label={t("topic")}>
       <div
@@ -242,19 +227,17 @@ export const TopicTable = memo(function TopicTable({
         <span role="columnheader" className="whitespace-nowrap text-center">{t("views")}</span>
         <span role="columnheader" className="whitespace-nowrap text-right">{t("activity")}</span>
       </div>
-      <PageNavigationIcons value={icons}>
-        {topics.map((topic) => (
-          <TopicRow
-            key={topic.id}
-            topic={topic}
-            showPinned={showPinned}
-            showCategories={showCategories}
-            showHot={showHot}
-            renderDescription={renderDescription}
-            t={t}
-          />
-        ))}
-      </PageNavigationIcons>
+      {topics.map((topic) => (
+        <TopicRow
+          key={topic.id}
+          topic={topic}
+          showPinned={showPinned}
+          showCategories={showCategories}
+          showHot={showHot}
+          renderDescription={renderDescription}
+          t={t}
+        />
+      ))}
     </div>
   );
 });
@@ -369,7 +352,7 @@ const TopicRow = memo(function TopicRow({
                   <TopicCategoryLink
                     key={category.id}
                     category={category}
-                    compact
+                    variant="compact"
                   />
                 ))
               : null}
@@ -387,7 +370,7 @@ const TopicRow = memo(function TopicRow({
         className="col-start-3 whitespace-nowrap self-end text-right text-[11px] text-muted-foreground lg:hidden"
         dateTime={topic.lastUpdateTime}
       >
-        {relativeTime(topic.lastUpdateTime, t)}
+        {formatTopicActivityTime(topic.lastUpdateTime, t)}
       </time>
       <div role="cell" className="hidden text-xs text-muted-foreground lg:flex lg:justify-center">
         <AvatarStack users={topic.participants} />
@@ -405,62 +388,11 @@ const TopicRow = memo(function TopicRow({
         role="cell"
         className="hidden text-right text-[13px] text-muted-foreground lg:block"
       >
-        {relativeTime(topic.lastUpdateTime, t)}
+        {formatTopicActivityTime(topic.lastUpdateTime, t)}
       </div>
     </div>
   );
 });
-
-function TopicCategoryLink({
-  category,
-  compact = false,
-}: {
-  category: TopicPayload["categories"][number];
-  compact?: boolean;
-}) {
-  const [touchPressed, setTouchPressed] = useState(false);
-
-  return (
-    <GooseLink
-      href={category.url}
-      data-slot="topic-category-link"
-      data-compact={compact || undefined}
-      data-touch-pressed={touchPressed || undefined}
-      onPointerDown={(event) => {
-        if (event.pointerType === "touch") setTouchPressed(true);
-      }}
-      onPointerUp={() => setTouchPressed(false)}
-      onPointerCancel={() => setTouchPressed(false)}
-      className={cn(
-        "shrink-0 items-center bg-muted text-[11px] font-semibold leading-none transition-colors",
-        "hover:bg-accent hover:text-accent-foreground active:bg-accent active:text-accent-foreground",
-        "data-touch-pressed:bg-accent data-touch-pressed:text-accent-foreground data-touch-pressed:transition-none",
-        "focus-visible:bg-accent focus-visible:text-accent-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-        compact
-          ? "inline-flex h-5 max-w-28 gap-1 truncate rounded-md px-1.5"
-          : "hidden gap-1.5 rounded-full border px-2.5 py-1 hover:border-primary/40 lg:inline-flex",
-      )}
-    >
-      {category.icon ? (
-        <CategoryIcon
-          icon={category.icon}
-          color={category.color || undefined}
-          className={cn(
-            "overflow-hidden [&_img]:size-full [&_svg]:size-full",
-            compact ? "size-3 text-xs" : "size-3.5 text-sm",
-          )}
-        />
-      ) : (
-        <span
-          aria-hidden="true"
-          className={cn("shrink-0 rounded-full", compact ? "size-1.5" : "size-2")}
-          style={{ backgroundColor: category.color }}
-        />
-      )}
-      {compact ? <span className="truncate">{category.name}</span> : category.name}
-    </GooseLink>
-  );
-}
 
 function AvatarStack({
   users,
@@ -602,20 +534,4 @@ function topicDescription(topic: TopicPayload) {
       "(っ´ω`)っ",
     ][Math.abs(topic.id) % 6]
   );
-}
-
-function relativeTime(value: string, t: TFunction<"site.home">) {
-  const time = new Date(
-    value.includes("T") ? value : value.replace(" ", "T"),
-  ).getTime();
-  if (!Number.isFinite(time)) return value;
-  const seconds = Math.max(0, Math.floor((Date.now() - time) / 1000));
-  if (seconds < 60) return t("justNow");
-  if (seconds < 3600)
-    return t("minuteAgo", { count: Math.floor(seconds / 60) });
-  if (seconds < 86400)
-    return t("hourAgo", { count: Math.floor(seconds / 3600) });
-  if (seconds < 604800)
-    return t("dayAgo", { count: Math.floor(seconds / 86400) });
-  return value.slice(0, 10);
 }

@@ -75,6 +75,7 @@ import { useServerErrorMessage } from "@gooseforum/runtime/i18n/server-error";
 import { RenderedContent } from "../content/rendered-content";
 import { readImageMetadata } from "../content/image-metadata";
 import { emptyShellHeader, useShellHeader } from "../layout/shell-header";
+import { TopicCategoryLink } from "../topics/topic-category";
 import { TopicTable } from "../topics/topic-list";
 import { PostShare } from "../topics/post-share";
 import { ReplyReference } from "../topics/reply-reference";
@@ -292,12 +293,7 @@ export function TopicPageView({
 
   useEffect(() => {
     const title = page.topic.title;
-    const tags = page.topic.categories.map((category) => ({
-      id: category.id,
-      name: category.name,
-      color: category.color,
-    }));
-    setShellHeader({ title, tags, visible: false });
+    setShellHeader({ title, tags: page.topic.categories, visible: false });
     const titleNode = titleRef.current;
     if (!titleNode || !("IntersectionObserver" in window)) {
       return () =>
@@ -828,17 +824,7 @@ export function TopicPageView({
             {formatDate(page.topic.createdAt, runtime.locale)}
           </time>
           {page.topic.categories.map((category) => (
-            <GooseLink
-              key={category.id}
-              href={category.url}
-              className="inline-flex items-center gap-1.5 hover:text-primary"
-            >
-              <span
-                className="size-2 rounded-sm"
-                style={{ backgroundColor: category.color }}
-              />
-              {category.name}
-            </GooseLink>
+            <TopicCategoryLink key={category.id} category={category} variant="detail" />
           ))}
           <span className="inline-flex items-center gap-1">
             <MessageSquare className="size-3.5" />

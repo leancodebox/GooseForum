@@ -545,7 +545,9 @@ describe("AppShell and static pages", () => {
   });
 
   it("renders the complete user summary hierarchy", () => {
-    renderPage(payload("user.profile", userProfileProps()));
+    const props = userProfileProps();
+    props.topics[0].categories[0].icon = "💻";
+    renderPage(payload("user.profile", props));
 
     expect(
       screen.getByRole("heading", { level: 1, name: "Alice" }),
@@ -563,9 +565,11 @@ describe("AppShell and static pages", () => {
     expect(bio.classList.contains("max-w-3xl")).toBe(false);
     expect(bio.parentElement?.classList.contains("flex-1")).toBe(true);
     expect(screen.getByText("1.3k")).toBeTruthy();
-    expect(
-      document.querySelector('a[href="/p/profile-topic/20"]'),
-    ).toBeTruthy();
+    const recentTopics = screen.getByRole("heading", { name: "近期主题" }).closest("section")!;
+    const recentTopic = within(recentTopics).getByText("Coding").closest("a")!;
+    expect(recentTopic.getAttribute("href")).toBe("/p/profile-topic/20");
+    expect(within(recentTopic).getByText("💻")).toBeTruthy();
+    expect(within(recentTopic).queryByRole("link")).toBeNull();
     expect(screen.getByText("Contributor")).toBeTruthy();
     const recentActivity = document.querySelector('[data-slot="recent-user-activity"]');
     expect(recentActivity?.classList.contains("gap-2")).toBe(true);

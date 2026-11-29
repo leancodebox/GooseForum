@@ -5,9 +5,12 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
+	"github.com/leancodebox/GooseForum/app/http/controllers/vo"
 	"github.com/leancodebox/GooseForum/app/models/defaultconfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/category"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
+	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 )
 
 func TestSiteHeaderPayloadKeepsDisabledLinksHidden(t *testing.T) {
@@ -71,6 +74,32 @@ func TestSidebarCategoryPayloadCarriesSavedIcons(t *testing.T) {
 	}
 }
 
+func TestTopicListAndDetailCategoryPayloadsCarrySavedIcon(t *testing.T) {
+	conn := dbconnect.Connect()
+	if err := conn.AutoMigrate(&category.Entity{}); err != nil {
+		t.Fatalf("migrate category table: %v", err)
+	}
+	saved := &category.Entity{Name: "Coding", Slug: "topic-category-icon-test", Color: "#8241d6", Icon: "lucide:code"}
+	if err := conn.Create(saved).Error; err != nil {
+		t.Fatalf("create category: %v", err)
+	}
+	t.Cleanup(func() {
+		conn.Delete(saved)
+		hotdataserve.ClearCategoryCache()
+	})
+	hotdataserve.ClearCategoryCache()
+
+	ids := []uint64{saved.Id}
+	want := []TopicCategoryPayload{{ID: saved.Id, Name: saved.Name, URL: categoryURL(saved), Color: saved.Color, Icon: saved.Icon}}
+	list := buildTopicPayloads([]*vo.TopicsSimpleVo{{CategoriesId: ids}})
+	if !slices.Equal(list[0].Categories, want) {
+		t.Errorf("list categories = %+v, want %+v", list[0].Categories, want)
+	}
+	if detail := categoryPayloads(ids); !slices.Equal(detail, want) {
+		t.Errorf("detail categories = %+v, want %+v", detail, want)
+	}
+}
+
 func TestChromeNavPayloadPreservesOptionalIcon(t *testing.T) {
 	var chrome pageConfig.SiteChromeConfig
 	if err := json.Unmarshal([]byte(`{"resources":[
@@ -116,26 +145,6 @@ func TestPageIconsIncludesOnlyReferencedLucideDefinitions(t *testing.T) {
 		var icon struct{ Node []json.RawMessage }
 		if err := json.Unmarshal(result[name], &icon); err != nil || len(icon.Node) == 0 {
 			t.Fatalf("missing SVG definition for %q", name)
-		}
-	}
-}
-
-func TestPageIconsIncludesTopicListCategories(t *testing.T) {
-	topics := []TopicPayload{{Categories: []TopicCategoryPayload{
-		{Icon: "lucide:code"},
-		{Icon: "🎉"},
-		{Icon: "/avatar.png"},
-		{},
-	}}}
-	for _, props := range []any{
-		HomeProps{Topics: topics},
-		SearchPageProps{Topics: topics},
-		UserProfileProps{Topics: topics},
-		TopicDetailProps{HotTopics: topics},
-	} {
-		result := pageIcons(PagePayload{Props: props})
-		if len(result) != 1 || len(result["code"]) == 0 {
-			t.Errorf("icons for %T = %v, want only the code icon", props, result)
 		}
 	}
 }

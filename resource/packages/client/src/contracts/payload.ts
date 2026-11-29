@@ -328,6 +328,14 @@ export interface TopicDetailProps {
   }
 }
 
+export interface TopicCategoryPayload {
+  id: number
+  name: string
+  url: string
+  color: string
+  icon?: string
+}
+
 export interface TopicDetailPayload {
   id: number
   title: string
@@ -343,7 +351,7 @@ export interface TopicDetailPayload {
     wornBadge?: UserBadgePayload | null
   }
   participants: Array<{ id: number; username: string; nickname?: string; avatarUrl: string; wornBadge?: UserBadgePayload | null }>
-  categories: Array<{ id: number; name: string; url: string; color: string }>
+  categories: TopicCategoryPayload[]
   replyCount: number
   maxPostNo: number
   viewCount: number
@@ -421,7 +429,7 @@ export interface TopicPayload {
     wornBadge?: UserBadgePayload | null
   }
   participants: Array<{ id: number; username: string; nickname?: string; avatarUrl: string; wornBadge?: UserBadgePayload | null }>
-  categories: Array<{ id: number; name: string; url: string; color: string; icon?: string }>
+  categories: TopicCategoryPayload[]
   replyCount: number
   viewCount: number
   pinWeight: number

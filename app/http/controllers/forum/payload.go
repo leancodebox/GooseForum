@@ -1013,32 +1013,21 @@ func buildTopicPayloads(topics []*vo.TopicsSimpleVo) []TopicPayload {
 		}
 		categories := make([]TopicCategoryPayload, 0, len(topic.CategoriesId))
 		for i, categoryID := range topic.CategoriesId {
-			name := ""
-			color := "#9ca3af"
-			icon := ""
-			categoryPath := ""
-			if i < len(topic.Categories) {
-				name = topic.Categories[i]
-			}
-			if category, ok := categoryMap[categoryID]; ok && category != nil {
-				name = category.Name
-				color = category.Color
-				icon = category.Icon
-				categoryPath = categoryURL(category)
-			}
-			if name == "" {
+			if category := categoryMap[categoryID]; category != nil {
+				if category.Name != "" {
+					categories = append(categories, buildTopicCategoryPayload(category))
+				}
 				continue
 			}
-			if categoryPath == "" {
-				categoryPath = urlconfig.Category(name, categoryID)
+			if i < len(topic.Categories) && topic.Categories[i] != "" {
+				name := topic.Categories[i]
+				categories = append(categories, TopicCategoryPayload{
+					ID:    categoryID,
+					Name:  name,
+					URL:   urlconfig.Category(name, categoryID),
+					Color: "#9ca3af",
+				})
 			}
-			categories = append(categories, TopicCategoryPayload{
-				ID:    categoryID,
-				Name:  name,
-				URL:   categoryPath,
-				Color: color,
-				Icon:  icon,
-			})
 		}
 
 		res = append(res, TopicPayload{
@@ -1464,18 +1453,21 @@ func categoryPayloads(ids []uint64) []TopicCategoryPayload {
 	categoryMap := hotdataserve.CategoryMap()
 	res := make([]TopicCategoryPayload, 0, len(ids))
 	for _, id := range ids {
-		category, ok := categoryMap[id]
-		if !ok || category == nil {
-			continue
+		if category := categoryMap[id]; category != nil {
+			res = append(res, buildTopicCategoryPayload(category))
 		}
-		res = append(res, TopicCategoryPayload{
-			ID:    category.Id,
-			Name:  category.Name,
-			URL:   categoryURL(category),
-			Color: category.Color,
-		})
 	}
 	return res
+}
+
+func buildTopicCategoryPayload(category *category.Entity) TopicCategoryPayload {
+	return TopicCategoryPayload{
+		ID:    category.Id,
+		Name:  category.Name,
+		URL:   categoryURL(category),
+		Color: category.Color,
+		Icon:  category.Icon,
+	}
 }
 
 func userPayload(userID uint64, userMap map[uint64]*users.EntityComplete) TopicAuthorPayload {

@@ -1,7 +1,7 @@
 import { createContext, Suspense, use, type ReactNode } from "react";
 import { Icon, type LucideIconData } from "lucide-react";
 
-type NavigationIconProps = { name?: string; fallback?: ReactNode };
+type NavigationIconProps = { name?: string; fallback?: ReactNode; loadMissingFromCatalog?: boolean };
 
 export const PageNavigationIcons = createContext<Record<string, LucideIconData> | undefined>(undefined);
 
@@ -27,10 +27,12 @@ export function preloadNavigationIcons(names: Iterable<string | undefined>) {
   }
 }
 
-export function NavigationIconContent({ name, fallback }: NavigationIconProps) {
-  const pageIcons = use(PageNavigationIcons);
+export function NavigationIconContent({ name, fallback, loadMissingFromCatalog }: NavigationIconProps) {
+  let icons = use(PageNavigationIcons);
   if (!name) return fallback ?? null;
-  const icons = pageIcons ?? (readyCatalog === undefined ? use(loadNavigationIconCatalog()) : readyCatalog);
+  if (!icons || (loadMissingFromCatalog && !Object.hasOwn(icons, name))) {
+    icons = (readyCatalog === undefined ? use(loadNavigationIconCatalog()) : readyCatalog) ?? undefined;
+  }
   const icon = icons && Object.hasOwn(icons, name) ? icons[name] : null;
   return icon ? <Icon icon={icon} aria-hidden="true" className="size-4 shrink-0" /> : fallback ?? null;
 }

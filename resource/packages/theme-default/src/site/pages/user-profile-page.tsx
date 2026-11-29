@@ -34,11 +34,13 @@ import {
 import { cn } from "@gooseforum/ui/lib/utils";
 import { GooseLink, useGooseRuntime } from "@gooseforum/runtime";
 import { useServerErrorMessage } from "@gooseforum/runtime/i18n/server-error";
+import { formatDate as formatDateTime, formatTopicActivityTime } from "../date-format";
 import { ProfileAvatar } from "../users/profile-avatar";
 import { SitePanel } from "../layout/site-panel";
 import { ProfileBadge } from "../users/profile-badge";
 import { ProfileIdentity } from "../users/profile-identity";
 import { UserActivity, UserActivityItem } from "../users/user-activity";
+import { TopicCategoryLabel } from "../topics/topic-category";
 
 const socialProfiles = {
   github: { label: "GitHub", path: siGithub.path },
@@ -216,7 +218,7 @@ export function UserProfilePageView({ page }: { page: UserProfileProps }) {
         </nav>
 
         {page.section === "summary" ? (
-          <ProfileSummary page={page} locale={runtime.locale} t={t} />
+          <ProfileSummary page={page} locale={runtime.locale} t={t} topicText={homeText} />
         ) : page.section === "activity" ? (
           <UserActivity page={page} />
         ) : (
@@ -234,10 +236,12 @@ function ProfileSummary({
   page,
   locale,
   t,
+  topicText,
 }: {
   page: UserProfileProps;
   locale: string;
   t: TFunction<"site.user">;
+  topicText: TFunction<"site.home">;
 }) {
   const stats = [
     ["reputation", page.user.prestige],
@@ -280,7 +284,7 @@ function ProfileSummary({
           </h2>
           <div className="divide-y">
             {page.topics.map((topic) => (
-              <CompactTopic key={topic.id} topic={topic} locale={locale} />
+              <CompactTopic key={topic.id} topic={topic} locale={locale} t={topicText} />
             ))}
           </div>
           {!page.topics.length ? (
@@ -334,14 +338,16 @@ function ProfileSummary({
 function CompactTopic({
   topic,
   locale,
+  t,
 }: {
   topic: TopicPayload;
   locale: string;
+  t: TFunction<"site.home">;
 }) {
   return (
     <GooseLink
       href={topic.url}
-      className="grid gap-2 py-3 lg:grid-cols-[minmax(0,1fr)_72px_88px] lg:items-center"
+      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-3 lg:grid-cols-[minmax(0,1fr)_56px_minmax(6rem,max-content)]"
     >
       <span className="min-w-0">
         <span className="flex min-w-0 flex-wrap items-center gap-2">
@@ -352,13 +358,9 @@ function CompactTopic({
             <Badge
               key={category.id}
               variant="secondary"
-              className="gap-1 font-normal"
+              className="gap-1 font-normal transition-colors hover:border-primary/40 hover:bg-accent hover:text-accent-foreground"
             >
-              <span
-                className="size-1.5 rounded-full"
-                style={{ backgroundColor: category.color }}
-              />
-              {category.name}
+              <TopicCategoryLabel category={category} compact />
             </Badge>
           ))}
         </span>
@@ -369,9 +371,15 @@ function CompactTopic({
       <span className="hidden text-center text-sm font-semibold tabular-nums text-foreground/75 lg:block">
         {formatCompactNumber(topic.replyCount)}
       </span>
-      <span className="hidden text-right text-xs font-medium text-muted-foreground lg:block">
-        {relativeTime(topic.lastUpdateTime, locale)}
-      </span>
+      {topic.lastUpdateTime ? (
+        <time
+          dateTime={topic.lastUpdateTime}
+          title={formatDateTime(topic.lastUpdateTime, locale)}
+          className="whitespace-nowrap text-right text-xs font-medium tabular-nums text-muted-foreground"
+        >
+          {formatTopicActivityTime(topic.lastUpdateTime, t)}
+        </time>
+      ) : null}
     </GooseLink>
   );
 }

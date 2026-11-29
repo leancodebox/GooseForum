@@ -43,6 +43,7 @@ import { cn } from "@gooseforum/ui/lib/utils";
 import { GooseLink, GooseNavigationProvider, useGooseRuntime } from "@gooseforum/runtime";
 import { logout } from "@gooseforum/runtime/account";
 import { useUnreadStatus } from "@gooseforum/runtime/unread-status";
+import { TopicCategoryLabel } from "../topics/topic-category";
 import {
   emptyShellHeader,
   ShellHeaderContext,
@@ -217,11 +218,7 @@ export function AppShell({
                               key={tag.id}
                               className="inline-flex min-w-0 shrink-0 items-center gap-1"
                             >
-                              <span
-                                className="size-1.5 rounded-sm"
-                                style={{ backgroundColor: tag.color || "currentColor" }}
-                              />
-                              <span className="max-w-28 truncate">{tag.name}</span>
+                              <TopicCategoryLabel category={tag} compact />
                             </span>
                           ))}
                         </span>

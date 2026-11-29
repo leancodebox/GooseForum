@@ -610,17 +610,16 @@ test('uses the compact topic information hierarchy only on mobile', async ({ pag
 test('shows topic category icons and link feedback after waterfall loading', async ({ page, isMobile }) => {
   const nextUrl = '/?topic-category-icons=1&page=2'
   const longName = 'A category name that needs to truncate on mobile'
+  const catalogRequests: string[] = []
+  page.on('request', request => {
+    if (new URL(request.url()).pathname.endsWith('/lucide.json')) catalogRequests.push(request.url())
+  })
   await page.route(url => url.pathname === '/__goose_page/' && url.searchParams.has('topic-category-icons'), route => {
     const isNextPage = new URL(route.request().url()).searchParams.get('page') === '2'
     return route.fulfill({ json: {
       ...homePage,
       url: isNextPage ? nextUrl : '/?topic-category-icons=1',
-      layout: {
-        ...homePage.layout,
-        icons: isNextPage
-          ? { 'book-open': { name: 'book-open', size: 24, node: [['path', { d: 'M12 5v16', key: 'book' }]] } }
-          : { code: { name: 'code', size: 24, node: [['path', { d: 'm8 6-6 6 6 6', key: 'code' }]] } },
-      },
+      layout: { ...homePage.layout, icons: {} },
       props: {
         ...homePage.props,
         topics: isNextPage ? [{
@@ -645,7 +644,13 @@ test('shows topic category icons and link feedback after waterfall loading', asy
   await expect(code.locator('.lucide-code')).toBeVisible()
   await expect(code).toHaveAttribute('href', '/c/Coding/4')
   const fallback = firstRow.getByRole('link', { name: 'Frontend', exact: true })
-  await expect(fallback.locator('span[style]')).toHaveCSS('background-color', 'rgb(14, 165, 233)')
+  const dot = fallback.locator('span[style]')
+  await expect(dot).toHaveCSS('background-color', 'rgb(14, 165, 233)')
+  expect(await dot.evaluate(element => element.getBoundingClientRect().left - element.parentElement!.getBoundingClientRect().left))
+    .toBeCloseTo(1)
+  const labelOffset = (label: Element) => label.getBoundingClientRect().left - label.parentElement!.getBoundingClientRect().left
+  expect(await fallback.getByText('Frontend').evaluate(labelOffset))
+    .toBeCloseTo(await code.getByText('Coding').evaluate(labelOffset))
 
   if (!isMobile) {
     for (const colorScheme of ['light', 'dark'] as const) {
@@ -672,6 +677,7 @@ test('shows topic category icons and link feedback after waterfall loading', asy
   const appendedTag = page.getByRole('link', { name: longName, exact: true })
   await expect(appendedTag.locator('.lucide-book-open')).toBeVisible()
   await expect(code.locator('.lucide-code')).toBeVisible()
+  expect(catalogRequests).toHaveLength(1)
   if (isMobile) {
     await expect(appendedTag).toHaveAttribute('data-compact', 'true')
     expect(await appendedTag.locator('.truncate').evaluate(label => label.scrollWidth > label.clientWidth)).toBe(true)
@@ -693,11 +699,66 @@ test('shows topic category icons and link feedback after waterfall loading', asy
   }
 })
 
+test('keeps recent profile topic dates on one line and highlights the hovered category', async ({ page, isMobile }) => {
+  await page.setViewportSize(isMobile ? { width: 320, height: 760 } : { width: 1024, height: 850 })
+  await page.clock.setFixedTime(new Date('2026-11-29T08:00:00Z'))
+  const olderDate = '2026-11-14T08:00:00Z'
+  await page.route('**/__goose_page/u/7?*', route => route.fulfill({ json: {
+    ...homePage,
+    component: 'user.profile',
+    url: '/u/7',
+    props: {
+      user: {
+        userId: 7, username: 'alice', nickname: 'Alice', avatarUrl: '', bio: '', createdAt: olderDate,
+        topicCount: 2, replyCount: 0, likeReceivedCount: 0, likeGivenCount: 0, followerCount: 0,
+        followingCount: 0, collectionCount: 0, prestige: 0,
+      },
+      section: 'summary',
+      tabs: [{ key: 'summary', url: '/u/7', active: true }],
+      topics: [
+        {
+          ...publishedTopic, title: 'Earlier discussion', lastUpdateTime: olderDate,
+          categories: [{ id: 10, name: 'HelpMe', url: '/c/help-me/10', color: '#39cc32' }],
+        },
+        {
+          ...publishedTopic, id: 100, title: 'Recent discussion', url: '/p/post/100', lastUpdateTime: '2026-11-29T07:55:00Z',
+          categories: [{ id: 11, name: 'GooseForum', url: '/c/gooseforum/11', color: '#39cc32', icon: 'lucide:heart' }],
+        },
+      ],
+      badges: [],
+      activities: [],
+    },
+  } }))
+  await page.goto('/u/7?lang=zh')
+
+  const row = page.getByRole('link', { name: /Earlier discussion/ })
+  const date = row.locator('time')
+  await expect(date).toBeVisible()
+  await expect(date).toHaveText('2026-11-14')
+  await expect(date).toHaveAttribute('datetime', olderDate)
+  await expect(date).toHaveCSS('white-space', 'nowrap')
+  const recentRow = page.getByRole('link', { name: /Recent discussion/ })
+  await expect(recentRow.locator('time')).toHaveText('5 分钟前')
+  await expect(recentRow.locator('.lucide-heart')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
+
+  if (!isMobile) {
+    const tag = row.locator('[data-slot="badge"]').filter({ hasText: 'HelpMe' })
+    const rowBackground = await row.evaluate(element => getComputedStyle(element).backgroundColor)
+    const tagBorder = await tag.evaluate(element => getComputedStyle(element).borderColor)
+    await row.getByText('Earlier discussion', { exact: true }).hover()
+    await expect(tag).toHaveCSS('border-color', tagBorder)
+    await tag.hover()
+    await expect(tag).not.toHaveCSS('border-color', tagBorder)
+    await expect(row).toHaveCSS('background-color', rowBackground)
+  }
+})
+
 test('keeps localized desktop topic headers on one line', async ({ page }) => {
   test.skip((page.viewportSize()?.width || 0) < 1024, 'Desktop table header only')
   await page.goto('/?responsive=topics&lang=ja')
 
-  const activity = page.getByRole('columnheader', { name: 'アクティビティ' })
+  const activity = page.getByRole('columnheader', { name: '活動' })
   await expect(activity).toBeVisible()
   const box = await activity.boundingBox()
   expect(box).not.toBeNull()
@@ -2859,6 +2920,36 @@ test('header search opens a popover and submits a keyword', async ({ page, isMob
   await form.getByRole('button', { name: 'Search', exact: true }).click()
   await expect(page).toHaveURL(url => url.searchParams.get('q') === 'another query')
   expect(queries).toEqual(['Goose & 中文', 'another query'])
+})
+
+test('shows category icons beneath a topic title and in the compact header', async ({ page, isMobile }) => {
+  const payload = structuredClone(topicPage)
+  payload.props.postStream.posts[0].renderedContent = '<p>A long readable topic.</p>'.repeat(80)
+  await page.route('**/__goose_page/p/test/60?*', route => route.fulfill({ json: {
+    ...payload,
+    layout: { ...payload.layout, icons: {} },
+    props: { ...payload.props, topic: { ...payload.props.topic, categories: [
+      { id: 1, name: 'Coding', url: '/c/coding/1', color: '#8241d6', icon: 'lucide:code' },
+      { id: 2, name: 'General', url: '/c/general/2', color: '#22c55e' },
+    ] } },
+  } }))
+  await page.goto('/p/test/60?lang=en')
+
+  const coding = page.getByRole('link', { name: 'Coding', exact: true })
+  await expect(coding.locator('.lucide-code')).toBeVisible()
+  await expect(coding).toHaveAttribute('href', '/c/coding/1')
+  await expect(page.getByRole('link', { name: 'General', exact: true }).locator('span[style]'))
+    .toHaveCSS('background-color', 'rgb(34, 197, 94)')
+  if (!isMobile) {
+    const rest = await coding.evaluate(element => getComputedStyle(element).backgroundColor)
+    await coding.hover()
+    await expect(coding).not.toHaveCSS('background-color', rest)
+  }
+
+  await page.evaluate(() => window.scrollTo(0, 800))
+  const compactTitle = page.locator('header').first().getByRole('button', { name: /Topic detail.*Coding.*General/ })
+  await expect(compactTitle.locator('.lucide-code')).toBeVisible()
+  await expect(compactTitle.getByRole('link')).toHaveCount(0)
 })
 
 test('header search stays accessible from a compact topic header', async ({ page, isMobile }) => {

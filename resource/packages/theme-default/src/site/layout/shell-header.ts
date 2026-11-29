@@ -1,14 +1,9 @@
 import { createContext, useContext, type Dispatch, type SetStateAction } from "react";
-
-export interface ShellHeaderTag {
-  id: number | string;
-  name: string;
-  color?: string;
-}
+import type { TopicCategoryPayload } from "@gooseforum/client";
 
 export interface ShellHeaderState {
   title: string;
-  tags: ShellHeaderTag[];
+  tags: TopicCategoryPayload[];
   visible: boolean;
 }
 
