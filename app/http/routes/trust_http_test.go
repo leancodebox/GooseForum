@@ -15,6 +15,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/markdownext"
 	"github.com/leancodebox/GooseForum/app/bundles/trustlevel"
+	"github.com/leancodebox/GooseForum/app/http/controllers/markdown2html"
 	"github.com/leancodebox/GooseForum/app/models/filemodel/filedata"
 	"github.com/leancodebox/GooseForum/app/models/forum/accessGroupMembers"
 	"github.com/leancodebox/GooseForum/app/models/forum/accessGroups"
@@ -203,6 +204,26 @@ func TestTrustHTTPContract(t *testing.T) {
 		request(t, "GET", "/api/trust-level", "", nil, 401, "auth.required")
 		for _, route := range []struct{ method, path string }{{"GET", "get-trust-settings"}, {"POST", "save-trust-settings"}, {"GET", "user-trust-level"}, {"POST", "set-user-trust-level"}, {"GET", "user-trust-level-history"}} {
 			request(t, route.method, "/api/admin/"+route.path, token, map[string]any{}, 403, "permission.denied")
+		}
+	})
+	t.Run("markdown-preview-follows-published-renderers", func(t *testing.T) {
+		source := "## 标题\n\n[Example](https://example.org)\n\n[gallery mode=\"grid\"]\n![Photo](/photo.png)\n[/gallery]\n\n$x^2$"
+		input := map[string]any{"content": source, "sourceVersion": 1}
+		request(t, "POST", "/api/markdown-preview", "", input, 401, "auth.required")
+		request(t, "POST", "/api/admin/announcement-preview", token, input, 403, "permission.denied")
+		for _, version := range []uint8{0, 1} {
+			input["sourceVersion"] = version
+			preview := request(t, "POST", "/api/markdown-preview", memberToken, input, 200, "")["result"]
+			if want := markdown2html.PostMarkdownToHTMLVersion(source, version); preview != want {
+				t.Fatalf("post preview for source version %d: got %q, want %q", version, preview, want)
+			}
+		}
+		input["sourceVersion"] = 2
+		request(t, "POST", "/api/markdown-preview", memberToken, input, 200, "common.request.invalidParams")
+		preview := request(t, "POST", "/api/admin/announcement-preview", adminToken, input, 200, "")["result"]
+		config := pageConfig.AnnouncementConfig{Enabled: true, Content: source}
+		if want := config.GetHtmlContent(); preview != want {
+			t.Fatalf("announcement preview: got %q, want %q", preview, want)
 		}
 	})
 	t.Run("config-validation-and-removed-switch", func(t *testing.T) {

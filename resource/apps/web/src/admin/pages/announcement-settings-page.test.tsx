@@ -14,6 +14,7 @@ it("formats, previews, and saves announcement Markdown", async () => {
   const api = {
     settings: {
       announcement: vi.fn().mockResolvedValue({ enabled: true, content: "公告" }),
+      previewAnnouncement: vi.fn().mockResolvedValue("<p><strong>公告</strong></p>"),
       saveAnnouncement,
     },
     pages: { uploadImage: vi.fn() },
@@ -38,8 +39,7 @@ it("formats, previews, and saves announcement Markdown", async () => {
   );
 
   await user.click(screen.getByRole("radio", { name: "预览" }));
-  const preview = document.querySelector('[data-slot="announcement-markdown-preview"]');
-  expect(preview?.innerHTML).toContain("<strong>公告</strong>");
+  await waitFor(() => expect(document.querySelector('[data-slot="announcement-markdown-preview"] strong')).not.toBeNull());
 
   await user.click(screen.getByRole("button", { name: "保存" }));
   await waitFor(() =>

@@ -5,7 +5,7 @@ import { Button } from "@gooseforum/ui/components/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@gooseforum/ui/components/dialog";
 import { Input } from "@gooseforum/ui/components/input";
 import { Textarea } from "@gooseforum/ui/components/textarea";
-import { renderMath } from "../content/render-math";
+import { renderMath } from "@gooseforum/ui/lib/render-math";
 
 export function MathDialog({ display, initialSource, documentChanged, onApply, onDelete, onClose, onRestoreFocus }: {
   display: boolean;

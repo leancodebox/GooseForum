@@ -233,6 +233,7 @@ export interface GooseSiteApi {
     review(groupId: number, memberId: number, approve: boolean): Promise<boolean>
   }
   posts: {
+    preview(content: string, sourceVersion: 0 | 1, signal?: AbortSignal): Promise<string>
     create(input: CreatePostInput): Promise<CreatePostResult | number | boolean>
     update(input: UpdatePostInput): Promise<UpdatePostResult>
     delete(postId: number): Promise<boolean>

@@ -1,3 +1,4 @@
+import { markdownPresentationClasses } from "../lib/markdown-presentation";
 import { galleryDragPlugin, galleryNodeView, groupAdjacentImages, type GalleryLabels } from "../lib/gallery-editor";
 import { codeBlockHighlighting, type CodeBlockHighlighter } from "../lib/code-block-highlighting";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef } from "react";
@@ -431,7 +432,7 @@ export const VisualMarkdownEditor = forwardRef<
       editable: () => !disabledRef.current,
       attributes: {
         class: editorClassName ??
-          "markdown-composer-content typeset typeset-forum gf-prose gf-prose-post min-h-80 max-w-none px-1 py-4 outline-none",
+          `markdown-composer-content ${markdownPresentationClasses.post} min-h-80 max-w-none px-1 py-4 outline-none`,
         "data-placeholder": placeholder,
         "aria-label": placeholder,
         "aria-multiline": "true",

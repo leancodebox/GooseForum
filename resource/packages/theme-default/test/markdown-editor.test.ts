@@ -3,32 +3,38 @@ import { insertBlock, insertInline, markdownFence, renderMarkdown, selectedMarkd
 import { parseEditableVisualMarkdown, serializeVisualMarkdown } from "../src/site/editor/visual-markdown-schema";
 
 describe("React Markdown editor primitives", () => {
-  it("round-trips task items alongside ordinary lists and code examples", () => {
-    for (const [source, expected, checks] of [
-      ["- [ ] Next\n- [x] Done\n- Ordinary", "- [ ] Next\n- [x] Done\n- Ordinary", [false, true, null]],
-      ["> 1. [X] **Done**", "> 1. [x] **Done**", [true]],
-      ["- Parent\n  - [x] Nested", "- Parent\n  - [x] Nested", [null, true]],
-      ["- [x]\tDone\n- [ ]", "- [x] Done\n- [ ]", [true, false]],
-    ] as const) {
-      expect(visualMarkdownRestriction(source), source).toBeNull();
-      const doc = parseEditableVisualMarkdown(source);
-      const checked: unknown[] = [];
-      doc.descendants(node => { if (node.type.name === "list_item") checked.push(node.attrs.checked); });
-      expect(checked, source).toEqual(checks);
-      expect(serializeVisualMarkdown(doc)).toBe(expected);
-      for (const input of [source, expected]) {
-        const html = renderMarkdown(input);
-        expect(html.match(/type="checkbox"/g)).toHaveLength(checks.filter(check => check !== null).length);
-        expect(html.match(/checked=""/g) ?? []).toHaveLength(checks.filter(check => check === true).length);
-      }
-    }
-    for (const source of ["```markdown\n- [x] Example\n```", "    - [ ] Example", "`- [x] Example`", "- ```markdown\n  - [x] Example\n  ```"]) {
-      expect(visualMarkdownRestriction(source), source).toBeNull();
-      parseEditableVisualMarkdown(source).descendants(node => {
-        if (node.type.name === "list_item") expect(node.attrs.checked, source).toBeNull();
-      });
+  it.each([
+    ["- [ ] Next\n- [x] Done\n- Ordinary", "- [ ] Next\n- [x] Done\n- Ordinary", [false, true, null]],
+    ["> 1. [X] **Done**", "> 1. [x] **Done**", [true]],
+    ["- Parent\n  - [x] Nested", "- Parent\n  - [x] Nested", [null, true]],
+    ["- [x]\tDone\n- [ ]", "- [x] Done\n- [ ]", [true, false]],
+  ] as const)("round-trips task items for %s", (source, expected, checks) => {
+    expect(visualMarkdownRestriction(source)).toBeNull();
+    const doc = parseEditableVisualMarkdown(source);
+    const checked: unknown[] = [];
+    doc.descendants(node => {
+      if (node.type.name === "list_item") checked.push(node.attrs.checked);
+    });
+    expect(checked).toEqual(checks);
+    expect(serializeVisualMarkdown(doc)).toBe(expected);
+    for (const input of [source, expected]) {
+      const html = renderMarkdown(input);
+      expect(html.match(/type="checkbox"/g)).toHaveLength(checks.filter(check => check !== null).length);
+      expect(html.match(/checked=""/g) ?? []).toHaveLength(checks.filter(check => check === true).length);
     }
   });
+
+  it.each(["```markdown\n- [x] Example\n```", "    - [ ] Example", "`- [x] Example`", "- ```markdown\n  - [x] Example\n  ```"])(
+    "keeps task markers inside code for %s",
+    source => {
+      expect(visualMarkdownRestriction(source)).toBeNull();
+      const checked: unknown[] = [];
+      parseEditableVisualMarkdown(source).descendants(node => {
+        if (node.type.name === "list_item") checked.push(node.attrs.checked);
+      });
+      expect(checked.filter(check => check !== null)).toEqual([]);
+    },
+  );
 
   it("round-trips inline and display formulas while keeping currency and literal dollars as text", () => {
     const source = "# Formula $x_1^2$\n\nPrices $20 and $30. Literal \\$x\\$ and `$code$`.\n\n> $$\n> \\frac{a}{b}\n> $$";

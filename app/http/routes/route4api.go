@@ -117,6 +117,7 @@ func apiRoute(ginApp *gin.Engine) {
 
 	loginApi := ginApp.Group("api").Use(middleware.SessionAuthCheck)
 	loginApi.GET("trust-level", UpButterReq(api.MyTrustLevel))
+	loginApi.POST("markdown-preview", middleware.NoUpdateUserActivity, UpJsonReq(api.PreviewPostMarkdown))
 	loginApi.GET("mention-users", middleware.NoUpdateUserActivity, UpQueryReq(api.MentionUsers))
 	loginApi.POST("set-user-privacy", middleware.CheckWritableAccount, UpButterReq(api.EditUserPrivacy))
 	loginApi.POST("set-user-info", middleware.CheckWritableAccount, UpButterReq(api.EditUserInfo))
@@ -251,6 +252,7 @@ func apiRoute(ginApp *gin.Engine) {
 		GET("sponsors", UpButterReq(api.GetSponsors)).
 		POST("save-sponsors", UpButterReq(api.SaveSponsors)).
 		GET("announcement", UpButterReq(api.GetAnnouncement)).
+		POST("announcement-preview", UpJsonReq(api.PreviewAnnouncementMarkdown)).
 		POST("save-announcement", UpButterReq(api.SaveAnnouncement))
 
 	adminApi.Group("", middleware.CheckPermission(permission.SiteManager)).

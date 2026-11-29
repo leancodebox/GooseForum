@@ -1,3 +1,4 @@
+import "@gooseforum/markdown/styles.css";
 import {
   useRef,
   useState,
@@ -21,9 +22,9 @@ import {
 } from "lucide-react";
 import {
   insertBlock,
+  isMathMarkdownSource,
   insertInline,
   markdownFromClipboard,
-  renderMarkdown,
 } from "@gooseforum/markdown";
 import { Button } from "@gooseforum/ui/components/button";
 import {
@@ -37,10 +38,21 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@gooseforum/ui/components/toggle-group";
-import { VisualMarkdownEditor, type VisualMarkdownEditorHandle } from "@gooseforum/ui/components/visual-markdown-editor";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@gooseforum/ui/components/dialog";
+import { MarkdownContent } from "@gooseforum/ui/components/markdown-content";
+import { markdownPresentationClasses } from "@gooseforum/ui/lib/markdown-presentation";
+import { editorCodeHighlighter } from "@gooseforum/ui/lib/editor-code-highlighter";
+import { useMarkdownPreview } from "@gooseforum/ui/hooks/use-markdown-preview";
+import { errorMessage } from "../error-message";
+import { mathNodeView } from "@gooseforum/ui/lib/math-node-view";
+import { mermaidNodeView } from "@gooseforum/ui/lib/mermaid-node-view";
+import { VisualMarkdownEditor, type EditableCodeBlock, type VisualMarkdownEditorHandle } from "@gooseforum/ui/components/visual-markdown-editor";
 import type { ContentSettingsTextKey } from "../content-settings-i18n";
 
 type Text = (key: ContentSettingsTextKey) => string;
+const announcementSourceVersion = 0;
+
+type SourceEditor = { block: EditableCodeBlock; trigger: HTMLButtonElement; formula?: "inline" | "block"; original: string };
 type Selection = { start: number; end: number };
 type InlineAction = "bold" | "italic" | "strike" | "inlineCode";
 
@@ -61,6 +73,7 @@ export function AnnouncementMarkdownEditor({
   text,
   onChange,
   onUploadImage,
+  renderPreview,
   onBusyChange,
 }: {
   value: string;
@@ -68,15 +81,30 @@ export function AnnouncementMarkdownEditor({
   text: Text;
   onChange(value: string): void;
   onUploadImage(file: File): Promise<string>;
+  renderPreview(content: string, signal: AbortSignal): Promise<string>;
   onBusyChange?(busy: boolean): void;
 }) {
-  const [mode, setMode] = useState<"visual" | "markdown" | "preview">("visual");
+  const [mode, setMode] = useState<"visual" | "markdown">("visual");
+  const [preview, setPreview] = useState(false);
+  const { result: previewResult, retry: retryPreview } = useMarkdownPreview(value, preview, renderPreview);
+  const [sourceEditor, setSourceEditor] = useState<SourceEditor>();
+  const [blockSource, setBlockSource] = useState("");
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const textarea = useRef<HTMLTextAreaElement>(null);
   const visual = useRef<VisualMarkdownEditorHandle>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const pendingSelection = useRef<Selection | undefined>(undefined);
+
+  const sourceEditorOpen = sourceEditor !== undefined && sourceEditor.original === value && !disabled;
+  const blockSourceValid = sourceEditor?.formula
+    ? isMathMarkdownSource(blockSource.trim(), sourceEditor.formula === "block")
+    : Boolean(blockSource.trim());
+
+  function editBlock(block: EditableCodeBlock, trigger: HTMLButtonElement, formula?: SourceEditor["formula"]) {
+    setBlockSource(block.source);
+    setSourceEditor({ block, trigger, formula, original: value });
+  }
 
   function replace(next: { value: string; start: number; end: number }) {
     pendingSelection.current = next;
@@ -203,7 +231,7 @@ export function AnnouncementMarkdownEditor({
     insertMarkdown(markdown);
   }
 
-  const toolbarDisabled = disabled || uploading || mode === "preview";
+  const toolbarDisabled = disabled || uploading || preview;
   return (
     <div className="overflow-hidden rounded-lg border bg-background">
       <div
@@ -346,7 +374,7 @@ export function AnnouncementMarkdownEditor({
           type="button"
           variant="ghost"
           size="icon-xs"
-          disabled={disabled || uploading || mode === "preview"}
+          disabled={disabled || uploading || preview}
           aria-label={text("announcementEditorUploadImage")}
           onClick={() => fileInput.current?.click()}
         >
@@ -357,18 +385,22 @@ export function AnnouncementMarkdownEditor({
           type="file"
           accept="image/*"
           className="sr-only"
-          disabled={disabled || uploading || mode === "preview"}
+          disabled={disabled || uploading || preview}
           onChange={(event) => void uploadImage(event)}
         />
         <ToggleGroup
           type="single"
-          value={mode}
+          value={preview ? "preview" : mode}
           variant="outline"
           size="sm"
           spacing={0}
           className="ml-auto"
           onValueChange={(next) => {
-            if (next) setMode(next as "visual" | "markdown" | "preview");
+            if (next === "preview") setPreview(true);
+            if (next === "visual" || next === "markdown") {
+              setMode(next);
+              setPreview(false);
+            }
           }}
         >
           <ToggleGroupItem value="visual" disabled={disabled || uploading}>
@@ -383,13 +415,25 @@ export function AnnouncementMarkdownEditor({
           </ToggleGroupItem>
         </ToggleGroup>
       </div>
-      {mode === "preview" ? (
+      {preview ? (
         value.trim() ? (
-          <div
-            data-slot="announcement-markdown-preview"
-            className="typeset typeset-announcement gf-prose gf-prose-announcement min-h-48 px-4 py-3"
-            dangerouslySetInnerHTML={{ __html: renderMarkdown(value) }}
-          />
+          previewResult?.status === "ready" ? (
+            <MarkdownContent
+              variant="announcement"
+              data-slot="announcement-markdown-preview"
+              className="min-h-48 px-4 py-3"
+              html={previewResult.html}
+            />
+          ) : (
+            <div className="min-h-48 px-4 py-3" data-slot="announcement-markdown-preview">
+              {previewResult?.status === "error" ? (
+                <div className="flex items-center gap-2">
+                  <p role="alert">{errorMessage(previewResult.error, text("loadFailed"))}</p>
+                  <Button type="button" variant="outline" size="sm" onClick={retryPreview}>{text("announcementEditorPreview")}</Button>
+                </div>
+              ) : <Spinner aria-label={text("loading")} />}
+            </div>
+          )
         ) : (
           <p
             data-slot="announcement-markdown-preview"
@@ -398,21 +442,68 @@ export function AnnouncementMarkdownEditor({
             {text("announcementEditorEmptyPreview")}
           </p>
         )
-      ) : mode === "visual" ? (
-        <VisualMarkdownEditor ref={visual} value={value} disabled={disabled || uploading} placeholder={text("announcementEditorVisualPlaceholder")} onChange={onChange} onPaste={paste}
-          editorClassName="typeset typeset-announcement gf-prose gf-prose-announcement min-h-48 max-w-none px-4 py-3 outline-none text-base" />
-      ) : (
-        <Textarea
-          ref={textarea}
-          value={value}
-          disabled={disabled || uploading}
-          aria-label={text("announcementContent")}
-          className="min-h-48 resize-y rounded-none border-0 px-4 py-3 font-mono text-sm shadow-none focus-visible:ring-0"
-          placeholder={text("announcementEditorPlaceholder")}
-          onChange={(event) => onChange(event.target.value)}
-          onPaste={paste}
-        />
-      )}
+      ) : null}
+      <div hidden={preview}>
+        {mode === "visual" ? (
+          <VisualMarkdownEditor
+            ref={visual}
+            value={value}
+            sourceVersion={announcementSourceVersion}
+            disabled={disabled || uploading}
+            placeholder={text("announcementEditorVisualPlaceholder")}
+            onChange={onChange}
+            onPaste={paste}
+            editorClassName={`${markdownPresentationClasses.announcement} min-h-48 max-w-none px-4 py-3 outline-none`}
+            highlightCodeBlock={editorCodeHighlighter}
+            mathNodeView={context => mathNodeView(
+              context,
+              { edit: text("announcementEditorMarkdown"), remove: text("remove") },
+              (block, display, trigger) => editBlock(block, trigger, display ? "block" : "inline"),
+            )}
+            codeBlockNodeView={context => mermaidNodeView(
+              context,
+              {
+                edit: text("announcementEditorMarkdown"), remove: text("remove"),
+                rendering: text("loading"), error: text("loadFailed"),
+              },
+              editBlock,
+            )}
+          />
+        ) : (
+          <Textarea
+            ref={textarea}
+            value={value}
+            disabled={disabled || uploading}
+            aria-label={text("announcementContent")}
+            className="min-h-48 resize-y rounded-none border-0 px-4 py-3 font-mono text-sm shadow-none focus-visible:ring-0"
+            placeholder={text("announcementEditorPlaceholder")}
+            onChange={(event) => onChange(event.target.value)}
+            onPaste={paste}
+          />
+        )}
+      </div>
+      <Dialog open={sourceEditorOpen} onOpenChange={open => { if (!open) setSourceEditor(undefined); }}>
+        <DialogContent onCloseAutoFocus={event => {
+          event.preventDefault();
+          if (sourceEditor?.trigger.isConnected) sourceEditor.trigger.focus();
+          else visual.current?.focus();
+        }} aria-describedby={undefined}>
+          <DialogHeader><DialogTitle>{text("announcementEditorMarkdown")}</DialogTitle></DialogHeader>
+          <Textarea
+            aria-label={text("announcementEditorMarkdown")}
+            className="font-mono"
+            value={blockSource}
+            onChange={event => setBlockSource(event.target.value)}
+          />
+          <DialogFooter>
+            <Button type="button" disabled={!blockSourceValid} onClick={() => {
+              if (!sourceEditorOpen || !blockSourceValid) return;
+              sourceEditor.block.replace(sourceEditor.formula ? blockSource.trim() : blockSource);
+              setSourceEditor(undefined);
+            }}>{text("save")}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       {uploadError ? (
         <p role="alert" className="border-t px-4 py-2 text-sm text-destructive">
           {uploadError}

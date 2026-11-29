@@ -16,10 +16,13 @@
 
 - 后端使用 Goldmark，入口为 `app/http/controllers/markdown2html/markdown2html.go`。
   已有 `AnalyzePostContent`，可从一次 AST 解析产出 HTML 与图片引用。
-- 前端预览使用 `resource/packages/markdown/src/index.ts` 中的 markdown-it。
+- 显式预览调用对应发布场景的 Goldmark 渲染入口。帖子保留 `sourceVersion`，公告使用基础 Markdown。
+- 主题正文、公告正文和预览共用 `resource/packages/ui/src/components/markdown-content.tsx`。
+  公式、Mermaid、表格和代码高亮沿用同一份呈现规则。可视编辑的 NodeView 在共享展示外接入编辑动作，
+  特殊块之间的可输入段落、选区和历史由 ProseMirror 管理。
 - 可视编辑使用 `resource/packages/ui/src/lib/visual-markdown-schema.ts` 中的
   ProseMirror schema、MarkdownParser 和 MarkdownSerializer。
-- 三个入口目前支持的语法并不完全相同；可视编辑已有不支持内容的检测入口。
+- 可视编辑会检测不支持的帖子语法，并切到 Markdown 源码模式。
 - 用户允许改名。当前用户名校验为 ASCII 字母、数字、下划线、连字符，长度 4–32。
   因此只保存 `@username` 无法保证改名后的身份指向。
 - 回复模型已有 `RenderedVersion`。它是渲染实现版本，不等于源文语法版本。
@@ -237,9 +240,9 @@ Go 与 TypeScript 使用各自原生接口，不强求统一 AST。共用语法�
 
 - 后端纯语法扩展放在独立 bundles 包；逐步由现有 markdown2html 入口调用，
   只做完成扩展所需的边界调整，不顺带重构所有 Markdown 调用。
-- 前端预览和可视编辑共用 `packages/markdown` 的词法插件/扩展定义；
-  ProseMirror schema 和 serializer 在 UI 包适配，不让底层解析包依赖论坛运行时。
-- 用户批量解析、通知、投票归各自 service；展示组件由主题层承接。
+- 前端可视编辑复用 `packages/markdown` 的词法插件和扩展定义。
+  ProseMirror schema 和 serializer 在 UI 包维护。
+- 用户批量解析、通知、投票归各自 service，通用 Markdown 展示组件由 UI 包提供。
 - UI 包与 Markdown 包的依赖方向保持单向。契约在 client/contracts 装配。
 - 注册为静态代码清单，无动态插件安装、运行用户代码或通用数据库钩子。
 

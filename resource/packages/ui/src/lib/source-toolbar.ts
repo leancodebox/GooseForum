@@ -1,5 +1,5 @@
-import { buttonVariants } from "@gooseforum/ui/components/button";
-import type { CodeBlockViewContext, EditableCodeBlock } from "./visual-markdown-editor";
+import { buttonVariants } from "../components/button";
+import type { CodeBlockViewContext, EditableCodeBlock } from "../components/visual-markdown-editor";
 
 export function createSourceToolbar(
   className: string,

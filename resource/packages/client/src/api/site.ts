@@ -29,6 +29,7 @@ export function createSiteApi(http: GooseHttpClient): GooseSiteApi {
       review: (groupId, memberId, approve) => post(http, route('accessGroupsReview'), { groupId, memberId, approve }),
     },
     posts: {
+      preview: (content, sourceVersion, signal) => post(http, route('postsPreview'), { content, sourceVersion }, { signal }),
       create: (input) => post(http, route('postsCreate'), { replyToPostId: 0, ...input }),
       update: (input) => post(http, route('postsUpdate'), input),
       delete: (postId) => post(http, route('postsDelete'), { postId }),

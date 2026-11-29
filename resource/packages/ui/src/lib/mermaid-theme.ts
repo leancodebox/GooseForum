@@ -1,5 +1,5 @@
 import type { MermaidConfig } from "mermaid";
-import { cssColorHex, hexChannels } from "@gooseforum/ui/lib/color";
+import { cssColorHex, hexChannels } from "./color";
 
 const colorProperties = [
   "--background", "--foreground", "--muted", "--border", "--primary", "--primary-foreground",

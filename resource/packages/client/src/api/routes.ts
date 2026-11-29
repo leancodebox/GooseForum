@@ -13,6 +13,7 @@ export const siteApiRoutes = {
   accessGroupsApply: ['POST', '/api/forum/access-groups/apply'],
   accessGroupsManaged: ['GET', '/api/forum/access-groups/managed'],
   accessGroupsReview: ['POST', '/api/forum/access-groups/managed/review'],
+  postsPreview: ['POST', '/api/markdown-preview'],
   postsCreate: ['POST', '/api/forum/posts/create'],
   postsUpdate: ['POST', '/api/forum/posts/update'],
   postsDelete: ['POST', '/api/forum/posts/delete'],

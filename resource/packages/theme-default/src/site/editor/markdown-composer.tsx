@@ -2,6 +2,7 @@ import { RenderedContent } from "../content/rendered-content";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@gooseforum/ui/components/select";
 import { AttachmentEditor, type AttachmentEditorProps } from "./attachment-editor";
 import {
+  useCallback,
   useMemo,
   useRef,
   useState,
@@ -50,7 +51,6 @@ import {
   markdownFence,
   markdownFromClipboard,
   mathMarkdown,
-  renderMarkdown,
   selectedMarkdownFence,
   mentionMarkdown,
   mentionQuery,
@@ -58,10 +58,13 @@ import {
 } from "@gooseforum/markdown";
 import { optimizeImage, validateImage } from "./image";
 import { MermaidDialog } from "./mermaid-dialog";
-import { mermaidNodeView } from "./mermaid-node-view";
-import { codeBlockNodeView, editorCodeHighlighter } from "./code-block-node-view";
+import { mermaidNodeView } from "@gooseforum/ui/lib/mermaid-node-view";
+import { codeBlockNodeView } from "./code-block-node-view";
+import { editorCodeHighlighter } from "@gooseforum/ui/lib/editor-code-highlighter";
+import { useMarkdownPreview } from "@gooseforum/ui/hooks/use-markdown-preview";
+import { Spinner } from "@gooseforum/ui/components/spinner";
 import { MathDialog } from "./math-dialog";
-import { mathNodeView } from "./math-node-view";
+import { mathNodeView } from "@gooseforum/ui/lib/math-node-view";
 import {
   VisualMarkdownEditor,
   type EditableCodeBlock,
@@ -111,6 +114,7 @@ export function MarkdownComposer({
   attachmentEditor?: AttachmentEditorProps;
 }) {
   const { t } = useTranslation("site.publish");
+  const { t: tServerMessage } = useTranslation("shared.serverMessages");
   const runtime = useGooseRuntime();
   const beginMentionRequest = useLatestRequest();
   const serverError = useServerErrorMessage();
@@ -118,6 +122,12 @@ export function MarkdownComposer({
   const [selectedMode, setMode] = useState<EditorMode>(visualRestriction ? "markdown" : "visual");
   const mode = visualRestriction ? "markdown" : selectedMode;
   const [preview, setPreview] = useState(false);
+  const posts = runtime.api.posts;
+  const renderPreview = useCallback(
+    (content: string, signal: AbortSignal) => posts.preview(content, sourceVersion, signal),
+    [posts, sourceVersion],
+  );
+  const { result: previewResult, retry: retryPreview } = useMarkdownPreview(value.trim(), preview, renderPreview);
   const [diagram, setDiagram] = useState<SourceEdit | null>(null);
   const [formula, setFormula] = useState<(SourceEdit & { display: boolean }) | null>(null);
   const [imageLayout, setImageLayout] = useState("individual");
@@ -719,7 +729,14 @@ export function MarkdownComposer({
                   minHeight,
                 )}
               >
-                <RenderedContent className="markdown-composer-content" html={renderMarkdown(value, sourceVersion)} previewImages />
+                {previewResult?.status === "ready" ? (
+                  <RenderedContent className="markdown-composer-content" html={previewResult.html} previewImages />
+                ) : previewResult?.status === "error" ? (
+                  <div className="flex items-center gap-2">
+                    <p role="alert">{serverError(previewResult.error, tServerMessage("common.operation.failed"))}</p>
+                    <Button type="button" variant="outline" size="sm" onClick={retryPreview}>{t("localDraft.retry")}</Button>
+                  </div>
+                ) : <Spinner aria-label={t("preview")} />}
               </div>
             ) : (
               <p
@@ -732,68 +749,71 @@ export function MarkdownComposer({
                 {t("emptyPreview")}
               </p>
             )
-          ) : mode === "visual" ? (
-            <VisualMarkdownEditor
-              taskCheckboxLabel={t("taskCheckbox")}
-              mathNodeView={(context) => mathNodeView(
-                context,
-                { edit: t("math.edit"), remove: t("math.delete") },
-                (block, display, trigger) => editVisualFormulaRef.current(block, display, trigger),
-              )}
-              codeBlockNodeView={(context) => mermaidNodeView(
-                context,
-                { edit: t("mermaid.edit"), remove: t("mermaid.delete"), rendering: t("mermaid.rendering"), error: t("mermaid.error") },
-                (block, trigger) => openVisualDiagramRef.current(block, trigger),
-              ) ?? codeBlockNodeView(context, { language: t("codeLanguage"), plainText: t("plainText") })}
-              highlightCodeBlock={editorCodeHighlighter}
+          ) : null}
+          <div hidden={preview}>
+            {mode === "visual" ? (
+              <VisualMarkdownEditor
+                taskCheckboxLabel={t("taskCheckbox")}
+                mathNodeView={(context) => mathNodeView(
+                  context,
+                  { edit: t("math.edit"), remove: t("math.delete") },
+                  (block, display, trigger) => editVisualFormulaRef.current(block, display, trigger),
+                )}
+                codeBlockNodeView={(context) => mermaidNodeView(
+                  context,
+                  { edit: t("mermaid.edit"), remove: t("mermaid.delete"), rendering: t("mermaid.rendering"), error: t("mermaid.error") },
+                  (block, trigger) => openVisualDiagramRef.current(block, trigger),
+                ) ?? codeBlockNodeView(context, { language: t("codeLanguage"), plainText: t("plainText") })}
+                highlightCodeBlock={editorCodeHighlighter}
                 galleryLabels={{ grid: t("imageGrid"), carousel: t("imageCarousel"), ungroup: t("ungroupImages"), moveBefore: t("moveImageBefore"), moveAfter: t("moveImageAfter"), previous: t("imagePrevious"), next: t("imageNext"), moveOut: t("moveImageOut") }}
-              ref={visual}
-              value={value}
-              onChange={onChange}
-              sourceVersion={sourceVersion}
-              onMentionQuery={updateQuery}
-              onMentionKeyDown={mentionKey}
-              placeholder={t("visualPlaceholder")}
-              onPaste={(event) => {
-                if (event.clipboardData)
-                  handlePasteData(event.clipboardData, () =>
-                    event.preventDefault(),
+                ref={visual}
+                value={value}
+                onChange={onChange}
+                sourceVersion={sourceVersion}
+                onMentionQuery={updateQuery}
+                onMentionKeyDown={mentionKey}
+                placeholder={t("visualPlaceholder")}
+                onPaste={(event) => {
+                  if (event.clipboardData)
+                    handlePasteData(event.clipboardData, () =>
+                      event.preventDefault(),
+                    );
+                }}
+                onDrop={(event) => {
+                  setDragging(false);
+                  const files = Array.from(event.dataTransfer?.files || []).filter(
+                    (file) => file.type.startsWith("image/"),
                   );
-              }}
-              onDrop={(event) => {
-                setDragging(false);
-                const files = Array.from(event.dataTransfer?.files || []).filter(
-                  (file) => file.type.startsWith("image/"),
-                );
-                if (event.defaultPrevented || !event.dataTransfer || isInternalDrop(event.dataTransfer) || !files.length) return;
-                event.preventDefault();
-                void upload(files);
-              }}
-            />
-          ) : (
-            <Textarea
-              ref={textarea}
-              value={value}
-              onChange={(event) => {onChange(event.target.value);updateMention(event.target);}}
-              onSelect={(event)=>updateMention(event.currentTarget)}
-              onPaste={handlePaste}
-              onKeyDown={(event) => {
-                if(mentionKey(event))return;
-                if (!(event.ctrlKey || event.metaKey)) return;
-                const key = event.key.toLowerCase();
-                if (key === "b" || key === "i" || key === "k") {
+                  if (event.defaultPrevented || !event.dataTransfer || isInternalDrop(event.dataTransfer) || !files.length) return;
                   event.preventDefault();
-                  if (key === "k") insertLink();
-                  else apply(key === "b" ? "bold" : "italic");
-                }
-              }}
-              className={cn(
-                "markdown-composer-content typeset typeset-forum resize-none rounded-none border-0 px-1 py-4 shadow-none focus-visible:ring-0",
-                minHeight,
-              )}
-              placeholder={t("bodyPlaceholder")}
-            />
-          )}
+                  void upload(files);
+                }}
+              />
+            ) : (
+              <Textarea
+                ref={textarea}
+                value={value}
+                onChange={(event) => {onChange(event.target.value);updateMention(event.target);}}
+                onSelect={(event)=>updateMention(event.currentTarget)}
+                onPaste={handlePaste}
+                onKeyDown={(event) => {
+                  if(mentionKey(event))return;
+                  if (!(event.ctrlKey || event.metaKey)) return;
+                  const key = event.key.toLowerCase();
+                  if (key === "b" || key === "i" || key === "k") {
+                    event.preventDefault();
+                    if (key === "k") insertLink();
+                    else apply(key === "b" ? "bold" : "italic");
+                  }
+                }}
+                className={cn(
+                  "markdown-composer-content typeset typeset-forum resize-none rounded-none border-0 px-1 py-4 shadow-none focus-visible:ring-0",
+                  minHeight,
+                )}
+                placeholder={t("bodyPlaceholder")}
+              />
+            )}
+          </div>
           {query!==null && !preview && sourceVersion===1 ? (
             <div className="border-t py-1" role="listbox" aria-label={t("mentionUsers")}>
               {candidateLoading ? <p className="px-2 py-1 text-sm text-muted-foreground">{t("mentionLoading")}</p> : candidates.length ? candidates.map((user,index)=>(

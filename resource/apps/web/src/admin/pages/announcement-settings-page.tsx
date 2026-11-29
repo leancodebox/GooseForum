@@ -144,7 +144,7 @@ export function AnnouncementSettingsPage({ api, text }: { api: GooseAdminApi; te
                 <Code data-icon="inline-start" />{text("example")}</Button>
             </div>
             <AnnouncementMarkdownEditor key={selected.id} value={selected.content} disabled={loading || saving} text={text}
-              onBusyChange={setUploading} onChange={content => update(selected.id, { content })}
+              renderPreview={api.settings.previewAnnouncement} onBusyChange={setUploading} onChange={content => update(selected.id, { content })}
               onUploadImage={async file => { const result = await api.pages.uploadImage(file); if (!result.url) throw new Error(text("announcementEditorUploadFailed")); return result.url; }} />
           </Field>
         </div> : <div className="flex min-h-40 flex-col items-center justify-center gap-2 text-center text-sm text-muted-foreground">

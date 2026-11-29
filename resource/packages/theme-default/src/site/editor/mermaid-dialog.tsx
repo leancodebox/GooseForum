@@ -5,8 +5,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@gooseforum/ui/components/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@gooseforum/ui/components/tabs";
 import { Textarea } from "@gooseforum/ui/components/textarea";
-import { watchMermaidTheme } from "../content/mermaid-theme";
-import { renderMermaid } from "../content/render-mermaid";
+import { watchMermaidTheme } from "@gooseforum/ui/lib/mermaid-theme";
+import { renderMermaid } from "@gooseforum/ui/lib/render-mermaid";
 
 const templates = {
   flowchart: "flowchart TD\n  A --> B",

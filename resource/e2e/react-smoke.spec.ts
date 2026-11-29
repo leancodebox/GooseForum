@@ -352,6 +352,8 @@ test.beforeEach(async ({ page }) => {
     })
   })
   await page.route(url => url.pathname.startsWith('/api/'), async route => {
+    const { pathname } = new URL(route.request().url())
+    if (pathname === '/api/markdown-preview' || pathname === '/api/admin/announcement-preview') return route.fallback()
     if (route.request().url().includes('/api/forum/topics/watch')) {
       await route.fulfill({ json: { code: 0, result: true } })
       return
@@ -1268,7 +1270,7 @@ test('renders Mermaid diagrams and math while preserving invalid source', async 
   await expect(diagrams.first().locator('svg')).toBeVisible()
   await expect(diagrams.first().locator('.katex')).toHaveCount(1)
   await expect(diagrams.last()).toContainText('Hello')
-  await expect(page.locator('pre[data-gf-enhancement="mermaid-error"]')).toHaveText('not a valid diagram')
+  await expect(page.locator('pre[data-gf-enhancement="mermaid-error"] > code')).toHaveText('not a valid diagram')
   expect(elkRequests).toEqual([])
 })
 
@@ -2706,6 +2708,60 @@ test('toggles task lists in the visual editor and preserves their Markdown and c
   await expect(body).toHaveValue(example)
 })
 
+test('keeps insertion positions around adjacent visual Markdown blocks', async ({ page }) => {
+  await page.goto('/publish?lang=en')
+  const markdown = page.getByRole('radio', { name: 'Markdown', exact: true })
+  const visual = page.getByRole('radio', { name: 'Editor', exact: true })
+  const source = page.getByPlaceholder('Enter body text, Markdown supported; paste or drag images here')
+  const editor = page.getByRole('textbox', { name: 'Write and format the body directly' })
+  const diagram = '```mermaid\nflowchart TD\n  A --> B\n```'
+  const formula = '$$\nx^2\n$$'
+
+  await markdown.click()
+  await source.fill(`${diagram}\n\n${formula}`)
+  await visual.click()
+  await expect(editor.locator(':scope > p')).toHaveCount(3)
+  for (const [index, word] of ['Before', 'Between', 'After'].entries()) {
+    const paragraph = editor.locator(':scope > p').nth(index)
+    await paragraph.click()
+    await page.keyboard.insertText(word)
+    await expect(paragraph).toHaveText(word)
+  }
+  await expect(editor.locator('.gf-content-diagram-mermaid svg')).toBeVisible()
+  const last = editor.locator(':scope > p').last()
+  const svg = editor.locator('.gf-content-diagram-mermaid svg')
+  const previousId = await svg.getAttribute('id')
+  await page.evaluate(() => document.documentElement.style.setProperty('--primary', '#3355cc'))
+  await expect(svg).not.toHaveAttribute('id', previousId!)
+  await page.keyboard.insertText(' diagram')
+  await expect(last).toHaveText('After diagram')
+  await markdown.click()
+  await expect(source).toHaveValue(`Before\n\n${diagram}\n\nBetween\n\n${formula}\n\nAfter diagram`)
+})
+
+test('retries the published Markdown preview and keeps the source draft', async ({ page }) => {
+  let attempts = 0
+  await page.route('**/api/markdown-preview', async route => {
+    expect(route.request().postDataJSON()).toEqual({ content: 'Draft heading', sourceVersion: 1 })
+    if (++attempts === 1) {
+      return route.fulfill({ status: 503, json: { code: 1, messageCode: 'common.operation.failed' } })
+    }
+    return route.fulfill({ json: { code: 0, result: '<h2 id="published-heading">Draft heading</h2>' } })
+  })
+  await page.goto('/publish?lang=en')
+  const markdown = page.getByRole('radio', { name: 'Markdown', exact: true })
+  const source = page.getByPlaceholder('Enter body text, Markdown supported; paste or drag images here')
+  await markdown.click()
+  await source.fill('    Draft heading  ')
+  await page.getByRole('radio', { name: 'Preview', exact: true }).click()
+  const preview = page.locator('[data-slot="markdown-composer-preview"]')
+  await expect(preview.getByRole('alert')).toBeVisible()
+  await preview.getByRole('button', { name: 'Retry' }).click()
+  await expect(preview.locator('h2#published-heading')).toHaveText('Draft heading')
+  await markdown.click()
+  await expect(source).toHaveValue('    Draft heading  ')
+})
+
 test('previews and edits Mermaid diagrams in the visual editor', async ({ page }) => {
   await page.goto('/publish?lang=en')
   const insertDiagram = page.getByRole('button', { name: 'Insert or edit Mermaid diagram' })
@@ -3099,6 +3155,62 @@ test('restoring the reply window never reveals an exiting bubble when its animat
   const samples = await page.evaluate(() => (window as Window & { exitOpacities: number[] }).exitOpacities)
   expect(samples.length).toBeGreaterThanOrEqual(3)
   expect(samples.every(opacity => opacity === 0)).toBe(true)
+})
+
+test('uses shared Markdown presentation in announcement editing and preview', async ({ page }) => {
+  const diagram = 'flowchart TD\n  A --> B[Original]'
+  const content = [
+    '| Key | Value |', '| --- | ---: |', '| A | 10 |', '',
+    '$$','x^2', '$$', '', '```mermaid', diagram, '```', '',
+    '[custom]', 'Leave this as text.', '[/custom]',
+  ].join('\n')
+  await page.route('**/api/admin/announcement', route => route.fulfill({
+    json: { code: 0, result: { enabled: true, content } },
+  }))
+  await page.goto('/admin/settings/announcement?lang=en')
+  const editor = page.getByRole('textbox', { name: 'Edit the announcement directly' })
+  const chart = editor.locator('.gf-content-diagram-mermaid')
+  await expect(chart.locator('svg')).toContainText('Original')
+  await expect(editor.locator('math')).toBeVisible()
+  await expect(editor.locator('.gf-table-scroll td').last()).toHaveCSS('text-align', 'right')
+  await expect(editor.getByText('[custom]', { exact: false })).toBeVisible()
+
+  const edit = editor.locator('.mermaid-editor-toolbar').getByRole('button', { name: 'Markdown' })
+  if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) await edit.focus()
+  await edit.click()
+  const dialog = page.getByRole('dialog', { name: 'Markdown' })
+  await dialog.getByRole('textbox', { name: 'Markdown' }).fill(diagram.replace('Original', 'Updated'))
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(chart.locator('svg')).toContainText('Updated')
+  const appearance = await chart.evaluate(mermaidCardStyle)
+
+  await page.getByRole('radio', { name: 'Preview', exact: true }).click()
+  const preview = page.locator('[data-slot="announcement-markdown-preview"]')
+  await expect(preview.locator('svg')).toContainText('Updated')
+  expect(await preview.locator('.gf-content-diagram-mermaid').evaluate(mermaidCardStyle)).toEqual(appearance)
+  await expect(preview.locator('math')).toBeVisible()
+  await expect(preview.locator('.gf-table-scroll td').last()).toHaveCSS('text-align', 'right')
+
+  await page.getByRole('radio', { name: 'Visual', exact: true }).click()
+  await editor.press('ControlOrMeta+z')
+  await expect(chart.locator('svg')).toContainText('Original')
+
+  await page.route(url => url.pathname === '/__goose_page/', route => route.fulfill({ json: {
+    ...homePage, props: { ...homePage.props, announcement: {
+      enabled: true, html: '', publishedAt: 1, items: [{
+        id: 'diagram', title: 'Diagrams', html: [
+          '<table><thead><tr><th>Key</th><th align="right">Value</th></tr></thead><tbody><tr><td>A</td><td align="right">10</td></tr></tbody></table>',
+          '<div data-math="block" data-math-source="x^2">$$x^2$$</div>',
+          '<pre><code class="language-mermaid">flowchart TD\n  A --&gt; B[Updated]</code></pre>',
+        ].join(''),
+      }],
+    } },
+  } }))
+  await page.goto('/?lang=en')
+  const published = page.locator('[data-content-variant="announcement"]')
+  await expect(published.locator('.gf-content-diagram-mermaid svg')).toContainText('Updated')
+  await expect(published.locator('math')).toBeVisible()
+  await expect(published.locator('.gf-table-scroll td').last()).toHaveCSS('text-align', 'right')
 })
 
 test('manages ordered announcements with visual editing and preserves drafts across modes', async ({ page }, testInfo) => {

@@ -368,6 +368,7 @@ export interface GooseAdminApi {
     posting(): Promise<PostingSettings>
     savePosting(settings: PostingSettings): Promise<unknown>
     announcement(): Promise<AnnouncementConfig>
+    previewAnnouncement(content: string, signal?: AbortSignal): Promise<string>
     saveAnnouncement(settings: AnnouncementConfig): Promise<unknown>
     httpNotify(): Promise<HttpNotifySettings>
     saveHttpNotify(settings: HttpNotifySettings): Promise<unknown>

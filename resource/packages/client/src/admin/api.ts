@@ -39,6 +39,7 @@ export function createAdminApi(http: GooseHttpClient): GooseAdminApi {
       saveAgent: (settings) => post(http, '/api/admin/save-agent-settings', { settings }),
       savePosting: (settings) => post(http, '/api/admin/save-posting-settings', { settings }),
       announcement: () => http.request('/api/admin/announcement'),
+      previewAnnouncement: (content, signal) => http.request('/api/admin/announcement-preview', { method: 'POST', json: { content }, signal }),
       saveAnnouncement: (settings) => post(http, '/api/admin/save-announcement', { settings }),
       httpNotify: () => http.request('/api/admin/http-notify-settings'),
       saveHttpNotify: (settings) => post(http, '/api/admin/save-http-notify-settings', { settings }),

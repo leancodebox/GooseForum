@@ -37,12 +37,22 @@
     --typeset-size: 0.9375rem;
     --typeset-leading: 1.625;
     --typeset-flow: 0.4em;
+    font-size: var(--typeset-size);
+
+    @media (max-width: 767px) {
+      --typeset-size: 1rem;
+    }
   }
 
   .typeset-announcement {
     --typeset-size: 0.875rem;
     --typeset-leading: 1.5rem;
     --typeset-flow: 0.15em;
+
+    @media (max-width: 767px) {
+      --typeset-size: 1rem;
+      font-size: var(--typeset-size);
+    }
   }
 
   .typeset
@@ -637,3 +647,103 @@
 .gallery-editor-block.is-dragging .image-gallery--carousel { scroll-snap-type: none; }
 
 .gallery-drag-preview { margin: 0; pointer-events: none; overflow: hidden; border-radius: .5rem; box-shadow: 0 12px 32px #0004; opacity: .9; }
+
+:is(.gf-content-diagram-mermaid, .mermaid-topic-block, [data-math="block"]) {
+  min-width: 0;
+  min-height: 3.875rem;
+  margin-block: .75rem;
+  padding: .75rem;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--muted) 20%, transparent);
+}
+
+[data-math="block"] {
+  text-align: center;
+  white-space: normal;
+}
+
+.gf-content-diagram-mermaid > svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+
+.mermaid-topic-block {
+  padding-block-start: .375rem;
+}
+
+.mermaid-topic-block > .gf-content-diagram-mermaid {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.gf-prose .mermaid-topic-block > pre {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.mermaid-topic-toolbar {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  gap: .125rem;
+  margin-block-end: .5rem;
+  padding: .125rem;
+  border-radius: var(--radius);
+  background: var(--muted);
+}
+
+.mermaid-topic-toolbar > button {
+  min-height: 1.5rem;
+  padding-inline: .625rem;
+  border-radius: calc(var(--radius) - .125rem);
+  color: var(--muted-foreground);
+  font-size: .8125rem;
+  line-height: 1.25rem;
+  cursor: pointer;
+}
+
+.mermaid-topic-toolbar > button[aria-pressed="true"] {
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+}
+
+.mermaid-topic-toolbar > button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+@media (hover: hover) {
+  .mermaid-topic-block:not(:hover):not(:has(> .mermaid-topic-toolbar > button:focus-visible)) > .mermaid-topic-toolbar {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.gf-prose pre > code :is(.hljs-keyword, .hljs-selector-tag, .hljs-doctag, .hljs-meta) {
+  color: color-mix(in oklab, var(--gf-color-primary) 80%, currentColor);
+}
+
+.gf-prose pre > code :is(.hljs-string, .hljs-regexp, .hljs-addition) {
+  color: color-mix(in oklab, var(--gf-color-success) 70%, currentColor);
+}
+
+.gf-prose pre > code :is(.hljs-number, .hljs-literal, .hljs-symbol, .hljs-deletion) {
+  color: color-mix(in oklab, var(--gf-color-error) 75%, currentColor);
+}
+
+.gf-prose pre > code :is(.hljs-title, .hljs-built_in, .hljs-type, .hljs-attr, .hljs-name) {
+  color: color-mix(in oklab, var(--gf-color-info) 70%, currentColor);
+}
+
+.gf-prose pre > code :is(.hljs-comment, .hljs-quote) {
+  color: var(--gf-color-icon-muted);
+}

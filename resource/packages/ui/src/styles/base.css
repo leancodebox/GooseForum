@@ -149,6 +149,25 @@
 .visual-markdown-editor :where(th, td) { position: relative; }
 .visual-markdown-editor .selectedCell::after { position: absolute; inset: 0; background: color-mix(in oklch, var(--primary) 14%, transparent); content: ""; pointer-events: none; }
 
+@media (hover: hover) {
+  :is(.mermaid-editor-block, .math-editor-block, .code-editor-block):not(:hover):not(:focus-within) > :is(.mermaid-editor-toolbar, .math-editor-toolbar, .code-editor-toolbar) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@media (hover: none) {
+  :is(.mermaid-editor-toolbar, .math-editor-toolbar) {
+    position: static;
+    margin-block-end: .375rem;
+  }
+
+  :is(.mermaid-editor-block, .math-editor-block) > :is(.gf-content-diagram-mermaid, [data-math="block"]) {
+    margin-block-start: 0;
+  }
+
+}
+
 @media (min-width: 64rem) {
   .goose-shell-grid { grid-template-columns: 210px minmax(0, 1fr); column-gap: 0.75rem; }
   .goose-shell-grid[data-sidebar-collapsed="true"] { grid-template-columns: 0 minmax(0, 1fr); column-gap: 0; }
