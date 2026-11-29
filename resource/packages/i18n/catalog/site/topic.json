@@ -516,6 +516,30 @@
       "fr": {"text":"Chargement d’autres réponses...","sourceRevision":"22e05bff77046cb016508654eac5453ce72c3e481128ce0845669b30ee3ce0c4","reviewed":true}
     }
   },
+  "mermaidCode": {
+    "source": "代码",
+    "context": "主题详情页 Mermaid 块切换到源代码的按钮",
+    "translations": {
+      "en": {"text":"Code","sourceRevision":"a207954f7be235cf54de633788542cdc5128081207e1ebfd8d2987310911f6f0","reviewed":true},
+      "ja": {"text":"コード","sourceRevision":"a207954f7be235cf54de633788542cdc5128081207e1ebfd8d2987310911f6f0","reviewed":true},
+      "it": {"text":"Codice","sourceRevision":"a207954f7be235cf54de633788542cdc5128081207e1ebfd8d2987310911f6f0","reviewed":true},
+      "ru": {"text":"Код","sourceRevision":"a207954f7be235cf54de633788542cdc5128081207e1ebfd8d2987310911f6f0","reviewed":true},
+      "ko": {"text":"코드","sourceRevision":"a207954f7be235cf54de633788542cdc5128081207e1ebfd8d2987310911f6f0","reviewed":true},
+      "fr": {"text":"Code","sourceRevision":"a207954f7be235cf54de633788542cdc5128081207e1ebfd8d2987310911f6f0","reviewed":true}
+    }
+  },
+  "mermaidDiagram": {
+    "source": "图表",
+    "context": "主题详情页 Mermaid 块切换到图表的按钮",
+    "translations": {
+      "en": {"text":"Diagram","sourceRevision":"dfff8afb960a717774f4164c70af98d947a45080a8cee6e183a66e80cfbd4ec6","reviewed":true},
+      "ja": {"text":"図","sourceRevision":"dfff8afb960a717774f4164c70af98d947a45080a8cee6e183a66e80cfbd4ec6","reviewed":true},
+      "it": {"text":"Diagramma","sourceRevision":"dfff8afb960a717774f4164c70af98d947a45080a8cee6e183a66e80cfbd4ec6","reviewed":true},
+      "ru": {"text":"Диаграмма","sourceRevision":"dfff8afb960a717774f4164c70af98d947a45080a8cee6e183a66e80cfbd4ec6","reviewed":true},
+      "ko": {"text":"다이어그램","sourceRevision":"dfff8afb960a717774f4164c70af98d947a45080a8cee6e183a66e80cfbd4ec6","reviewed":true},
+      "fr": {"text":"Diagramme","sourceRevision":"dfff8afb960a717774f4164c70af98d947a45080a8cee6e183a66e80cfbd4ec6","reviewed":true}
+    }
+  },
   "moderationBan": {
     "source": "封禁",
     "translations": {

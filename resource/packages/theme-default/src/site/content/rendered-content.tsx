@@ -12,17 +12,23 @@ import { enhanceMath } from "./render-math";
 
 const ImagePreviewDialog = lazy(() => import("./image-preview-dialog"));
 
+type MermaidLabels = { diagram: string; code: string };
+
 export function RenderedContent({
   html,
   className,
   variant = "post",
   previewImages = false,
+  mermaidLabels,
 }: {
   html: string;
   className?: string;
   variant?: "post" | "announcement";
   previewImages?: boolean;
+  mermaidLabels?: MermaidLabels;
 }) {
+  const diagramLabel = mermaidLabels?.diagram;
+  const codeLabel = mermaidLabels?.code;
   const [lightbox, setLightbox] = useState<{ images: Array<{ src: string; alt: string }>; index: number } | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const [galleries, setGalleries] = useState<Array<{ gallery: HTMLElement; target: HTMLElement }>>([]);
@@ -34,10 +40,12 @@ export function RenderedContent({
     if (root.current) return enhanceCodeBlocks(root.current);
   }, [html, variant]);
   useEffect(() => {
-    if (!root.current) return;
-    enhanceMath(root.current);
-    return enhanceMermaid(root.current);
+    if (root.current) enhanceMath(root.current);
   }, [html, variant]);
+  useEffect(() => {
+    if (!root.current) return;
+    return enhanceMermaid(root.current, diagramLabel && codeLabel ? { diagram: diagramLabel, code: codeLabel } : undefined);
+  }, [html, variant, diagramLabel, codeLabel]);
   useEffect(() => {
     if (!root.current || variant !== "post") {
       setImages([]);
@@ -159,7 +167,33 @@ function ImageInfo({ image }: { image: HTMLImageElement }) {
   );
 }
 
-function enhanceMermaid(root: HTMLElement) {
+function mountMermaidViews(source: HTMLElement, diagram: HTMLElement, labels: MermaidLabels) {
+  const wrapper = document.createElement("div");
+  wrapper.className = "mermaid-topic-block";
+  const toolbar = document.createElement("div");
+  toolbar.className = "mermaid-topic-toolbar not-typeset";
+
+  const diagramButton = document.createElement("button");
+  const codeButton = document.createElement("button");
+  diagramButton.type = codeButton.type = "button";
+  diagramButton.textContent = labels.diagram;
+  codeButton.textContent = labels.code;
+  function showCode(selected: boolean) {
+    source.hidden = !selected;
+    diagram.hidden = selected;
+    diagramButton.setAttribute("aria-pressed", String(!selected));
+    codeButton.setAttribute("aria-pressed", String(selected));
+  }
+  diagramButton.addEventListener("click", () => showCode(false));
+  codeButton.addEventListener("click", () => showCode(true));
+  showCode(false);
+  toolbar.append(diagramButton, codeButton);
+  source.replaceWith(wrapper);
+  wrapper.append(toolbar, diagram, source);
+  return wrapper;
+}
+
+function enhanceMermaid(root: HTMLElement, labels?: MermaidLabels) {
   const blocks = Array.from(root.querySelectorAll<HTMLElement>("pre > code.language-mermaid"));
   if (!blocks.length) return;
 
@@ -170,26 +204,39 @@ function enhanceMermaid(root: HTMLElement) {
     const diagram = document.createElement("div");
     diagram.className = "gf-content-diagram gf-content-diagram-mermaid";
     diagram.dataset.gfEnhanced = "mermaid";
-    return async (current: number) => {
-      if (!pre.isConnected && !diagram.isConnected) return;
+    let display = diagram;
+    const isMounted = () => root.contains(display);
+    const render = async (current: number) => {
+      if (!root.contains(pre) && !isMounted()) return;
       try {
         const { svg, bindFunctions } = await renderMermaid(source);
-        if (current !== revision || (!pre.isConnected && !diagram.isConnected)) return;
+        if (current !== revision || (!root.contains(pre) && !isMounted())) return;
         diagram.innerHTML = svg;
         bindFunctions?.(diagram);
-        if (pre.isConnected) pre.replaceWith(diagram);
+        if (isMounted()) return;
+        delete pre.dataset.gfEnhancement;
+        if (labels) display = mountMermaidViews(pre, diagram, labels);
+        else pre.replaceWith(diagram);
       } catch (error) {
-        if (current !== revision || !pre.isConnected) return;
+        if (current !== revision || isMounted() || !root.contains(pre)) return;
         pre.dataset.gfEnhancement = "mermaid-error";
         console.warn("Unable to render Mermaid diagram; preserving its source code.", error);
       }
     };
+    return {
+      render,
+      restore() {
+        if (!isMounted()) return;
+        pre.hidden = false;
+        display.replaceWith(pre);
+      },
+    };
   });
   const render = async () => {
     const current = ++revision;
-    for (const renderBlock of renderBlocks) {
+    for (const block of renderBlocks) {
       if (current !== revision) return;
-      await renderBlock(current);
+      await block.render(current);
     }
   };
   void render();
@@ -197,5 +244,6 @@ function enhanceMermaid(root: HTMLElement) {
   return () => {
     revision++;
     stopWatching();
+    renderBlocks.forEach(block => block.restore());
   };
 }

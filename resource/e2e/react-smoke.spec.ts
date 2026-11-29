@@ -1134,6 +1134,45 @@ test('loads Mermaid on a topic only when a diagram is present', async ({ page })
   expect(requests.length).toBeGreaterThan(0)
 })
 
+test('switches a topic Mermaid block between its diagram and original code', async ({ page }) => {
+  const payload = structuredClone(topicPage)
+  const source = 'flowchart LR\n  A[Draft] --> B[Review]\n'
+  payload.props.postStream.posts[0].renderedContent = `<pre><code class="language-mermaid">${source.replaceAll('>', '&gt;')}</code></pre>`
+  await page.route('**/__goose_page/p/**', route => route.fulfill({ json: payload }))
+  await page.goto('/p/test/60?lang=en')
+
+  const block = page.locator('[data-slot="post-body"] .mermaid-topic-block')
+  const toolbar = block.locator('.mermaid-topic-toolbar')
+  const diagram = block.locator('[data-gf-enhanced="mermaid"] svg')
+  const original = block.locator('pre > code')
+  const showDiagram = toolbar.getByRole('button', { name: 'Diagram' })
+  const showCode = toolbar.getByRole('button', { name: 'Code' })
+  await expect(diagram).toBeVisible()
+  await expect(original).toBeHidden()
+  await expect(block.getByRole('button')).toHaveCount(2)
+
+  if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) {
+    await page.mouse.move(0, 0)
+    await expect(toolbar).toHaveCSS('opacity', '0')
+    await block.hover()
+  }
+  await expect(toolbar).toHaveCSS('opacity', '1')
+  await expect(block).toHaveCSS('padding-top', '6px')
+  await expect(showDiagram).toHaveCSS('height', '24px')
+  await expect(showDiagram).toHaveAttribute('aria-pressed', 'true')
+  await showCode.click()
+  await expect(showCode).toHaveAttribute('aria-pressed', 'true')
+  await expect(diagram).toBeHidden()
+  await expect(original).toBeVisible()
+  await expect(block.locator('pre')).toHaveCSS('border-top-width', '0px')
+  await expect(block).toHaveCSS('border-top-width', '1px')
+  expect(await original.textContent()).toBe(source)
+
+  await showDiagram.click()
+  await expect(diagram).toBeVisible()
+  await expect(original).toBeHidden()
+})
+
 test('renders Mermaid diagrams and math while preserving invalid source', async ({ page }) => {
   const elkRequests: string[] = []
   page.on('request', request => { if (/\/elk-[^/]+\.(?:m?js)/.test(request.url())) elkRequests.push(request.url()) })
