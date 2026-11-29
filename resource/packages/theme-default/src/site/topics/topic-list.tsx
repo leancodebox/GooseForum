@@ -1,7 +1,7 @@
 import { avatarInitial } from "@gooseforum/ui/lib/avatar-initial";
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import type { PagePayload, TopicPayload } from "@gooseforum/client";
+import type { LayoutPayload, PagePayload, TopicPayload } from "@gooseforum/client";
 import type { TFunction } from "i18next";
 import {
   ChevronLeft,
@@ -17,6 +17,8 @@ import {
   AvatarImage,
 } from "@gooseforum/ui/components/avatar";
 import { Button } from "@gooseforum/ui/components/button";
+import { CategoryIcon } from "@gooseforum/ui/components/category-icon";
+import { PageNavigationIcons } from "@gooseforum/ui/components/navigation-icon";
 import { cn } from "@gooseforum/ui/lib/utils";
 import { GooseLink, useGoosePageFetcher, useLatestRequest } from "@gooseforum/runtime";
 import { useServerErrorMessage } from "@gooseforum/runtime/i18n/server-error";
@@ -63,6 +65,7 @@ export function useTopicList<T extends TopicPage>(page: T, pageUrl: string) {
   const fetchPage = useGoosePageFetcher();
   const serverError = useServerErrorMessage();
   const [topics, setTopics] = useState(page.topics);
+  const [appendedIcons, setAppendedIcons] = useState<LayoutPayload["icons"]>();
   const [pagination, setPagination] = useState(page.pagination);
   const [mode, setMode] = useState<TopicListMode>(readMode);
   const [loading, setLoading] = useState(false);
@@ -91,6 +94,7 @@ export function useTopicList<T extends TopicPage>(page: T, pageUrl: string) {
     currentPagination.current = page.pagination;
     beginRequest();
     setTopics(page.topics);
+    setAppendedIcons(undefined);
     setPagination(page.pagination);
     setLoading(false);
     setError("");
@@ -135,6 +139,9 @@ export function useTopicList<T extends TopicPage>(page: T, pageUrl: string) {
       )) as PagePayload<T>;
       if (!isCurrent()) return;
       setTopics((existing) => appendUniqueById(existing, next.props.topics));
+      if (next.layout.icons) {
+        setAppendedIcons((existing) => ({ ...existing, ...next.layout.icons }));
+      }
       setPagination(next.props.pagination);
     } catch (reason) {
       if (isCurrent()) {
@@ -158,12 +165,14 @@ export function useTopicList<T extends TopicPage>(page: T, pageUrl: string) {
     } catch {}
     if (next === "pagination") {
       setTopics(page.topics);
+      setAppendedIcons(undefined);
       setPagination(page.pagination);
     }
   }
 
   return {
     topics,
+    appendedIcons,
     pagination,
     mode,
     loading,
@@ -201,6 +210,7 @@ export function TopicListModeSwitch({
 
 export const TopicTable = memo(function TopicTable({
   topics,
+  appendedIcons,
   showPinned = false,
   showCategories = true,
   showHot = true,
@@ -208,12 +218,18 @@ export const TopicTable = memo(function TopicTable({
   t,
 }: {
   topics: TopicPayload[];
+  appendedIcons?: LayoutPayload["icons"];
   showPinned?: boolean;
   showCategories?: boolean;
   showHot?: boolean;
   renderDescription?: (topic: TopicPayload) => ReactNode;
   t: TFunction<"site.home">;
 }) {
+  const pageIcons = use(PageNavigationIcons);
+  const icons = useMemo(() => pageIcons && appendedIcons
+    ? { ...pageIcons, ...appendedIcons }
+    : pageIcons, [pageIcons, appendedIcons]);
+
   return (
     <div role="table" aria-label={t("topic")}>
       <div
@@ -226,17 +242,19 @@ export const TopicTable = memo(function TopicTable({
         <span role="columnheader" className="whitespace-nowrap text-center">{t("views")}</span>
         <span role="columnheader" className="whitespace-nowrap text-right">{t("activity")}</span>
       </div>
-      {topics.map((topic) => (
-        <TopicRow
-          key={topic.id}
-          topic={topic}
-          showPinned={showPinned}
-          showCategories={showCategories}
-          showHot={showHot}
-          renderDescription={renderDescription}
-          t={t}
-        />
-      ))}
+      <PageNavigationIcons value={icons}>
+        {topics.map((topic) => (
+          <TopicRow
+            key={topic.id}
+            topic={topic}
+            showPinned={showPinned}
+            showCategories={showCategories}
+            showHot={showHot}
+            renderDescription={renderDescription}
+            t={t}
+          />
+        ))}
+      </PageNavigationIcons>
     </div>
   );
 });
@@ -400,25 +418,45 @@ function TopicCategoryLink({
   category: TopicPayload["categories"][number];
   compact?: boolean;
 }) {
+  const [touchPressed, setTouchPressed] = useState(false);
+
   return (
     <GooseLink
       href={category.url}
       data-slot="topic-category-link"
       data-compact={compact || undefined}
+      data-touch-pressed={touchPressed || undefined}
+      onPointerDown={(event) => {
+        if (event.pointerType === "touch") setTouchPressed(true);
+      }}
+      onPointerUp={() => setTouchPressed(false)}
+      onPointerCancel={() => setTouchPressed(false)}
       className={cn(
-        "shrink-0 items-center bg-muted text-[11px] font-semibold leading-none transition-colors hover:bg-muted/60 focus-visible:bg-muted/60",
+        "shrink-0 items-center bg-muted text-[11px] font-semibold leading-none transition-colors",
+        "hover:bg-accent hover:text-accent-foreground active:bg-accent active:text-accent-foreground",
+        "data-touch-pressed:bg-accent data-touch-pressed:text-accent-foreground data-touch-pressed:transition-none",
+        "focus-visible:bg-accent focus-visible:text-accent-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
         compact
           ? "inline-flex h-5 max-w-28 gap-1 truncate rounded-md px-1.5"
-          : "hidden gap-1.5 rounded-full border px-2.5 py-1 lg:inline-flex",
+          : "hidden gap-1.5 rounded-full border px-2.5 py-1 hover:border-primary/40 lg:inline-flex",
       )}
     >
-      <span
-        className={cn(
-          "shrink-0 rounded-full",
-          compact ? "size-1.5" : "size-2",
-        )}
-        style={{ backgroundColor: category.color }}
-      />
+      {category.icon ? (
+        <CategoryIcon
+          icon={category.icon}
+          color={category.color || undefined}
+          className={cn(
+            "overflow-hidden [&_img]:size-full [&_svg]:size-full",
+            compact ? "size-3 text-xs" : "size-3.5 text-sm",
+          )}
+        />
+      ) : (
+        <span
+          aria-hidden="true"
+          className={cn("shrink-0 rounded-full", compact ? "size-1.5" : "size-2")}
+          style={{ backgroundColor: category.color }}
+        />
+      )}
       {compact ? <span className="truncate">{category.name}</span> : category.name}
     </GooseLink>
   );

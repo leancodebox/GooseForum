@@ -119,3 +119,23 @@ func TestPageIconsIncludesOnlyReferencedLucideDefinitions(t *testing.T) {
 		}
 	}
 }
+
+func TestPageIconsIncludesTopicListCategories(t *testing.T) {
+	topics := []TopicPayload{{Categories: []TopicCategoryPayload{
+		{Icon: "lucide:code"},
+		{Icon: "🎉"},
+		{Icon: "/avatar.png"},
+		{},
+	}}}
+	for _, props := range []any{
+		HomeProps{Topics: topics},
+		SearchPageProps{Topics: topics},
+		UserProfileProps{Topics: topics},
+		TopicDetailProps{HotTopics: topics},
+	} {
+		result := pageIcons(PagePayload{Props: props})
+		if len(result) != 1 || len(result["code"]) == 0 {
+			t.Errorf("icons for %T = %v, want only the code icon", props, result)
+		}
+	}
+}

@@ -421,7 +421,7 @@ export interface TopicPayload {
     wornBadge?: UserBadgePayload | null
   }
   participants: Array<{ id: number; username: string; nickname?: string; avatarUrl: string; wornBadge?: UserBadgePayload | null }>
-  categories: Array<{ id: number; name: string; url: string; color: string }>
+  categories: Array<{ id: number; name: string; url: string; color: string; icon?: string }>
   replyCount: number
   viewCount: number
   pinWeight: number

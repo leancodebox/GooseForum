@@ -607,6 +607,92 @@ test('uses the compact topic information hierarchy only on mobile', async ({ pag
   expect(errors).toEqual([])
 })
 
+test('shows topic category icons and link feedback after waterfall loading', async ({ page, isMobile }) => {
+  const nextUrl = '/?topic-category-icons=1&page=2'
+  const longName = 'A category name that needs to truncate on mobile'
+  await page.route(url => url.pathname === '/__goose_page/' && url.searchParams.has('topic-category-icons'), route => {
+    const isNextPage = new URL(route.request().url()).searchParams.get('page') === '2'
+    return route.fulfill({ json: {
+      ...homePage,
+      url: isNextPage ? nextUrl : '/?topic-category-icons=1',
+      layout: {
+        ...homePage.layout,
+        icons: isNextPage
+          ? { 'book-open': { name: 'book-open', size: 24, node: [['path', { d: 'M12 5v16', key: 'book' }]] } }
+          : { code: { name: 'code', size: 24, node: [['path', { d: 'm8 6-6 6 6 6', key: 'code' }]] } },
+      },
+      props: {
+        ...homePage.props,
+        topics: isNextPage ? [{
+          ...publishedTopic, id: 500, title: 'Second page topic',
+          categories: [{ id: 10, name: longName, url: '/c/guides/10', color: '#8241d6', icon: 'lucide:book-open' }],
+        }] : [{
+          ...responsiveTopic,
+          categories: [
+            { ...responsiveTopic.categories[0], icon: 'lucide:code' },
+            responsiveTopic.categories[1],
+          ],
+        }, ...responsiveTopics.slice(1)],
+        pagination: isNextPage ? homePage.props.pagination : { page: 1, nextPage: 2, hasNext: true, nextUrl },
+      },
+    } })
+  })
+
+  await page.goto('/?topic-category-icons=1&lang=en')
+  const rows = page.locator('[data-slot="topic-row"]')
+  const firstRow = rows.first()
+  const code = firstRow.getByRole('link', { name: 'Coding', exact: true })
+  await expect(code.locator('.lucide-code')).toBeVisible()
+  await expect(code).toHaveAttribute('href', '/c/Coding/4')
+  const fallback = firstRow.getByRole('link', { name: 'Frontend', exact: true })
+  await expect(fallback.locator('span[style]')).toHaveCSS('background-color', 'rgb(14, 165, 233)')
+
+  if (!isMobile) {
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      await expect(page.locator('html')).toHaveAttribute('data-theme', `gf-${colorScheme}`)
+      await firstRow.locator('[data-slot="topic-row-title"]').hover()
+      const rest = await code.evaluate(element => {
+        const { backgroundColor, borderColor } = getComputedStyle(element)
+        return { backgroundColor, borderColor }
+      })
+      await code.hover()
+      await expect(code).not.toHaveCSS('background-color', rest.backgroundColor)
+      await expect(code).not.toHaveCSS('border-color', rest.borderColor)
+      await firstRow.locator('[data-slot="topic-row-title"]').focus()
+      await page.keyboard.press('Tab')
+      await expect(code).toBeFocused()
+      await expect(code).toHaveCSS('outline-width', '2px')
+      await expect(code).toHaveCSS('outline-style', 'solid')
+      await page.keyboard.press('Tab')
+    }
+  }
+
+  await rows.last().scrollIntoViewIfNeeded()
+  const appendedTag = page.getByRole('link', { name: longName, exact: true })
+  await expect(appendedTag.locator('.lucide-book-open')).toBeVisible()
+  await expect(code.locator('.lucide-code')).toBeVisible()
+  if (isMobile) {
+    await expect(appendedTag).toHaveAttribute('data-compact', 'true')
+    expect(await appendedTag.locator('.truncate').evaluate(label => label.scrollWidth > label.clientWidth)).toBe(true)
+    await appendedTag.scrollIntoViewIfNeeded()
+    const box = await appendedTag.boundingBox()
+    if (!box) throw new Error('The category link did not produce a layout box')
+    const rest = await appendedTag.evaluate(element => getComputedStyle(element).backgroundColor)
+    const touch = await page.context().newCDPSession(page)
+    try {
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchStart', touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
+      })
+      await expect(appendedTag).not.toHaveCSS('background-color', rest)
+    } finally {
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] })
+      await touch.detach()
+    }
+    await expect(appendedTag).toHaveCSS('background-color', rest)
+  }
+})
+
 test('keeps localized desktop topic headers on one line', async ({ page }) => {
   test.skip((page.viewportSize()?.width || 0) < 1024, 'Desktop table header only')
   await page.goto('/?responsive=topics&lang=ja')

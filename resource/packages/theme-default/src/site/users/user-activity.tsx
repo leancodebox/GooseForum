@@ -8,6 +8,7 @@ import {
   type RefObject,
 } from "react";
 import type {
+  LayoutPayload,
   PagePayload,
   UserActivityPayload,
   UserProfileProps,
@@ -49,6 +50,7 @@ export function UserActivity({ page }: { page: UserProfileProps }) {
   const locale = useGooseLocale();
   const fetchPage = useGoosePageFetcher();
   const [topics, setTopics] = useState(page.topics);
+  const [appendedIcons, setAppendedIcons] = useState<LayoutPayload["icons"]>();
   const [activities, setActivities] = useState(page.activities);
   const [likes, setLikes] = useState(page.likes);
   const [pagination, setPagination] = useState(page.pagination);
@@ -74,6 +76,7 @@ export function UserActivity({ page }: { page: UserProfileProps }) {
     beginRequest();
     loadingRef.current = false;
     setTopics(page.topics);
+    setAppendedIcons(undefined);
     setActivities(page.activities);
     setLikes(page.likes);
     setPagination(page.pagination);
@@ -102,6 +105,9 @@ export function UserActivity({ page }: { page: UserProfileProps }) {
       if (!isCurrent() || currentTab !== activityTabRef.current) return;
       if (currentTab === "topics") {
         setTopics((current) => appendUniqueById(current, next.props.topics));
+        if (next.layout.icons) {
+          setAppendedIcons((current) => ({ ...current, ...next.layout.icons }));
+        }
       } else if (currentTab === "likes") {
         setLikes((current) => appendUniqueById(current, next.props.likes));
       } else {
@@ -141,7 +147,7 @@ export function UserActivity({ page }: { page: UserProfileProps }) {
 
       {page.activityTab === "topics" ? (
         <>
-          <TopicTable topics={topics} t={topicT} />
+          <TopicTable topics={topics} appendedIcons={appendedIcons} t={topicT} />
           {!topics.length ? (
             <ProfileEmpty icon={FileText} title={t("emptyTopics")} />
           ) : null}

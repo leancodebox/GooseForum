@@ -28,6 +28,13 @@ func pageIcons(page PagePayload) map[string]json.RawMessage {
 			add(name)
 		}
 	}
+	addTopicCategories := func(topics []TopicPayload) {
+		for _, topic := range topics {
+			for _, category := range topic.Categories {
+				addCategory(category.Icon)
+			}
+		}
+	}
 	sidebar := page.Layout.Sidebar
 	addMenu(page.Layout.Header)
 	if page.Component == PageComponentAdmin {
@@ -42,6 +49,14 @@ func pageIcons(page PagePayload) map[string]json.RawMessage {
 		addCategory(category.Icon)
 	}
 	switch props := page.Props.(type) {
+	case HomeProps:
+		addTopicCategories(props.Topics)
+	case SearchPageProps:
+		addTopicCategories(props.Topics)
+	case UserProfileProps:
+		addTopicCategories(props.Topics)
+	case TopicDetailProps:
+		addTopicCategories(props.HotTopics)
 	case CategoryPageProps:
 		addCategory(props.Category.Icon)
 	case CategoriesPageProps:

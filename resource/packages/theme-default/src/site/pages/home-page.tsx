@@ -106,6 +106,7 @@ export function HomePageView({
         ) : null}
         <TopicTable
           topics={list.topics}
+          appendedIcons={list.appendedIcons}
           showPinned={page.sort === "" || page.sort === "latest"}
           t={t}
         />

@@ -305,6 +305,7 @@ type TopicCategoryPayload struct {
 	Name  string `json:"name"`
 	URL   string `json:"url"`
 	Color string `json:"color"`
+	Icon  string `json:"icon,omitempty"`
 }
 
 type TopicDetailProps struct {
@@ -1014,6 +1015,7 @@ func buildTopicPayloads(topics []*vo.TopicsSimpleVo) []TopicPayload {
 		for i, categoryID := range topic.CategoriesId {
 			name := ""
 			color := "#9ca3af"
+			icon := ""
 			categoryPath := ""
 			if i < len(topic.Categories) {
 				name = topic.Categories[i]
@@ -1021,6 +1023,7 @@ func buildTopicPayloads(topics []*vo.TopicsSimpleVo) []TopicPayload {
 			if category, ok := categoryMap[categoryID]; ok && category != nil {
 				name = category.Name
 				color = category.Color
+				icon = category.Icon
 				categoryPath = categoryURL(category)
 			}
 			if name == "" {
@@ -1034,6 +1037,7 @@ func buildTopicPayloads(topics []*vo.TopicsSimpleVo) []TopicPayload {
 				Name:  name,
 				URL:   categoryPath,
 				Color: color,
+				Icon:  icon,
 			})
 		}
 
