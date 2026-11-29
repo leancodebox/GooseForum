@@ -2,6 +2,7 @@ package forum
 
 import (
 	"bytes"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"unicode"
@@ -32,11 +33,11 @@ func TestSiteSplashPrecedesApplicationAssets(t *testing.T) {
 	page := PagePayload{Layout: LayoutPayload{Theme: ThemePayload{
 		Current: "gf-dark", Href: "/site-theme.css", Colors: map[string]string{"gf-dark": "#123456"},
 	}}}
-	var buf bytes.Buffer
-	if err := reg.render(&buf, "app_shell.gohtml", templateData{Payload: page, Lang: "en"}); err != nil {
+	response := httptest.NewRecorder()
+	if err := reg.render(response, "app_shell.gohtml", templateData{Payload: page, Lang: "en"}); err != nil {
 		t.Fatal(err)
 	}
-	html := buf.String()
+	html := response.Body.String()
 	splash := strings.Index(html, `id="goose-splash"`)
 	for _, marker := range []string{`<script type="module"`, `id="goose-site-theme-link"`, `id="goose-app"`} {
 		if splash < 0 || strings.Index(html, marker) <= splash {
@@ -58,12 +59,12 @@ func TestExternalTagsRenderOnceInBothDocumentHeads(t *testing.T) {
 	const tag = `<script defer src="/site-script.js"></script>`
 	page := PagePayload{Layout: LayoutPayload{Site: SitePayload{ExternalLinks: tag}}}
 	for _, name := range []string{"app_shell.gohtml", "admin.gohtml"} {
-		var buf bytes.Buffer
-		if err := reg.render(&buf, name, templateData{Payload: page, Lang: "en"}); err != nil {
+		response := httptest.NewRecorder()
+		if err := reg.render(response, name, templateData{Payload: page, Lang: "en"}); err != nil {
 			t.Fatal(err)
 		}
-		head, _, ok := strings.Cut(buf.String(), "</head>")
-		if slot := strings.Index(buf.String(), `id="goose-layout-style"`); slot <= strings.Index(head, tag) {
+		head, _, ok := strings.Cut(response.Body.String(), "</head>")
+		if slot := strings.Index(response.Body.String(), `id="goose-layout-style"`); slot <= strings.Index(head, tag) {
 			t.Errorf("%s: expected layout stylesheet slot after external tags", name)
 		}
 		if !ok || strings.Count(head, tag) != 1 {
@@ -85,11 +86,11 @@ func TestAdminLayoutRendersSharedTheme(t *testing.T) {
 		},
 		Meta: PageMeta{Title: "Admin"},
 	}
-	var buf bytes.Buffer
-	if err := reg.render(&buf, "admin.gohtml", templateData{Payload: payload, Lang: "en"}); err != nil {
+	response := httptest.NewRecorder()
+	if err := reg.render(response, "admin.gohtml", templateData{Payload: payload, Lang: "en"}); err != nil {
 		t.Fatalf("render admin template: %v", err)
 	}
-	out := buf.String()
+	out := response.Body.String()
 	if !strings.Contains(out, `data-goose-admin data-theme="gf-dark"`) {
 		t.Fatalf("admin layout missing shared theme: %s", out)
 	}
@@ -191,11 +192,11 @@ func TestTopicTemplateRendersPostStreamNoscript(t *testing.T) {
 		Meta: PageMeta{OpenGraph: &OpenGraphMeta{}},
 	}
 
-	var buf bytes.Buffer
-	if err := reg.render(&buf, "topic.gohtml", templateData{Payload: payload, Lang: "en"}); err != nil {
+	response := httptest.NewRecorder()
+	if err := reg.render(response, "topic.gohtml", templateData{Payload: payload, Lang: "en"}); err != nil {
 		t.Fatalf("render topic template: %v", err)
 	}
-	out := buf.String()
+	out := response.Body.String()
 	if !strings.Contains(out, "<p>first post</p>") || !strings.Contains(out, "reply body") {
 		t.Fatalf("topic noscript did not render post stream content: %s", out)
 	}
@@ -236,11 +237,11 @@ func TestTopicTemplateRendersWithoutPostStream(t *testing.T) {
 		Meta: PageMeta{OpenGraph: &OpenGraphMeta{}},
 	}
 
-	var buf bytes.Buffer
-	if err := reg.render(&buf, "topic.gohtml", templateData{Payload: payload, Lang: "en"}); err != nil {
+	response := httptest.NewRecorder()
+	if err := reg.render(response, "topic.gohtml", templateData{Payload: payload, Lang: "en"}); err != nil {
 		t.Fatalf("render topic template without post stream: %v", err)
 	}
-	if out := buf.String(); !strings.Contains(out, "Topic title") {
+	if out := response.Body.String(); !strings.Contains(out, "Topic title") {
 		t.Fatalf("rendered topic without post stream missing title: %s", out)
 	}
 }
@@ -342,11 +343,11 @@ func TestNoscriptTemplatesRenderRepresentativePayloads(t *testing.T) {
 
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
-			var buf bytes.Buffer
-			if err := reg.render(&buf, tt.template, templateData{Payload: tt.payload, Lang: "en"}); err != nil {
+			response := httptest.NewRecorder()
+			if err := reg.render(response, tt.template, templateData{Payload: tt.payload, Lang: "en"}); err != nil {
 				t.Fatalf("render %s: %v", tt.template, err)
 			}
-			if out := buf.String(); !strings.Contains(out, tt.want) {
+			if out := response.Body.String(); !strings.Contains(out, tt.want) {
 				t.Fatalf("rendered %s missing %q: %s", tt.template, tt.want, out)
 			}
 		})
@@ -377,11 +378,11 @@ func TestUserTemplateRendersCrawlerProfileStructure(t *testing.T) {
 		},
 	}
 
-	var buf bytes.Buffer
-	if err := reg.render(&buf, "user.gohtml", templateData{Payload: payload, Lang: "en"}); err != nil {
+	response := httptest.NewRecorder()
+	if err := reg.render(response, "user.gohtml", templateData{Payload: payload, Lang: "en"}); err != nil {
 		t.Fatalf("render user template: %v", err)
 	}
-	out := buf.String()
+	out := response.Body.String()
 	for _, want := range []string{`class="gf-crawler-user-page"`, `class="gf-crawler-user-head"`, `class="gf-crawler-user-avatar"`, `class="gf-crawler-user-meta"`, `class="gf-crawler-user-stats"`, `class="gf-crawler-activity-list"`, `class="gf-crawler-activity"`} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("user noscript missing crawler profile class %s: %s", want, out)
@@ -425,11 +426,11 @@ func TestListTemplatesRenderMetaPaginationLinks(t *testing.T) {
 
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
-			var buf bytes.Buffer
-			if err := reg.render(&buf, tt.template, templateData{Payload: tt.payload, Lang: "en"}); err != nil {
+			response := httptest.NewRecorder()
+			if err := reg.render(response, tt.template, templateData{Payload: tt.payload, Lang: "en"}); err != nil {
 				t.Fatalf("render %s: %v", tt.template, err)
 			}
-			out := buf.String()
+			out := response.Body.String()
 			if !strings.Contains(out, `href="/?page=1" rel="prev"`) || !strings.Contains(out, `href="/?page=3" rel="next"`) {
 				t.Fatalf("rendered %s missing prev/next no-js links: %s", tt.template, out)
 			}
@@ -447,11 +448,11 @@ func TestNoscriptLayoutRendersFooterHint(t *testing.T) {
 		Layout: LayoutPayload{Site: SitePayload{Name: "GooseForum"}},
 		Props:  HomeProps{},
 	}
-	var buf bytes.Buffer
-	if err := reg.render(&buf, "home.gohtml", templateData{Payload: payload, Lang: "en"}); err != nil {
+	response := httptest.NewRecorder()
+	if err := reg.render(response, "home.gohtml", templateData{Payload: payload, Lang: "en"}); err != nil {
 		t.Fatalf("render home template: %v", err)
 	}
-	out := buf.String()
+	out := response.Body.String()
 	if !strings.Contains(out, `class="gf-crawler-footer"`) {
 		t.Fatalf("noscript layout missing footer: %s", out)
 	}
@@ -482,11 +483,11 @@ func TestNoscriptLayoutRendersHeaderHomeLink(t *testing.T) {
 		Layout: LayoutPayload{Site: SitePayload{Name: "GooseForum"}},
 		Props:  HomeProps{},
 	}
-	var buf bytes.Buffer
-	if err := reg.render(&buf, "home.gohtml", templateData{Payload: payload, Lang: "en"}); err != nil {
+	response := httptest.NewRecorder()
+	if err := reg.render(response, "home.gohtml", templateData{Payload: payload, Lang: "en"}); err != nil {
 		t.Fatalf("render home template: %v", err)
 	}
-	out := buf.String()
+	out := response.Body.String()
 	if !strings.Contains(out, `class="gf-crawler-header"`) {
 		t.Fatalf("noscript layout missing header: %s", out)
 	}

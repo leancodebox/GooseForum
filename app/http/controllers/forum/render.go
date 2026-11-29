@@ -3,7 +3,6 @@ package forum
 import (
 	"fmt"
 	"html/template"
-	"io"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -12,6 +11,7 @@ import (
 
 	"github.com/Masterminds/sprig/v3"
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/render"
 	"github.com/leancodebox/GooseForum/resource"
 )
 
@@ -97,12 +97,13 @@ func templateFiles(fileSystem fs.FS, roots ...string) ([]string, error) {
 	return files, nil
 }
 
-func (r *templateRegistry) render(w io.Writer, name string, data any) error {
+func (r *templateRegistry) render(w http.ResponseWriter, name string, data any) error {
 	tmpl, ok := r.templates[name]
 	if !ok {
 		return fmt.Errorf("template %s not found", name)
 	}
-	return tmpl.ExecuteTemplate(w, name, data)
+	html := render.HTML{Template: tmpl, Name: name, Data: data}
+	return html.Render(w)
 }
 
 func renderPage(c *gin.Context, templateName string, payload PagePayload) {
@@ -130,7 +131,6 @@ func renderPageWithStatus(c *gin.Context, status int, templateName string, paylo
 		c.String(http.StatusInternalServerError, "resource template registry is not initialized")
 		return
 	}
-	c.Header("Content-Type", "text/html; charset=utf-8")
 	if err := currentRegistry.render(c.Writer, filepath.Base(templateName), templateData{
 		Payload: payload,
 		Lang:    requestLang(c),

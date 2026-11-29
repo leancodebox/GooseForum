@@ -27,8 +27,8 @@ func TestHomePageRequestReturnsPayload(t *testing.T) {
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("expected status 200, got %d: %s", recorder.Code, recorder.Body.String())
 	}
-	if recorder.Header().Get("Content-Type") == "" {
-		t.Fatal("expected JSON content type")
+	if got := recorder.Result().Header.Get("Content-Type"); got != "application/json; charset=utf-8" {
+		t.Errorf("Content-Type = %q, want application/json; charset=utf-8", got)
 	}
 	if got := recorder.Header().Get("Cache-Control"); got != "no-store" {
 		t.Fatalf("expected page payload response to avoid browser cache, got %q", got)
@@ -48,6 +48,9 @@ func TestHomeHTMLReturnsNoJSContent(t *testing.T) {
 
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("expected status 200, got %d: %s", recorder.Code, recorder.Body.String())
+	}
+	if got := recorder.Result().Header.Get("Content-Type"); got != "text/html; charset=utf-8" {
+		t.Errorf("Content-Type = %q, want text/html; charset=utf-8", got)
 	}
 	body := recorder.Body.String()
 	if !strings.Contains(body, `id="goose-app"`) {
@@ -86,6 +89,25 @@ func TestHomeGzipResponseDeclaresHTMLContentType(t *testing.T) {
 	}
 	if got := response.Header.Get("Content-Type"); got != "text/html; charset=utf-8" {
 		t.Errorf("Content-Type = %q, want text/html; charset=utf-8", got)
+	}
+}
+
+func TestRenderMissingPageTemplateReturnsPlainTextError(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	router.GET("/", func(c *gin.Context) {
+		renderPage(c, "missing.gohtml", PagePayload{})
+	})
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
+	response := recorder.Result()
+	defer response.Body.Close()
+
+	if response.StatusCode != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want %d", response.StatusCode, http.StatusInternalServerError)
+	}
+	if got := response.Header.Get("Content-Type"); got != "text/plain; charset=utf-8" {
+		t.Errorf("Content-Type = %q, want text/plain; charset=utf-8", got)
 	}
 }
 
