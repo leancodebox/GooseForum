@@ -715,11 +715,11 @@ export function MarkdownComposer({
               <div
                 data-slot="markdown-composer-preview"
                 className={cn(
-                  "markdown-composer-content markdown-composer-preview px-1 py-4",
+                  "markdown-composer-preview px-1 py-4",
                   minHeight,
                 )}
               >
-                <RenderedContent html={renderMarkdown(value, sourceVersion)} previewImages />
+                <RenderedContent className="markdown-composer-content" html={renderMarkdown(value, sourceVersion)} previewImages />
               </div>
             ) : (
               <p

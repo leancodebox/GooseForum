@@ -1057,6 +1057,85 @@ function mermaidCardStyle(element: Element) {
   }
 }
 
+test('lays out rules and tables the same in the visual editor and preview', async ({ page }) => {
+  await page.goto('/publish?lang=en')
+  const markdown = page.getByRole('radio', { name: 'Markdown', exact: true })
+  const editor = page.getByRole('radio', { name: 'Editor', exact: true })
+  const previewMode = page.getByRole('radio', { name: 'Preview', exact: true })
+  const body = page.getByPlaceholder('Enter body text, Markdown supported; paste or drag images here')
+  const visual = page.getByRole('textbox', { name: 'Write and format the body directly' })
+  const preview = page.locator('[data-slot="markdown-composer-preview"] [data-content-variant="post"]')
+  await markdown.click()
+  await body.fill([
+    '---', '',
+    '| ID | Description | Notes | Count |',
+    '| ---: | --- | --- | :---: |',
+    '| 10 | A long description to keep the column readable | A note about how to use the editor | 20 |',
+    '', '---', '', '## After the rule',
+  ].join('\n'))
+  await previewMode.click()
+  await expect(preview.locator('.gf-table-scroll td').first()).toHaveClass('gf-table-compact')
+  await page.evaluate(() => document.fonts.ready)
+
+  function layout(root: Element) {
+    const bounds = root.getBoundingClientRect()
+    const padding = getComputedStyle(root)
+    const left = bounds.x + parseFloat(padding.paddingLeft)
+    const top = bounds.y + parseFloat(padding.paddingTop)
+    return ['hr', '.gf-table-shell', 'th', 'td', 'h2'].flatMap(selector =>
+      Array.from(root.querySelectorAll(selector), element => {
+        const { x, y, width, height } = element.getBoundingClientRect()
+        const style = getComputedStyle(element)
+        return {
+          frame: [x - left, y - top, width, height].map(Math.round),
+          fontSize: style.fontSize,
+          color: style.color,
+          background: style.backgroundColor,
+          border: style.borderTop,
+          padding: style.padding,
+          align: style.textAlign,
+        }
+      }),
+    )
+  }
+  const previewLayout = await preview.evaluate(layout)
+  await editor.click()
+  const cells = visual.locator('.gf-table-scroll td')
+  await expect(cells.first()).toHaveClass('gf-table-compact')
+  expect(await visual.evaluate(layout)).toEqual(previewLayout)
+
+  const viewport = visual.locator('.gf-table-scroll')
+  if (page.viewportSize()!.width < 500) {
+    await expect(viewport).toHaveAttribute('tabindex', '0')
+    await viewport.evaluate(element => { element.scrollLeft = element.scrollWidth })
+    await expect(visual.locator('.gf-table-shell')).toHaveAttribute('data-scroll-left', 'true')
+    await viewport.evaluate(element => { element.scrollLeft = 0 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
+  }
+
+  await cells.first().click()
+  await cells.first().evaluate(element => window.getSelection()?.collapse(element, element.childNodes.length))
+  await page.keyboard.insertText(' longer value')
+  await expect(cells.first()).toHaveText('10 longer value')
+  await expect(cells.first()).not.toHaveClass('gf-table-compact')
+  await previewMode.click()
+  await expect(preview.locator('.gf-table-scroll td').first()).toHaveText('10 longer value')
+  await expect(preview.locator('.gf-table-scroll td').first()).toHaveCSS('text-align', 'right')
+  await expect(preview.locator('.gf-table-scroll td').last()).toHaveCSS('text-align', 'center')
+  await expect(preview.locator('.gf-table-scroll td').first()).not.toHaveClass('gf-table-compact')
+
+  await markdown.click()
+  await body.fill('---')
+  await editor.click()
+  await expect(visual).toBeFocused()
+  await page.keyboard.insertText('Before')
+  await expect(visual.locator('p').first()).toHaveText('Before')
+  await visual.locator('p').last().evaluate(element => window.getSelection()?.collapse(element, 0))
+  await page.keyboard.insertText('After')
+  await markdown.click()
+  await expect(body).toHaveValue('Before\n\n---\n\nAfter')
+})
+
 test('loads KaTeX on a topic when a formula needs typesetting', async ({ page }) => {
   const requests: string[] = []
   page.on('request', request => {

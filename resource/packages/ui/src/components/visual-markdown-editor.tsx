@@ -1,7 +1,7 @@
 import { galleryDragPlugin, galleryNodeView, groupAdjacentImages, type GalleryLabels } from "../lib/gallery-editor";
 import { codeBlockHighlighting, type CodeBlockHighlighter } from "../lib/code-block-highlighting";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef } from "react";
-import { mentionQuery } from "@gooseforum/markdown";
+import { compactMarkdownTableColumns, createMarkdownTableFrame, mentionQuery } from "@gooseforum/markdown";
 import {
   baseKeymap,
   chainCommands,
@@ -79,7 +79,71 @@ function restoreBoundaryParagraphs(transaction: Transaction) {
 const boundaryParagraphs = new Plugin({
   appendTransaction: (_transactions, _oldState, nextState) =>
     restoreBoundaryParagraphs(nextState.tr),
+  props: {
+    decorations({ doc }) {
+      const spacers: Decoration[] = [];
+      doc.forEach((node, pos, index) => {
+        if (node.type !== visualMarkdownSchema.nodes.paragraph || node.content.size) return;
+        const previous = doc.maybeChild(index - 1);
+        const next = doc.maybeChild(index + 1);
+        if ((previous && !isBoundaryBlock(previous)) || (next && !isBoundaryBlock(next))) return;
+        if ([previous?.type.name, next?.type.name].some(name => name === "horizontal_rule" || name === "table")) {
+          spacers.push(Decoration.node(pos, pos + node.nodeSize, { class: "visual-layout-spacer" }));
+        }
+      });
+      return DecorationSet.create(doc, spacers);
+    },
+  },
 });
+
+function tableColumnDecorations(doc: ProseMirrorNode) {
+  const cells: Decoration[] = [];
+  doc.descendants((table, pos) => {
+    if (table.type !== visualMarkdownSchema.nodes.table) return;
+    const rows = table.children.map(row => row.children.map(cell => ({
+      colspan: Number(cell.attrs.colspan),
+      rowspan: Number(cell.attrs.rowspan),
+      text: cell.textContent,
+      hasRichContent: cell.children.some(child => child.type.name === "image" || child.type.name === "hard_break"),
+    })));
+    const compactColumns = new Set(compactMarkdownTableColumns(rows));
+    table.forEach((row, rowOffset) => row.forEach((cell, cellOffset, index) => {
+      if (!compactColumns.has(index)) return;
+      const start = pos + rowOffset + cellOffset + 2;
+      cells.push(Decoration.node(start, start + cell.nodeSize, { class: "gf-table-compact" }));
+    }));
+    return false;
+  });
+  return DecorationSet.create(doc, cells);
+}
+
+const tableColumnStyles: Plugin<DecorationSet> = new Plugin({
+  state: {
+    init: (_config, { doc }) => tableColumnDecorations(doc),
+    apply: (tr, previous) => tr.docChanged ? tableColumnDecorations(tr.doc) : previous,
+  },
+  props: { decorations(state) { return tableColumnStyles.getState(state); } },
+});
+
+function editableTableView(node: ProseMirrorNode, view: EditorView): NodeView {
+  const document = view.dom.ownerDocument;
+  const table = document.createElement("table");
+  const contentDOM = table.createTBody();
+  const frame = createMarkdownTableFrame(table);
+  const refresh = () => queueMicrotask(() => { if (frame.shell.isConnected) frame.refresh(); });
+  refresh();
+  return {
+    dom: frame.shell,
+    contentDOM,
+    update(next) {
+      if (next.type !== node.type) return false;
+      refresh();
+      return true;
+    },
+    ignoreMutation: mutation => mutation.type !== "selection" && !contentDOM.contains(mutation.target),
+    destroy: frame.destroy,
+  };
+}
 
 export type EditorAction =
   | "bold"
@@ -266,6 +330,7 @@ export const VisualMarkdownEditor = forwardRef<
         boundaryParagraphs,
         ...(highlightCodeBlock ? [codeBlockHighlighting(highlightCodeBlock)] : []),
         galleryDragPlugin,
+        tableColumnStyles,
         tableEditing(),
         new Plugin({ props: { decorations(state) {
           const { $from } = state.selection;
@@ -284,6 +349,7 @@ export const VisualMarkdownEditor = forwardRef<
     const view = new EditorView(root.current, {
       state: createState(valueRef.current),
       nodeViews: {
+        table: editableTableView,
         gallery: (node, editor, getPos) => galleryNodeView(node, editor, getPos, () => galleryLabelsRef.current ?? { grid: "Grid", carousel: "Carousel", ungroup: "Ungroup", moveBefore: "Move image earlier", moveAfter: "Move image later", previous: "Previous image", next: "Next image", moveOut: "Move out of group" }),
         ...(hasCodeBlockNodeView && {
           code_block: sourceNodeView(() => codeBlockNodeViewRef.current),

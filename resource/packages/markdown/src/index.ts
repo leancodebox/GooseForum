@@ -1,4 +1,5 @@
 import MarkdownIt from "markdown-it";
+export { compactMarkdownTableColumns, createMarkdownTableFrame } from "./tables";
 import anchor from "markdown-it-anchor";
 // The plugin does not publish TypeScript declarations.
 // @ts-expect-error markdown-it-task-lists is an untyped MarkdownIt plugin.

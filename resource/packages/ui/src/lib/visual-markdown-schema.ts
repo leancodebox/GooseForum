@@ -1,4 +1,5 @@
 import MarkdownIt from "markdown-it";
+import type Token from "markdown-it/lib/token.mjs";
 import { forumExtensions, mathExtension, mathMarkdown } from "@gooseforum/markdown";
 import {
   Fragment,
@@ -14,6 +15,11 @@ import {
   schema as baseSchema,
 } from "prosemirror-markdown";
 import { tableNodes } from "prosemirror-tables";
+
+function markdownCellAlignment(token: Token) {
+  const align = /^text-align:\s*(left|center|right);?$/.exec(token.attrGet("style") ?? "")?.[1];
+  return { align: align ?? null };
+}
 
 function mathNode(display: boolean): NodeSpec {
   const kind = display ? "block" : "inline";
@@ -32,6 +38,9 @@ function mathNode(display: boolean): NodeSpec {
 // Keep paragraph first: ProseMirror uses the first block type to fill empty documents.
 const nodes = baseSchema.spec.nodes.update("heading", {
   ...baseSchema.spec.nodes.get("heading"), content: "(text | image | math_inline)*",
+}).update("horizontal_rule", {
+  ...baseSchema.spec.nodes.get("horizontal_rule"),
+  toDOM: () => ["hr"],
 }).addBefore("text", "math_inline", mathNode(false))
   .addBefore("text", "math_block", mathNode(true))
   .addBefore("text", "gallery", {
@@ -51,7 +60,7 @@ const nodes = baseSchema.spec.nodes.update("heading", {
     cellAttributes: {
       align: {
         default: null,
-        getFromDOM: (element) => element.style.textAlign || null,
+        getFromDOM: (element) => element.style.textAlign || element.getAttribute("align") || null,
         setDOMAttr: (value, attrs) => {
           if (typeof value === "string" && value) {
             attrs.style = `text-align: ${value}`;
@@ -90,8 +99,8 @@ export const visualMarkdownParser = new MarkdownParser(
     thead: { ignore: true },
     tbody: { ignore: true },
     tr: { block: "table_row" },
-    th: { block: "table_header" },
-    td: { block: "table_cell" },
+    th: { block: "table_header", getAttrs: markdownCellAlignment },
+    td: { block: "table_cell", getAttrs: markdownCellAlignment },
   },
 );
 function renderCell(cell: ProseMirrorNode) {
@@ -184,10 +193,18 @@ export const visualMarkdownSerializer = new MarkdownSerializer(
       if (!rows.length) return;
       const line = (row: ProseMirrorNode) =>
         `| ${Array.from({ length: row.childCount }, (_, index) => renderCell(row.child(index))).join(" | ")} |`;
+      const separators = rows[0].children.map(cell => {
+        switch (cell.attrs.align) {
+          case "left": return ":---";
+          case "center": return ":---:";
+          case "right": return "---:";
+          default: return "---";
+        }
+      });
       state.write(
         [
           line(rows[0]),
-          `| ${Array.from({ length: rows[0].childCount }, () => "---").join(" | ")} |`,
+          `| ${separators.join(" | ")} |`,
           ...rows.slice(1).map(line),
         ].join("\n"),
       );

@@ -542,14 +542,14 @@
   .gf-table-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
   .gf-table-scroll:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
   .gf-prose .gf-table-scroll table { display: table; width: 100%; max-width: none; margin: 0; border-collapse: separate; border-spacing: 0; border: 0; }
-  .gf-prose .gf-table-scroll :is(th, td) { min-width: 12rem; padding: 0.65rem 0.85rem; border: 0; border-bottom: 1px solid var(--border); border-inline-end: 1px solid var(--border); vertical-align: top; line-height: 1.6; overflow-wrap: anywhere; word-break: normal; }
+  .gf-prose .gf-table-scroll :is(th, td) { min-width: 12rem; padding: 0.65rem 0.85rem; border: 0; border-bottom: 1px solid var(--border); border-inline-end: 1px solid var(--border); vertical-align: top; line-height: 1.6; white-space: normal; overflow-wrap: anywhere; word-break: normal; }
   .gf-prose .gf-table-scroll :is(th, td):not([align]) { text-align: start; }
   .gf-prose .gf-table-scroll [align="center"] { text-align: center; }
   .gf-prose .gf-table-scroll [align="right"] { text-align: right; }
   .gf-prose .gf-table-scroll [align="left"] { text-align: left; }
-  .gf-prose .gf-table-scroll th { background: var(--muted); font-weight: 600; white-space: normal; }
+  .gf-prose .gf-table-scroll th { background: var(--muted); font-weight: 600; }
   .gf-prose .gf-table-scroll :is(th, td):last-child { border-inline-end: 0; }
-  .gf-prose .gf-table-scroll tbody:last-child tr:last-child > * { border-bottom: 0; }
+  .gf-prose .gf-table-scroll table > :is(thead, tbody, tfoot):last-child > tr:last-child > * { border-bottom: 0; }
   .gf-prose .gf-table-scroll .gf-table-compact { min-width: auto; width: 1%; white-space: nowrap; overflow-wrap: normal; }
   .gf-prose .gf-table-scroll :is(th, td) :is(p, a, strong, em, code) { overflow-wrap: anywhere; word-break: normal; }
   .gf-table-shell::before, .gf-table-shell::after { content: ""; position: absolute; z-index: 1; inset-block: 0; width: 1rem; pointer-events: none; opacity: 0; }

@@ -1684,8 +1684,9 @@ describe("AppShell and static pages", () => {
     const preview = document.querySelector(
       '[data-slot="markdown-composer-preview"]',
     );
-    expect(preview?.querySelector('[data-content-variant="post"]')?.classList.contains("typeset-forum")).toBe(true);
-    expect(preview?.classList.contains("markdown-composer-content")).toBe(true);
+    const previewContent = preview?.querySelector('[data-content-variant="post"]');
+    expect(previewContent?.classList.contains("typeset-forum")).toBe(true);
+    expect(previewContent?.classList.contains("markdown-composer-content")).toBe(true);
     expect(preview?.classList.contains("px-1")).toBe(true);
     expect(preview?.classList.contains("py-4")).toBe(true);
     await user.click(screen.getByRole("button", { name: "发布主题" }));
