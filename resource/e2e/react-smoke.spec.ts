@@ -1251,6 +1251,61 @@ test('Mermaid charts follow site tokens and preserve author styles', async ({ pa
   await expect(authored).toHaveCSS('fill', 'rgb(252, 165, 165)')
 })
 
+test('Mermaid timeline and Git branch labels contrast with their fills in both themes', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  const payload = structuredClone(topicPage)
+  const timeline = 'timeline\n  1991 : HTML\n  1996 : CSS\n  2009 : Node.js\n  2013 : React\n  2015 : ES6\n  2020 : Deno'
+  const gitGraph = 'gitGraph\n  commit\n  branch develop\n  commit\n  checkout main\n  merge develop'
+  payload.props.postStream.posts[0].renderedContent = [timeline, gitGraph]
+    .map(source => `<pre><code class="language-mermaid">${source}</code></pre>`).join('')
+  await page.route('**/__goose_page/p/**', route => route.fulfill({ json: payload }))
+  await page.goto('/p/test/60?lang=en')
+  const diagrams = page.locator('[data-gf-enhanced="mermaid"] svg')
+  const timelineNodes = diagrams.nth(0).locator('.timeline-node')
+  const branches = diagrams.nth(1).locator('g.branchLabel')
+  await expect(timelineNodes).toHaveCount(12)
+  await expect(branches).toHaveCount(2)
+
+  async function lowContrastLabels() {
+    return page.evaluate(() => {
+      function luminance(element: Element, brightness: number) {
+        const channels = getComputedStyle(element).fill.match(/[\d.]+/g)!.slice(0, 3).map(channel => {
+          const value = Math.min(Number(channel) * brightness, 255) / 255
+          return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+        })
+        return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+      }
+      function contrast(label: Element, fill: Element) {
+        const event = fill.closest('.eventWrapper')
+        const brightness = event ? Number(getComputedStyle(event).filter.match(/brightness\(([\d.]+)\)/)?.[1] ?? 1) : 1
+        const fg = luminance(label, brightness)
+        const bg = luminance(fill, brightness)
+        return {
+          label: label.textContent,
+          foreground: getComputedStyle(label).fill,
+          background: getComputedStyle(fill).fill,
+          brightness,
+          ratio: (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05),
+        }
+      }
+      const nodes = document.querySelectorAll('[data-gf-enhanced="mermaid"] .timeline-node')
+      const labels = document.querySelectorAll('[data-gf-enhanced="mermaid"] g.branchLabel')
+      return [
+        ...Array.from(nodes, node => contrast(node.querySelector('text')!, node.querySelector('.node-bkg')!)),
+        ...Array.from(labels, label => contrast(label.querySelector('text')!, label.previousElementSibling!)),
+      ].filter(label => label.ratio < 4.5)
+    })
+  }
+
+  await expect.poll(lowContrastLabels).toEqual([])
+  const firstFill = timelineNodes.first().locator('.node-bkg')
+  const lightFill = await firstFill.evaluate(element => getComputedStyle(element).fill)
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'gf-dark')
+  await expect(firstFill).not.toHaveCSS('fill', lightFill)
+  await expect.poll(lowContrastLabels).toEqual([])
+})
+
 test('loads the Mermaid ELK layout only when requested by a diagram', async ({ page }) => {
   const elkRequests: string[] = []
   page.on('request', request => { if (/\/elk-[^/]+\.(?:m?js)/.test(request.url())) elkRequests.push(request.url()) })
@@ -2584,9 +2639,14 @@ test('previews and edits Mermaid diagrams in the visual editor', async ({ page }
   payload.props.postStream.posts[0].renderedContent = '<pre><code class="language-mermaid">flowchart TD\n  A --&gt; B[Updated]</code></pre>'
   await page.route('**/__goose_page/p/**', route => route.fulfill({ json: payload }))
   await page.goto('/p/test/60?lang=en')
-  const published = page.locator('[data-slot="post-body"] [data-gf-enhanced="mermaid"]')
-  await expect(published).toContainText('Updated')
-  expect(await published.evaluate(mermaidCardStyle)).toEqual(cardStyle)
+  const published = page.locator('[data-slot="post-body"] .mermaid-topic-block')
+  await expect(published.locator('svg')).toContainText('Updated')
+  expect(await published.evaluate(mermaidCardStyle)).toMatchObject({
+    border: cardStyle.border,
+    borderRadius: cardStyle.borderRadius,
+    background: cardStyle.background,
+    centered: true,
+  })
 })
 
 test('edits a Mermaid fence in Markdown without changing its surrounding content', async ({ page }) => {
@@ -2635,7 +2695,9 @@ test('edits a Mermaid fence in Markdown without changing its surrounding content
   await expect(source).toHaveValue('not a diagram')
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
 
-  const code = page.locator('.ProseMirror pre[data-params="js"] > code')
+  const codeBlock = page.locator('.ProseMirror [data-slot="editor-code-block"]')
+  await expect(codeBlock.getByRole('combobox', { name: 'Code language' })).toHaveValue('javascript')
+  const code = codeBlock.locator('pre code')
   await expect(code).toHaveText('const value = 1')
   await code.click()
   await code.evaluate(element => window.getSelection()?.collapse(element, element.childNodes.length))

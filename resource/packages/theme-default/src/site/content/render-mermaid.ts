@@ -1,5 +1,5 @@
 import type { MermaidConfig } from "mermaid";
-import { mermaidTheme } from "./mermaid-theme";
+import { mermaidLabelContrast, mermaidTheme } from "./mermaid-theme";
 
 let diagramSequence = 0;
 let mermaidPromise: Promise<typeof import("mermaid").default> | undefined;
@@ -16,6 +16,11 @@ function configureMermaid(mermaid: typeof import("mermaid").default, theme: Merm
     suppressErrorRendering: true,
     fontFamily: "inherit",
   });
+  if (theme) {
+    // Use Mermaid's resolved fills, including palette slots the site did not supply.
+    const config = mermaid.mermaidAPI.getSiteConfig();
+    mermaid.mermaidAPI.updateSiteConfig(mermaidLabelContrast(config));
+  }
   configuredTheme = theme;
 }
 

@@ -1,5 +1,5 @@
 import type { MermaidConfig } from "mermaid";
-import { cssColorHex } from "@gooseforum/ui/lib/color";
+import { cssColorHex, hexChannels } from "@gooseforum/ui/lib/color";
 
 const colorProperties = [
   "--background", "--foreground", "--muted", "--border", "--primary", "--primary-foreground",
@@ -93,6 +93,44 @@ export function mermaidTheme() {
   };
   cachedTheme = { key, config };
   return config;
+}
+
+export function mermaidLabelContrast(config: MermaidConfig) {
+  const resolved = config.themeVariables as Record<string, unknown>;
+  const background = typeof resolved.background === "string" ? hexChannels(resolved.background.slice(0, 7)) : null;
+  const surface = background ?? [255, 255, 255];
+  const themeVariables: Record<string, string> = {};
+  const timelineStyles: string[] = [];
+  for (const [key, value] of Object.entries(resolved)) {
+    const match = /^(git|cScale)(\d+)$/.exec(key);
+    if (!match || typeof value !== "string") continue;
+    const hex = cssColorHex(value, { preserveAlpha: true });
+    if (!hex) continue;
+    const channels = hexChannels(hex.slice(0, 7));
+    if (!channels) continue;
+    const alpha = hex.length === 9 ? parseInt(hex.slice(7), 16) / 255 : 1;
+    const foreground = labelColor(channels, alpha, surface, 1);
+    if (match[1] === "git") {
+      themeVariables[`gitBranchLabel${match[2]}`] = foreground;
+      continue;
+    }
+    const node = `.timeline-node.section-${Number(match[2]) - 1}`;
+    // Mermaid brightens the entire event group, including its fill and label.
+    const eventForeground = labelColor(channels, alpha, surface, 1.2);
+    timelineStyles.push(`${node} text { fill: ${foreground}; } .eventWrapper ${node} text { fill: ${eventForeground}; }`);
+  }
+  return { themeVariables, themeCSS: [config.themeCSS, ...timelineStyles].join("\n") };
+}
+
+function labelColor(channels: number[], alpha: number, surface: number[], brightness: number) {
+  const [red, green, blue] = channels.map((channel, index) => {
+    const value = (Math.min(channel * brightness, 255) * alpha + surface[index] * (1 - alpha)) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  const contrastWithBlack = (luminance + 0.05) / 0.05;
+  const contrastWithWhite = 1.05 / (luminance + 0.05);
+  return contrastWithBlack >= contrastWithWhite ? "#000000" : "#ffffff";
 }
 
 export function watchMermaidTheme(onChange: () => void) {
