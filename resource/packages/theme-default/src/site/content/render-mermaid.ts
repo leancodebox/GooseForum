@@ -6,6 +6,10 @@ let mermaidPromise: Promise<typeof import("mermaid").default> | undefined;
 let renderQueue = Promise.resolve();
 let configuredTheme: MermaidConfig | null | undefined;
 
+const nativePaletteDiagrams = new Set(["pie", "mindmap", "timeline", "gitGraph"]);
+const nativeLightTheme: MermaidConfig = { theme: "default" };
+const nativeDarkTheme: MermaidConfig = { theme: "dark", darkMode: true };
+
 function configureMermaid(mermaid: typeof import("mermaid").default, theme: MermaidConfig | null) {
   if (theme === configuredTheme) return;
   mermaid.initialize({
@@ -16,8 +20,8 @@ function configureMermaid(mermaid: typeof import("mermaid").default, theme: Merm
     suppressErrorRendering: true,
     fontFamily: "inherit",
   });
-  if (theme) {
-    // Use Mermaid's resolved fills, including palette slots the site did not supply.
+  if (theme === nativeLightTheme || theme === nativeDarkTheme) {
+    // Keep the native fills and adjust labels that sit directly on them.
     const config = mermaid.mermaidAPI.getSiteConfig();
     mermaid.mermaidAPI.updateSiteConfig(mermaidLabelContrast(config));
   }
@@ -39,10 +43,15 @@ export function renderMermaid(source: string) {
   // Mermaid uses shared configuration and temporary DOM while rendering.
   const result = renderQueue.then(async () => {
     const mermaid = await pending;
-    let theme = mermaidTheme() ?? null;
-    if (source.trimStart().startsWith("---") || source.includes("%%{")) {
-      const { config } = await mermaid.parse(source);
-      if (hasAuthorTheme(config)) theme = null;
+    const parsed = source.trimStart().startsWith("---") || source.includes("%%{")
+      ? await mermaid.parse(source)
+      : undefined;
+    let theme: MermaidConfig | null = null;
+    if (!parsed || !hasAuthorTheme(parsed.config)) {
+      const type = parsed?.diagramType ?? mermaid.detectType(source);
+      theme = nativePaletteDiagrams.has(type)
+        ? (getComputedStyle(document.documentElement).colorScheme === "dark" ? nativeDarkTheme : nativeLightTheme)
+        : mermaidTheme() ?? null;
     }
     configureMermaid(mermaid, theme);
     return mermaid.render(`gf-mermaid-${++diagramSequence}`, source);

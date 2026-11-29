@@ -46,12 +46,6 @@ export function mermaidTheme() {
         rx: var(--radius);
         ry: var(--radius);
       }
-      .slice {
-        paint-order: stroke;
-        stroke: var(--foreground);
-        stroke-width: 2px;
-        stroke-linejoin: round;
-      }
       :is([aria-roledescription="c4"] [stroke="#444444"]) {
         stroke: var(--primary);
       }
@@ -83,11 +77,9 @@ export function mermaidTheme() {
         startByteColor: foreground, endByteColor: foreground, labelColor: foreground,
         titleColor: foreground, blockStrokeColor: border, blockFillColor: muted,
       },
-      pieStrokeColor: background, pieOuterStrokeColor: border, pieSectionTextColor: primaryForeground,
       xyChart: { plotColorPalette: palette.join(",") },
       ...Object.fromEntries(palette.flatMap((color, index) => [
-        [`pie${index + 1}`, color], [`git${index}`, color], [`cScale${index}`, color],
-        [`fillType${index}`, color], [`venn${index + 1}`, color],
+        [`cScale${index}`, color], [`fillType${index}`, color], [`venn${index + 1}`, color],
       ])),
     },
   };
@@ -97,8 +89,8 @@ export function mermaidTheme() {
 
 export function mermaidLabelContrast(config: MermaidConfig) {
   const resolved = config.themeVariables as Record<string, unknown>;
-  const background = typeof resolved.background === "string" ? hexChannels(resolved.background.slice(0, 7)) : null;
-  const surface = background ?? [255, 255, 255];
+  const background = typeof resolved.background === "string" ? cssColorHex(resolved.background) : null;
+  const surface = (background && hexChannels(background)) || [255, 255, 255];
   const themeVariables: Record<string, string> = {};
   const timelineStyles: string[] = [];
   for (const [key, value] of Object.entries(resolved)) {

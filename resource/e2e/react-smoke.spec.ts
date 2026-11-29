@@ -1230,8 +1230,8 @@ test('Mermaid charts follow site tokens and preserve author styles', async ({ pa
     style.setProperty('--gf-radius-box', '13px')
   })
   await expect(message).toHaveCSS('stroke', 'rgb(20, 86, 162)')
-  await expect(series.first()).toHaveCSS('fill', 'rgb(20, 86, 162)')
-  await expect(series.last()).toHaveCSS('fill', 'rgb(173, 104, 88)')
+  await expect(series.first()).toHaveCSS('fill', 'rgb(236, 236, 255)')
+  await expect(series.last()).toHaveCSS('fill', 'rgb(255, 255, 222)')
   await expect(bar).toHaveCSS('fill', 'rgb(20, 86, 162)')
   await expect(sankey.first()).toHaveCSS('fill', 'rgb(20, 86, 162)')
   await expect(sankey.last()).toHaveCSS('fill', 'rgb(173, 104, 88)')
@@ -1248,6 +1248,7 @@ test('Mermaid charts follow site tokens and preserve author styles', async ({ pa
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'gf-dark')
   await expect(message).not.toHaveCSS('stroke', light)
   await expect(message).not.toHaveCSS('stroke', 'rgb(20, 86, 162)')
+  await expect(series.first()).toHaveCSS('fill', 'rgb(11, 0, 0)')
   await expect(authored).toHaveCSS('fill', 'rgb(252, 165, 165)')
 })
 
@@ -1256,13 +1257,17 @@ test('Mermaid timeline and Git branch labels contrast with their fills in both t
   const payload = structuredClone(topicPage)
   const timeline = 'timeline\n  1991 : HTML\n  1996 : CSS\n  2009 : Node.js\n  2013 : React\n  2015 : ES6\n  2020 : Deno'
   const gitGraph = 'gitGraph\n  commit\n  branch develop\n  commit\n  checkout main\n  merge develop'
-  payload.props.postStream.posts[0].renderedContent = [timeline, gitGraph]
+  const mindmap = 'mindmap\n  Root\n    Branch'
+  const authoredPie = '---\nconfig:\n  theme: base\n  themeVariables:\n    pie1: "#ff66aa"\n---\npie\n  "First" : 50\n  "Second" : 50'
+  payload.props.postStream.posts[0].renderedContent = [timeline, gitGraph, mindmap, authoredPie]
     .map(source => `<pre><code class="language-mermaid">${source}</code></pre>`).join('')
   await page.route('**/__goose_page/p/**', route => route.fulfill({ json: payload }))
   await page.goto('/p/test/60?lang=en')
   const diagrams = page.locator('[data-gf-enhanced="mermaid"] svg')
   const timelineNodes = diagrams.nth(0).locator('.timeline-node')
   const branches = diagrams.nth(1).locator('g.branchLabel')
+  const mindmapFill = diagrams.nth(2).locator('.mindmap-node.section-0 rect').first()
+  const authoredFill = diagrams.nth(3).locator('.pieCircle').first()
   await expect(timelineNodes).toHaveCount(12)
   await expect(branches).toHaveCount(2)
 
@@ -1297,12 +1302,19 @@ test('Mermaid timeline and Git branch labels contrast with their fills in both t
     })
   }
 
+  const timelineFill = timelineNodes.first().locator('.node-bkg')
+  const branchFill = diagrams.nth(1).locator('.branchLabelBkg').first()
+  await expect(timelineFill).toHaveCSS('fill', 'rgb(134, 134, 255)')
+  await expect(branchFill).toHaveCSS('fill', 'rgb(0, 0, 236)')
+  await expect(mindmapFill).toHaveCSS('fill', 'rgb(255, 255, 120)')
+  await expect(authoredFill).toHaveCSS('fill', 'rgb(255, 102, 170)')
   await expect.poll(lowContrastLabels).toEqual([])
-  const firstFill = timelineNodes.first().locator('.node-bkg')
-  const lightFill = await firstFill.evaluate(element => getComputedStyle(element).fill)
   await page.emulateMedia({ colorScheme: 'dark' })
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'gf-dark')
-  await expect(firstFill).not.toHaveCSS('fill', lightFill)
+  await expect(timelineFill).toHaveCSS('fill', 'rgb(31, 32, 32)')
+  await expect(branchFill).toHaveCSS('fill', 'rgb(121, 125, 125)')
+  await expect(mindmapFill).toHaveCSS('fill', 'rgb(11, 0, 0)')
+  await expect(authoredFill).toHaveCSS('fill', 'rgb(255, 102, 170)')
   await expect.poll(lowContrastLabels).toEqual([])
 })
 
