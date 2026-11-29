@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@gooseforum/ui/components/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@gooseforum/ui/components/tabs";
 import { Textarea } from "@gooseforum/ui/components/textarea";
+import { watchMermaidTheme } from "../content/mermaid-theme";
 import { renderMermaid } from "../content/render-mermaid";
 
 const templates = {
@@ -37,18 +38,25 @@ export function MermaidDialog({ initialSource, documentChanged, onApply, onDelet
 
   useEffect(() => {
     if (!source.trim()) return;
-    let active = true;
-    const timer = setTimeout(() => {
-      void renderMermaid(source).then(
-        ({ svg }) => { if (active) setResult({ source, status: "ready", svg }); },
-        (error: unknown) => {
-          if (!active) return;
-          const message = error && typeof error === "object" && "message" in error ? String(error.message) : String(error);
-          setResult({ source, status: "error", message });
-        },
-      );
-    }, 260);
-    return () => { active = false; clearTimeout(timer); };
+    let revision = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const render = () => {
+      const current = ++revision;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        void renderMermaid(source).then(
+          ({ svg }) => { if (current === revision) setResult({ source, status: "ready", svg }); },
+          (error: unknown) => {
+            if (current !== revision) return;
+            const message = error && typeof error === "object" && "message" in error ? String(error.message) : String(error);
+            setResult({ source, status: "error", message });
+          },
+        );
+      }, 260);
+    };
+    render();
+    const stopWatching = watchMermaidTheme(render);
+    return () => { revision++; clearTimeout(timer); stopWatching(); };
   }, [source]);
 
   return (

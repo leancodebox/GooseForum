@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@gooseforum/ui/lib/utils";
 import { enhanceContentTables } from "./content-tables";
 import { readImageMetadata } from "./image-metadata";
+import { watchMermaidTheme } from "./mermaid-theme";
 import { renderMermaid } from "./render-mermaid";
 import { enhanceMath } from "./render-math";
 
@@ -30,8 +31,8 @@ export function RenderedContent({
   }, [html, variant]);
   useEffect(() => {
     if (!root.current) return;
-    void enhanceMermaid(root.current);
     enhanceMath(root.current);
+    return enhanceMermaid(root.current);
   }, [html, variant]);
   useEffect(() => {
     if (!root.current || variant !== "post") {
@@ -154,29 +155,43 @@ function ImageInfo({ image }: { image: HTMLImageElement }) {
   );
 }
 
-async function enhanceMermaid(root: HTMLElement) {
-  const blocks = Array.from(
-    root.querySelectorAll<HTMLElement>("pre > code.language-mermaid"),
-  ).filter((block) => block.parentElement?.dataset.gfEnhancement !== "mermaid");
-  for (const block of blocks) {
-    const source = block.parentElement;
-    if (!source?.isConnected || source.dataset.gfEnhancement) continue;
-    source.dataset.gfEnhancement = "mermaid";
-    try {
-      const { svg, bindFunctions } = await renderMermaid(block.textContent || "");
-      if (!source.isConnected) continue;
-      const diagram = document.createElement("div");
-      diagram.className = "gf-content-diagram gf-content-diagram-mermaid";
-      diagram.dataset.gfEnhanced = "mermaid";
-      diagram.innerHTML = svg;
-      bindFunctions?.(diagram);
-      source.replaceWith(diagram);
-    } catch (error) {
-      source.dataset.gfEnhancement = "mermaid-error";
-      console.warn(
-        "Unable to render Mermaid diagram; preserving its source code.",
-        error,
-      );
+function enhanceMermaid(root: HTMLElement) {
+  const blocks = Array.from(root.querySelectorAll<HTMLElement>("pre > code.language-mermaid"));
+  if (!blocks.length) return;
+
+  let revision = 0;
+  const renderBlocks = blocks.map(block => {
+    const pre = block.parentElement!;
+    const source = block.textContent || "";
+    const diagram = document.createElement("div");
+    diagram.className = "gf-content-diagram gf-content-diagram-mermaid";
+    diagram.dataset.gfEnhanced = "mermaid";
+    return async (current: number) => {
+      if (!pre.isConnected && !diagram.isConnected) return;
+      try {
+        const { svg, bindFunctions } = await renderMermaid(source);
+        if (current !== revision || (!pre.isConnected && !diagram.isConnected)) return;
+        diagram.innerHTML = svg;
+        bindFunctions?.(diagram);
+        if (pre.isConnected) pre.replaceWith(diagram);
+      } catch (error) {
+        if (current !== revision || !pre.isConnected) return;
+        pre.dataset.gfEnhancement = "mermaid-error";
+        console.warn("Unable to render Mermaid diagram; preserving its source code.", error);
+      }
+    };
+  });
+  const render = async () => {
+    const current = ++revision;
+    for (const renderBlock of renderBlocks) {
+      if (current !== revision) return;
+      await renderBlock(current);
     }
-  }
+  };
+  void render();
+  const stopWatching = watchMermaidTheme(() => { void render(); });
+  return () => {
+    revision++;
+    stopWatching();
+  };
 }

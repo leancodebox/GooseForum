@@ -1119,6 +1119,64 @@ test('renders Mermaid diagrams and math while preserving invalid source', async 
   expect(elkRequests).toEqual([])
 })
 
+test('Mermaid charts follow site tokens and preserve author styles', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  const payload = structuredClone(topicPage)
+  payload.props.postStream.posts[0].renderedContent = [
+    'flowchart LR\n A[Start] --> B{Decision}\n style B fill:#ffaabb',
+    'sequenceDiagram\n A->>B: Request',
+    'stateDiagram-v2\n [*] --> Ready',
+    'pie\n "Go" : 55\n "React" : 45',
+    'xychart\n x-axis [Jan, Feb]\n y-axis 0 --> 10\n bar [4, 6]',
+    'packet-beta\n 0-7: "Header"\n 8-15: "Payload"',
+    'sankey-beta\nSource,Destination,10',
+    '---\nconfig:\n  theme: base\n  themeVariables:\n    primaryColor: "#fca5a5"\n---\nflowchart LR\n A --> B',
+  ].map(source => `<pre><code class="language-mermaid">${source.replaceAll('>', '&gt;')}</code></pre>`).join('')
+  await page.route('**/__goose_page/p/**', route => route.fulfill({ json: payload }))
+  await page.goto('/p/test/60?lang=en')
+
+  const diagrams = page.locator('[data-gf-enhanced="mermaid"] svg')
+  await expect(diagrams).toHaveCount(8, { timeout: 30_000 })
+  const process = diagrams.nth(0).locator('.node > rect.label-container')
+  const decision = diagrams.nth(0).locator('.node > polygon.label-container')
+  const message = diagrams.nth(1).locator('.messageLine0')
+  const state = diagrams.nth(2).locator('.node > rect.label-container')
+  const series = diagrams.nth(3).locator('.pieCircle')
+  const bar = diagrams.nth(4).locator('.bar-plot-0 rect').first()
+  const packet = diagrams.nth(5).locator('rect.packetBlock').first()
+  const sankey = diagrams.nth(6).locator('.nodes rect')
+  const authored = diagrams.last().locator('.node > rect.label-container').first()
+  const light = await message.evaluate(element => getComputedStyle(element).stroke)
+
+  await page.evaluate(() => {
+    const { style } = document.documentElement
+    style.setProperty('--gf-color-primary', '#1456a2')
+    style.setProperty('--gf-color-accent', '#ad6858')
+    style.setProperty('--gf-color-line', 'rgb(0 0 0 / 20%)')
+    style.setProperty('--gf-radius-box', '13px')
+  })
+  await expect(message).toHaveCSS('stroke', 'rgb(20, 86, 162)')
+  await expect(series.first()).toHaveCSS('fill', 'rgb(20, 86, 162)')
+  await expect(series.last()).toHaveCSS('fill', 'rgb(173, 104, 88)')
+  await expect(bar).toHaveCSS('fill', 'rgb(20, 86, 162)')
+  await expect(sankey.first()).toHaveCSS('fill', 'rgb(20, 86, 162)')
+  await expect(sankey.last()).toHaveCSS('fill', 'rgb(173, 104, 88)')
+  await expect(process).toHaveCSS('rx', '13px')
+  await expect(process).toHaveCSS('stroke', 'rgba(0, 0, 0, 0.2)')
+  await expect(diagrams.nth(1).locator('rect.actor-top').first()).toHaveCSS('rx', '13px')
+  await expect(state).toHaveCSS('rx', '13px')
+  await expect(packet).toHaveCSS('rx', '13px')
+  await expect(decision).toHaveCSS('fill', 'rgb(255, 170, 187)')
+  await expect(authored).toHaveCSS('fill', 'rgb(252, 165, 165)')
+
+  await page.evaluate(() => document.documentElement.style.removeProperty('--gf-color-primary'))
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'gf-dark')
+  await expect(message).not.toHaveCSS('stroke', light)
+  await expect(message).not.toHaveCSS('stroke', 'rgb(20, 86, 162)')
+  await expect(authored).toHaveCSS('fill', 'rgb(252, 165, 165)')
+})
+
 test('loads the Mermaid ELK layout only when requested by a diagram', async ({ page }) => {
   const elkRequests: string[] = []
   page.on('request', request => { if (/\/elk-[^/]+\.(?:m?js)/.test(request.url())) elkRequests.push(request.url()) })

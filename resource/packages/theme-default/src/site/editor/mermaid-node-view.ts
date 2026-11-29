@@ -1,4 +1,5 @@
 import type { CodeBlockNodeView, CodeBlockViewContext, EditableCodeBlock } from "./visual-markdown-editor";
+import { watchMermaidTheme } from "../content/mermaid-theme";
 import { renderMermaid } from "../content/render-mermaid";
 import { createSourceToolbar } from "./source-toolbar";
 
@@ -20,10 +21,12 @@ export function mermaidNodeView(
 
   let source = node.textContent;
   let revision = 0;
-  function render() {
+  function render(showLoading = true) {
     const current = ++revision;
-    preview.textContent = labels.rendering;
-    preview.setAttribute("aria-busy", "true");
+    if (showLoading) {
+      preview.textContent = labels.rendering;
+      preview.setAttribute("aria-busy", "true");
+    }
     void renderMermaid(source).then(({ svg }) => {
       if (current !== revision) return;
       preview.innerHTML = svg;
@@ -37,6 +40,7 @@ export function mermaidNodeView(
     });
   }
   render();
+  const stopWatching = watchMermaidTheme(() => render(false));
 
   return {
     dom,
@@ -50,6 +54,6 @@ export function mermaidNodeView(
     },
     ignoreMutation: (mutation) => mutation.type !== "selection",
     stopEvent: (event) => toolbar.contains(event.target as Node),
-    destroy: () => { revision++; },
+    destroy: () => { revision++; stopWatching(); },
   };
 }

@@ -26,7 +26,7 @@ export function hexChannels(value: string): number[] | null {
 
 // Canvas converts supported CSS colors (including OKLCH) into the picker's sRGB channels.
 // The original CSS value is preserved until the user actually chooses another color.
-export function cssColorHex(value: string): string | null {
+export function cssColorHex(value: string, { preserveAlpha = false } = {}): string | null {
   const channels = hexChannels(value);
   if (channels) return rgbHex(channels);
   if (
@@ -42,8 +42,8 @@ export function cssColorHex(value: string): string | null {
   context.fillStyle = value;
   context.fillRect(0, 0, 1, 1);
   const pixel = context.getImageData(0, 0, 1, 1).data;
-  // These controls edit opaque colors; do not silently discard transparency.
-  return pixel[3] === 255 ? rgbHex(Array.from(pixel.slice(0, 3))) : null;
+  if (pixel[3] !== 255 && !preserveAlpha) return null;
+  return rgbHex(Array.from(pixel.slice(0, pixel[3] === 255 ? 3 : 4)));
 }
 
 export function hslHex(hue: number, saturation: number, lightness: number) {
