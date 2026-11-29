@@ -15,6 +15,7 @@ builds:
       - CGO_ENABLED=0
     flags:
       - -trimpath
+      - -tags=jsoniter
     ldflags:
       - -s -w
       - -X github.com/leancodebox/GooseForum/app/bundles/buildinfo.Version={{ .Version }}
@@ -31,6 +32,7 @@ builds:
       - CGO_ENABLED=0
     flags:
       - -trimpath
+      - -tags=jsoniter
     ldflags:
       - -s -w
       - -X github.com/leancodebox/GooseForum/app/bundles/buildinfo.Version={{ .Version }}
