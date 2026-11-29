@@ -1,5 +1,6 @@
 import { galleryDragPlugin, galleryNodeView, groupAdjacentImages, type GalleryLabels } from "../lib/gallery-editor";
-import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef } from "react";
+import { codeBlockHighlighting, type CodeBlockHighlighter } from "../lib/code-block-highlighting";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef } from "react";
 import { mentionQuery } from "@gooseforum/markdown";
 import {
   baseKeymap,
@@ -96,6 +97,7 @@ export type EditableCodeBlock = { source: string; replace(source: string): void;
 export type CodeBlockViewContext = {
   node: ProseMirrorNode;
   getBlock(): EditableCodeBlock | null;
+  setCodeLanguage(language: string): void;
   select(): void;
   focus(): void;
 };
@@ -130,6 +132,18 @@ function sourceNodeView(factory: () => CodeBlockNodeView | undefined): NodeViewC
       const current = editor.state.doc.nodeAt(pos);
       return current?.type === node.type ? editableSource(editor, current, pos) : null;
     },
+    setCodeLanguage(language) {
+      const pos = getPos();
+      if (pos === undefined || !editor.editable) return;
+      const current = editor.state.doc.nodeAt(pos);
+      if (current?.type.name !== "code_block") return;
+      const params = String(current.attrs.params).trim();
+      const [previous] = params.split(/\s+/, 1);
+      if (previous === language) return;
+      const metadata = params.slice(previous.length);
+      const next = (language || (metadata ? "plaintext" : "")) + metadata;
+      editor.dispatch(closeHistory(editor.state.tr).setNodeMarkup(pos, undefined, { ...current.attrs, params: next }));
+    },
     select() {
       const pos = getPos();
       if (pos === undefined || !editor.editable) return;
@@ -161,6 +175,7 @@ export const VisualMarkdownEditor = forwardRef<
   VisualMarkdownEditorHandle,
   {
     codeBlockNodeView?: CodeBlockNodeView;
+    highlightCodeBlock?: CodeBlockHighlighter;
     mathNodeView?: CodeBlockNodeView;
     galleryLabels?: GalleryLabels;
     value: string;
@@ -175,7 +190,7 @@ export const VisualMarkdownEditor = forwardRef<
     onDrop?(event: DragEvent): void;
   }
 >(function VisualMarkdownEditor(
-  { value, codeBlockNodeView, mathNodeView, galleryLabels, placeholder, disabled = false, editorClassName, onChange, onPaste, onDrop, sourceVersion = 1, onMentionQuery, onMentionKeyDown },
+  { value, codeBlockNodeView, highlightCodeBlock, mathNodeView, galleryLabels, placeholder, disabled = false, editorClassName, onChange, onPaste, onDrop, sourceVersion = 1, onMentionQuery, onMentionKeyDown },
   ref,
 ) {
   const galleryLabelsRef = useRef(galleryLabels);
@@ -205,7 +220,7 @@ export const VisualMarkdownEditor = forwardRef<
   changeRef.current = onChange;
   pasteRef.current = onPaste;
   dropRef.current = onDrop;
-  function createState(markdown: string) {
+  const createState = useCallback((markdown: string) => {
     const listItem = visualMarkdownSchema.nodes.list_item;
     return EditorState.create({
       doc: parseEditableVisualMarkdown(markdown, versionRef.current),
@@ -249,6 +264,7 @@ export const VisualMarkdownEditor = forwardRef<
         }),
         keymap(baseKeymap),
         boundaryParagraphs,
+        ...(highlightCodeBlock ? [codeBlockHighlighting(highlightCodeBlock)] : []),
         galleryDragPlugin,
         tableEditing(),
         new Plugin({ props: { decorations(state) {
@@ -262,7 +278,7 @@ export const VisualMarkdownEditor = forwardRef<
         } } }),
       ],
     });
-  }
+  }, [highlightCodeBlock]);
   useEffect(() => {
     if (!root.current) return;
     const view = new EditorView(root.current, {
@@ -312,14 +328,14 @@ export const VisualMarkdownEditor = forwardRef<
       view.destroy();
       viewRef.current = null;
     };
-  }, [editorClassName, placeholder, hasCodeBlockNodeView, hasMathNodeView]);
+  }, [editorClassName, placeholder, hasCodeBlockNodeView, hasMathNodeView, createState]);
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
     if (serializeVisualMarkdown(view.state.doc) === value && sourceVersion === previousVersion.current) return;
     view.updateState(createState(value));
     previousVersion.current = sourceVersion;
-  }, [value, sourceVersion]);
+  }, [value, sourceVersion, createState]);
   useEffect(() => {
     viewRef.current?.setProps({
       attributes: {

@@ -28,7 +28,7 @@
 }
 
 @media (hover: hover) {
-  :is(.mermaid-editor-block, .math-editor-block):not(:hover):not(:focus-within) > :is(.mermaid-editor-toolbar, .math-editor-toolbar) {
+  :is(.mermaid-editor-block, .math-editor-block, .code-editor-block):not(:hover):not(:focus-within) > :is(.mermaid-editor-toolbar, .math-editor-toolbar, .code-editor-toolbar) {
     opacity: 0;
     pointer-events: none;
   }
@@ -42,5 +42,9 @@
 
   :is(.mermaid-editor-block, .math-editor-block) > :is(.gf-content-diagram-mermaid, [data-math="block"]) {
     margin-block-start: 0;
+  }
+
+  .gf-prose .code-editor-block > pre {
+    padding-block-start: 3rem;
   }
 }

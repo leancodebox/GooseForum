@@ -4,6 +4,7 @@ import { ImageIcon, Maximize2, ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@gooseforum/ui/lib/utils";
 import { enhanceContentTables } from "./content-tables";
+import { enhanceCodeBlocks } from "./enhance-code-blocks";
 import { readImageMetadata } from "./image-metadata";
 import { watchMermaidTheme } from "./mermaid-theme";
 import { renderMermaid } from "./render-mermaid";
@@ -28,6 +29,9 @@ export function RenderedContent({
   const [images, setImages] = useState<Array<{ image: HTMLImageElement; target: HTMLElement }>>([]);
   useEffect(() => {
     if (root.current) return enhanceContentTables(root.current);
+  }, [html, variant]);
+  useEffect(() => {
+    if (root.current) return enhanceCodeBlocks(root.current);
   }, [html, variant]);
   useEffect(() => {
     if (!root.current) return;

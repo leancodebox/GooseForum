@@ -58,6 +58,7 @@ import {
 import { optimizeImage, validateImage } from "./image";
 import { MermaidDialog } from "./mermaid-dialog";
 import { mermaidNodeView } from "./mermaid-node-view";
+import { codeBlockNodeView, editorCodeHighlighter } from "./code-block-node-view";
 import { MathDialog } from "./math-dialog";
 import { mathNodeView } from "./math-node-view";
 import {
@@ -742,7 +743,8 @@ export function MarkdownComposer({
                 context,
                 { edit: t("mermaid.edit"), remove: t("mermaid.delete"), rendering: t("mermaid.rendering"), error: t("mermaid.error") },
                 (block, trigger) => openVisualDiagramRef.current(block, trigger),
-              )}
+              ) ?? codeBlockNodeView(context, { language: t("codeLanguage"), plainText: t("plainText") })}
+              highlightCodeBlock={editorCodeHighlighter}
                 galleryLabels={{ grid: t("imageGrid"), carousel: t("imageCarousel"), ungroup: t("ungroupImages"), moveBefore: t("moveImageBefore"), moveAfter: t("moveImageAfter"), previous: t("imagePrevious"), next: t("imageNext"), moveOut: t("moveImageOut") }}
               ref={visual}
               value={value}

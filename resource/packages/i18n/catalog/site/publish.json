@@ -153,6 +153,18 @@
       "fr": {"text":"Publier la liste de contrôle","sourceRevision":"0fe63b4dbaf12b3b94615011e4caea50e1b78237afb2186ef16d3463a47d78df","reviewed":true}
     }
   },
+  "codeLanguage": {
+    "source": "代码语言",
+    "context": "可视化编辑器中代码块语言选择框的无障碍标签",
+    "translations": {
+      "en": {"text":"Code language","sourceRevision":"50ef630c208fecb24dfb571b03274f8fe35929689fe592c373fe281c011ba334","reviewed":true},
+      "ja": {"text":"コードの言語","sourceRevision":"50ef630c208fecb24dfb571b03274f8fe35929689fe592c373fe281c011ba334","reviewed":true},
+      "it": {"text":"Linguaggio del codice","sourceRevision":"50ef630c208fecb24dfb571b03274f8fe35929689fe592c373fe281c011ba334","reviewed":true},
+      "ru": {"text":"Язык кода","sourceRevision":"50ef630c208fecb24dfb571b03274f8fe35929689fe592c373fe281c011ba334","reviewed":true},
+      "ko": {"text":"코드 언어","sourceRevision":"50ef630c208fecb24dfb571b03274f8fe35929689fe592c373fe281c011ba334","reviewed":true},
+      "fr": {"text":"Langage du code","sourceRevision":"50ef630c208fecb24dfb571b03274f8fe35929689fe592c373fe281c011ba334","reviewed":true}
+    }
+  },
   "confirmMainCategoryChange": {
     "source": "确认更改",
     "translations": {
@@ -1246,6 +1258,18 @@
       "ru": {"text":"зачёркнутый текст","sourceRevision":"d73c88e5bcb2879b247d50a64d2e6c7905e2e006a7a4b23ab5182df4afbfb06c","reviewed":true},
       "ko": {"text":"삭제 된 텍스트","sourceRevision":"d73c88e5bcb2879b247d50a64d2e6c7905e2e006a7a4b23ab5182df4afbfb06c","reviewed":true},
       "fr": {"text":"texte supprimé","sourceRevision":"d73c88e5bcb2879b247d50a64d2e6c7905e2e006a7a4b23ab5182df4afbfb06c","reviewed":true}
+    }
+  },
+  "plainText": {
+    "source": "纯文本",
+    "context": "代码块语言选择中无语法高亮的选项",
+    "translations": {
+      "en": {"text":"Plain text","sourceRevision":"002e61d025414e98c2efabe4ab9229cf7ad9ccd51f7b3992706fca7eee937d67","reviewed":true},
+      "ja": {"text":"プレーンテキスト","sourceRevision":"002e61d025414e98c2efabe4ab9229cf7ad9ccd51f7b3992706fca7eee937d67","reviewed":true},
+      "it": {"text":"Testo semplice","sourceRevision":"002e61d025414e98c2efabe4ab9229cf7ad9ccd51f7b3992706fca7eee937d67","reviewed":true},
+      "ru": {"text":"Обычный текст","sourceRevision":"002e61d025414e98c2efabe4ab9229cf7ad9ccd51f7b3992706fca7eee937d67","reviewed":true},
+      "ko": {"text":"일반 텍스트","sourceRevision":"002e61d025414e98c2efabe4ab9229cf7ad9ccd51f7b3992706fca7eee937d67","reviewed":true},
+      "fr": {"text":"Texte brut","sourceRevision":"002e61d025414e98c2efabe4ab9229cf7ad9ccd51f7b3992706fca7eee937d67","reviewed":true}
     }
   },
   "preview": {

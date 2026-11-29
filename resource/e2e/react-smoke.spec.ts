@@ -1078,6 +1078,41 @@ test('loads KaTeX on a topic when a formula needs typesetting', async ({ page })
   expect(requests.length).toBeGreaterThan(0)
 })
 
+test('loads syntax highlighting only for supported fenced code', async ({ page }) => {
+  const requests: string[] = []
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname
+    if (/highlight(?:\.js|__js|-code)/.test(path)) requests.push(path)
+  })
+  const payload = structuredClone(topicPage)
+  const post = payload.props.postStream.posts[0]
+  post.renderedContent = [
+    '<p><code>inline()</code></p>',
+    '<pre><code>const unlabelled = 1</code></pre>',
+    '<pre><code class="language-unknown">example</code></pre>',
+    `<pre><code class="language-python">${'a'.repeat(30_001)}</code></pre>`,
+  ].join('')
+  await page.route('**/__goose_page/p/**', route => route.fulfill({ json: payload }))
+  await page.goto('/p/test/60?lang=en')
+  const code = page.locator('[data-slot="post-body"] code')
+  await expect(code.first()).toHaveText('inline()')
+  await page.waitForLoadState('networkidle')
+  expect(requests).toEqual([])
+
+  post.renderedContent += '<pre><code class="language-js">const example = "&lt;img&gt;"</code></pre>'
+  await page.reload()
+  const highlightedBlock = page.locator('[data-slot="post-body"] code.language-js')
+  const highlighted = highlightedBlock.locator('.hljs-keyword')
+  await expect(highlighted).toHaveText('const')
+  await expect(highlightedBlock).toHaveText('const example = "<img>"')
+  await expect(code.locator('img')).toHaveCount(0)
+  await expect(page.locator('[data-slot="post-body"] code.hljs')).toHaveCount(1)
+  await expect(highlighted).not.toHaveCSS('color', await highlighted.evaluate(element => getComputedStyle(element.parentElement!).color))
+  expect(requests.some(path => path.includes('highlight-code'))).toBe(true)
+  expect(requests.some(path => path.includes('javascript'))).toBe(true)
+  expect(requests.some(path => path.includes('python'))).toBe(false)
+})
+
 test('loads Mermaid on a topic only when a diagram is present', async ({ page }) => {
   const requests: string[] = []
   page.on('request', request => {
@@ -2336,6 +2371,57 @@ test('inserts and edits inline and display math in the visual editor', async ({ 
   await page.goto('/p/test/60?lang=en')
   await expect(page.locator('[data-slot="post-body"] [data-math="inline"] math msqrt')).toBeVisible()
   await expect(page.locator('[data-slot="post-body"] [data-math="block"] math mfrac')).toHaveText('34')
+})
+
+test('chooses a code language and highlights edited code in the visual editor', async ({ page }) => {
+  await page.goto('/publish?lang=en')
+  const editor = page.getByRole('textbox', { name: 'Write and format the body directly' })
+  await editor.click()
+  await page.getByRole('button', { name: 'Code block', exact: true }).click()
+
+  const block = editor.locator('[data-slot="editor-code-block"]')
+  const language = block.getByRole('combobox', { name: 'Code language' })
+  const code = block.locator('pre code')
+  const toolbar = block.locator('.code-editor-toolbar')
+  if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) {
+    await page.mouse.move(0, 0)
+    await expect(toolbar).toHaveCSS('opacity', '0')
+    await block.hover()
+  }
+  await expect(toolbar).toHaveCSS('opacity', '1')
+  await expect(toolbar).toBeInViewport()
+  await expect(language).toHaveValue('')
+  await language.selectOption({ label: 'JavaScript' })
+  await code.click()
+  await page.keyboard.insertText('const answer = 42')
+  await expect(code.locator('.hljs-keyword')).toHaveText('const')
+  await page.keyboard.insertText(' + 1')
+  await expect(code.locator('.hljs-number')).toHaveText(['42', '1'])
+
+  await language.selectOption({ label: 'Plain text' })
+  await expect(code.locator('.hljs-keyword')).toHaveCount(0)
+  await expect(code).toHaveText('const answer = 42 + 1')
+  await language.selectOption({ label: 'TypeScript' })
+  await expect(code.locator('.hljs-keyword')).toHaveText('const')
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(language).toHaveValue('')
+  await expect(code).toHaveText('const answer = 42 + 1')
+  await page.keyboard.press('ControlOrMeta+Shift+z')
+  await expect(language).toHaveValue('typescript')
+
+  await page.getByRole('radio', { name: 'Markdown', exact: true }).click()
+  const markdown = page.getByPlaceholder('Enter body text, Markdown supported; paste or drag images here')
+  await expect(markdown).toHaveValue('```typescript\nconst answer = 42 + 1\n```')
+  await page.getByRole('radio', { name: 'Preview', exact: true }).click()
+  await expect(page.locator('[data-slot="markdown-composer-preview"] code.language-typescript .hljs-keyword')).toHaveText('const')
+
+  await page.getByRole('radio', { name: 'Markdown', exact: true }).click()
+  await markdown.fill('```js title="example"\nconst answer = 42\n```')
+  await page.getByRole('radio', { name: 'Editor', exact: true }).click()
+  await expect(language).toHaveValue('javascript')
+  await language.selectOption({ label: 'Plain text' })
+  await page.getByRole('radio', { name: 'Markdown', exact: true }).click()
+  await expect(markdown).toHaveValue('```plaintext title="example"\nconst answer = 42\n```')
 })
 
 test('previews and edits Mermaid diagrams in the visual editor', async ({ page }) => {
