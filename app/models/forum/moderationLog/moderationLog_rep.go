@@ -1,10 +1,17 @@
 package moderationLog
 
-import "github.com/leancodebox/GooseForum/app/bundles/queryopt"
-import "github.com/leancodebox/GooseForum/app/bundles/pageutil"
+import (
+	"github.com/leancodebox/GooseForum/app/bundles/pageutil"
+	"github.com/leancodebox/GooseForum/app/bundles/queryopt"
+	"gorm.io/gorm"
+)
 
 func Create(entity *Entity) error {
-	return builder().Create(entity).Error
+	return CreateWithDB(builder(), entity)
+}
+
+func CreateWithDB(tx *gorm.DB, entity *Entity) error {
+	return tx.Create(entity).Error
 }
 
 type CursorPageQuery struct {

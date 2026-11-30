@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http/httptest"
 	"strings"
@@ -16,6 +17,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/bundles/markdownext"
 	"github.com/leancodebox/GooseForum/app/bundles/trustlevel"
 	"github.com/leancodebox/GooseForum/app/http/controllers/markdown2html"
+	"github.com/leancodebox/GooseForum/app/models/defaultconfig"
 	"github.com/leancodebox/GooseForum/app/models/filemodel/filedata"
 	"github.com/leancodebox/GooseForum/app/models/forum/accessGroupMembers"
 	"github.com/leancodebox/GooseForum/app/models/forum/accessGroups"
@@ -25,6 +27,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/dailyStats"
 	"github.com/leancodebox/GooseForum/app/models/forum/eventNotification"
 	"github.com/leancodebox/GooseForum/app/models/forum/fileUsage"
+	"github.com/leancodebox/GooseForum/app/models/forum/moderationLog"
 	"github.com/leancodebox/GooseForum/app/models/forum/moderators"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/pointsRecord"
@@ -45,6 +48,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/accesscontrol"
 	"github.com/leancodebox/GooseForum/app/service/datamigration"
+	"github.com/leancodebox/GooseForum/app/service/moderationservice"
 	"github.com/leancodebox/GooseForum/app/service/permission"
 	"github.com/leancodebox/GooseForum/app/service/trustlevelservice"
 	"github.com/leancodebox/GooseForum/app/service/userservice"
@@ -135,7 +139,7 @@ func TestTrustHTTPContract(t *testing.T) {
 	}
 	admin, adminToken := makeUser("trust-http-admin", trustlevel.Core, adminRole.Id, true)
 	user, token := makeUser("trust-http-user", trustlevel.Newcomer, 0, true)
-	_, memberToken := makeUser("trust-http-member", trustlevel.Member, 0, true)
+	member, memberToken := makeUser("trust-http-member", trustlevel.Member, 0, true)
 	cat := category.Entity{Name: "trust-http", Slug: "trust-http"}
 	if err := db.Create(&cat).Error; err != nil {
 		t.Fatal(err)
@@ -178,6 +182,90 @@ func TestTrustHTTPContract(t *testing.T) {
 		}
 		return out
 	}
+	t.Run("discussion-permissions-and-settings", func(t *testing.T) {
+		if err := db.AutoMigrate(&moderationLog.Entity{}); err != nil {
+			t.Fatal(err)
+		}
+		original := pageConfig.GetByPageType(pageConfig.PostingSettings)
+		t.Cleanup(func() {
+			if original.Id != 0 {
+				_ = pageConfig.SaveConfig(pageConfig.PostingSettings, original.Config)
+			} else {
+				db.Where("page_type = ?", pageConfig.PostingSettings).Delete(&pageConfig.Entity{})
+			}
+			hotdataserve.ClearPostingSettingsConfigCache()
+		})
+		base, _ := json.Marshal(defaultconfig.GetDefaultPostingSettingsConfig())
+		var settings map[string]any
+		if err := json.Unmarshal(base, &settings); err != nil {
+			t.Fatal(err)
+		}
+		delete(settings, "discussion")
+		legacy, _ := json.Marshal(settings)
+		if err := pageConfig.SaveConfig(pageConfig.PostingSettings, string(legacy)); err != nil {
+			t.Fatal(err)
+		}
+		hotdataserve.ClearPostingSettingsConfigCache()
+		auxiliary := category.Entity{Name: "discussion-auxiliary", Slug: "discussion-auxiliary"}
+		if err := db.Create(&auxiliary).Error; err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { db.Delete(&auxiliary) })
+		grant := moderators.Entity{UserId: member.Id, ScopeType: moderators.ScopeCategory, ScopeId: auxiliary.Id, Status: moderators.StatusEnabled}
+		if err := moderators.Save(&grant); err != nil {
+			t.Fatal(err)
+		}
+		moderationservice.Invalidate()
+		t.Cleanup(func() { moderators.Delete(&grant); moderationservice.Invalidate() })
+		topic := topics.Entity{Status: 1, UserId: user.Id, MainCategoryId: cat.Id, CategoryIds: []uint64{cat.Id, auxiliary.Id}, PostSeq: 1}
+		if err := db.Create(&topic).Error; err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			db.Where("subject_type = ? AND subject_id = ?", moderationLog.SubjectTopic, topic.Id).Delete(&moderationLog.Entity{})
+		})
+		change := func(actor, action, message string) {
+			t.Helper()
+			request(t, "POST", "/api/forum/moderation/topic-discussion", actor, map[string]any{"topicId": topic.Id, "action": action}, 200, message)
+		}
+		set := func(enabled bool) {
+			settings["discussion"] = map[string]bool{"allowAuthorClose": enabled}
+			request(t, "POST", "/api/admin/save-posting-settings", adminToken, map[string]any{"settings": settings}, 200, "")
+		}
+		change(token, "close", "permission.denied")
+		set(true)
+		delete(settings, "discussion")
+		request(t, "POST", "/api/admin/save-posting-settings", adminToken, map[string]any{"settings": settings}, 200, "")
+		change(memberToken, "close", "permission.denied")
+		change(token, "close", "")
+		change(token, "reopen", "")
+		change(token, "close", "")
+		set(false)
+		change(token, "reopen", "permission.denied")
+		set(true)
+		grant.ScopeId = cat.Id
+		if err := moderators.Save(&grant); err != nil {
+			t.Fatal(err)
+		}
+		moderationservice.Invalidate()
+		change(memberToken, "takeOver", "")
+		change(adminToken, "takeOver", "")
+		change(token, "reopen", "permission.denied")
+		request(t, "POST", "/api/forum/posts/create", adminToken, map[string]any{"topicId": topic.Id, "content": "This reply must be denied."}, 200, "topic.discussion.closed")
+		if _, err := topics.ReservePostSequenceWithDB(db, topic.Id); !errors.Is(err, topics.ErrDiscussionClosed) {
+			t.Fatalf("reserve after closure: %v", err)
+		}
+		stored := topics.GetSimple(topic.Id)
+		if stored.PostSeq != 1 || stored.DiscussionState != topics.DiscussionClosedByManager || !stored.UpdatedAt.Equal(topic.UpdatedAt) {
+			t.Fatalf("unexpected closed topic: %+v", stored)
+		}
+		change(adminToken, "reopen", "")
+		var count int64
+		db.Model(&moderationLog.Entity{}).Where("subject_type = ? AND subject_id = ?", moderationLog.SubjectTopic, topic.Id).Count(&count)
+		if count != 5 {
+			t.Fatalf("got %d transitions, want 5", count)
+		}
+	})
 	t.Run("unified-status-preserves-unread", func(t *testing.T) {
 		unified := request(t, "GET", "/api/forum/status", memberToken, nil, 200, "")["result"].(map[string]any)
 		if unified["deploymentId"] == "" || unified["deploymentId"] == nil {

@@ -44,6 +44,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/postservice"
 	"github.com/leancodebox/GooseForum/app/service/searchservice"
 	"github.com/leancodebox/GooseForum/app/service/themeservice"
+	"github.com/leancodebox/GooseForum/app/service/topicservice"
 	"github.com/leancodebox/GooseForum/app/service/topicunseenservice"
 	"github.com/leancodebox/GooseForum/app/service/unreadservice"
 	"github.com/leancodebox/GooseForum/app/service/urlconfig"
@@ -268,21 +269,22 @@ type AnnouncementItemPayload struct {
 }
 
 type TopicPayload struct {
-	ID             uint64                 `json:"id"`
-	Title          string                 `json:"title"`
-	Description    string                 `json:"description"`
-	FirstImageURL  string                 `json:"firstImageUrl,omitempty"`
-	URL            string                 `json:"url"`
-	PinWeight      int                    `json:"pinWeight"`
-	ProcessStatus  int8                   `json:"processStatus"`
-	Author         TopicAuthorPayload     `json:"author"`
-	Participants   []TopicAuthorPayload   `json:"participants"`
-	Categories     []TopicCategoryPayload `json:"categories"`
-	ReplyCount     uint64                 `json:"replyCount"`
-	ViewCount      uint64                 `json:"viewCount"`
-	ActivityText   string                 `json:"activityText"`
-	LastUpdateTime string                 `json:"lastUpdateTime"`
-	Unseen         bool                   `json:"unseen,omitempty"`
+	ID               uint64                 `json:"id"`
+	Title            string                 `json:"title"`
+	Description      string                 `json:"description"`
+	FirstImageURL    string                 `json:"firstImageUrl,omitempty"`
+	URL              string                 `json:"url"`
+	PinWeight        int                    `json:"pinWeight"`
+	ProcessStatus    int8                   `json:"processStatus"`
+	DiscussionClosed bool                   `json:"discussionClosed"`
+	Author           TopicAuthorPayload     `json:"author"`
+	Participants     []TopicAuthorPayload   `json:"participants"`
+	Categories       []TopicCategoryPayload `json:"categories"`
+	ReplyCount       uint64                 `json:"replyCount"`
+	ViewCount        uint64                 `json:"viewCount"`
+	ActivityText     string                 `json:"activityText"`
+	LastUpdateTime   string                 `json:"lastUpdateTime"`
+	Unseen           bool                   `json:"unseen,omitempty"`
 }
 
 type TopicAuthorPayload struct {
@@ -316,26 +318,27 @@ type TopicDetailProps struct {
 }
 
 type TopicDetailPayload struct {
-	ID            uint64                 `json:"id"`
-	Title         string                 `json:"title"`
-	Description   string                 `json:"description"`
-	FirstImageURL string                 `json:"firstImageUrl,omitempty"`
-	URL           string                 `json:"url"`
-	TopicStatus   int8                   `json:"topicStatus"`
-	ProcessStatus int8                   `json:"processStatus"`
-	Author        TopicAuthorPayload     `json:"author"`
-	Participants  []TopicAuthorPayload   `json:"participants"`
-	Categories    []TopicCategoryPayload `json:"categories"`
-	ReplyCount    uint64                 `json:"replyCount"`
-	MaxPostNo     uint64                 `json:"maxPostNo"`
-	ViewCount     uint64                 `json:"viewCount"`
-	LikeCount     uint64                 `json:"likeCount"`
-	IsLiked       bool                   `json:"isLiked"`
-	IsBookmarked  bool                   `json:"isBookmarked"`
-	IsWatched     bool                   `json:"isWatched"`
-	CreatedAt     string                 `json:"createdAt"`
-	UpdatedAt     string                 `json:"updatedAt"`
-	LastPostedAt  string                 `json:"lastPostedAt"`
+	ID               uint64                 `json:"id"`
+	Title            string                 `json:"title"`
+	Description      string                 `json:"description"`
+	FirstImageURL    string                 `json:"firstImageUrl,omitempty"`
+	URL              string                 `json:"url"`
+	TopicStatus      int8                   `json:"topicStatus"`
+	ProcessStatus    int8                   `json:"processStatus"`
+	DiscussionClosed bool                   `json:"discussionClosed"`
+	Author           TopicAuthorPayload     `json:"author"`
+	Participants     []TopicAuthorPayload   `json:"participants"`
+	Categories       []TopicCategoryPayload `json:"categories"`
+	ReplyCount       uint64                 `json:"replyCount"`
+	MaxPostNo        uint64                 `json:"maxPostNo"`
+	ViewCount        uint64                 `json:"viewCount"`
+	LikeCount        uint64                 `json:"likeCount"`
+	IsLiked          bool                   `json:"isLiked"`
+	IsBookmarked     bool                   `json:"isBookmarked"`
+	IsWatched        bool                   `json:"isWatched"`
+	CreatedAt        string                 `json:"createdAt"`
+	UpdatedAt        string                 `json:"updatedAt"`
+	LastPostedAt     string                 `json:"lastPostedAt"`
 }
 
 type PostPayload struct {
@@ -380,6 +383,7 @@ type PostWindowPayload struct {
 }
 
 type TopicPermissions struct {
+	topicservice.DiscussionPermissions
 	IsOwnTopic       bool `json:"isOwnTopic"`
 	CanPost          bool `json:"canPost"`
 	CanModerateTopic bool `json:"canModerateTopic"`
@@ -1032,13 +1036,14 @@ func buildTopicPayloads(topics []*vo.TopicsSimpleVo) []TopicPayload {
 		}
 
 		res = append(res, TopicPayload{
-			ID:            topic.Id,
-			Title:         topic.Title,
-			Description:   topic.Description,
-			FirstImageURL: topic.FirstImageURL,
-			URL:           urlconfig.PostDetail(topic.Id),
-			PinWeight:     topic.PinWeight,
-			ProcessStatus: topic.ProcessStatus,
+			ID:               topic.Id,
+			Title:            topic.Title,
+			Description:      topic.Description,
+			FirstImageURL:    topic.FirstImageURL,
+			URL:              urlconfig.PostDetail(topic.Id),
+			PinWeight:        topic.PinWeight,
+			ProcessStatus:    topic.ProcessStatus,
+			DiscussionClosed: topic.DiscussionClosed,
 			Author: TopicAuthorPayload{
 				ID:        topic.AuthorId,
 				Username:  topic.Username,
@@ -1163,7 +1168,15 @@ func buildTopicDetailProps(c *gin.Context, topic *topics.Entity, firstPost *post
 		userIDs = append(userIDs, item.UserId)
 	}
 	userMap := users.GetMapByIds(userIDs)
-	canModerate := cachedAccessSnapshot(c).CanManageAnyCategory(topic.CategoryIds)
+	snapshot := cachedAccessSnapshot(c)
+	canModerate := snapshot.CanManageAnyCategory(topic.CategoryIds)
+	var account users.AccountState
+	if state, ok := c.Get("authenticatedAccount"); ok {
+		if authenticated, ok := state.(users.AccountState); ok && authenticated.Id == currentUserID {
+			account = authenticated
+		}
+	}
+	discussion, canPost := topicservice.DiscussionCapabilities(account, topic, snapshot)
 	selectedBadges := transform.SelectedWornBadgeCodes(userMap)
 	wornBadges := badgeservice.GetWornBadges(selectedBadges)
 
@@ -1184,9 +1197,10 @@ func buildTopicDetailProps(c *gin.Context, topic *topics.Entity, firstPost *post
 		),
 		HotTopics: buildTopicHotTopics(c, topic.Id),
 		Permissions: TopicPermissions{
-			IsOwnTopic:       currentUserID == topic.UserId,
-			CanPost:          currentUserID > 0,
-			CanModerateTopic: canModerate,
+			IsOwnTopic:            currentUserID == topic.UserId,
+			DiscussionPermissions: discussion,
+			CanPost:               canPost,
+			CanModerateTopic:      canModerate,
 		},
 	}
 }
@@ -1432,26 +1446,27 @@ func buildTopicDetailPayload(c *gin.Context, topic *topics.Entity, firstPost *po
 	}
 
 	return TopicDetailPayload{
-		ID:            topic.Id,
-		Title:         topic.Title,
-		Description:   topic.Excerpt,
-		FirstImageURL: topic.FirstImageURL,
-		URL:           urlconfig.PostDetail(topic.Id),
-		TopicStatus:   topic.Status,
-		ProcessStatus: topic.ProcessStatus,
-		Author:        authorPayload(topic.UserId),
-		Participants:  participants,
-		Categories:    categoryPayloads(topic.CategoryIds),
-		ReplyCount:    topic.ReplyCount,
-		MaxPostNo:     topic.PostSeq,
-		ViewCount:     topic.ViewCount,
-		LikeCount:     topic.LikeCount,
-		IsLiked:       isLiked,
-		IsBookmarked:  isBookmarked,
-		IsWatched:     isWatched,
-		CreatedAt:     createdAt.Format(time.DateTime),
-		UpdatedAt:     updatedAt.Format(time.DateTime),
-		LastPostedAt:  lastPostedAt.Format(time.DateTime),
+		ID:               topic.Id,
+		Title:            topic.Title,
+		Description:      topic.Excerpt,
+		FirstImageURL:    topic.FirstImageURL,
+		URL:              urlconfig.PostDetail(topic.Id),
+		TopicStatus:      topic.Status,
+		ProcessStatus:    topic.ProcessStatus,
+		DiscussionClosed: topic.DiscussionState != topics.DiscussionOpen,
+		Author:           authorPayload(topic.UserId),
+		Participants:     participants,
+		Categories:       categoryPayloads(topic.CategoryIds),
+		ReplyCount:       topic.ReplyCount,
+		MaxPostNo:        topic.PostSeq,
+		ViewCount:        topic.ViewCount,
+		LikeCount:        topic.LikeCount,
+		IsLiked:          isLiked,
+		IsBookmarked:     isBookmarked,
+		IsWatched:        isWatched,
+		CreatedAt:        createdAt.Format(time.DateTime),
+		UpdatedAt:        updatedAt.Format(time.DateTime),
+		LastPostedAt:     lastPostedAt.Format(time.DateTime),
 	}
 }
 

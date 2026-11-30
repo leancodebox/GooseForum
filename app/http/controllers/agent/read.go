@@ -138,7 +138,7 @@ func (h *Handler) loadTopic(c *gin.Context, value string) (topicRow, bool) {
 
 func (h *Handler) topicData(c *gin.Context, row topicRow) gin.H {
 	a := current(c)
-	return gin.H{"id": fmt.Sprint(row.Id), "title": row.Title, "version": row.ModerationVersion, "author": gin.H{"id": fmt.Sprint(row.UserId)}, "categoryIds": []string{fmt.Sprint(row.MainCategoryId)}, "createdAt": row.CreatedAt.UTC(), "updatedAt": row.UpdatedAt.UTC(), "url": postURL(row.Id, 1), "capabilities": gin.H{"reply": a.canWrite() && hasScope(a, "posts:create") && a.Access.CanReplyCategory(row.MainCategoryId)}}
+	return gin.H{"id": fmt.Sprint(row.Id), "title": row.Title, "discussionClosed": row.DiscussionState != topics.DiscussionOpen, "version": row.ModerationVersion, "author": gin.H{"id": fmt.Sprint(row.UserId)}, "categoryIds": []string{fmt.Sprint(row.MainCategoryId)}, "createdAt": row.CreatedAt.UTC(), "updatedAt": row.UpdatedAt.UTC(), "url": postURL(row.Id, 1), "capabilities": gin.H{"reply": row.DiscussionState == topics.DiscussionOpen && a.canWrite() && hasScope(a, "posts:create") && a.Access.CanReplyCategory(row.MainCategoryId)}}
 }
 
 func (h *Handler) topics(c *gin.Context) {

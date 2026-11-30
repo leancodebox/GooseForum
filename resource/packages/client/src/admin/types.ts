@@ -183,7 +183,7 @@ export interface RegistrationCaptchaSettings {
   scoreThreshold?: number
 }
 export interface SecuritySettings { registrationCaptcha?: RegistrationCaptchaSettings;enableSignup:boolean;inviteOnly?:boolean;enableEmailVerification:boolean;allowedDomains:string[];registrationIPLimit?:number;registrationEmailLimit?:number;registrationGlobalLimit?:number }
-export interface PostingSettings { attachments?: import("../contracts/payload.js").AttachmentPolicy; externalLinks?:{enabled:boolean;whitelist:string[]};textControl:{minPostLength:number;maxPostLength:number;minTitleLength:number;maxTitleLength:number};uploadControl:{allowAttachments:boolean;authorizedExtensions:string[];maxAttachmentSizeKb:number} }
+export interface PostingSettings { discussion?: { allowAuthorClose: boolean }; attachments?: import("../contracts/payload.js").AttachmentPolicy; externalLinks?:{enabled:boolean;whitelist:string[]};textControl:{minPostLength:number;maxPostLength:number;minTitleLength:number;maxTitleLength:number};uploadControl:{allowAttachments:boolean;authorizedExtensions:string[];maxAttachmentSizeKb:number} }
 export interface AnnouncementItemConfig { id: string; title: string; content: string; enabled: boolean }
 export interface AnnouncementConfig { enabled: boolean; content: string; publishedAt?: number | string; items?: AnnouncementItemConfig[] }
 export interface HttpNotifyEndpoint { id:string;name:string;enabled:boolean;url:string;secret:string;events:string[];timeoutSeconds:number;failureCount:number;lastError:string;abnormalTerminated:boolean }

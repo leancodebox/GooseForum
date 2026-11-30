@@ -4768,3 +4768,32 @@ test('topic code blocks copy only their own source', async ({ page, context }) =
   await expect(page.getByRole('button', { name: 'Copied', exact: true })).toBeVisible()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(source)
 })
+
+test('author can close and reopen a discussion from the topic page', async ({ page }) => {
+  let closed = false
+  await page.route('**/__goose_page/**', route => route.fulfill({ json: {
+    ...topicPage, props: {
+      ...topicPage.props,
+      topic: { ...topicPage.props.topic, discussionClosed: closed },
+      permissions: { ...topicPage.props.permissions, isOwnTopic: true, canPost: !closed, canCloseDiscussion: !closed, canReopenDiscussion: closed },
+    },
+  } }))
+  await page.route('**/api/forum/moderation/topic-discussion', route => {
+    expect(route.request().postDataJSON()).toEqual({ topicId: 60, action: closed ? 'reopen' : 'close' })
+    closed = !closed
+    return route.fulfill({ json: { code: 0, result: true } })
+  })
+  await page.goto('/p/test/60?lang=en')
+  const more = page.locator('main header').getByRole('button', { name: 'More', exact: true })
+  await more.click()
+  const close = page.getByRole('menuitem', { name: 'Close discussion', exact: true })
+  await close.click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Close discussion' }).click()
+  await expect(page.getByText('Discussion closed. Existing replies are still visible.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Reply to topic', exact: true })).toHaveCount(0)
+  await more.click()
+  await page.getByRole('menuitem', { name: 'Reopen discussion' }).click()
+  await expect(page.getByText('Discussion closed. Existing replies are still visible.')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Reply to topic', exact: true }).first()).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
+})

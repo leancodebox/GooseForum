@@ -1355,7 +1355,12 @@ func GetPostingSettings(req component.BetterRequest[component.Null]) component.R
 }
 
 type SavePostingSettingsReq struct {
-	Settings pageConfig.PostingContent `json:"settings" validate:"required"`
+	Settings struct {
+		pageConfig.PostingContent
+		Discussion *struct {
+			AllowAuthorClose *bool `json:"allowAuthorClose"`
+		} `json:"discussion"`
+	} `json:"settings" validate:"required"`
 }
 
 // SavePostingSettings 保存发布内容设置
@@ -1368,7 +1373,15 @@ func SavePostingSettings(req component.BetterRequest[SavePostingSettingsReq]) co
 		return component.FailResponseCode(component.MessageRequestInvalidParams, nil)
 	}
 	req.Params.Settings.ExternalLinks.Whitelist = domains
-	return savePageConfig(pageConfig.PostingSettings, req.Params.Settings, hotdataserve.ClearPostingSettingsConfigCache)
+	var allowAuthorClose *bool
+	if req.Params.Settings.Discussion != nil {
+		allowAuthorClose = req.Params.Settings.Discussion.AllowAuthorClose
+	}
+	if err := pageConfig.SavePostingConfig(req.Params.Settings.PostingContent, allowAuthorClose); err != nil {
+		return component.FailResponseCode(component.MessageOperationFailed, nil)
+	}
+	hotdataserve.ClearPostingSettingsConfigCache()
+	return component.SuccessResponseCode("success", component.MessageOperationSuccess, nil)
 }
 
 func GetHttpNotifySettings(req component.BetterRequest[component.Null]) component.Response {

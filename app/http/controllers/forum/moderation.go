@@ -2,6 +2,7 @@ package forum
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/url"
@@ -28,6 +29,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/searchservice"
 	"github.com/leancodebox/GooseForum/app/service/topicservice"
 	"github.com/leancodebox/GooseForum/app/service/urlconfig"
+	"gorm.io/gorm"
 )
 
 const moderationPageSize = 20
@@ -907,4 +909,25 @@ func appendUniqueUint64(items []uint64, item uint64) []uint64 {
 		return items
 	}
 	return append(items, item)
+}
+
+type TopicDiscussionReq struct {
+	TopicID uint64 `json:"topicId" validate:"required"`
+	Action  string `json:"action" validate:"required,oneof=close reopen takeOver"`
+}
+
+func UpdateTopicDiscussion(req component.BetterRequest[TopicDiscussionReq]) component.Response {
+	err := topicservice.ChangeDiscussion(req.UserId, req.Params.TopicID, req.Params.Action)
+	switch {
+	case err == nil:
+		return component.SuccessResponse(true)
+	case errors.Is(err, gorm.ErrRecordNotFound):
+		return component.FailResponseCode(component.MessageTopicNotFound, nil)
+	case errors.Is(err, topicservice.ErrDiscussionDenied):
+		return component.FailResponseCode(component.MessagePermissionDenied, nil)
+	case errors.Is(err, topicservice.ErrVersionConflict):
+		return component.FailResponseCode(component.MessageAttachmentConflict, nil)
+	default:
+		return component.FailResponseCode(component.MessageOperationFailed, nil)
+	}
 }

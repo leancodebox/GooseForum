@@ -263,6 +263,83 @@
       "fr": {"text":"Supprimer ce sujet ?","sourceRevision":"de20bd37e2e78a765ec8fb5d2f75bdf7e83e8ae1cbbb3d81b804379baa8cf3e3","reviewed":true}
     }
   },
+  "discussionClose": {
+    "source": "关闭讨论",
+    "translations": {
+      "en": {"text":"Close discussion","sourceRevision":"7e9bcf123c43a165464300b0a3bfae52065b459781a0e6c63f0eb9219a0eddaa","reviewed":true},
+      "ja": {"text":"スレッドを閉じる","sourceRevision":"7e9bcf123c43a165464300b0a3bfae52065b459781a0e6c63f0eb9219a0eddaa","reviewed":true},
+      "it": {"text":"Chiudi discussione","sourceRevision":"7e9bcf123c43a165464300b0a3bfae52065b459781a0e6c63f0eb9219a0eddaa","reviewed":true},
+      "ru": {"text":"Закрыть обсуждение","sourceRevision":"7e9bcf123c43a165464300b0a3bfae52065b459781a0e6c63f0eb9219a0eddaa","reviewed":true},
+      "ko": {"text":"토론 닫기","sourceRevision":"7e9bcf123c43a165464300b0a3bfae52065b459781a0e6c63f0eb9219a0eddaa","reviewed":true},
+      "fr": {"text":"Fermer le sujet","sourceRevision":"7e9bcf123c43a165464300b0a3bfae52065b459781a0e6c63f0eb9219a0eddaa","reviewed":true}
+    }
+  },
+  "discussionCloseHint": {
+    "source": "关闭后，所有人仍可阅读已有内容，但无法新增回复。",
+    "translations": {
+      "en": {"text":"After closing, everyone with access can read existing posts. New replies are disabled.","sourceRevision":"8a55a7fdf1e9f50688f2e07bbef16474bbe807d13a74af029381ade1cc49532f","reviewed":true},
+      "ja": {"text":"閉鎖後も既存の投稿は閲覧できますが、新しい返信はできません。","sourceRevision":"8a55a7fdf1e9f50688f2e07bbef16474bbe807d13a74af029381ade1cc49532f","reviewed":true},
+      "it": {"text":"Dopo la chiusura i messaggi restano leggibili e le nuove risposte sono disabilitate.","sourceRevision":"8a55a7fdf1e9f50688f2e07bbef16474bbe807d13a74af029381ade1cc49532f","reviewed":true},
+      "ru": {"text":"После закрытия сообщения можно будет читать, но новые ответы будут недоступны.","sourceRevision":"8a55a7fdf1e9f50688f2e07bbef16474bbe807d13a74af029381ade1cc49532f","reviewed":true},
+      "ko": {"text":"닫은 후에도 기존 글은 읽을 수 있지만 새 답글은 작성할 수 없습니다.","sourceRevision":"8a55a7fdf1e9f50688f2e07bbef16474bbe807d13a74af029381ade1cc49532f","reviewed":true},
+      "fr": {"text":"Après la fermeture, les messages restent lisibles et les nouvelles réponses sont désactivées.","sourceRevision":"8a55a7fdf1e9f50688f2e07bbef16474bbe807d13a74af029381ade1cc49532f","reviewed":true}
+    }
+  },
+  "discussionClosed": {
+    "source": "讨论已关闭，已有回复仍可阅读。",
+    "translations": {
+      "en": {"text":"Discussion closed. Existing replies are still visible.","sourceRevision":"cc157666883c1c8d1482aecffa71af2c6db843396a6b2f615d1e6dca6b7bd5c4","reviewed":true},
+      "ja": {"text":"スレッドは閉じられました。これまでの返信は閲覧できます。","sourceRevision":"cc157666883c1c8d1482aecffa71af2c6db843396a6b2f615d1e6dca6b7bd5c4","reviewed":true},
+      "it": {"text":"Discussione chiusa. Le risposte esistenti restano visibili.","sourceRevision":"cc157666883c1c8d1482aecffa71af2c6db843396a6b2f615d1e6dca6b7bd5c4","reviewed":true},
+      "ru": {"text":"Обсуждение закрыто. Опубликованные ответы доступны для чтения.","sourceRevision":"cc157666883c1c8d1482aecffa71af2c6db843396a6b2f615d1e6dca6b7bd5c4","reviewed":true},
+      "ko": {"text":"토론이 닫혔습니다. 기존 답글은 계속 볼 수 있습니다.","sourceRevision":"cc157666883c1c8d1482aecffa71af2c6db843396a6b2f615d1e6dca6b7bd5c4","reviewed":true},
+      "fr": {"text":"Sujet fermé. Les réponses existantes restent consultables.","sourceRevision":"cc157666883c1c8d1482aecffa71af2c6db843396a6b2f615d1e6dca6b7bd5c4","reviewed":true}
+    }
+  },
+  "discussionManagerClose": {
+    "source": "以管理者身份关闭",
+    "translations": {
+      "en": {"text":"Close as moderator","sourceRevision":"a25984852a6c9478149be7270ff6df492db9568b22ea46b257e96f9c3e65f342","reviewed":true},
+      "ja": {"text":"管理者として閉じる","sourceRevision":"a25984852a6c9478149be7270ff6df492db9568b22ea46b257e96f9c3e65f342","reviewed":true},
+      "it": {"text":"Chiudi come moderatore","sourceRevision":"a25984852a6c9478149be7270ff6df492db9568b22ea46b257e96f9c3e65f342","reviewed":true},
+      "ru": {"text":"Закрыть как модератор","sourceRevision":"a25984852a6c9478149be7270ff6df492db9568b22ea46b257e96f9c3e65f342","reviewed":true},
+      "ko": {"text":"관리자로 닫기","sourceRevision":"a25984852a6c9478149be7270ff6df492db9568b22ea46b257e96f9c3e65f342","reviewed":true},
+      "fr": {"text":"Fermer en tant que modérateur","sourceRevision":"a25984852a6c9478149be7270ff6df492db9568b22ea46b257e96f9c3e65f342","reviewed":true}
+    }
+  },
+  "discussionReopen": {
+    "source": "重新开放讨论",
+    "translations": {
+      "en": {"text":"Reopen discussion","sourceRevision":"b5faf0e43f02137bccf79ef2a0d0335cddc2fd7a7b5618582e1f4164cf725d26","reviewed":true},
+      "ja": {"text":"スレッドを再開","sourceRevision":"b5faf0e43f02137bccf79ef2a0d0335cddc2fd7a7b5618582e1f4164cf725d26","reviewed":true},
+      "it": {"text":"Riapri discussione","sourceRevision":"b5faf0e43f02137bccf79ef2a0d0335cddc2fd7a7b5618582e1f4164cf725d26","reviewed":true},
+      "ru": {"text":"Открыть обсуждение","sourceRevision":"b5faf0e43f02137bccf79ef2a0d0335cddc2fd7a7b5618582e1f4164cf725d26","reviewed":true},
+      "ko": {"text":"토론 다시 열기","sourceRevision":"b5faf0e43f02137bccf79ef2a0d0335cddc2fd7a7b5618582e1f4164cf725d26","reviewed":true},
+      "fr": {"text":"Rouvrir le sujet","sourceRevision":"b5faf0e43f02137bccf79ef2a0d0335cddc2fd7a7b5618582e1f4164cf725d26","reviewed":true}
+    }
+  },
+  "discussionTakeOver": {
+    "source": "接管关闭",
+    "translations": {
+      "en": {"text":"Keep closed as moderator","sourceRevision":"d05d6efdaa66307d8d48d9646db375ee9bb4942967d91267d628c7b9c1723453","reviewed":true},
+      "ja": {"text":"管理者として閉鎖を引き継ぐ","sourceRevision":"d05d6efdaa66307d8d48d9646db375ee9bb4942967d91267d628c7b9c1723453","reviewed":true},
+      "it": {"text":"Mantieni chiusa come moderatore","sourceRevision":"d05d6efdaa66307d8d48d9646db375ee9bb4942967d91267d628c7b9c1723453","reviewed":true},
+      "ru": {"text":"Закрепить закрытие за модераторами","sourceRevision":"d05d6efdaa66307d8d48d9646db375ee9bb4942967d91267d628c7b9c1723453","reviewed":true},
+      "ko": {"text":"관리자 권한으로 닫힌 상태 유지","sourceRevision":"d05d6efdaa66307d8d48d9646db375ee9bb4942967d91267d628c7b9c1723453","reviewed":true},
+      "fr": {"text":"Maintenir la fermeture en tant que modérateur","sourceRevision":"d05d6efdaa66307d8d48d9646db375ee9bb4942967d91267d628c7b9c1723453","reviewed":true}
+    }
+  },
+  "discussionTakeOverHint": {
+    "source": "接管后，只有有权的管理者可以重新开放讨论。",
+    "translations": {
+      "en": {"text":"After takeover, only authorized moderators can reopen this discussion.","sourceRevision":"062425bee2edbaea0f4f2550ece3c388f7d56b04ea417b84b20fc732d7184991","reviewed":true},
+      "ja": {"text":"引き継ぎ後は権限のある管理者のみが再開できます。","sourceRevision":"062425bee2edbaea0f4f2550ece3c388f7d56b04ea417b84b20fc732d7184991","reviewed":true},
+      "it": {"text":"Dopo il passaggio solo i moderatori autorizzati potranno riaprire la discussione.","sourceRevision":"062425bee2edbaea0f4f2550ece3c388f7d56b04ea417b84b20fc732d7184991","reviewed":true},
+      "ru": {"text":"После этого открыть обсуждение смогут только уполномоченные модераторы.","sourceRevision":"062425bee2edbaea0f4f2550ece3c388f7d56b04ea417b84b20fc732d7184991","reviewed":true},
+      "ko": {"text":"인계 후에는 권한이 있는 관리자만 토론을 다시 열 수 있습니다.","sourceRevision":"062425bee2edbaea0f4f2550ece3c388f7d56b04ea417b84b20fc732d7184991","reviewed":true},
+      "fr": {"text":"Seuls les modérateurs habilités pourront ensuite rouvrir le sujet.","sourceRevision":"062425bee2edbaea0f4f2550ece3c388f7d56b04ea417b84b20fc732d7184991","reviewed":true}
+    }
+  },
   "earliestContent": {
     "source": "最早内容",
     "translations": {

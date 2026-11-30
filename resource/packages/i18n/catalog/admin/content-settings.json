@@ -21,6 +21,17 @@
       "fr": {"text":"Autoriser les images","sourceRevision":"3c135935802cefb2cd6fcc06644a06fc2e54e672f0c5c54fd22c1443f0ad2245","reviewed":true}
     }
   },
+  "allowAuthorClose": {
+    "source": "允许楼主关闭和重开自己的讨论",
+    "translations": {
+      "en": {"text":"Allow authors to close and reopen their discussions","sourceRevision":"fcd6037ef9cd93656359c827a030484b9947733b3e0e755cc13a95e6ae698317","reviewed":true},
+      "ja": {"text":"投稿者が自分のスレッドを閉じたり再開したりできるようにする","sourceRevision":"fcd6037ef9cd93656359c827a030484b9947733b3e0e755cc13a95e6ae698317","reviewed":true},
+      "it": {"text":"Consenti agli autori di chiudere e riaprire le proprie discussioni","sourceRevision":"fcd6037ef9cd93656359c827a030484b9947733b3e0e755cc13a95e6ae698317","reviewed":true},
+      "ru": {"text":"Разрешить авторам закрывать и открывать свои темы","sourceRevision":"fcd6037ef9cd93656359c827a030484b9947733b3e0e755cc13a95e6ae698317","reviewed":true},
+      "ko": {"text":"작성자가 자신의 토론을 닫고 다시 열 수 있도록 허용","sourceRevision":"fcd6037ef9cd93656359c827a030484b9947733b3e0e755cc13a95e6ae698317","reviewed":true},
+      "fr": {"text":"Autoriser les auteurs à fermer et rouvrir leurs sujets","sourceRevision":"fcd6037ef9cd93656359c827a030484b9947733b3e0e755cc13a95e6ae698317","reviewed":true}
+    }
+  },
   "allowHint": {
     "source": "允许用户发帖时上传文件。",
     "translations": {

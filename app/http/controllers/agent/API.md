@@ -170,7 +170,7 @@ Same UUID with changed input returns 409; deleted submissions return 410.
 | 401 | Refresh eligible credentials or authorize again. |
 | 403 | Check scopes, account state and category permissions. |
 | 404 | Resource is absent or inaccessible. |
-| 409 | Resolve clientRequestId or content version conflict; do not overwrite. |
+| 409 | For `topic_closed`, retain the reply draft. New replies require an open topic. For request ID or content version conflicts, check the current submission or version. |
 | 410 | Submission was deleted; do not recreate automatically. |
 | 413 | Reduce JSON body below 1 MiB or image below the site's upload limit. |
 | 422 | Correct content or category selection. |

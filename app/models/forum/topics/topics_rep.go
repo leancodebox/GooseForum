@@ -2,6 +2,7 @@ package topics
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"sort"
 	"time"
@@ -534,19 +535,42 @@ func DecrementPostFast(topicId uint64, posters []Poster, lastPostID uint64, last
 	}).Error
 }
 
+var ErrDiscussionClosed = errors.New("discussion closed")
+
+func GetDiscussionTopic(id uint64) (Entity, error) {
+	var topic Entity
+	err := builder().First(&topic, id).Error
+	return topic, err
+}
+
+// Use the table directly: discussion_state is read-only on ordinary Entity saves.
+func ChangeDiscussionWithDB(tx *gorm.DB, topic Entity, next DiscussionState) (bool, error) {
+	r := tx.Table(tableName).
+		Where("id = ? AND deleted_at IS NULL AND status = 1 AND process_status = 0", topic.Id).
+		Where("main_category_id = ? AND user_id = ? AND discussion_state = ?", topic.MainCategoryId, topic.UserId, topic.DiscussionState).
+		UpdateColumn("discussion_state", next)
+	return r.RowsAffected == 1, r.Error
+}
+
 func ReservePostSequence(topicId uint64) (uint64, error) {
 	return ReservePostSequenceWithDB(builder(), topicId)
 }
 
 func ReservePostSequenceWithDB(db *gorm.DB, topicId uint64) (uint64, error) {
 	result := db.Model(&Entity{}).
-		Where("id = ?", topicId).
+		Where("id = ? AND discussion_state = ?", topicId, DiscussionOpen).
 		Update("post_seq", gorm.Expr("post_seq + 1"))
 	if result.Error != nil {
 		return 0, result.Error
 	}
 	if result.RowsAffected == 0 {
-		return 0, gorm.ErrRecordNotFound
+		// The UPDATE saw a closed or missing topic. A later reopen must
+		// not turn the failed reservation into a not-found response.
+		var target struct{ Id uint64 }
+		if err := db.Model(&Entity{}).Where("id = ?", topicId).Take(&target).Error; err != nil {
+			return 0, err
+		}
+		return 0, ErrDiscussionClosed
 	}
 
 	var postSeq uint64

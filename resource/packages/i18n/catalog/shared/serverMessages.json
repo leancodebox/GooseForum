@@ -1308,6 +1308,17 @@
       "fr": {"text":"Vous avez publié trop de sujets aujourd’hui. Essayez encore demain.","sourceRevision":"8d36113ced7914cee3b71a26bdc64f50b7a8359e48823d52d9f3b7192beff537","reviewed":true}
     }
   },
+  "topic.discussion.closed": {
+    "source": "讨论已关闭，回复未发布。",
+    "translations": {
+      "en": {"text":"Discussion closed. Your reply was not published.","sourceRevision":"dd7288b841504172e4d5df9811d6ae81bb3c22916c345d99fcf57092f85eabd8","reviewed":true},
+      "ja": {"text":"スレッドが閉じられたため、返信は投稿されませんでした。","sourceRevision":"dd7288b841504172e4d5df9811d6ae81bb3c22916c345d99fcf57092f85eabd8","reviewed":true},
+      "it": {"text":"Discussione chiusa. La risposta non è stata pubblicata.","sourceRevision":"dd7288b841504172e4d5df9811d6ae81bb3c22916c345d99fcf57092f85eabd8","reviewed":true},
+      "ru": {"text":"Обсуждение закрыто. Ваш ответ не опубликован.","sourceRevision":"dd7288b841504172e4d5df9811d6ae81bb3c22916c345d99fcf57092f85eabd8","reviewed":true},
+      "ko": {"text":"토론이 닫혀 답글을 게시하지 못했습니다.","sourceRevision":"dd7288b841504172e4d5df9811d6ae81bb3c22916c345d99fcf57092f85eabd8","reviewed":true},
+      "fr": {"text":"Sujet fermé. Votre réponse n’a pas été publiée.","sourceRevision":"dd7288b841504172e4d5df9811d6ae81bb3c22916c345d99fcf57092f85eabd8","reviewed":true}
+    }
+  },
   "topic.notFound": {
     "source": "主题不存在。",
     "translations": {

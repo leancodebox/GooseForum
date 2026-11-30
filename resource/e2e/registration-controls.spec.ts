@@ -18,6 +18,7 @@ test('edits hourly registration controls in the flat security settings', async (
     return route.fulfill({ json: { code: 0, result: true } });
   });
   await page.goto('/admin/settings/security?lang=en');
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeInViewport();
   await expect(page.getByRole('heading', { name: 'Registration limits' })).toBeVisible();
   await page.getByLabel('Per IP address').fill('0');
   await page.getByLabel('All registrations').fill('200');

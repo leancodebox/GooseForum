@@ -324,6 +324,10 @@ export interface TopicDetailProps {
   permissions: {
     isOwnTopic: boolean
     canPost: boolean
+    canCloseDiscussion?: boolean
+    canReopenDiscussion?: boolean
+    canTakeOverDiscussion?: boolean
+    managerClose?: boolean
     canModerateTopic: boolean
   }
 }
@@ -343,6 +347,7 @@ export interface TopicDetailPayload {
   url: string
   topicStatus: number
   processStatus: number
+  discussionClosed?: boolean
   author: {
     id: number
     username: string
@@ -435,6 +440,7 @@ export interface TopicPayload {
   viewCount: number
   pinWeight: number
   processStatus: number
+  discussionClosed?: boolean
   activityText: string
   lastUpdateTime: string
   unseen?: boolean

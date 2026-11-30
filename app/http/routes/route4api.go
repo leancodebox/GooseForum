@@ -172,6 +172,7 @@ func apiRoute(ginApp *gin.Engine) {
 	forumLoginApi.POST("access-groups/managed/review", middleware.CheckWritableAccount, UpButterReq(api.ReviewManagedAccessGroupApplication))
 	forumLoginApi.POST("follow-user", middleware.CheckWritableAccount, UpButterReq(api.FollowUser))
 	forumLoginApi.POST("report", middleware.CheckWritableAccount, UpButterReq(forum.CreateReport))
+	forumLoginApi.POST("moderation/topic-discussion", middleware.CheckWritableAccount, UpButterReq(forum.UpdateTopicDiscussion))
 	forumLoginApi.POST("moderation/topic-status", middleware.CheckWritableAccount, UpButterReq(forum.UpdateModerationTopicStatus))
 	forumLoginApi.POST("moderation/post-status", middleware.CheckWritableAccount, UpButterReq(forum.UpdateModerationPostStatus))
 	forumLoginApi.POST("moderation/reports", middleware.NoUpdateUserActivity, UpButterReq(forum.ModerationReportList))

@@ -109,6 +109,17 @@
       "fr": {"text":"Il y a {count} j","sourceRevision":"290119442f583995da0e598d486a6b75fe99ad5c906a0ccb89c4cb2b2ba7370d","reviewed":true}
     }
   },
+  "discussionClosed": {
+    "source": "讨论已关闭",
+    "translations": {
+      "en": {"text":"Discussion closed","sourceRevision":"25a92b9d49dc8ddb8913a66d4c5330dad2e63e82a2dc1d74ef1f1b7fb7437b96","reviewed":true},
+      "ja": {"text":"閉鎖済み","sourceRevision":"25a92b9d49dc8ddb8913a66d4c5330dad2e63e82a2dc1d74ef1f1b7fb7437b96","reviewed":true},
+      "it": {"text":"Discussione chiusa","sourceRevision":"25a92b9d49dc8ddb8913a66d4c5330dad2e63e82a2dc1d74ef1f1b7fb7437b96","reviewed":true},
+      "ru": {"text":"Обсуждение закрыто","sourceRevision":"25a92b9d49dc8ddb8913a66d4c5330dad2e63e82a2dc1d74ef1f1b7fb7437b96","reviewed":true},
+      "ko": {"text":"닫힌 토론","sourceRevision":"25a92b9d49dc8ddb8913a66d4c5330dad2e63e82a2dc1d74ef1f1b7fb7437b96","reviewed":true},
+      "fr": {"text":"Sujet fermé","sourceRevision":"25a92b9d49dc8ddb8913a66d4c5330dad2e63e82a2dc1d74ef1f1b7fb7437b96","reviewed":true}
+    }
+  },
   "emailAction": {
     "source": "前往设置",
     "translations": {

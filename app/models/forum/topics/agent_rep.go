@@ -10,6 +10,7 @@ type AgentTopic struct {
 	ModerationVersion                   uint64
 	Id                                  uint64
 	Title                               string
+	DiscussionState                     DiscussionState
 	UserId, MainCategoryId, FirstPostId uint64
 	CreatedAt, UpdatedAt                time.Time
 }

@@ -248,3 +248,37 @@ func TestFirstPostEditSurvivesHistoryFailure(t *testing.T) {
 		t.Fatalf("content=%q", stored.Content)
 	}
 }
+
+func TestDiscussionStateSurvivesTopicSavesAndRejectsStaleReopen(t *testing.T) {
+	conn := openTopicWriteDB(t)
+	topic := topics.Entity{Status: 1, UserId: 7, MainCategoryId: 3}
+	if err := conn.Create(&topic).Error; err != nil {
+		t.Fatal(err)
+	}
+	change := func(snapshot topics.Entity, next topics.DiscussionState, want bool) {
+		t.Helper()
+		changed, err := topics.ChangeDiscussionWithDB(conn, snapshot, next)
+		if err != nil || changed != want {
+			t.Fatalf("state %d -> %d: changed=%v err=%v", snapshot.DiscussionState, next, changed, err)
+		}
+	}
+	change(topic, topics.DiscussionClosedByAuthor, true)
+	authorClosed := topic
+	authorClosed.DiscussionState = topics.DiscussionClosedByAuthor
+	change(authorClosed, topics.DiscussionClosedByManager, true)
+	change(authorClosed, topics.DiscussionOpen, false)
+	topic.Title = "Edited on an older page"
+	if err := topics.SaveWithDB(conn, &topic); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := topics.ReservePostSequenceWithDB(conn, topic.Id); !errors.Is(err, topics.ErrDiscussionClosed) {
+		t.Fatalf("stale save reopened topic: %v", err)
+	}
+	var stored topics.Entity
+	if err := conn.First(&stored, topic.Id).Error; err != nil {
+		t.Fatal(err)
+	}
+	if stored.PostSeq != 0 || stored.DiscussionState != topics.DiscussionClosedByManager {
+		t.Fatalf("unexpected stored state %d, sequence %d", stored.DiscussionState, stored.PostSeq)
+	}
+}

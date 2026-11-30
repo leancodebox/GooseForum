@@ -221,6 +221,8 @@ func writeError(c *gin.Context, err error) {
 		return
 	}
 	switch {
+	case errors.Is(err, topics.ErrDiscussionClosed):
+		fail(c, 409, "topic_closed", "Discussion is closed")
 	case errors.Is(err, topicwriteservice.ErrVersionConflict), errors.Is(err, postwriteservice.ErrVersionConflict), errors.Is(err, posts.ErrVersionConflict), errors.Is(err, topicservice.ErrVersionConflict):
 		fail(c, 409, "version_conflict", "Content changed; read the latest version before editing")
 	case errors.Is(err, topicwriteservice.ErrOwnerMismatch), errors.Is(err, postwriteservice.ErrOwnerMismatch):

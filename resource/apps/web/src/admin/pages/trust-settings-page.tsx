@@ -48,9 +48,10 @@ export function TrustSettingsPage({ api, locale, text }: { api: GooseAdminApi; l
     setForm(current => current && { ...current, levelLimits: current.levelLimits.map((value, i) => i === index ? { ...value, ...patch } : value) })
   }
   return <main className="flex flex-1 flex-col gap-5 px-3 py-3 lg:px-4">
-    <form onSubmit={event => void save(event)} className="w-full max-w-6xl space-y-5">
+    <form onSubmit={event => void save(event)} className="w-full space-y-5">
+      <header className="flex justify-end"><Button type="submit" size="sm" disabled={!form || loading || saving}>{saving ? <Spinner /> : <Save />}{text('save')}</Button></header>
       {error ? <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-destructive">{error}<Button type="button" size="sm" variant="outline" disabled={saving} onClick={() => { setLoading(true); setError(''); setReload(value => value + 1) }}><RefreshCw />{text('reload')}</Button></div> : null}
-      {loading ? <Spinner /> : form ? <fieldset disabled={saving} className="min-w-0 space-y-5">
+      {loading ? <Spinner /> : form ? <fieldset disabled={saving} className="min-w-0 max-w-6xl space-y-5">
         <Tabs defaultValue="promotion">
           <TabsList><TabsTrigger value="promotion">{text('promotion')}</TabsTrigger><TabsTrigger value="limits">{text('limits')}</TabsTrigger><TabsTrigger value="cooldown">{text('cooldown')}</TabsTrigger></TabsList>
           <TabsContent value="promotion" className="space-y-5">
@@ -97,7 +98,6 @@ export function TrustSettingsPage({ api, locale, text }: { api: GooseAdminApi; l
           </TabsContent>
         </Tabs>
       </fieldset> : null}
-      <footer className="flex justify-end border-t pt-4"><Button type="submit" size="sm" disabled={!form || loading || saving}>{saving ? <Spinner /> : <Save />}{text('save')}</Button></footer>
     </form>
   </main>
 }

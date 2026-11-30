@@ -33,6 +33,7 @@ import {
   ChevronRight,
   Clock,
   Eye,
+  Ellipsis,
   Heart,
   Maximize2,
   MessageCircle,
@@ -61,6 +62,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@gooseforum/ui/components/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@gooseforum/ui/components/dropdown-menu";
 import { Input } from "@gooseforum/ui/components/input";
 import { Label } from "@gooseforum/ui/components/label";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from "@gooseforum/ui/components/sheet";
@@ -144,6 +146,23 @@ export function TopicPageView({
   const [liked, setLiked] = useState(page.topic.isLiked);
   const [bookmarked, setBookmarked] = useState(page.topic.isBookmarked);
   const [watched, setWatched] = useState(page.topic.isWatched);
+  const [pendingDiscussion, setPendingDiscussion] = useState<"close" | "takeOver">();
+  const [discussionBusy, setDiscussionBusy] = useState(false);
+  const closeLabel = t(page.permissions.managerClose && page.permissions.isOwnTopic ? "discussionManagerClose" : "discussionClose");
+  async function changeDiscussion(action: "close" | "reopen" | "takeOver") {
+    if (discussionBusy) return;
+    setDiscussionBusy(true);
+    setActionError("");
+    try {
+      await runtime.api.moderation.setDiscussion(page.topic.id, action);
+      await runtime.refresh();
+    } catch (reason) {
+      setActionError(serverError(reason, t("actionFailed")));
+    } finally {
+      setPendingDiscussion(undefined);
+      setDiscussionBusy(false);
+    }
+  }
   const [topicStatus, setTopicStatus] = useState(page.topic.processStatus);
   const [actionBusy, setActionBusy] = useState("");
   const [actionError, setActionError] = useState("");
@@ -217,7 +236,7 @@ export function TopicPageView({
     () => new Map(replyTargets.map((target) => [target.id, target])),
     [replyTargets],
   );
-  const draftTargets = useDraftReplyTargets({ candidates: localDraft.candidates, posts, references: replyTargets, api: runtime.api.posts, topicId: page.topic.id, context: `${layout.viewer.id}:${page.topic.id}:${draftBranch}`, enabled: composerOpen && page.permissions.canPost });
+  const draftTargets = useDraftReplyTargets({ candidates: localDraft.candidates, posts, references: replyTargets, api: runtime.api.posts, topicId: page.topic.id, context: `${layout.viewer.id}:${page.topic.id}:${draftBranch}`, enabled: composerOpen && (editingId > 0 || page.permissions.canPost) });
   const loadHistory = useCallback(async (postId: number, cursor = 0, append = false) => {
     const isCurrent = beginHistoryRequest();
     setHistoryLoading(true);
@@ -264,10 +283,10 @@ export function TopicPageView({
   }, [registerNavigationBlocker, t]);
   const openedLocalCopy = useRef(false);
   useEffect(() => {
-    if (openedLocalCopy.current || !layout.viewer.isAuthenticated || !page.permissions.canPost) return;
+    if (openedLocalCopy.current || !layout.viewer.isAuthenticated) return;
     const query = new URL(runtime.currentUrl, window.location.origin).searchParams;
     const postId = Number(query.get("localEditPost"));
-    if (!query.has("localReply") && !(postId > 0)) return;
+    if (!(postId > 0) && (!page.permissions.canPost || !query.has("localReply"))) return;
     openedLocalCopy.current = true;
     if (!postId) { openComposer(); return; }
     let disposed = false;
@@ -285,7 +304,7 @@ export function TopicPageView({
     ...posts.map((post) => post.postNo || 0),
     1,
   );
-  const canReplyToTopic = page.permissions.canPost || !layout.viewer.isAuthenticated;
+  const canReplyToTopic = !page.topic.discussionClosed && (page.permissions.canPost || !layout.viewer.isAuthenticated);
   const showFirstTopicReply = canReplyToTopic && posts.some((post) => post.postNo === 1);
   const showDockedReply = canReplyToTopic && (!showFirstTopicReply || showFloatingReply) && !composerOpen;
   const showMobilePosition = maxPostNo > 1 && !composerOpen;
@@ -654,7 +673,7 @@ export function TopicPageView({
     }
   }
   function availableDraft(draft: LocalDraft) {
-    if (composerBusy || !page.permissions.canPost) return false;
+    if (composerBusy || (!editingId && !page.permissions.canPost)) return false;
     if (editingId && !posts.some((post) => post.id === editingId && post.isOwnPost && !post.isHidden)) return false;
     return draftTargets.target(draft.replyTargetId).status === "available";
   }
@@ -838,6 +857,26 @@ export function TopicPageView({
             <Heart className="size-3.5" />
             {likeCount}
           </span>
+          {(page.permissions.canCloseDiscussion || page.permissions.canReopenDiscussion || page.permissions.canTakeOverDiscussion) && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon-sm" aria-label={t("more")} disabled={discussionBusy}>
+                  <Ellipsis />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {page.permissions.canCloseDiscussion && (
+                  <DropdownMenuItem onSelect={() => setPendingDiscussion("close")}>{closeLabel}</DropdownMenuItem>
+                )}
+                {page.permissions.canReopenDiscussion && (
+                  <DropdownMenuItem onSelect={() => void changeDiscussion("reopen")}>{t("discussionReopen")}</DropdownMenuItem>
+                )}
+                {page.permissions.canTakeOverDiscussion && (
+                  <DropdownMenuItem onSelect={() => setPendingDiscussion("takeOver")}>{t("discussionTakeOver")}</DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
       </header>
       {actionError ? (
@@ -915,6 +954,7 @@ export function TopicPageView({
               }
             />
           ))}
+          {page.topic.discussionClosed && <p role="status" className="border-t px-4 py-3 text-sm text-muted-foreground">{t("discussionClosed")}</p>}
           <div ref={sentinel} className={cn(
             "px-4 py-3 text-center",
             hasAfter && "border-t",
@@ -999,6 +1039,12 @@ export function TopicPageView({
           draftPanel={<LocalDraftPanel compact status={localDraft.status} candidates={localDraft.candidates} onRestore={restoreDraft} onDiscard={localDraft.discard} onRetry={localDraft.retry} available={availableDraft} checking={(draft) => page.permissions.canPost && draftTargets.target(draft.replyTargetId).status === "checking"} failed={(draft) => draftTargets.target(draft.replyTargetId).status === "error"} onRetryTarget={draftTargets.retry} conflicts={(draft) => draft.sourceFingerprint !== draftFingerprint(composerBase)} />}
         />
       </Suspense>
+      <ConfirmDialog open={Boolean(pendingDiscussion)}
+        title={pendingDiscussion === "takeOver" ? t("discussionTakeOver") : closeLabel}
+        description={t(pendingDiscussion === "takeOver" ? "discussionTakeOverHint" : "discussionCloseHint")}
+        confirm={pendingDiscussion === "takeOver" ? t("discussionTakeOver") : closeLabel}
+        busy={discussionBusy} onClose={() => setPendingDiscussion(undefined)}
+        onConfirm={() => pendingDiscussion && void changeDiscussion(pendingDiscussion)} />
       <ConfirmDialog
         open={Boolean(pendingDelete)}
         title={

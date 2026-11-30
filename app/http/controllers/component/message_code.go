@@ -127,6 +127,7 @@ const (
 )
 
 const (
+	MessageDiscussionClosed         MessageCode = "topic.discussion.closed"         // 讨论已关闭，回复未发布。
 	MessageTopicNotFound            MessageCode = "topic.notFound"                  // 主题不存在。
 	MessageTopicOwnerMismatch       MessageCode = "topic.ownerMismatch"             // 不能修改或删除他人的主题。
 	MessageTopicOperationDenied     MessageCode = "topic.operationDenied"           // 当前主题不可操作。

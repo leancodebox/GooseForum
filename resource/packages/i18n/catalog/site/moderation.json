@@ -329,6 +329,39 @@
       "fr": {"text":"bloqué","sourceRevision":"9e2b21a1c508b821574f20fafa3cc89de1744166e549d7a12a274299a7972b83","reviewed":true}
     }
   },
+  "logs.actions.topicDiscussionClosed": {
+    "source": "关闭了讨论",
+    "translations": {
+      "en": {"text":"closed the discussion","sourceRevision":"36f4cc5e4e0e89896eb4cd11304b8d8f028e6568115aa27a5294acbf401612d9","reviewed":true},
+      "ja": {"text":"スレッドを閉じました","sourceRevision":"36f4cc5e4e0e89896eb4cd11304b8d8f028e6568115aa27a5294acbf401612d9","reviewed":true},
+      "it": {"text":"ha chiuso la discussione","sourceRevision":"36f4cc5e4e0e89896eb4cd11304b8d8f028e6568115aa27a5294acbf401612d9","reviewed":true},
+      "ru": {"text":"закрыл(а) обсуждение","sourceRevision":"36f4cc5e4e0e89896eb4cd11304b8d8f028e6568115aa27a5294acbf401612d9","reviewed":true},
+      "ko": {"text":"토론을 닫았습니다","sourceRevision":"36f4cc5e4e0e89896eb4cd11304b8d8f028e6568115aa27a5294acbf401612d9","reviewed":true},
+      "fr": {"text":"a fermé le sujet","sourceRevision":"36f4cc5e4e0e89896eb4cd11304b8d8f028e6568115aa27a5294acbf401612d9","reviewed":true}
+    }
+  },
+  "logs.actions.topicDiscussionReopened": {
+    "source": "重新开放了讨论",
+    "translations": {
+      "en": {"text":"reopened the discussion","sourceRevision":"b4aa521a34095d5ca2d33828d8979ce0edf951cebf234c13a71b4e867b733f79","reviewed":true},
+      "ja": {"text":"スレッドを再開しました","sourceRevision":"b4aa521a34095d5ca2d33828d8979ce0edf951cebf234c13a71b4e867b733f79","reviewed":true},
+      "it": {"text":"ha riaperto la discussione","sourceRevision":"b4aa521a34095d5ca2d33828d8979ce0edf951cebf234c13a71b4e867b733f79","reviewed":true},
+      "ru": {"text":"открыл(а) обсуждение","sourceRevision":"b4aa521a34095d5ca2d33828d8979ce0edf951cebf234c13a71b4e867b733f79","reviewed":true},
+      "ko": {"text":"토론을 다시 열었습니다","sourceRevision":"b4aa521a34095d5ca2d33828d8979ce0edf951cebf234c13a71b4e867b733f79","reviewed":true},
+      "fr": {"text":"a rouvert le sujet","sourceRevision":"b4aa521a34095d5ca2d33828d8979ce0edf951cebf234c13a71b4e867b733f79","reviewed":true}
+    }
+  },
+  "logs.actions.topicDiscussionTakenOver": {
+    "source": "接管了讨论关闭操作",
+    "translations": {
+      "en": {"text":"took over the discussion closure","sourceRevision":"8578d737c83813e6e52071261b1ebd8a02dbcdb5738f69be3acde0b508803182","reviewed":true},
+      "ja": {"text":"スレッドの閉鎖を引き継ぎました","sourceRevision":"8578d737c83813e6e52071261b1ebd8a02dbcdb5738f69be3acde0b508803182","reviewed":true},
+      "it": {"text":"ha assunto il controllo della chiusura","sourceRevision":"8578d737c83813e6e52071261b1ebd8a02dbcdb5738f69be3acde0b508803182","reviewed":true},
+      "ru": {"text":"подтвердил(а) закрытие от имени модераторов","sourceRevision":"8578d737c83813e6e52071261b1ebd8a02dbcdb5738f69be3acde0b508803182","reviewed":true},
+      "ko": {"text":"토론 닫기 권한을 인계받았습니다","sourceRevision":"8578d737c83813e6e52071261b1ebd8a02dbcdb5738f69be3acde0b508803182","reviewed":true},
+      "fr": {"text":"a pris en charge la fermeture du sujet","sourceRevision":"8578d737c83813e6e52071261b1ebd8a02dbcdb5738f69be3acde0b508803182","reviewed":true}
+    }
+  },
   "logs.actions.topicUnblocked": {
     "source": "解封了",
     "translations": {

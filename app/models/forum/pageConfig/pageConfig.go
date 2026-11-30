@@ -245,7 +245,12 @@ type AttachmentSettings struct {
 	Extensions      []string `json:"extensions"`
 }
 
+type DiscussionSettings struct {
+	AllowAuthorClose bool `json:"allowAuthorClose"`
+}
+
 type PostingContent struct {
+	Discussion    DiscussionSettings `json:"discussion"`
 	Attachments   AttachmentSettings `json:"attachments"`
 	ExternalLinks struct {
 		Enabled   bool     `json:"enabled"`

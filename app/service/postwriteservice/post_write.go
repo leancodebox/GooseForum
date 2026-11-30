@@ -50,6 +50,9 @@ func Create(input CreateInput) (posts.Entity, error) {
 	if err := authorizePublishedTopic(input.UserID, topic, accesscontrol.CapabilityReply); err != nil {
 		return posts.Entity{}, ErrTopicUnavailable
 	}
+	if topic.DiscussionState != topics.DiscussionOpen {
+		return posts.Entity{}, topics.ErrDiscussionClosed
+	}
 	var parent posts.Entity
 	if input.ReplyToPostID > 0 {
 		parent = posts.Get(input.ReplyToPostID)

@@ -254,8 +254,22 @@ func TestAuthorizationForumWritesAndIsolation(t *testing.T) {
 	if status != 201 {
 		t.Fatalf("reply: %d %#v", status, result)
 	}
+	// Isolate the closure and replay checks from earlier quota tests.
+	h.limits = limiter{}
+	topicForClosure := topics.GetSimple(topicID)
+	if ok, err := topics.ChangeDiscussionWithDB(db, topicForClosure, topics.DiscussionClosedByManager); err != nil || !ok {
+		t.Fatalf("close topic: %v, %v", ok, err)
+	}
+	freshReply := map[string]any{"content": "A reply after closure.", "clientRequestId": uuid.NewString()}
+	if status, out := call("POST", "/api/agent/v1/topics/"+topicID+"/posts", refreshed.AccessToken, freshReply); status != 409 || out["error"].(map[string]any)["code"] != "topic_closed" {
+		t.Fatalf("closed reply: %d %#v", status, out)
+	}
 	if status, _ := call("POST", "/api/agent/v1/topics/"+topicID+"/posts", refreshed.AccessToken, reply); status != 200 {
 		t.Fatalf("duplicate reply: %d", status)
+	}
+	topicForClosure.DiscussionState = topics.DiscussionClosedByManager
+	if ok, err := topics.ChangeDiscussionWithDB(db, topicForClosure, topics.DiscussionOpen); err != nil || !ok {
+		t.Fatalf("reopen topic: %v, %v", ok, err)
 	}
 	replyID := result["data"].(map[string]any)["postId"].(string)
 	h.limits = limiter{}

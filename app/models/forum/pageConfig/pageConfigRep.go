@@ -54,25 +54,12 @@ func SaveConfig(pageType string, config string) error {
 // SaveSiteConfig preserves avatar settings omitted by older clients. Compare-and-swap
 // also protects a concurrent pool change between reading and writing the site settings.
 func SaveSiteConfig(settings SiteSettingsConfig) error {
-	for range 3 {
-		var row Entity
-		err := builder().Where("page_type = ?", SiteSettings).First(&row).Error
+	return saveMergedConfig(SiteSettings, jsonopt.Encode(settings), func(raw string) (string, error) {
 		next := settings
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			row = Entity{PageType: SiteSettings, Config: jsonopt.Encode(next)}
-			result := builder().Clauses(clause.OnConflict{DoNothing: true}).Create(&row)
-			if result.Error != nil || result.RowsAffected == 1 {
-				return result.Error
-			}
-			continue
-		}
-		if err != nil {
-			return err
-		}
 		if next.AvatarPool == nil || next.DefaultLocale == "" {
-			previous, err := jsonopt.DecodeE[SiteSettingsConfig](row.Config)
+			previous, err := jsonopt.DecodeE[SiteSettingsConfig](raw)
 			if err != nil {
-				return err
+				return "", err
 			}
 			if next.DefaultLocale == "" {
 				next.DefaultLocale = previous.DefaultLocale
@@ -83,12 +70,54 @@ func SaveSiteConfig(settings SiteSettingsConfig) error {
 				next.DefaultAvatarFile = ""
 			}
 		}
-		saved, err := CompareAndSwapConfig(row, jsonopt.Encode(next))
+		return jsonopt.Encode(next), nil
+	})
+}
+
+// SavePostingConfig preserves the current author permission when a legacy client omits it.
+func SavePostingConfig(settings PostingContent, allowAuthorClose *bool) error {
+	if allowAuthorClose != nil {
+		settings.Discussion.AllowAuthorClose = *allowAuthorClose
+	}
+	encoded := jsonopt.Encode(settings)
+	return saveMergedConfig(PostingSettings, encoded, func(raw string) (string, error) {
+		if allowAuthorClose != nil {
+			return encoded, nil
+		}
+		previous, err := jsonopt.DecodeE[PostingContent](raw)
+		if err != nil {
+			return "", err
+		}
+		settings.Discussion = previous.Discussion
+		return jsonopt.Encode(settings), nil
+	})
+}
+
+func saveMergedConfig(pageType, initial string, merge func(string) (string, error)) error {
+	for range 3 {
+		var row Entity
+		err := builder().Where("page_type = ?", pageType).First(&row).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			row = Entity{PageType: pageType, Config: initial}
+			result := builder().Clauses(clause.OnConflict{DoNothing: true}).Create(&row)
+			if result.Error != nil || result.RowsAffected == 1 {
+				return result.Error
+			}
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		next, err := merge(row.Config)
+		if err != nil {
+			return err
+		}
+		saved, err := CompareAndSwapConfig(row, next)
 		if err != nil || saved {
 			return err
 		}
 	}
-	return errors.New("site settings changed concurrently")
+	return errors.New("settings changed concurrently")
 }
 
 // CompareAndSwapConfig updates one configuration only when it has not changed

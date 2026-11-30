@@ -20,6 +20,7 @@ import type { ContentSettingsTextKey } from "../content-settings-i18n";
 type Text = (k: ContentSettingsTextKey) => string;
 const attachmentDefaults = { enabled: true, maxFileSizeKb: 5120, maxFilesPerPost: 5, extensions: [".pdf", ".txt", ".zip"] };
 const defaults: PostingSettings = {
+  discussion: { allowAuthorClose: false },
   attachments: attachmentDefaults,
   externalLinks: { enabled: false, whitelist: [] },
   textControl: {
@@ -54,6 +55,7 @@ export function PostingSettingsPage({
     try {
       const v = await api.settings.posting();
       setForm({
+        discussion: { allowAuthorClose: v.discussion?.allowAuthorClose ?? false },
         attachments: { ...attachmentDefaults, ...v.attachments },
         externalLinks: {
           enabled: v.externalLinks?.enabled ?? false,
@@ -124,6 +126,20 @@ export function PostingSettingsPage({
   }
   return (
     <main className="flex flex-1 flex-col gap-5 px-3 py-3 lg:px-4">
+      <header className="flex justify-end">
+        <Button
+          size="sm"
+          disabled={loading || saving}
+          onClick={() => void save()}
+        >
+          {saving ? (
+            <Spinner data-icon="inline-start" />
+          ) : (
+            <Save data-icon="inline-start" />
+          )}
+          {text("save")}
+        </Button>
+      </header>
 
       <div className="grid items-start gap-10 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-8">
@@ -161,6 +177,12 @@ export function PostingSettingsPage({
 
             </div>
           </FieldSet>
+          <Field orientation="horizontal">
+            <FieldLabel htmlFor="allow-author-close">{text("allowAuthorClose")}</FieldLabel>
+            <Switch id="allow-author-close" checked={form.discussion?.allowAuthorClose ?? false}
+              disabled={loading || saving}
+              onCheckedChange={(allowAuthorClose) => setForm(current => ({ ...current, discussion: { allowAuthorClose } }))} />
+          </Field>
           <FieldSet>
             <FieldLegend>{text("externalLinks")}</FieldLegend>
             <FieldGroup>
@@ -326,20 +348,6 @@ export function PostingSettingsPage({
         </Field>
       </FieldSet>
 
-      <footer className="flex justify-end border-t pt-4">
-        <Button
-          size="sm"
-          disabled={loading || saving}
-          onClick={() => void save()}
-        >
-          {saving ? (
-            <Spinner data-icon="inline-start" />
-          ) : (
-            <Save data-icon="inline-start" />
-          )}
-          {text("save")}
-        </Button>
-      </footer>
     </main>
   );
 }

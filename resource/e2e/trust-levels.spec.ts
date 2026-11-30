@@ -35,7 +35,14 @@ test('quota controls render inline in Chinese and restore their finite value', a
     schemaVersion: 3, registrationCooldown: { minPostAccountAgeMinutes: 0, minUploadAccountAgeMinutes: 1440 }, promotionRules: [],
     levelLimits: [0, 100, 200, 1000].map(level => ({ level, allowImageUpload: true, allowAttachmentUpload: level >= 100, allowProfileCover: level >= 100, maxDailyTopics: level === 0 ? 2 : null, maxDailyUploads: level === 0 ? 1 : null, maxDailyReplies: null, maxImagesPerPost: null, maxExternalLinksPerPost: null, maxMentionsPerPost: null })),
   } } }))
+  let savedQuota: number | undefined
+  await page.route('**/api/admin/save-trust-settings', route => {
+    savedQuota = route.request().postDataJSON().settings.levelLimits[0].maxDailyTopics
+    return route.fulfill({ json: { code: 0, result: true } })
+  })
   await page.goto('/admin/settings/trust?lang=zh')
+  const save = page.getByRole('button', { name: '保存', exact: true })
+  await expect(save).toBeInViewport()
   await expect(page).toHaveURL(/\/admin\/settings\/trust\?lang=zh/)
   await expect(page).toHaveTitle(/社区规则/)
   await page.getByRole('tab', { name: '等级限制', exact: true }).click()
@@ -46,6 +53,9 @@ test('quota controls render inline in Chinese and restore their finite value', a
   await expect(input).toBeDisabled()
   await unlimited.uncheck()
   await expect(input).toHaveValue('2')
+  await input.fill('3')
+  await save.click()
+  await expect.poll(() => savedQuota).toBe(3)
   const offsets = await section.locator('[data-quota-field]').evaluateAll(fields => fields.map(field => {
     const input = field.querySelector('input')!.getBoundingClientRect()
     const checkbox = field.querySelector('[role="checkbox"]')!.getBoundingClientRect()
@@ -113,10 +123,10 @@ test('trust conditions and image limits save and survive reload', async ({ page 
   await expect(page.getByLabel('Automatic promotion', { exact: true })).toHaveCount(0)
   await expect(page.getByRole('navigation', { name: 'Community rules', exact: true }).getByRole('link', { name: 'Trust levels', exact: true })).toHaveAttribute('aria-current', 'page')
   await expect(page).toHaveTitle(/Community rules/)
-  const primaryMenu = page.locator('[data-slot="sidebar-menu-button"][href="/admin/settings/security"]')
+  const primaryMenu = page.getByRole('link', { name: 'Community rules', exact: true })
   const localMenu = page.getByRole('navigation', { name: 'Community rules', exact: true }).getByRole('link', { name: 'Trust levels', exact: true })
   const selectedColors = await localMenu.evaluate(element => ({ color: getComputedStyle(element).color, background: getComputedStyle(element).backgroundColor }))
-  if (info.project.name === 'mobile-chromium') await page.locator('[data-slot="sidebar-trigger"]').click()
+  if (info.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open menu', exact: true }).click()
   await expect(primaryMenu).toHaveAttribute('aria-current', 'page')
   await expect(primaryMenu).toHaveCSS('color', selectedColors.color)
   await expect(primaryMenu).toHaveCSS('background-color', selectedColors.background)

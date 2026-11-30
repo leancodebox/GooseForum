@@ -250,6 +250,7 @@ export interface GooseSiteApi {
     writeReviewed(input: SubmitTopicInput): Promise<{ id: number, version?: number, moderationStatus: string, topicStatus: number, content?: string, sourceVersion?: 0 | 1 }>
   }
   moderation: {
+    setDiscussion(topicId: number, action: 'close' | 'reopen' | 'takeOver'): Promise<boolean>
     setTopicStatus(topicId: number, action: 'ban' | 'unban'): Promise<boolean>
     setPostStatus(postId: number, action: 'ban' | 'unban'): Promise<boolean>
     report(targetType: 'topic' | 'post', targetId: number, reason: string, note: string): Promise<boolean>

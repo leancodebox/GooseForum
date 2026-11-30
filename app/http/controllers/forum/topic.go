@@ -78,6 +78,10 @@ func TopicDetail(c *gin.Context) {
 	}
 	if current := component.GetUserShowByUserId(loginUser.UserId); current.TrustLevel != loginUser.TrustLevel {
 		c.Set(accessSnapshotContextKey, nil)
+		snapshot, ok = requestAccessSnapshot(c)
+		if !ok {
+			return
+		}
 	}
 	props := buildTopicDetailProps(c, &topic, &firstPost, postNo)
 	meta := buildTopicMeta(c, props.Topic, props.PostStream.Posts)
