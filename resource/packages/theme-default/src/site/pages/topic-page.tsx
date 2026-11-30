@@ -238,7 +238,7 @@ export function TopicPageView({
   }, [imageActualSize, imageIndex]);
   const [images, setImages] = useState<Array<{ src: string; alt: string } & ReturnType<typeof readImageMetadata>>>([]);
   const [activePostNo, setActivePostNo] = useState(
-    firstNo(page.postStream.posts) || 1,
+    () => page.postStream.posts.find(post => post.id === page.postStream.anchorPostId)?.postNo || firstNo(page.postStream.posts) || 1,
   );
   const sentinel = useRef<HTMLDivElement>(null);
   const postsRef = useRef<HTMLDivElement>(null);
@@ -1925,6 +1925,7 @@ function TopicAside({
         {max > 1 ? (
           <PostPositionRail
             current={active}
+            anchored={Boolean(page.postStream.anchorPostId)}
             mobileHidden={mobileHidden}
             max={max}
             startLabel={formatRailDate(page.topic.createdAt, locale)}
@@ -1945,9 +1946,10 @@ function TopicAside({
 }
 
 function PostPositionRail({
-  current, max, mobileHidden, startLabel, endLabel, topicControls, posts, postsRoot, hasAfter, cancelLoad, locale, t, onSelect,
+  current, anchored, max, mobileHidden, startLabel, endLabel, topicControls, posts, postsRoot, hasAfter, cancelLoad, locale, t, onSelect,
 }: {
   current: number;
+  anchored: boolean;
   mobileHidden: boolean;
   max: number;
   startLabel: string;
@@ -1961,7 +1963,7 @@ function PostPositionRail({
   t: Translate;
   onSelect(value: number): Promise<number | undefined>;
 }) {
-  const position = usePostPosition({ root: postsRoot, posts, max, hasAfter, current, load: onSelect, cancelLoad });
+  const position = usePostPosition({ root: postsRoot, posts, max, hasAfter, current, anchored, load: onSelect, cancelLoad });
   const [preview, setPreview] = useState<number>();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [jumpInput, setJumpInput] = useState("");

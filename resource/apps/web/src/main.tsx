@@ -136,8 +136,9 @@ async function openArea(url: URL, mode: 'initial' | 'push' | 'replace' | 'pop') 
       if (ready) return
       ready = true
       document.getElementById('goose-splash')?.remove()
-      if (mode === 'initial') return
-      restoreScroll(mode === 'pop' ? index : undefined, url.hash)
+      const anchor = page.component === 'topic.detail' ? page.props.postStream.anchorPostId : undefined
+      if (mode === 'initial' && !anchor) return
+      restoreScroll(mode === 'pop' ? index : undefined, url.hash, anchor)
     }
     render(content(navigateArea, contentReady))
     if (admin) contentReady()

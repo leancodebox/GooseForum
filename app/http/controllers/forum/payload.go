@@ -1162,6 +1162,15 @@ func buildTopicDetailProps(c *gin.Context, topic *topics.Entity, firstPost *post
 	if anchorPostNo <= 1 && len(postEntities) == 0 && firstPost != nil && firstPost.Id != 0 {
 		postEntities = append(postEntities, firstPost)
 	}
+	var anchorID uint64
+	if anchorPostNo > 1 {
+		for _, post := range postEntities {
+			anchorID = post.Id
+			if post.PostNo >= anchorPostNo {
+				break
+			}
+		}
+	}
 	userIDs := make([]uint64, 0, len(postEntities)+1)
 	seenUserIDs := make(map[uint64]struct{}, len(postEntities)+1)
 	if topic.UserId > 0 {
@@ -1218,7 +1227,7 @@ func buildTopicDetailProps(c *gin.Context, topic *topics.Entity, firstPost *post
 			hasAfter,
 			int64(topic.PostSeq),
 			topic.PostSeq,
-			0,
+			anchorID,
 		),
 		HotTopics: buildTopicHotTopics(c, topic.Id),
 		Permissions: TopicPermissions{
@@ -1236,12 +1245,7 @@ func topicInitialPosts(topic *topics.Entity, anchorPostNo uint64) ([]*posts.Enti
 		return items, false, topic.PostSeq > uint64(len(items))
 	}
 
-	items := posts.GetByTopicPostNoAfter(topic.Id, anchorPostNo-1, postWindowLimit+1)
-	hasAfter := len(items) > postWindowLimit
-	if hasAfter {
-		items = items[:postWindowLimit]
-	}
-	return items, true, hasAfter
+	return anchoredTopicPosts(topic, anchorPostNo, postWindowLimit)
 }
 
 func buildPostWindowPayloadFromEntities(postEntities []*posts.Entity, userMap map[uint64]*users.EntityComplete, selectedBadges map[uint64]string, wornBadges map[uint64]*badgeservice.UserBadge, currentUserID uint64, canModerate bool, hasBefore bool, hasAfter bool, total int64, maxPostNo uint64, anchorPostID uint64) PostWindowPayload {

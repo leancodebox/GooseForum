@@ -20,14 +20,15 @@ export function rememberScroll(index: number) {
   positions.set(index, { left: window.scrollX, top: window.scrollY })
 }
 
-export function restoreScroll(index?: number, hash = '') {
-  if (hash) {
+export function restoreScroll(index?: number, hash = '', fallbackPostId?: number) {
+  const saved = index === undefined ? undefined : positions.get(index)
+  // A floor permalink sets the initial position. Back restores where reading stopped.
+  if (!saved || !fallbackPostId) {
     let id = hash.slice(1)
     try { id = decodeURIComponent(id) } catch { /* Literal fragment. */ }
-    const anchor = document.getElementById(id)
+    const anchor = (id && document.getElementById(id)) || (fallbackPostId && document.getElementById(`post-${fallbackPostId}`))
     if (anchor) { anchor.scrollIntoView({ behavior: 'instant' }); return }
   }
-  const saved = index === undefined ? undefined : positions.get(index)
   window.scrollTo({ left: saved?.left ?? 0, top: saved?.top ?? 0, behavior: 'instant' })
 }
 

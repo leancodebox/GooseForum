@@ -288,7 +288,7 @@ func TestBuildTopicDetailPropsReadsTopicPostTables(t *testing.T) {
 	if anchoredProps.Topic.Author.ID != authorID || anchoredProps.Topic.Author.Username != "author" {
 		t.Fatalf("anchored topic author mismatch: %#v", anchoredProps.Topic.Author)
 	}
-	if len(anchoredProps.PostStream.Posts) != 1 || anchoredProps.PostStream.Posts[0].PostNo != 3 {
+	if len(anchoredProps.PostStream.Posts) != 3 || anchoredProps.PostStream.BeforePostNo != 1 || anchoredProps.PostStream.AfterPostNo != 3 || anchoredProps.PostStream.AnchorPostID != secondReplyPostID || anchoredProps.PostStream.HasBefore || anchoredProps.PostStream.HasAfter {
 		t.Fatalf("anchored post stream mismatch: %#v", anchoredProps.PostStream)
 	}
 	c.Set("userId", authorID)
@@ -576,4 +576,51 @@ func TestReplyShareMetaUsesOnlyExactVisibleReply(t *testing.T) {
 			t.Fatalf("unexpected reply preview: %+v / %+v", meta.OpenGraph, meta.Twitter)
 		}
 	}
+}
+
+func TestAnchoredTopicPostsFillsEdgesAndDeletedFloors(t *testing.T) {
+	conn := dbconnect.Connect()
+	if err := conn.AutoMigrate(&posts.Entity{}); err != nil {
+		t.Fatal(err)
+	}
+	topic := topics.Entity{Id: 994512, PostSeq: 100}
+	clear := func() { conn.Unscoped().Where("topic_id = ?", topic.Id).Delete(&posts.Entity{}) }
+	clear()
+	t.Cleanup(clear)
+	rows := make([]posts.Entity, topic.PostSeq)
+	for i := range rows {
+		rows[i] = posts.Entity{TopicId: topic.Id, PostNo: uint64(i + 1)}
+	}
+	if err := conn.CreateInBatches(rows, 20).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	check := func(target, first, last uint64, hasBefore, hasAfter bool, queries int) {
+		t.Helper()
+		total, _ := measureReads(t, "anchored window", func() {
+			items, before, after := anchoredTopicPosts(&topic, target, 20)
+			if len(items) != 20 || items[0].PostNo != first || items[19].PostNo != last || before != hasBefore || after != hasAfter {
+				t.Fatalf("target %d: got %d rows, before=%v after=%v; expected #%d–#%d", target, len(items), before, after, first, last)
+			}
+		})
+		if total != queries {
+			t.Fatalf("target %d: got %d SELECTs, want %d", target, total, queries)
+		}
+	}
+	check(2, 1, 20, false, true, 1)
+	check(50, 45, 64, true, true, 1)
+	check(99, 81, 100, true, false, 1)
+	check(100, 81, 100, true, false, 1)
+	// The final two posts arrived after the topic metadata was read.
+	topic.PostSeq = 98
+	check(98, 81, 100, true, false, 1)
+	topic.PostSeq = 60
+	check(60, 55, 74, true, true, 1)
+	topic.PostSeq = 100
+
+	if err := conn.Where("topic_id = ? AND (post_no BETWEEN 44 AND 51 OR post_no >= 95)", topic.Id).Delete(&posts.Entity{}).Error; err != nil {
+		t.Fatal(err)
+	}
+	check(50, 39, 66, true, true, 2)
+	check(100, 75, 94, true, false, 2)
 }

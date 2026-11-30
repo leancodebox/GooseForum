@@ -4824,6 +4824,30 @@ test('topic code blocks copy only their own source', async ({ page, context }) =
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(source)
 })
 
+test('a direct floor link opens at the requested reply with earlier replies ready to read', async ({ page, isMobile }) => {
+  if (!isMobile) await page.setViewportSize({ width: 1440, height: 900 })
+  const url = '/p/post/60/99'
+  const posts = Array.from({ length: 20 }, (_, index) => ({
+    ...topicPage.props.postStream.posts[0], id: 1081 + index, postNo: 81 + index,
+    renderedContent: `<p>Floor ${81 + index}</p>`,
+  }))
+  const payload = { ...topicPage, url, props: { ...topicPage.props,
+    topic: { ...topicPage.props.topic, maxPostNo: 100, replyCount: 99 },
+    postStream: { ...topicPage.props.postStream, posts, anchorPostId: 1099, beforePostNo: 81, afterPostNo: 100, maxPostNo: 100, total: 100, hasBefore: true, hasAfter: false },
+  } }
+  await page.route('**/__goose_page/**', route => route.fulfill({ json: new URL(route.request().url()).pathname.endsWith(url) ? payload : homePage }))
+  await page.goto(url + '?lang=en' + (isMobile ? '' : '#post-1099'))
+  await expect(page.locator('[data-post-no="99"]')).toBeInViewport()
+  if (isMobile) await expect(page.getByRole('button', { name: 'Reply position', exact: true })).toContainText('99 / 100')
+  else await expect(page.getByRole('slider', { name: 'Reply position' })).toHaveAttribute('aria-valuenow', '99')
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+  await expect(page.locator('[data-post-no="81"]')).toBeInViewport()
+  await page.getByRole('link', { name: 'GooseForum', exact: true }).first().click()
+  await expect(page).toHaveURL(/\/(?:\?.*)?$/)
+  await page.goBack()
+  await expect(page.locator('[data-post-no="81"]')).toBeInViewport()
+})
+
 test('author can close and reopen a discussion from the topic page', async ({ page }) => {
   let closed = false
   await page.route('**/__goose_page/**', route => route.fulfill({ json: {

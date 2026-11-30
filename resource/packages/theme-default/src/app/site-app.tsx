@@ -163,7 +163,8 @@ export function SiteApp({
     const target = pendingScroll.current;
     if (!target || target.page !== committedPage) return;
     pendingScroll.current = null;
-    restoreScroll(target.action === "restore" ? target.index : undefined, target.hash);
+    const anchor = committedPage.component === "topic.detail" ? committedPage.props.postStream.anchorPostId : undefined;
+    restoreScroll(target.action === "restore" ? target.index : undefined, target.hash, anchor);
   }, [onInitialContentReady]);
 
   const loadPage = useCallback(

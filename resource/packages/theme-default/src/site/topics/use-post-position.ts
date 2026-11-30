@@ -7,17 +7,21 @@ type Geometry = { postNo: number; top: number; bottom: number; anchor: number };
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 const readingLine = () => Math.min(window.innerHeight * 0.38, 340);
 
-export function usePostPosition({ root, posts, max, hasAfter, current, load, cancelLoad }: {
+export function usePostPosition({ root, posts, max, hasAfter, current, anchored, load, cancelLoad }: {
   root: RefObject<HTMLDivElement | null>;
   posts: PostPayload[];
   max: number;
   hasAfter: boolean;
   current: number;
+  anchored: boolean;
   load(value: number): Promise<number | undefined>;
   cancelLoad(): void;
 }) {
   const [position, setPosition] = useState<Position>({ postNo: current, progress: (current - 1) / Math.max(1, max - 1) });
   const [target, setTarget] = useState<{ postNo: number; ready: boolean }>();
+  // Short replies can share a scroll position at the end of the document.
+  // Keep the selected floor until the viewport actually moves.
+  const selectedFloor = useRef<{ postNo: number; top?: number } | undefined>(anchored ? { postNo: current } : undefined);
   const jumping = useRef(false);
   const sequence = useRef(0);
   const animation = useRef(0);
@@ -49,6 +53,15 @@ export function usePostPosition({ root, posts, max, hasAfter, current, load, can
       const items = geometry.current;
       if (jumping.current || !items.length) return;
       const line = scrollY;
+      const selected = selectedFloor.current;
+      if (selected) {
+        const item = items.find(item => item.postNo === selected.postNo);
+        if (item && item.bottom > line && item.top < line + innerHeight && (selected.top === undefined || Math.abs(selected.top - line) < 1)) {
+          selected.top = line;
+          return;
+        }
+        selectedFloor.current = undefined;
+      }
       // Binary search the cached anchors. Normal scroll frames do not measure every post.
       let low = 0;
       let high = items.length - 1;
@@ -143,6 +156,7 @@ export function usePostPosition({ root, posts, max, hasAfter, current, load, can
       if (fraction < 1) animation.current = requestAnimationFrame(frame);
       else {
         jumping.current = false;
+        selectedFloor.current = { postNo: target.postNo, top: scrollY };
         setPosition({ postNo: target.postNo, progress: (target.postNo - 1) / Math.max(1, max - 1) });
         setTarget(undefined);
         measure.current();

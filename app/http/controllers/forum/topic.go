@@ -150,39 +150,22 @@ func PostWindow(req component.BetterRequest[PostWindowReq]) component.Response {
 	var hasAfter bool
 
 	switch {
-	case req.Params.AnchorPostNo > 0:
-		anchor, ok := posts.GetByTopicPostNoAtOrAfter(topicID, req.Params.AnchorPostNo)
-		if !ok {
-			anchor, ok = posts.GetByTopicPostNoAtOrBefore(topicID, req.Params.AnchorPostNo)
+	case req.Params.AnchorPostNo > 0 || req.Params.AnchorPostID > 0:
+		target := req.Params.AnchorPostNo
+		if target > 0 && topicEntity.PostSeq > 0 {
+			target = min(target, topicEntity.PostSeq)
 		}
-		if !ok || anchor.Id == 0 || anchor.TopicId != topicID || anchor.PostNo < 1 {
+		if target == 0 {
+			anchor := posts.Get(req.Params.AnchorPostID)
+			if anchor.Id == 0 || anchor.TopicId != topicID || anchor.PostNo == 0 {
+				return component.FailResponseCode(component.MessagePostNotFound, nil)
+			}
+			target = anchor.PostNo
+		}
+		postEntities, hasBefore, hasAfter = anchoredTopicPosts(&topicEntity, target, limit)
+		if len(postEntities) == 0 {
 			return component.FailResponseCode(component.MessagePostNotFound, nil)
 		}
-		postEntities, hasBefore, hasAfter = buildAnchoredPostWindow(
-			&anchor,
-			limit,
-			func(queryLimit int) []*posts.Entity {
-				return posts.GetByTopicPostNoBefore(topicID, anchor.PostNo, queryLimit)
-			},
-			func(queryLimit int) []*posts.Entity {
-				return posts.GetByTopicPostNoAfter(topicID, anchor.PostNo, queryLimit)
-			},
-		)
-	case req.Params.AnchorPostID > 0:
-		anchor := posts.Get(req.Params.AnchorPostID)
-		if anchor.Id == 0 || anchor.TopicId != topicID || anchor.PostNo < 1 {
-			return component.FailResponseCode(component.MessagePostNotFound, nil)
-		}
-		postEntities, hasBefore, hasAfter = buildAnchoredPostWindow(
-			&anchor,
-			limit,
-			func(queryLimit int) []*posts.Entity {
-				return posts.GetByTopicIdBefore(topicID, anchor.Id, queryLimit)
-			},
-			func(queryLimit int) []*posts.Entity {
-				return posts.GetByTopicIdAfter(topicID, anchor.Id, queryLimit)
-			},
-		)
 	case req.Params.BeforePostNo > 0:
 		postEntities = posts.GetByTopicPostNoBefore(topicID, req.Params.BeforePostNo, limit+1)
 		hasBefore = len(postEntities) > limit
@@ -247,29 +230,41 @@ func PostWindow(req component.BetterRequest[PostWindowReq]) component.Response {
 	))
 }
 
-func buildAnchoredPostWindow(
-	anchor *posts.Entity,
-	limit int,
-	loadBefore func(int) []*posts.Entity,
-	loadAfter func(int) []*posts.Entity,
-) ([]*posts.Entity, bool, bool) {
-	beforeLimit := min(5, limit/2)
-	afterLimit := limit - beforeLimit - 1
-	beforePosts := loadBefore(beforeLimit + 1)
-	afterPosts := loadAfter(afterLimit + 1)
-	hasBefore := len(beforePosts) > beforeLimit
-	hasAfter := len(afterPosts) > afterLimit
-	if hasBefore {
-		beforePosts = beforePosts[1:]
+// anchoredTopicPosts reads the expected window and one boundary row on each side.
+func anchoredTopicPosts(topic *topics.Entity, target uint64, limit int) ([]*posts.Entity, bool, bool) {
+	before := min(5, limit/2)
+	start := target - min(target-1, uint64(before))
+	readLimit := limit + 2
+	if topic.PostSeq >= target {
+		lastStart := topic.PostSeq - min(topic.PostSeq-1, uint64(limit-1))
+		// Moving the start back must not move the lookahead before the target's
+		// following replies if another writer has just appended to the topic.
+		shift := start - min(start, lastStart)
+		readLimit += int(shift)
+		start -= shift
 	}
-	if hasAfter {
-		afterPosts = afterPosts[:afterLimit]
+	// The query uses an exclusive cursor. Include the row just before start.
+	cursor := start - min(start, 2)
+	items := posts.GetByTopicPostNoAfter(topic.Id, cursor, readLimit)
+	anchor := 0
+	for anchor < len(items) && items[anchor].PostNo < target {
+		anchor++
 	}
-	window := make([]*posts.Entity, 0, len(beforePosts)+1+len(afterPosts))
-	window = append(window, beforePosts...)
-	window = append(window, anchor)
-	window = append(window, afterPosts...)
-	return window, hasBefore, hasAfter
+	// If the requested floor was deleted, prefer the next existing floor,
+	// or the last remaining floor when the request is beyond the end.
+	if len(items) > 0 && anchor == len(items) {
+		anchor--
+	}
+	needed := max(before, limit-(len(items)-anchor))
+	if cursor > 0 && anchor <= needed {
+		// Gaps can leave too few earlier rows (including the boundary row).
+		earlier := posts.GetByTopicPostNoBefore(topic.Id, cursor+1, needed-anchor+1)
+		items = append(earlier, items...)
+		anchor += len(earlier)
+	}
+	from := max(0, min(anchor-before, len(items)-limit))
+	to := min(from+limit, len(items))
+	return items[from:to], from > 0, to < len(items)
 }
 
 func canViewTopic(entity *topics.Entity, userID uint64) bool {
