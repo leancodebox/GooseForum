@@ -329,6 +329,17 @@
       "fr": {"text":"bloqué","sourceRevision":"9e2b21a1c508b821574f20fafa3cc89de1744166e549d7a12a274299a7972b83","reviewed":true}
     }
   },
+  "logs.actions.topicDiscussionAutoClosed": {
+    "source": "解决后无新回复，系统自动关闭了讨论",
+    "translations": {
+      "en": {"text":"Automatically closed after no further replies to the solved topic","sourceRevision":"cb8dfe607f3e0e5dd0e7fa26430d137b39dd5d12cf326ffee4eb4b9d7058cd31","reviewed":true},
+      "ja": {"text":"解決後に返信がなかったため、スレッドを自動的に閉じました","sourceRevision":"cb8dfe607f3e0e5dd0e7fa26430d137b39dd5d12cf326ffee4eb4b9d7058cd31","reviewed":true},
+      "it": {"text":"Discussione chiusa automaticamente per assenza di risposte dopo la soluzione","sourceRevision":"cb8dfe607f3e0e5dd0e7fa26430d137b39dd5d12cf326ffee4eb4b9d7058cd31","reviewed":true},
+      "ru": {"text":"Тема автоматически закрыта, так как после решения не было новых ответов","sourceRevision":"cb8dfe607f3e0e5dd0e7fa26430d137b39dd5d12cf326ffee4eb4b9d7058cd31","reviewed":true},
+      "ko": {"text":"해결 후 새 답글이 없어 게시글이 자동으로 닫혔습니다","sourceRevision":"cb8dfe607f3e0e5dd0e7fa26430d137b39dd5d12cf326ffee4eb4b9d7058cd31","reviewed":true},
+      "fr": {"text":"Sujet fermé automatiquement faute de nouvelle réponse après sa résolution","sourceRevision":"cb8dfe607f3e0e5dd0e7fa26430d137b39dd5d12cf326ffee4eb4b9d7058cd31","reviewed":true}
+    }
+  },
   "logs.actions.topicDiscussionClosed": {
     "source": "关闭了讨论",
     "translations": {

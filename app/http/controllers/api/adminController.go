@@ -54,6 +54,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/themeservice"
 	"github.com/leancodebox/GooseForum/app/service/topicservice"
 	"github.com/samber/lo"
+	"gorm.io/gorm"
 )
 
 type TrafficOverviewReq struct {
@@ -697,15 +698,16 @@ type CategoryListReq struct {
 }
 
 type CategoryItem struct {
-	Id           uint64                  `json:"id"`
-	Category     string                  `json:"category"`
-	Desc         string                  `json:"desc"`
-	Icon         string                  `json:"icon"`
-	Color        string                  `json:"color"`
-	Slug         string                  `json:"slug"`
-	CategoryType category.Type           `json:"categoryType"`
-	Sort         int                     `json:"sort"`
-	Moderators   []CategoryModeratorItem `json:"moderators"`
+	Id            uint64                  `json:"id"`
+	Category      string                  `json:"category"`
+	Desc          string                  `json:"desc"`
+	Icon          string                  `json:"icon"`
+	Color         string                  `json:"color"`
+	Slug          string                  `json:"slug"`
+	CategoryType  category.Type           `json:"categoryType"`
+	AutoCloseDays int                     `json:"autoCloseDays"`
+	Sort          int                     `json:"sort"`
+	Moderators    []CategoryModeratorItem `json:"moderators"`
 }
 
 type CategoryModeratorItem struct {
@@ -734,15 +736,16 @@ func GetCategoryList(req component.BetterRequest[CategoryListReq]) component.Res
 
 	return component.SuccessResponse(lo.Map(categories, func(t *category.Entity, _ int) CategoryItem {
 		return CategoryItem{
-			Id:           t.Id,
-			Category:     t.Name,
-			Desc:         t.Desc,
-			Icon:         t.Icon,
-			Color:        t.Color,
-			Slug:         t.Slug,
-			CategoryType: t.CategoryType,
-			Sort:         t.Sort,
-			Moderators:   buildCategoryModeratorItems(moderatorGroup[t.Id], userMap),
+			Id:            t.Id,
+			Category:      t.Name,
+			Desc:          t.Desc,
+			Icon:          t.Icon,
+			Color:         t.Color,
+			Slug:          t.Slug,
+			CategoryType:  t.CategoryType,
+			AutoCloseDays: t.AutoCloseDays,
+			Sort:          t.Sort,
+			Moderators:    buildCategoryModeratorItems(moderatorGroup[t.Id], userMap),
 		}
 	}))
 }
@@ -898,14 +901,15 @@ func DeleteCategoryModerator(req component.BetterRequest[struct {
 }
 
 type CategorySaveReq struct {
-	Id           uint64         `json:"id"`
-	Category     string         `json:"category" validate:"required"`
-	Desc         string         `json:"desc"`
-	Icon         string         `json:"icon"`
-	Color        string         `json:"color"`
-	Slug         string         `json:"slug"`
-	CategoryType *category.Type `json:"categoryType" validate:"omitempty,oneof=0 1"`
-	Sort         int            `json:"sort"`
+	Id            uint64         `json:"id"`
+	Category      string         `json:"category" validate:"required"`
+	Desc          string         `json:"desc"`
+	Icon          string         `json:"icon"`
+	Color         string         `json:"color"`
+	Slug          string         `json:"slug"`
+	CategoryType  *category.Type `json:"categoryType" validate:"omitempty,oneof=0 1"`
+	AutoCloseDays *int           `json:"autoCloseDays" validate:"omitempty,min=0,max=36500"`
+	Sort          int            `json:"sort"`
 }
 
 // SaveCategory 保存分类
@@ -914,22 +918,14 @@ func SaveCategory(req component.BetterRequest[CategorySaveReq]) component.Respon
 		return component.FailResponseCode(component.MessageAdminCategoryRequired, nil)
 	}
 
-	create := req.Params.Id == 0
-	entity := category.Get(req.Params.Id)
-	if req.Params.Id != 0 && entity.Id == 0 {
-		return component.FailResponseCode(component.MessageAdminCategoryDataNotFound, nil)
+	entity := category.Entity{
+		Id: req.Params.Id, Name: req.Params.Category, Desc: req.Params.Desc,
+		Icon: req.Params.Icon, Color: req.Params.Color, Slug: req.Params.Slug, Sort: req.Params.Sort,
 	}
-	if req.Params.CategoryType != nil {
-		entity.CategoryType = *req.Params.CategoryType
-	}
-	entity.Name = req.Params.Category
-	entity.Desc = req.Params.Desc
-	entity.Icon = req.Params.Icon
-	entity.Color = req.Params.Color
-	entity.Slug = req.Params.Slug
-	entity.Sort = req.Params.Sort
-
-	if err := accessadminservice.SaveCategoryWithDefaults(&entity, create); err != nil {
+	if err := accessadminservice.SaveCategoryWithDefaults(&entity, entity.Id == 0, req.Params.CategoryType, req.Params.AutoCloseDays); err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return component.FailResponseCode(component.MessageAdminCategoryDataNotFound, nil)
+		}
 		slog.Error("save category with access defaults failed", "categoryId", entity.Id, "err", err)
 		return component.FailResponseCode(component.MessageOperationFailed, nil)
 	}

@@ -148,7 +148,7 @@ func GetConfigByPageType[T any](pageType string, defaultValue T) T {
 	return defaultValue
 }
 
-const AppMigrationVersion uint32 = 32
+const AppMigrationVersion uint32 = 33
 
 func GetMigrationVersion() uint32 {
 	configEntity := GetByPageType(Migration)

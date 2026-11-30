@@ -1,6 +1,9 @@
 package postservice
 
 import (
+	"bytes"
+	"log"
+	"strings"
 	"testing"
 	"time"
 
@@ -8,6 +11,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicUserStat"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
+	"gorm.io/gorm/logger"
 )
 
 func TestCreateTopicPostRollsBackSequenceAndStatsWhenPostInsertFails(t *testing.T) {
@@ -44,5 +48,32 @@ func TestCreateTopicPostRollsBackSequenceAndStatsWhenPostInsertFails(t *testing.
 	}
 	if statCount != 0 {
 		t.Fatalf("reply stats after rollback = %d, want 0", statCount)
+	}
+}
+
+// Inspect SQL to catch both successful and failed timer lookups on the normal reply path.
+func TestCreateReplyDoesNotAccessTopicTimers(t *testing.T) {
+	db := dbconnect.Connect()
+	if err := db.AutoMigrate(&topics.Entity{}, &posts.Entity{}, &topicUserStat.Entity{}); err != nil {
+		t.Fatal(err)
+	}
+	topic := topics.Entity{Title: "timer query budget", UserId: 7, Status: 1, PostSeq: 1, PostCount: 1}
+	if err := db.Create(&topic).Error; err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		db.Unscoped().Where("topic_id = ?", topic.Id).Delete(&posts.Entity{})
+		db.Where("topic_id = ?", topic.Id).Delete(&topicUserStat.Entity{})
+		db.Unscoped().Delete(&topic)
+	})
+	var trace bytes.Buffer
+	original := db.Logger
+	db.Logger = logger.New(log.New(&trace, "", 0), logger.Config{LogLevel: logger.Info})
+	defer func() { db.Logger = original }()
+	if err := CreateTopicPost(&posts.Entity{TopicId: topic.Id, UserId: 9, Content: "reply"}, topic); err != nil {
+		t.Fatal(err)
+	}
+	if sql := trace.String(); !strings.Contains(sql, "INSERT") || strings.Contains(sql, "topic_timers") {
+		t.Fatalf("unexpected reply SQL: %s", sql)
 	}
 }

@@ -14,6 +14,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/moderationLog"
 	"github.com/leancodebox/GooseForum/app/models/forum/optRecord"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
+	"github.com/leancodebox/GooseForum/app/models/forum/solutions"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicCategoryIndex"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
@@ -32,6 +33,7 @@ func setupAdminTopicTestDB(t *testing.T) *gorm.DB {
 		&users.EntityComplete{},
 		&topics.Entity{},
 		&posts.Entity{},
+		&solutions.Solution{},
 		&category.Entity{},
 		&topicCategoryIndex.Entity{},
 		&optRecord.Entity{},

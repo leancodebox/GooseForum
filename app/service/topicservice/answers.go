@@ -46,7 +46,11 @@ func ChangeQuestion(userID, topicID, postID uint64, action string) error {
 		}
 		switch action {
 		case "accept":
-			return solutions.Accept(tx, topicID, userID, postID)
+			days := main.AutoCloseDays
+			if topic.DiscussionState != topics.DiscussionOpen {
+				days = 0
+			}
+			return solutions.Accept(tx, topicID, userID, postID, days)
 		case "revoke":
 			return solutions.RemovePost(tx, topicID, postID)
 		default:

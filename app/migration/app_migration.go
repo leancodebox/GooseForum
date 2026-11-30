@@ -379,6 +379,12 @@ func runVersionedDataMigrations() error {
 		}
 		currentVersion = 32
 	}
+	if currentVersion < 33 {
+		if err := syncMigrationVersion(33); err != nil {
+			return err
+		}
+		currentVersion = 33
+	}
 	slog.Info("app migration end", "version", currentVersion)
 	return nil
 }

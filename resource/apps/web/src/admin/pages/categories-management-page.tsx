@@ -12,15 +12,14 @@ import { Avatar, AvatarFallback, AvatarImage } from '@gooseforum/ui/components/a
 import { Badge } from '@gooseforum/ui/components/badge'
 import { Button } from '@gooseforum/ui/components/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@gooseforum/ui/components/dialog'
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@gooseforum/ui/components/field'
+import { Field, FieldDescription, FieldError, FieldLabel } from '@gooseforum/ui/components/field'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@gooseforum/ui/components/empty'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from '@gooseforum/ui/components/dropdown-menu'
 import { Input } from '@gooseforum/ui/components/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@gooseforum/ui/components/select'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@gooseforum/ui/components/sheet'
 import { Spinner } from '@gooseforum/ui/components/spinner'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@gooseforum/ui/components/table'
-import { AlertTriangle, LoaderCircle, LockKeyhole, MoreHorizontal, Pencil, Plus, Search, Shield, Trash2, UserPlus, Users } from 'lucide-react'
+import { AlertTriangle, LoaderCircle, LockKeyhole, Pencil, Plus, Search, Shield, Trash2, UserPlus, Users } from 'lucide-react'
 import { toast } from '@gooseforum/ui/components/sonner'
 import { AdminPermission, hasAdminPermission } from '../access'
 import type { AdminTextKey } from '../i18n'
@@ -51,6 +50,7 @@ export function CategoriesManagementPage({ api, permissions, text, iconText, gro
   const [query, setQuery] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [deleteTarget, setDeleteTarget] = useState<AdminCategory | null>(null)
   const [editor, setEditor] = useState<AdminCategory | null>(null)
   const [moderatorCategory, setModeratorCategory] = useState<AdminCategory | null>(null)
   const [accessCategory, setAccessCategory] = useState<AdminCategory | null>(null)
@@ -97,14 +97,10 @@ export function CategoriesManagementPage({ api, permissions, text, iconText, gro
   }, [categories, query])
 
   async function deleteCategory(category: AdminCategory) {
-    if (!window.confirm(text('confirmDelete'))) return
-    try {
-      await api.categories.delete(category.id)
-      toast.success(text('categoryDeleted'))
-      await load()
-    } catch (reason) {
-      toast.error(errorMessage(reason, text('saveFailed')))
-    }
+    await api.categories.delete(category.id)
+    setDeleteTarget(null)
+    toast.success(text('categoryDeleted'))
+    await load()
   }
 
   return (
@@ -156,7 +152,7 @@ export function CategoriesManagementPage({ api, permissions, text, iconText, gro
                   {canManageCategories ? <TableHead className="h-8">{text('description')}</TableHead> : null}
                   {canManageCategories ? <TableHead className="h-8 w-40">{text('moderators')}</TableHead> : null}
                   {canManageCategories ? <TableHead className="h-8 w-16">{text('sort')}</TableHead> : null}
-                  <TableHead className="h-8 w-24 text-right">{text('actions')}</TableHead>
+                  <TableHead className="h-8 w-28 text-right">{text('actions')}</TableHead>
                 </TableRow></TableHeader>
                 <TableBody>{filteredCategories.map((category) => {
                   const access = overview.categories.find((item) => item.id === category.id)
@@ -168,7 +164,7 @@ export function CategoriesManagementPage({ api, permissions, text, iconText, gro
                     {canManageCategories ? <TableCell className="truncate py-2 text-muted-foreground">{category.desc || '—'}</TableCell> : null}
                     {canManageCategories ? <TableCell className="py-2"><Button variant="outline" size="sm" onClick={() => setModeratorCategory(category)}><Shield data-icon="inline-start" />{category.moderators?.length ? `${text('moderators')} ${category.moderators.length}` : text('setModerator')}</Button></TableCell> : null}
                     {canManageCategories ? <TableCell className="py-2">{category.sort ?? 0}</TableCell> : null}
-                    <TableCell className="py-2"><CategoryActions category={category} canManageCategories={canManageCategories} canManageAccess={canManageAccess} text={text} onEdit={() => setEditor({ ...category })} onDelete={() => void deleteCategory(category)} onAccess={() => setAccessCategory(category)} /></TableCell>
+                    <TableCell className="py-2"><CategoryActions category={category} canManageCategories={canManageCategories} canManageAccess={canManageAccess} text={text} onEdit={() => setEditor({ ...category })} onDelete={() => setDeleteTarget(category)} onAccess={() => setAccessCategory(category)} /></TableCell>
                   </TableRow>
                 })}</TableBody>
               </Table>
@@ -179,7 +175,7 @@ export function CategoriesManagementPage({ api, permissions, text, iconText, gro
                   return <article key={category.id} className="flex flex-col gap-2 px-3 py-2.5">
                     <div className="flex items-start justify-between gap-2">
                       <CategoryIdentity category={category} text={text} />
-                      {canManageCategories ? <div className="flex shrink-0 gap-0.5"><Button variant="ghost" size="icon-sm" aria-label={text('edit')} onClick={() => setEditor({ ...category })}><Pencil /></Button><Button variant="ghost" size="icon-sm" aria-label={text('remove')} onClick={() => void deleteCategory(category)}><Trash2 /></Button></div> : null}
+                      {canManageCategories ? <div className="flex shrink-0 gap-0.5"><Button variant="ghost" size="icon-sm" aria-label={text('edit')} onClick={() => setEditor({ ...category })}><Pencil /></Button><Button variant="ghost" size="icon-sm" aria-label={text('remove')} onClick={() => setDeleteTarget(category)}><Trash2 /></Button></div> : null}
                     </div>
                     <div className="flex flex-wrap gap-1.5 pl-5">
                       <Button variant="outline" size="sm" disabled={!canManageCategories} onClick={() => setModeratorCategory(category)}><Users data-icon="inline-start" />{text('moderators')} · {category.moderators?.length || 0}</Button>
@@ -192,11 +188,48 @@ export function CategoriesManagementPage({ api, permissions, text, iconText, gro
           )}
       </section>
 
+      {deleteTarget && <RemovalDialog title={text('confirmDelete')} name={deleteTarget.category} text={text}
+        onCancel={() => setDeleteTarget(null)} onConfirm={() => deleteCategory(deleteTarget)} />}
       <CategoryEditor category={editor} api={api} text={text} iconText={iconText} onClose={() => setEditor(null)} onSaved={async () => { setEditor(null); await load() }} />
       <ModeratorSheet open={globalOpen} title={text('globalModerators')} description={text('globalHint')} moderators={globalModerators} api={api} text={text} onOpenChange={setGlobalOpen} onChanged={load} />
       <ModeratorSheet open={Boolean(moderatorCategory)} title={moderatorCategory?.category || text('moderators')} description={text('moderators')} moderators={moderatorCategory?.moderators || []} categoryId={moderatorCategory?.id} api={api} text={text} onOpenChange={(open) => !open && setModeratorCategory(null)} onChanged={load} />
       <AccessSheet groupText={groupText} category={accessCategory} overview={overview} api={api} text={text} onClose={() => setAccessCategory(null)} onSaved={load} />
     </AdminPage>
+  )
+}
+
+function RemovalDialog({ title, name, text, onCancel, onConfirm }: {
+  title: string
+  name: string
+  text: Text
+  onCancel(): void
+  onConfirm(): Promise<void>
+}) {
+  const [busy, setBusy] = useState(false)
+  async function confirm() {
+    setBusy(true)
+    try {
+      await onConfirm()
+    } catch (reason) {
+      toast.error(errorMessage(reason, text('saveFailed')))
+      setBusy(false)
+    }
+  }
+  return (
+    <Dialog open onOpenChange={open => { if (!open && !busy) onCancel() }}>
+      <DialogContent showCloseButton={false}>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription className="break-words">{name}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" disabled={busy} onClick={onCancel}>{text('cancel')}</Button>
+          <Button variant="destructive" disabled={busy} onClick={() => void confirm()}>
+            {busy && <Spinner data-icon="inline-start" />}{text('remove')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -211,14 +244,10 @@ function CategoryActions({ category, canManageCategories, canManageAccess, text,
 }) {
   return <div className="flex items-center justify-end gap-0.5">
     {canManageAccess ? <Button variant="ghost" size="icon-sm" title={text('access')} aria-label={`${text('access')} · ${category.category}`} onClick={onAccess}><LockKeyhole /></Button> : null}
-    {canManageCategories && canManageAccess ? <DropdownMenu>
-      <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" title={text('actions')} aria-label={`${text('actions')} · ${category.category}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
-      <DropdownMenuContent align="end"><DropdownMenuGroup>
-        <DropdownMenuItem onSelect={onEdit}><Pencil />{text('edit')}</DropdownMenuItem>
-        <DropdownMenuItem variant="destructive" onSelect={onDelete}><Trash2 />{text('remove')}</DropdownMenuItem>
-      </DropdownMenuGroup></DropdownMenuContent>
-    </DropdownMenu> : null}
-    {canManageCategories && !canManageAccess ? <><Button variant="ghost" size="icon-sm" title={text('edit')} aria-label={`${text('edit')} · ${category.category}`} onClick={onEdit}><Pencil /></Button><Button variant="ghost" size="icon-sm" title={text('remove')} aria-label={`${text('remove')} · ${category.category}`} onClick={onDelete}><Trash2 /></Button></> : null}
+    {canManageCategories && <>
+      <Button variant="ghost" size="icon-sm" title={text('edit')} aria-label={`${text('edit')} · ${category.category}`} onClick={onEdit}><Pencil /></Button>
+      <Button variant="ghost" size="icon-sm" className="text-destructive hover:text-destructive" title={text('remove')} aria-label={`${text('remove')} · ${category.category}`} onClick={onDelete}><Trash2 /></Button>
+    </>}
   </div>
 }
 
@@ -259,37 +288,29 @@ function CategoryEditor({ category, api, text, iconText, onClose, onSaved }: { c
 
   return (
     <Dialog open={Boolean(category)} onOpenChange={open => !open && onClose()}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
-        <DialogHeader>
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
+        <DialogHeader className="shrink-0 px-5 pt-5 pb-3">
           <DialogTitle>{category?.id ? text('edit') : text('addCategory')}</DialogTitle>
-          <DialogDescription>{text('categoryFormHint')}</DialogDescription>
+          <DialogDescription className="sr-only">{text('categoryFormHint')}</DialogDescription>
         </DialogHeader>
-        <form id="category-form" onSubmit={submit}>
-          <FieldGroup>
+        <form id="category-form" onSubmit={submit} className="min-h-0 space-y-5 overflow-y-auto overscroll-contain px-5 pt-1 pb-5">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Field data-invalid={Boolean(error)}>
               <FieldLabel htmlFor="category-name">{text('name')}</FieldLabel>
               <Input id="category-name" autoFocus value={form.category} onChange={event => setForm({ ...form, category: event.target.value })} />
               <FieldError>{error}</FieldError>
             </Field>
             <Field>
-              <FieldLabel htmlFor="category-type">{text('categoryType')}</FieldLabel>
-              <Select value={String(form.categoryType ?? 0)} onValueChange={value => setForm({ ...form, categoryType: value === '1' ? 1 : 0 })}>
-                <SelectTrigger id="category-type"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="0">{text('discussionCategory')}</SelectItem>
-                  <SelectItem value="1">{text('questionCategory')}</SelectItem>
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field>
               <FieldLabel htmlFor="category-slug">{text('slug')}</FieldLabel>
               <Input id="category-slug" value={form.slug || ''} onChange={event => setForm({ ...form, slug: event.target.value })} />
             </Field>
-            <Field>
+            <Field className="sm:col-span-2">
               <FieldLabel htmlFor="category-description">{text('description')}</FieldLabel>
               <Input id="category-description" value={form.desc || ''} onChange={event => setForm({ ...form, desc: event.target.value })} />
             </Field>
-            <div className="grid grid-cols-2 gap-4">
+          </div>
+          <div className="space-y-2">
+            <div className="grid grid-cols-2 items-start gap-3 sm:grid-cols-[1fr_1fr_5rem]">
               <NavigationIconField
                 label={text('icon')}
                 value={iconName}
@@ -302,15 +323,36 @@ function CategoryEditor({ category, api, text, iconText, onClose, onSaved }: { c
                 <FieldLabel htmlFor="category-color">{text('color')}</FieldLabel>
                 <ColorPicker id="category-color" label={text('color')} className="w-full" value={form.color || '#3b82f6'} onChange={color => setForm({ ...form, color })} />
               </Field>
+              <Field>
+                <FieldLabel htmlFor="category-sort">{text('sort')}</FieldLabel>
+                <Input id="category-sort" aria-describedby="category-sort-hint" type="number" value={form.sort ?? 0} onChange={event => setForm({ ...form, sort: Number(event.target.value) || 0 })} />
+              </Field>
             </div>
+            <FieldDescription id="category-sort-hint">{text('categorySortHint')}</FieldDescription>
+          </div>
+          <div className="grid items-start gap-3 border-t pt-4 sm:grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="category-sort">{text('sort')}</FieldLabel>
-              <Input id="category-sort" type="number" value={form.sort ?? 0} onChange={event => setForm({ ...form, sort: Number(event.target.value) || 0 })} />
-              <FieldDescription>{text('categorySortHint')}</FieldDescription>
+              <FieldLabel htmlFor="category-type">{text('categoryType')}</FieldLabel>
+              <Select value={String(form.categoryType ?? 0)} onValueChange={value => setForm({ ...form, categoryType: value === '1' ? 1 : 0 })}>
+                <SelectTrigger id="category-type"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="0">{text('discussionCategory')}</SelectItem>
+                  <SelectItem value="1">{text('questionCategory')}</SelectItem>
+                </SelectContent>
+              </Select>
             </Field>
-          </FieldGroup>
+            {form.categoryType === 1 && (
+              <Field>
+                <FieldLabel htmlFor="category-auto-close">{text('autoCloseDaysLabel')}</FieldLabel>
+                <Input id="category-auto-close" type="number" min={0} max={36500} step={1} required
+                  aria-describedby="category-auto-close-hint" className="w-24"
+                  value={form.autoCloseDays ?? 0} onChange={event => setForm({ ...form, autoCloseDays: Number(event.target.value) })} />
+                <FieldDescription id="category-auto-close-hint">{text('autoCloseDays')}</FieldDescription>
+              </Field>
+            )}
+          </div>
         </form>
-        <DialogFooter>
+        <DialogFooter className="shrink-0 flex-row justify-end border-t px-5 py-3">
           <Button type="button" variant="outline" onClick={onClose}>{text('cancel')}</Button>
           <Button form="category-form" type="submit" disabled={saving}>
             {saving ? <Spinner data-icon="inline-start" /> : null}
@@ -325,6 +367,7 @@ function CategoryEditor({ category, api, text, iconText, onClose, onSaved }: { c
 function ModeratorSheet({ open, title, description, moderators, categoryId, api, text, onOpenChange, onChanged }: { open: boolean; title: string; description: string; moderators: AdminCategoryModerator[]; categoryId?: number; api: GooseAdminApi; text: Text; onOpenChange(open: boolean): void; onChanged(): Promise<void> }) {
   const [query, setQuery] = useState('')
   const [users, setUsers] = useState<AdminUser[]>([])
+  const [removeTarget, setRemoveTarget] = useState<AdminCategoryModerator | null>(null)
   const [searching, setSearching] = useState(false)
   const beginSearchRequest = useLatestRequest();
   useEffect(() => {
@@ -348,19 +391,21 @@ function ModeratorSheet({ open, title, description, moderators, categoryId, api,
     } catch (reason) { toast.error(errorMessage(reason, text('saveFailed'))) }
   }
   async function remove(item: AdminCategoryModerator) {
-    if (!window.confirm(text('confirmRemove'))) return
-    try {
-      if (categoryId) await api.categories.deleteModerator(item.id)
-      else await api.moderators.delete(item.id)
-      toast.success(text('moderatorRemoved')); await onChanged()
-    } catch (reason) { toast.error(errorMessage(reason, text('saveFailed'))) }
+    if (categoryId) await api.categories.deleteModerator(item.id)
+    else await api.moderators.delete(item.id)
+    setRemoveTarget(null)
+    toast.success(text('moderatorRemoved'))
+    await onChanged()
   }
 
   return <Sheet open={open} onOpenChange={onOpenChange}><SheetContent className="w-full overflow-y-auto sm:max-w-md"><SheetHeader><SheetTitle>{title}</SheetTitle><SheetDescription>{description}</SheetDescription></SheetHeader><div className="flex flex-col gap-5 px-4">
     <Field><FieldLabel htmlFor={`moderator-search-${categoryId || 'global'}`}>{text('addModerator')}</FieldLabel><div className="relative"><Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input id={`moderator-search-${categoryId || 'global'}`} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={text('searchUser')} className="pl-8" />{searching && <LoaderCircle className="absolute right-2.5 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />}</div></Field>
     {query.trim().length >= 2 && !searching && <div className="rounded-lg border p-1">{users.length ? users.map((user) => <button type="button" key={user.userId} onClick={() => void add(user)} className="flex w-full items-center gap-3 rounded-md p-2 text-left hover:bg-muted"><UserAvatar user={user} /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{user.username}</span><span className="block truncate text-xs text-muted-foreground">{user.email}</span></span><UserPlus className="size-4" /></button>) : <p className="p-3 text-center text-sm text-muted-foreground">{text('noUsers')}</p>}</div>}
-    <div className="flex flex-col gap-2">{moderators.map((item) => <div key={item.id} className="flex items-center gap-3 rounded-lg border p-2"><UserAvatar user={item} /><span className="min-w-0 flex-1 truncate text-sm font-medium">{item.username}</span><Badge variant={item.status === 1 ? 'secondary' : 'outline'}>{item.status === 1 ? text('active') : text('disabled')}</Badge><Button variant="ghost" size="icon-sm" aria-label={text('remove')} onClick={() => void remove(item)}><Trash2 /></Button></div>)}</div>
-  </div></SheetContent></Sheet>
+    <div className="flex flex-col gap-2">{moderators.map((item) => <div key={item.id} className="flex items-center gap-3 rounded-lg border p-2"><UserAvatar user={item} /><span className="min-w-0 flex-1 truncate text-sm font-medium">{item.username}</span><Badge variant={item.status === 1 ? 'secondary' : 'outline'}>{item.status === 1 ? text('active') : text('disabled')}</Badge><Button variant="ghost" size="icon-sm" aria-label={text('remove')} onClick={() => setRemoveTarget(item)}><Trash2 /></Button></div>)}</div>
+  </div>
+    {removeTarget && <RemovalDialog title={text('confirmRemove')} name={removeTarget.username} text={text}
+      onCancel={() => setRemoveTarget(null)} onConfirm={() => remove(removeTarget)} />}
+    </SheetContent></Sheet>
 }
 
 function AccessSheet({ category, overview, api, text, groupText, onClose, onSaved }: { category: AdminCategory | null; overview: AccessControlOverview; api: GooseAdminApi; text: Text; groupText: GroupText; onClose(): void; onSaved(): Promise<void> }) {

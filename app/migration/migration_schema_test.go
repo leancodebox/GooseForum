@@ -11,8 +11,10 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/eventNotification"
 	"github.com/leancodebox/GooseForum/app/models/forum/oidcProviderStore"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
+	"github.com/leancodebox/GooseForum/app/models/forum/solutions"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicrank"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
+	"github.com/leancodebox/GooseForum/app/models/forum/topictimers"
 	"github.com/leancodebox/GooseForum/app/models/forum/usermfa"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -219,5 +221,43 @@ func TestStartupSchemaQuestionRelationships(t *testing.T) {
 	}
 	if !db.Migrator().HasIndex(&answerSchema{}, "idx_solution_answers_solution_id_id") {
 		t.Fatal("missing solution lookup index")
+	}
+}
+
+func TestUpgradeKeepsSolvedTopicsWithoutSchedulingHistoricalAnswers(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open(filepath.Join(t.TempDir(), "solved.sqlite")+"?_pragma=foreign_keys(1)"), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, stmt := range []string{
+		"CREATE TABLE topic_solutions (id integer primary key, topic_id integer not null, created_at datetime not null, updated_at datetime not null)",
+		"INSERT INTO topic_solutions VALUES (1,17,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",
+	} {
+		if err := db.Exec(stmt).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := db.AutoMigrate(&topics.Entity{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&topics.Entity{Id: 17}).Error; err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := db.AutoMigrate(defaultSchemaModels()...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var row solutions.Solution
+	if err := db.First(&row, 1).Error; err != nil || row.TopicID != 17 || row.TopicTimerID != nil {
+		t.Fatalf("legacy solution=%+v err=%v", row, err)
+	}
+	var count int64
+	if err := db.Model(&topictimers.Timer{}).Count(&count).Error; err != nil || count != 0 {
+		t.Fatalf("unexpected historical plans=%d err=%v", count, err)
+	}
+	var plan struct{ Detail string }
+	if err := db.Raw("EXPLAIN QUERY PLAN SELECT id,topic_id FROM topic_timers WHERE execute_at <= CURRENT_TIMESTAMP ORDER BY execute_at,id LIMIT 100").Scan(&plan).Error; err != nil || !strings.Contains(plan.Detail, "idx_topic_timers_due") {
+		t.Fatalf("due scan=%q err=%v", plan.Detail, err)
 	}
 }

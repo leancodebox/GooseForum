@@ -46,6 +46,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/topicUserStat"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicrank"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
+	"github.com/leancodebox/GooseForum/app/models/forum/topictimers"
 	"github.com/leancodebox/GooseForum/app/models/forum/trusthistory"
 	"github.com/leancodebox/GooseForum/app/models/forum/userActivities"
 	"github.com/leancodebox/GooseForum/app/models/forum/userBadges"
@@ -123,6 +124,7 @@ func defaultSchemaModels() []any {
 		&topics.Entity{},
 		&topicrank.Entity{},
 		&posts.Entity{},
+		&topictimers.Timer{},
 		&solutions.Solution{},
 		&answerSchema{},
 		&postRevisions.Entity{},

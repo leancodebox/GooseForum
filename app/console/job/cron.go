@@ -15,6 +15,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/attachmentservice"
 	"github.com/leancodebox/GooseForum/app/service/authsessionservice"
 	"github.com/leancodebox/GooseForum/app/service/filestorage"
+	"github.com/leancodebox/GooseForum/app/service/topicservice"
 	"github.com/robfig/cron/v3"
 )
 
@@ -26,7 +27,16 @@ var running = false
 func Run() {
 	closer.RegisterPriority(closer.PriorityProducer, Stop)
 	slog.Info("start cron")
-	entryID, err := scheduler.AddFunc("17 * * * *", upCmd(cleanupOIDC))
+	timerJob := cron.SkipIfStillRunning(cron.DefaultLogger)(cron.FuncJob(upCmd(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+		defer cancel()
+		if err := topicservice.ProcessDueTimers(ctx); err != nil {
+			slog.Warn("scan topic timers", "err", err)
+		}
+	})))
+	entryID, err := scheduler.AddJob("@every 1m", timerJob)
+	slog.Info("register topic timers", "entryID", entryID, "err", err)
+	entryID, err = scheduler.AddFunc("17 * * * *", upCmd(cleanupOIDC))
 	slog.Info("reg OIDC cleanup", "entryID", entryID, "spec", "17 * * * *", "err", err)
 	entryID, err = scheduler.AddFunc("27 3 * * *", upCmd(func() {
 		if err := authsessionservice.Cleanup(); err != nil {

@@ -209,7 +209,7 @@ func TestCategoryLifecycleKeepsDefaultGrantsTransactional(t *testing.T) {
 		t.Fatalf("ensure system groups: %s", result.LastFailed)
 	}
 	entity := category.Entity{Id: 962001, Name: "New category"}
-	if err := SaveCategoryWithDefaults(&entity, true); err != nil {
+	if err := SaveCategoryWithDefaults(&entity, true, nil, nil); err != nil {
 		t.Fatalf("save category defaults: %v", err)
 	}
 	grants, err := categoryGroupPermissions.ByCategoryIDs([]uint64{entity.Id})

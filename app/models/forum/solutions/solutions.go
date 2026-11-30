@@ -4,17 +4,20 @@ import (
 	"time"
 
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
+	"github.com/leancodebox/GooseForum/app/models/forum/topictimers"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
 
 type Solution struct {
-	ID        uint64         `gorm:"primaryKey"`
-	TopicID   uint64         `gorm:"not null;uniqueIndex"`
-	CreatedAt time.Time      `gorm:"not null"`
-	UpdatedAt time.Time      `gorm:"not null"`
-	Topic     *topics.Entity `gorm:"foreignKey:TopicID;constraint:OnDelete:CASCADE"`
+	ID           uint64             `gorm:"primaryKey"`
+	TopicID      uint64             `gorm:"not null;uniqueIndex"`
+	TopicTimerID *uint64            `gorm:"uniqueIndex:uq_topic_solutions_timer"`
+	CreatedAt    time.Time          `gorm:"not null"`
+	UpdatedAt    time.Time          `gorm:"not null"`
+	Topic        *topics.Entity     `gorm:"foreignKey:TopicID;constraint:OnDelete:CASCADE"`
+	Timer        *topictimers.Timer `gorm:"foreignKey:TopicTimerID;constraint:OnDelete:SET NULL"`
 }
 
 func (Solution) TableName() string { return "topic_solutions" }
@@ -72,7 +75,7 @@ func LockTopic(db *gorm.DB, id uint64) (topics.Entity, error) {
 }
 
 // Accept adds one reply to the current solution while the caller holds the topic lock.
-func Accept(tx *gorm.DB, topicID, actorID, postID uint64) error {
+func Accept(tx *gorm.DB, topicID, actorID, postID uint64, closeDays int) error {
 	var eligible int64
 	if err := tx.Table("posts").Where("id = ? AND topic_id = ? AND post_no > 1 AND process_status = 0 AND deleted_at IS NULL", postID, topicID).Count(&eligible).Error; err != nil {
 		return err
@@ -81,8 +84,22 @@ func Accept(tx *gorm.DB, topicID, actorID, postID uint64) error {
 		return gorm.ErrRecordNotFound
 	}
 	var current Solution
-	if err := tx.Where(Solution{TopicID: topicID}).FirstOrCreate(&current).Error; err != nil {
-		return err
+	result := tx.Where(Solution{TopicID: topicID}).FirstOrCreate(&current)
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected == 1 && closeDays > 0 {
+		duration := time.Duration(closeDays) * 24 * time.Hour
+		timer := topictimers.Timer{
+			TopicID: topicID, Action: topictimers.Close, DurationMinutes: int(duration / time.Minute),
+			ExecuteAt: current.CreatedAt.UTC().Add(duration),
+		}
+		if err := tx.Create(&timer).Error; err != nil {
+			return err
+		}
+		if err := tx.Model(&current).UpdateColumn("topic_timer_id", timer.ID).Error; err != nil {
+			return err
+		}
 	}
 	answer := Answer{SolutionID: current.ID, PostID: postID, AcceptedBy: actorID}
 	return tx.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "post_id"}}, DoNothing: true}).Create(&answer).Error
@@ -93,7 +110,10 @@ func Remove(tx *gorm.DB, topicID uint64) error {
 	if err := tx.Where("solution_id IN (?)", sub).Delete(&Answer{}).Error; err != nil {
 		return err
 	}
-	return tx.Where("topic_id = ?", topicID).Delete(&Solution{}).Error
+	if err := tx.Where("topic_id = ?", topicID).Delete(&Solution{}).Error; err != nil {
+		return err
+	}
+	return tx.Where("topic_id = ?", topicID).Delete(&topictimers.Timer{}).Error
 }
 
 // RemovePost revokes one answer while holding the topic lock.
@@ -103,5 +123,9 @@ func RemovePost(tx *gorm.DB, topicID, postID uint64) error {
 	if r.Error != nil || r.RowsAffected == 0 {
 		return r.Error
 	}
-	return tx.Where("topic_id = ? AND NOT EXISTS (SELECT 1 FROM topic_solution_answers WHERE solution_id = topic_solutions.id)", topicID).Delete(&Solution{}).Error
+	r = tx.Where("topic_id = ? AND NOT EXISTS (SELECT 1 FROM topic_solution_answers WHERE solution_id = topic_solutions.id)", topicID).Delete(&Solution{})
+	if r.Error != nil || r.RowsAffected == 0 {
+		return r.Error
+	}
+	return tx.Where("topic_id = ? AND action = ?", topicID, topictimers.Close).Delete(&topictimers.Timer{}).Error
 }

@@ -8,6 +8,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/moderationLog"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
+	"github.com/leancodebox/GooseForum/app/models/forum/topictimers"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/accesscontrol"
@@ -111,6 +112,11 @@ func ChangeDiscussion(userID, topicID uint64, action string) error {
 		}
 		if !changed {
 			return ErrVersionConflict
+		}
+		if next != topics.DiscussionOpen {
+			if err := topictimers.Cancel(tx, topicID); err != nil {
+				return err
+			}
 		}
 		return moderationLog.CreateWithDB(tx, &moderationLog.Entity{
 			ActorUserId: userID, Action: event, SubjectType: moderationLog.SubjectTopic, SubjectId: topic.Id,

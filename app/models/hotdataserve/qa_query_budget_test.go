@@ -19,7 +19,7 @@ func (r *qaSQLRecorder) Trace(ctx context.Context, start time.Time, fc func() (s
 	sql, _ := fc()
 	if strings.HasPrefix(strings.ToUpper(strings.TrimSpace(sql)), "SELECT") {
 		r.reads++
-		if strings.Contains(sql, "topic_solutions") || strings.Contains(sql, "topic_solution_answers") {
+		if strings.Contains(sql, "topic_solutions") || strings.Contains(sql, "topic_solution_answers") || strings.Contains(sql, "topic_timers") {
 			r.qaReads++
 		}
 	}

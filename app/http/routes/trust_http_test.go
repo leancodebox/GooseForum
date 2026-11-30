@@ -40,6 +40,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/topicUserAction"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicUserStat"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
+	"github.com/leancodebox/GooseForum/app/models/forum/topictimers"
 	"github.com/leancodebox/GooseForum/app/models/forum/trusthistory"
 	"github.com/leancodebox/GooseForum/app/models/forum/userActivities"
 	"github.com/leancodebox/GooseForum/app/models/forum/userBadges"
@@ -199,8 +200,15 @@ func TestTrustHTTPContract(t *testing.T) {
 			t.Helper()
 			request(t, "POST", "/api/forum/topics/question", actor, map[string]any{"topicId": topic.Id, "action": action, "postId": target}, 200, message)
 		}
+		assertTimer := func(want int64) {
+			t.Helper()
+			var count int64
+			if err := db.Model(&topictimers.Timer{}).Where("topic_id = ?", topic.Id).Count(&count).Error; err != nil || count != want {
+				t.Fatalf("timers=%d want=%d err=%v", count, want, err)
+			}
+		}
 		setType := func(kind category.Type) {
-			request(t, "POST", "/api/admin/category-save", adminToken, map[string]any{"id": cat.Id, "category": cat.Name, "slug": cat.Slug, "categoryType": kind}, 200, "")
+			request(t, "POST", "/api/admin/category-save", adminToken, map[string]any{"id": cat.Id, "category": cat.Name, "slug": cat.Slug, "categoryType": kind, "autoCloseDays": 3}, 200, "")
 			if got := category.Get(cat.Id); got.CategoryType != kind {
 				t.Fatalf("category type = %v", got.CategoryType)
 			}
@@ -215,9 +223,16 @@ func TestTrustHTTPContract(t *testing.T) {
 		if err := db.Where("topic_id = ?", topic.Id).First(&original).Error; err != nil {
 			t.Fatal(err)
 		}
+		assertTimer(1)
+		request(t, "POST", "/api/admin/category-save", adminToken, map[string]any{"id": cat.Id, "category": cat.Name, "slug": cat.Slug}, 200, "")
+		if saved := category.Get(cat.Id); saved.AutoCloseDays != 3 || !saved.IsQuestion() {
+			t.Fatalf("omitted settings changed: %+v", saved)
+		}
+		assertTimer(1)
 		change(adminToken, "accept", replies[2].Id, "")
 		request(t, "POST", "/api/forum/moderation/topic-discussion", adminToken, map[string]any{"topicId": topic.Id, "action": "close"}, 200, "")
 		change(token, "accept", replies[2].Id, "")
+		assertTimer(0)
 		var saved solutions.Answer
 		if err := db.Where("post_id = ?", replies[2].Id).First(&saved).Error; err != nil || saved.AcceptedBy != admin.Id {
 			t.Fatalf("retry changed accepter: %+v %v", saved, err)
@@ -269,7 +284,14 @@ func TestTrustHTTPContract(t *testing.T) {
 			t.Helper()
 			request(t, "POST", "/api/admin/topics/categories-edit", adminToken, map[string]any{"topicId": topic.Id, "categoryId": categories}, 200, "")
 		}
+		request(t, "POST", "/api/forum/moderation/topic-discussion", adminToken, map[string]any{"topicId": topic.Id, "action": "reopen"}, 200, "")
+		change(token, "accept", replies[2].Id, "")
+		assertTimer(0)
+		change(token, "revoke", replies[2].Id, "")
+		change(token, "accept", replies[2].Id, "")
+		assertTimer(1)
 		move(ordinary.Id, cat.Id)
+		assertTimer(0)
 		change(adminToken, "revoke", replies[2].Id, "permission.denied")
 		move(cat.Id, ordinary.Id)
 		assertAnswers(replies[2].Id)
@@ -279,6 +301,10 @@ func TestTrustHTTPContract(t *testing.T) {
 		change(token, "revoke", replies[2].Id, "")
 		assertAnswers()
 		change(token, "accept", replies[2].Id, "")
+		assertTimer(1)
+		request(t, "POST", "/api/admin/category-save", adminToken, map[string]any{"id": cat.Id, "category": cat.Name, "slug": cat.Slug, "autoCloseDays": 0}, 200, "")
+		assertTimer(0)
+		request(t, "POST", "/api/forum/moderation/topic-discussion", adminToken, map[string]any{"topicId": topic.Id, "action": "close"}, 200, "")
 		setType(category.Discussion)
 		if err := posts.DeleteEntity(&replies[2]); err != nil {
 			t.Fatal(err)

@@ -28,6 +28,7 @@ export interface AdminCategoryModerator {
 
 export interface AdminCategory {
   categoryType?: 0 | 1
+  autoCloseDays?: number
   id: number
   category: string
   desc?: string

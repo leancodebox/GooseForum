@@ -11,6 +11,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/category"
 	"github.com/leancodebox/GooseForum/app/models/forum/categoryGroupPermissions"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicCategoryIndex"
+	"github.com/leancodebox/GooseForum/app/models/forum/topictimers"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/service/accesscontrol"
 	"gorm.io/gorm"
@@ -84,17 +85,39 @@ func SaveGroup(input GroupInput) (accessGroups.Entity, error) {
 	return entity, nil
 }
 
-func SaveCategoryWithDefaults(entity *category.Entity, create bool) error {
+func SaveCategoryWithDefaults(entity *category.Entity, create bool, kind *category.Type, autoCloseDays *int) error {
 	if entity == nil {
 		return errors.New("category is required")
 	}
 	invalidatedGroupIDs := make([]uint64, 0, 2)
 	err := dbconnect.Connect().Transaction(func(tx *gorm.DB) error {
-		if err := tx.Save(entity).Error; err != nil {
-			return err
+		var previous category.Entity
+		if !create {
+			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Select("id", "category_type", "auto_close_days").First(&previous, entity.Id).Error; err != nil {
+				return err
+			}
+			entity.CategoryType, entity.AutoCloseDays = previous.CategoryType, previous.AutoCloseDays
+		}
+		if kind != nil {
+			entity.CategoryType = *kind
+		}
+		if autoCloseDays != nil {
+			entity.AutoCloseDays = *autoCloseDays
+		}
+		if !entity.IsQuestion() {
+			entity.AutoCloseDays = 0
 		}
 		if !create {
+			if err := tx.Model(entity).Select("name", "desc", "icon", "color", "slug", "sort", "category_type", "auto_close_days").Updates(entity).Error; err != nil {
+				return err
+			}
+			if previous.AutoCloseDays > 0 && entity.AutoCloseDays == 0 {
+				return topictimers.CancelCategory(tx, entity.Id)
+			}
 			return nil
+		}
+		if err := tx.Create(entity).Error; err != nil {
+			return err
 		}
 		var groups []accessGroups.Entity
 		if err := tx.Where("system_key IN ? AND status = ?", []string{accessGroups.SystemKeyEveryone, accessGroups.SystemKeyRegistered}, accessGroups.StatusEnabled).Find(&groups).Error; err != nil {

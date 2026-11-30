@@ -66,13 +66,15 @@ CREATE INDEX idx_solution_answers_solution_id_id
 **二期 · 通用定时器和可空引用**
 
 ```sql
+ALTER TABLE category ADD COLUMN auto_close_days INTEGER NOT NULL DEFAULT 0
+    CHECK (auto_close_days BETWEEN 0 AND 36500);
+
 CREATE TABLE topic_timers (
     id                 INTEGER PRIMARY KEY AUTOINCREMENT,
     topic_id           INTEGER NOT NULL REFERENCES topics(id) ON DELETE CASCADE,
     action             INTEGER NOT NULL CHECK (action = 1),
     execute_at         DATETIME NOT NULL,
     duration_minutes   INTEGER NOT NULL CHECK (duration_minutes > 0),
-    based_on_last_post BOOLEAN NOT NULL DEFAULT FALSE,
     created_at         DATETIME NOT NULL,
     updated_at         DATETIME NOT NULL,
     UNIQUE (topic_id, action)
@@ -98,10 +100,10 @@ CREATE UNIQUE INDEX uq_topic_solutions_timer ON topic_solutions (topic_timer_id)
 
 ## 二期主题定时器
 
-调度沿用热门排序的到期分批读取方式，实际关帖记入已有管理日志。
+后台分类编辑器在问答类型下显示无新回复的天数，0 表示关闭。调整天数只影响下一轮解决，停用会取消该分类的待执行计划，启用时不回填已有解决记录。定时器保存创建时的分钟数。独立的 cron 每分钟按到期索引读取最多 100 条计划，与热门排序独立调度。实际关帖写入系统管理日志。
 
-- 首次采纳时，仅在策略启用且讨论开放时，在同一事务写入解决记录和计划。追加答案或撤销部分答案保留本轮计划；撤销最后一个答案或转回普通主题时，按本轮持有的 topic_timer_id 和 topic_id 取消计划。人工关闭一并取消待执行的关帖计划，人工重开后本轮继续开放。
-- Worker 取出的 ID 只是候选。执行时取得与回帖、人工关帖和采纳写入相协调的主题行写入权，事务内重读该 ID 对应计划、当前解决记录的 topic_timer_id 及主题状态。若计划已取消、已换轮或已顺延，旧候选直接退出。启用顺延时按 `max(solution.created_at, topic.last_posted_at) + 延时` 复算，末次回复时间为空时取本轮解决时间，到期则通过通用关帖状态转换写入、记录系统自动关闭原因并消费计划，否则更新 execute_at。自动关闭后的重开按管理者权限处理。
+- 首次采纳时，仅在策略启用且讨论开放时，在同一事务写入解决记录和计划。追加答案或撤销部分答案保留本轮计划；撤销最后一个答案或主分类变更时，按本轮持有的 topic_timer_id 和 topic_id 取消计划。人工关闭一并取消待执行的关帖计划，人工重开后本轮继续开放。
+- Worker 取出的 ID 只是候选。执行时取得与回帖、人工关帖和采纳写入相协调的主题行写入权，事务内重读该 ID 对应计划、当前解决记录的 topic_timer_id 及主题状态。若计划已取消、已换轮或已顺延，旧候选直接退出。按本轮解决时间与最新公开回复创建时间中较晚者加延时复算。到期时从回复表读取，涵盖审核先于主题统计同步的情况。没有公开回复时取本轮解决时间，到期则通过通用关帖状态转换写入、记录系统自动关闭原因并消费计划，否则更新 execute_at。自动关闭后的重开按管理者权限处理。
 - 普通主题列表、详情和回帖均不访问定时表；问答收到新回复也无需为顺延额外写计划。二期验收应覆盖到期与新回复、撤销后重新采纳、人工关闭后重开以及两个 Worker 重复消费之间的竞态。
 
 ## 采纳权限
@@ -120,7 +122,7 @@ CREATE UNIQUE INDEX uq_topic_solutions_timer ON topic_solutions (topic_timer_id)
 
 后台分类管理提供「普通讨论」「问答」两种分类类型，默认普通讨论。发布页选择主分类即可，选中问答分类时在分类说明处显示采纳提示。分类类型适用于以该分类为主分类的所有主题。
 
-采纳权按上表的作者和主分类管理权限计算。发布内容设置沿用已有的楼主关帖开关，其作用范围仅为关闭和重开讨论。解决后自动关闭的策略随二期生命周期功能单独设计。
+采纳权按上表的作者和主分类管理权限计算。发布内容设置沿用已有的楼主关帖开关，其作用范围仅为关闭和重开讨论。解决后自动关闭的天数保存在主分类的 auto_close_days 字段，位于 category_type 后。
 
 ## 实施验收
 

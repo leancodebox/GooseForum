@@ -12,6 +12,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/topicCategoryIndex"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicrank"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
+	"github.com/leancodebox/GooseForum/app/models/forum/topictimers"
 	"github.com/leancodebox/GooseForum/app/service/accesscontrol"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -71,6 +72,11 @@ func SaveTopicAndFirstPostWithDB(conn *gorm.DB, input FirstPostWrite) error {
 				stored.ModerationReason, stored.ModeratedAt, stored.ModerationVersion = reviewed.ModerationReason, reviewed.ModeratedAt, reviewed.ModerationVersion
 				*input.Topic = stored
 				categoryIDs = stored.CategoryIds
+			}
+			if stored.MainCategoryId != categoryIDs[0] {
+				if err := topictimers.Cancel(tx, stored.Id); err != nil {
+					return err
+				}
 			}
 			input.Topic.ProcessStatus = stored.ProcessStatus
 			var err error
@@ -147,7 +153,7 @@ func SaveTopicCategoriesWithDB(conn *gorm.DB, topic *topics.Entity, categoryIDs 
 	if err := conn.Transaction(func(tx *gorm.DB) error {
 		var stored topics.Entity
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
-			Select("id", "status", "process_status").
+			Select("id", "main_category_id", "status", "process_status").
 			First(&stored, topic.Id).Error; err != nil {
 			return err
 		}
@@ -159,6 +165,11 @@ func SaveTopicCategoriesWithDB(conn *gorm.DB, topic *topics.Entity, categoryIDs 
 		}
 		if err := accesscontrol.ValidateRestrictedCategorySelectionWithDB(tx, categoryIDs); err != nil {
 			return err
+		}
+		if stored.MainCategoryId != categoryIDs[0] {
+			if err := topictimers.Cancel(tx, topic.Id); err != nil {
+				return err
+			}
 		}
 		topic.CategoryIds = append([]uint64(nil), categoryIDs...)
 		topic.MainCategoryId = categoryIDs[0]

@@ -615,7 +615,7 @@ function LogsPanel({
                 </span>
                 <div className="min-w-0">
                   <div className="flex min-h-7 flex-wrap items-center gap-1.5 text-sm leading-7">
-                    <Person user={item.actor} inline />
+                    {item.actor.id > 0 && <Person user={item.actor} inline />}
                     <span className="text-muted-foreground">
                       {runtimeText(t, `logs.actions.${item.action}`, {
                         defaultValue: t("logs.actions.operation"),

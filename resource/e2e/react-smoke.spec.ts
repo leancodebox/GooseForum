@@ -3648,8 +3648,32 @@ test('site appearance expands in place and saves a searchable navigation icon', 
   await expect(publicIcon).toHaveCount(1)
 })
 
+test('category deletion confirms the selected category before sending a request', async ({ page, isMobile }) => {
+  const category = { id: 7, category: 'Coding', slug: 'coding' }
+  const deleted: number[] = []
+  await page.route('**/api/admin/category-list*', route => route.fulfill({ json: { code: 0, result: deleted.length ? [] : [category] } }))
+  await page.route('**/api/admin/global-moderator-list*', route => route.fulfill({ json: { code: 0, result: [] } }))
+  await page.route('**/api/admin/access-control/overview*', route => route.fulfill({ json: { code: 0, result: { groups: [], categories: [] } } }))
+  await page.route('**/api/admin/category-delete', route => {
+    deleted.push(route.request().postDataJSON().id)
+    return route.fulfill({ json: { code: 0, result: true } })
+  })
+  await page.goto('/admin/categories?lang=en')
+  const trigger = page.getByRole('button', { name: isMobile ? 'Delete' : 'Delete · Coding', exact: true })
+  const dialog = page.getByRole('dialog', { name: 'Delete this category?' })
+  await trigger.click()
+  await expect(dialog).toHaveAccessibleDescription('Coding')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toBeHidden()
+  expect(deleted).toEqual([])
+  await trigger.click()
+  await dialog.getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect(trigger).toBeHidden()
+  expect(deleted).toEqual([7])
+})
+
 test('category editor reuses the searchable icon picker and preserves legacy icons until changed', async ({ page, isMobile }) => {
-  let category = { id: 1, category: 'Coding', categoryType: 0, desc: '', slug: 'coding', sort: 0, icon: '💻', color: '#41d641' }
+  let category = { id: 1, category: 'Coding', categoryType: 0, autoCloseDays: 0, desc: '', slug: 'coding', sort: 0, icon: '💻', color: '#41d641' }
   const categoryUrl = '/c/coding/1'
   const publicCategory = () => ({
     id: category.id, name: category.category, description: category.desc, icon: category.icon,
@@ -3698,22 +3722,37 @@ test('category editor reuses the searchable icon picker and preserves legacy ico
     if (isMobile) {
       await page.getByRole('button', { name: 'Edit', exact: true }).click()
     } else {
-      await page.getByRole('button', { name: 'Actions · Coding' }).click()
-      await page.getByRole('menuitem', { name: 'Edit', exact: true }).click()
+      await page.getByRole('button', { name: 'Edit · Coding', exact: true }).click()
     }
   }
   await editCategory()
   await expect(editor).toHaveAttribute('data-slot', 'dialog-content')
   const icon = editor.getByRole('button', { name: 'Icon', exact: true })
   await expect(icon).toContainText('💻')
+  const days = editor.getByRole('spinbutton', { name: 'Auto-close (days)' })
+  await expect(days).toHaveCount(0)
   await editor.getByLabel('Category type').click()
   await page.getByRole('option', {name:'Questions and answers'}).click()
+  await expect(days).toHaveValue('0')
+  await days.fill('3')
+  const viewport = page.viewportSize()!
+  await page.setViewportSize({ width: viewport.width, height: 480 })
+  await expect(editor.getByRole('button', { name: 'Save', exact: true })).toBeInViewport({ ratio: 1 })
+  const formScroll = await editor.locator('form').evaluate(form => ({
+    vertical: form.scrollHeight > form.clientHeight,
+    horizontal: form.scrollWidth > form.clientWidth,
+  }))
+  expect(formScroll.horizontal).toBe(false)
+  if (isMobile) expect(formScroll.vertical).toBe(true)
+  await page.setViewportSize(viewport)
   await editor.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(editor).toBeHidden()
   expect(category.icon).toBe('💻')
   expect(category.categoryType).toBe(1)
+  expect(category.autoCloseDays).toBe(3)
 
   await editCategory()
+  await expect(days).toHaveValue('3')
   await icon.click()
   const picker = page.getByRole('dialog', { name: 'Icon', exact: true })
   await picker.getByRole('button', { name: 'Default icon', exact: true }).click()
