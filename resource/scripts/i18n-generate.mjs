@@ -1,12 +1,12 @@
 import { readdir, rm } from 'node:fs/promises'
-import { join, relative } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import { runTypesGenerator } from 'i18next-cli'
 import {
   fallbackLanguages, generatedDirectory, locales, readCatalog, requiresIcu, root,
   serverNamespace, sourceLocale, translationStatus, writeIfChanged,
 } from './i18n-catalog.mjs'
 
-const relativeOutput = relative(root, generatedDirectory)
+const relativeOutput = relative(root, generatedDirectory).split(sep).join('/')
 export const toolkitConfig = {
   locales,
   extract: {
