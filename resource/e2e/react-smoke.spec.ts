@@ -4971,6 +4971,53 @@ test('independently accepts and revokes multiple answers on a closed question', 
   await expect(page.getByRole('button', { name: 'Reply to topic', exact: true })).toHaveCount(0)
 })
 
+test('floor links reuse mounted replies and fetch only an absent answer window', async ({ page }) => {
+  const first = topicPage.props.postStream.posts[0]
+  const reply = (postNo: number) => ({ ...first, postNo, id: 60 + postNo, renderedContent: '<p>Reply</p>' })
+  const answers = [3, 39, 40].map(postNo => ({ postNo, postId: 60 + postNo, excerpt: `Answer ${postNo}` }))
+  const stream = { ...topicPage.props.postStream, posts: [first, { ...reply(2), renderedContent: '<p>A long reply</p>'.repeat(80) }, reply(3)], afterPostNo: 3, total: 40, maxPostNo: 40 }
+  let pageReads = 0
+  const windowReads: number[] = []
+  await page.route('**/__goose_page/**', route => {
+    if (!new URL(route.request().url()).pathname.includes('/p/')) return route.fulfill({ json: homePage })
+    pageReads++
+    return route.fulfill({ json: { ...topicPage, props: { ...topicPage.props, postStream: stream, answers } } })
+  })
+  let release!: () => void
+  const pending = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/api/forum/posts/window**', async route => {
+    windowReads.push(Number(new URL(route.request().url()).searchParams.get('anchorPostNo')))
+    await pending
+    return route.fulfill({ json: { code: 0, result: { ...stream, posts: [reply(38), reply(40)], beforePostNo: 38, afterPostNo: 40, hasBefore: true } } })
+  })
+  await page.goto('/')
+  await page.goto('/p/test/60?lang=en')
+  const floor = page.locator('[data-post-no="2"] header a:visible').filter({ hasText: /^#2$/ })
+  await floor.scrollIntoViewIfNeeded()
+  const scroll = await page.evaluate(() => scrollY)
+  await floor.click()
+  await expect(page).toHaveURL(/\/2#post-62$/)
+  expect(await page.evaluate(() => scrollY)).toBe(scroll)
+  await expect(page.locator('#post-63')).not.toBeInViewport()
+  await page.getByRole('link', { name: '#3 Answer 3', exact: true }).click()
+  await expect(page).toHaveURL(/\/3#post-63$/)
+  await expect(page.locator('#post-63')).toBeInViewport()
+  expect(windowReads).toEqual([])
+  const missing = page.getByRole('link', { name: '#39 Answer 39', exact: true })
+  await missing.dblclick()
+  await expect.poll(() => windowReads).toEqual([39])
+  release()
+  await expect(page.getByText('The original reply is unavailable', { exact: true })).toBeVisible()
+  await expect(page).toHaveURL(/\/3#post-63$/)
+  await page.getByRole('link', { name: '#40 Answer 40', exact: true }).click()
+  await expect(page).toHaveURL(/\/40#post-100$/)
+  await expect(page.locator('#post-100')).toBeInViewport()
+  expect(windowReads).toEqual([39, 40])
+  expect(pageReads).toBe(1)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/$/)
+})
+
 test('expands accepted answer excerpts and keeps their original floor links', async ({ page }) => {
   const answers = [2, 4, 6, 8, 10].map(postNo => ({ postNo, postId: 60 + postNo, excerpt: 'Answer '.repeat(60) }))
   await page.route('**/__goose_page/**', route => route.fulfill({ json: {

@@ -14,7 +14,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ReactNode, RefObject } from "react";
+import type { MouseEvent, ReactNode, RefObject } from "react";
 import { createPortal } from "react-dom";
 import type {
   LayoutPayload,
@@ -77,7 +77,7 @@ import { Spinner } from "@gooseforum/ui/components/spinner";
 import { Textarea } from "@gooseforum/ui/components/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@gooseforum/ui/components/toggle-group";
 import { cn } from "@gooseforum/ui/lib/utils";
-import { GooseLink, useGooseRuntime, useLatestRequest } from "@gooseforum/runtime";
+import { commitHistory, GooseLink, useGooseRuntime, useLatestRequest } from "@gooseforum/runtime";
 import { useServerErrorMessage } from "@gooseforum/runtime/i18n/server-error";
 import { RenderedContent } from "../content/rendered-content";
 import { readImageMetadata } from "../content/image-metadata";
@@ -145,6 +145,7 @@ export function TopicPageView({
     "before" | "after" | "anchor" | ""
   >("");
   const windowLoading = useRef<"before" | "after" | "anchor" | "reveal" | "">("");
+  const pendingAnswerId = useRef<number | undefined>(undefined);
   const [windowError, setWindowError] = useState("");
   const [likeCount, setLikeCount] = useState(page.topic.likeCount);
   const [replyCount, setReplyCount] = useState(page.topic.replyCount);
@@ -247,7 +248,7 @@ export function TopicPageView({
   const [topicControls, setTopicControls] = useState<HTMLDivElement | null>(null);
   const prependAnchor = useRef<{ node: HTMLElement; top: number; isCurrent(): boolean } | null>(null);
   const beginWindowRequest = useLatestRequest();
-  const [revealPostId, setRevealPostId] = useState(0);
+  const [reveal, setReveal] = useState<{ id: number; permalink?: string }>();
   useEffect(() => {
     windowLoading.current = "";
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Activity resumes with preserved state but invalidated window requests.
@@ -382,9 +383,10 @@ export function TopicPageView({
   }, [showFirstTopicReply]);
 
   const loadWindow = useCallback(
-    async (direction: "before" | "after" | "anchor", anchor?: number) => {
+    async (direction: "before" | "after" | "anchor", anchor?: number, answerId?: number) => {
       if (windowLoading.current && direction !== "anchor") return;
       windowLoading.current = direction;
+      pendingAnswerId.current = answerId;
       const isCurrent = beginWindowRequest();
       setLoadingDirection(direction);
       setWindowError("");
@@ -397,6 +399,11 @@ export function TopicPageView({
               : { topicId: page.topic.id, anchorPostNo: anchor, limit: 20 };
         const result = await runtime.api.posts.window(input);
         if (!isCurrent()) return;
+        const answer = answerId ? result.posts.find(post => post.id === answerId) : undefined;
+        if (answerId && !answer) {
+          setActionError(t("replyTargetUnavailable"));
+          return;
+        }
         if (direction === "before") {
           // Capture at response time so reading during the request is preserved.
           const line = Math.min(window.innerHeight * 0.38, 340);
@@ -408,8 +415,8 @@ export function TopicPageView({
         }
         applyWindow(result, direction);
         if (direction === "anchor") {
-          return result.posts.find(post => (post.postNo || 0) >= (anchor || 1))?.postNo
-            ?? result.posts.at(-1)?.postNo;
+          return answer ?? result.posts.find(post => (post.postNo || 0) >= (anchor || 1))
+            ?? result.posts.at(-1);
         }
       } catch (reason) {
         if (!isCurrent()) return;
@@ -450,16 +457,17 @@ export function TopicPageView({
     if (Math.abs(offset) > 0.5) window.scrollBy({ top: offset, behavior: "instant" });
   }, [posts]);
   useEffect(() => {
-    if (!revealPostId || composerOpen) return;
-    const node = postsRef.current?.querySelector<HTMLElement>(`#post-${revealPostId}`);
+    if (!reveal || (composerOpen && !reveal.permalink)) return;
+    const node = postsRef.current?.querySelector<HTMLElement>(`#post-${reveal.id}`);
     if (!node) return;
     const frame = requestAnimationFrame(() => {
+      if (reveal.permalink) commitHistory(reveal.permalink, "replace");
       node.scrollIntoView({ block: "start", behavior: "auto" });
       setActivePostNo(Number(node.dataset.postNo) || 1);
-      setRevealPostId(0);
+      setReveal(undefined);
     });
     return () => cancelAnimationFrame(frame);
-  }, [posts, composerOpen, revealPostId]);
+  }, [posts, composerOpen, reveal]);
   useEffect(() => {
     const node = sentinel.current;
     if (!node || !hasAfter || !("IntersectionObserver" in window)) return;
@@ -479,6 +487,20 @@ export function TopicPageView({
     windowLoading.current = "";
     setLoadingDirection("");
   }, [beginWindowRequest]);
+  async function followPostLink(event: MouseEvent<HTMLAnchorElement>, post: FloorLinkTarget, ownFloor: boolean) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (!ownFloor && windowLoading.current === "anchor" && pendingAnswerId.current === post.id) return;
+    cancelAnchorLoad();
+    setActionError("");
+    setReveal(undefined);
+    if (ownFloor) {
+      commitHistory(postPermalink(post), "replace");
+      return;
+    }
+    const target = posts.find(item => item.id === post.id) ?? await loadWindow("anchor", post.postNo, post.id);
+    if (target) setReveal({ id: target.id, permalink: postPermalink(target) });
+  }
   useEffect(() => {
     const preload = () => void loadTopicComposer();
     if ("requestIdleCallback" in window) {
@@ -670,7 +692,7 @@ export function TopicPageView({
               if (isCurrent()) { windowLoading.current = ""; setLoadingDirection(""); }
             }
           }
-          if (isCurrent()) setRevealPostId(newPost.id);
+          if (isCurrent()) setReveal({ id: newPost.id });
         } else await runtime.refresh();
         runtime.queueFlash(t("replyPosted"), "success");
       }
@@ -929,6 +951,7 @@ export function TopicPageView({
             <PostRow
               key={post.id}
               post={post}
+              onPostLink={followPostLink}
               target={
                 post.replyToPostId
                   ? targetMap.get(post.replyToPostId)
@@ -940,7 +963,7 @@ export function TopicPageView({
               bookmarked={bookmarked}
               watched={watched}
               answerPanel={post.postNo === 1 && page.answers?.length ? (
-                <AcceptedAnswers topicId={page.topic.id} answers={page.answers} t={t} />
+                <AcceptedAnswers onPostLink={followPostLink} topicId={page.topic.id} answers={page.answers} t={t} />
               ) : undefined}
               accepted={acceptedIds.has(post.id) && !post.isHidden && post.processStatus === 0}
               answerAction={page.topic.isQuestion && page.permissions.canManageAnswers && post.postNo > 1 && !post.isHidden && post.processStatus === 0 && (
@@ -1051,7 +1074,7 @@ export function TopicPageView({
           hasAfter={hasAfter}
           locale={runtime.locale}
           t={t}
-          onSelect={(value) => loadWindow("anchor", value)}
+          onSelect={async (value) => (await loadWindow("anchor", value))?.postNo}
         />
       </section>
       {page.hotTopics.length ? (
@@ -1405,7 +1428,8 @@ function PostActionGroup({
 
 const visibleAnswerLimit = 3;
 
-function AcceptedAnswers({ topicId, answers, t }: {
+function AcceptedAnswers({ topicId, answers, t, onPostLink }: {
+  onPostLink: PostLinkHandler;
   topicId: number;
   answers: NonNullable<TopicDetailProps["answers"]>;
   t: Translate;
@@ -1426,6 +1450,7 @@ function AcceptedAnswers({ topicId, answers, t }: {
             <GooseLink
               className="group/answer -mx-1 flex min-w-0 items-baseline gap-2 rounded-sm px-1 py-1.5 hover:bg-primary/5 focus-visible:bg-primary/5 focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:py-2"
               href={postPermalink({ topicId, postNo: answer.postNo, id: answer.postId })}
+              onClick={event => void onPostLink(event, { topicId, postNo: answer.postNo, id: answer.postId }, false)}
             >
               <span className="shrink-0 rounded bg-primary/8 px-1.5 py-0.5 text-xs font-medium tabular-nums text-primary">
                 #{answer.postNo}
@@ -1465,6 +1490,7 @@ function AnswerButton({ label, busy, onClick }: { label: string; busy: boolean; 
 
 function PostRow({
   post,
+  onPostLink,
   target,
   first,
   locale,
@@ -1493,6 +1519,7 @@ function PostRow({
   onModerate,
 }: {
   post: PostPayload;
+  onPostLink: PostLinkHandler;
   target?: ReplyTargetPayload;
   first: boolean;
   locale: string;
@@ -1543,11 +1570,11 @@ function PostRow({
                   {t("originalPost")}
                 </Badge>
               ) : null}
-              <PostPermalink post={post} className="hidden shrink-0 lg:inline" />
+              <PostPermalink post={post} onPostLink={onPostLink} className="hidden shrink-0 lg:inline" />
               {acceptedMark && <span className="hidden lg:contents">{acceptedMark}</span>}
             </div>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 lg:hidden">
-              <PostPermalink post={post} />
+              <PostPermalink post={post} onPostLink={onPostLink} />
               {acceptedMark}
               <time dateTime={post.createdAt} className="truncate">
                 {formatDate(post.createdAt, locale)}
@@ -1734,20 +1761,26 @@ function PostRow({
     </article>
   );
 }
-function postPermalink(post: Pick<PostPayload, "id" | "topicId" | "postNo">) {
+type FloorLinkTarget = Pick<PostPayload, "id" | "topicId" | "postNo">;
+type PostLinkHandler = (event: MouseEvent<HTMLAnchorElement>, post: FloorLinkTarget, ownFloor: boolean) => void;
+
+function postPermalink(post: FloorLinkTarget) {
   return `/p/post/${post.topicId}${post.postNo > 1 ? `/${post.postNo}` : ""}#post-${post.id}`;
 }
 
 function PostPermalink({
   post,
   className,
+  onPostLink,
 }: {
   post: PostPayload;
+  onPostLink: PostLinkHandler;
   className?: string;
 }) {
   return (
     <GooseLink
       href={postPermalink(post)}
+      onClick={event => onPostLink(event, post, true)}
       className={cn(
         "shrink-0 font-semibold tabular-nums text-muted-foreground hover:text-primary",
         className,
