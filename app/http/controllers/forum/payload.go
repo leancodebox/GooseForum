@@ -318,27 +318,28 @@ type TopicDetailProps struct {
 }
 
 type TopicDetailPayload struct {
-	ID               uint64                 `json:"id"`
-	Title            string                 `json:"title"`
-	Description      string                 `json:"description"`
-	FirstImageURL    string                 `json:"firstImageUrl,omitempty"`
-	URL              string                 `json:"url"`
-	TopicStatus      int8                   `json:"topicStatus"`
-	ProcessStatus    int8                   `json:"processStatus"`
-	DiscussionClosed bool                   `json:"discussionClosed"`
-	Author           TopicAuthorPayload     `json:"author"`
-	Participants     []TopicAuthorPayload   `json:"participants"`
-	Categories       []TopicCategoryPayload `json:"categories"`
-	ReplyCount       uint64                 `json:"replyCount"`
-	MaxPostNo        uint64                 `json:"maxPostNo"`
-	ViewCount        uint64                 `json:"viewCount"`
-	LikeCount        uint64                 `json:"likeCount"`
-	IsLiked          bool                   `json:"isLiked"`
-	IsBookmarked     bool                   `json:"isBookmarked"`
-	IsWatched        bool                   `json:"isWatched"`
-	CreatedAt        string                 `json:"createdAt"`
-	UpdatedAt        string                 `json:"updatedAt"`
-	LastPostedAt     string                 `json:"lastPostedAt"`
+	ID                       uint64                 `json:"id"`
+	Title                    string                 `json:"title"`
+	Description              string                 `json:"description"`
+	FirstImageURL            string                 `json:"firstImageUrl,omitempty"`
+	URL                      string                 `json:"url"`
+	TopicStatus              int8                   `json:"topicStatus"`
+	ProcessStatus            int8                   `json:"processStatus"`
+	DiscussionClosed         bool                   `json:"discussionClosed"`
+	DiscussionClosedByAuthor bool                   `json:"discussionClosedByAuthor,omitempty"`
+	Author                   TopicAuthorPayload     `json:"author"`
+	Participants             []TopicAuthorPayload   `json:"participants"`
+	Categories               []TopicCategoryPayload `json:"categories"`
+	ReplyCount               uint64                 `json:"replyCount"`
+	MaxPostNo                uint64                 `json:"maxPostNo"`
+	ViewCount                uint64                 `json:"viewCount"`
+	LikeCount                uint64                 `json:"likeCount"`
+	IsLiked                  bool                   `json:"isLiked"`
+	IsBookmarked             bool                   `json:"isBookmarked"`
+	IsWatched                bool                   `json:"isWatched"`
+	CreatedAt                string                 `json:"createdAt"`
+	UpdatedAt                string                 `json:"updatedAt"`
+	LastPostedAt             string                 `json:"lastPostedAt"`
 }
 
 type PostPayload struct {
@@ -1446,27 +1447,28 @@ func buildTopicDetailPayload(c *gin.Context, topic *topics.Entity, firstPost *po
 	}
 
 	return TopicDetailPayload{
-		ID:               topic.Id,
-		Title:            topic.Title,
-		Description:      topic.Excerpt,
-		FirstImageURL:    topic.FirstImageURL,
-		URL:              urlconfig.PostDetail(topic.Id),
-		TopicStatus:      topic.Status,
-		ProcessStatus:    topic.ProcessStatus,
-		DiscussionClosed: topic.DiscussionState != topics.DiscussionOpen,
-		Author:           authorPayload(topic.UserId),
-		Participants:     participants,
-		Categories:       categoryPayloads(topic.CategoryIds),
-		ReplyCount:       topic.ReplyCount,
-		MaxPostNo:        topic.PostSeq,
-		ViewCount:        topic.ViewCount,
-		LikeCount:        topic.LikeCount,
-		IsLiked:          isLiked,
-		IsBookmarked:     isBookmarked,
-		IsWatched:        isWatched,
-		CreatedAt:        createdAt.Format(time.DateTime),
-		UpdatedAt:        updatedAt.Format(time.DateTime),
-		LastPostedAt:     lastPostedAt.Format(time.DateTime),
+		ID:                       topic.Id,
+		Title:                    topic.Title,
+		Description:              topic.Excerpt,
+		FirstImageURL:            topic.FirstImageURL,
+		URL:                      urlconfig.PostDetail(topic.Id),
+		TopicStatus:              topic.Status,
+		ProcessStatus:            topic.ProcessStatus,
+		DiscussionClosed:         topic.DiscussionState != topics.DiscussionOpen,
+		DiscussionClosedByAuthor: topic.DiscussionState == topics.DiscussionClosedByAuthor,
+		Author:                   authorPayload(topic.UserId),
+		Participants:             participants,
+		Categories:               categoryPayloads(topic.CategoryIds),
+		ReplyCount:               topic.ReplyCount,
+		MaxPostNo:                topic.PostSeq,
+		ViewCount:                topic.ViewCount,
+		LikeCount:                topic.LikeCount,
+		IsLiked:                  isLiked,
+		IsBookmarked:             isBookmarked,
+		IsWatched:                isWatched,
+		CreatedAt:                createdAt.Format(time.DateTime),
+		UpdatedAt:                updatedAt.Format(time.DateTime),
+		LastPostedAt:             lastPostedAt.Format(time.DateTime),
 	}
 }
 

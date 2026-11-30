@@ -52,7 +52,7 @@ export function LocalDraftPanel({ status, candidates, onRestore, onDiscard, onRe
           {available(draft) && conflicts(draft) ? <p className="mt-2 text-destructive">{t("localDraft.conflict")}</p> : null}
           {saveFailed ? <p role="status" className="mt-2 text-destructive">{statusText}</p> : null}
         </div> : null}
-        <DialogFooter className="flex-wrap rounded-b-lg">
+        <DialogFooter className="flex-wrap">
           {draft ? <>
             {failed?.(draft) ? <Button variant="ghost" disabled={discarding} onClick={onRetryTarget}><RotateCcw />{t("localDraft.retry")}</Button> : null}
             <Button variant="outline" disabled={discarding} onClick={() => void discard()}><Trash2 />{t("localDraft.discard")}</Button>

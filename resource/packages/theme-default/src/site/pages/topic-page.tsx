@@ -33,7 +33,8 @@ import {
   ChevronRight,
   Clock,
   Eye,
-  Ellipsis,
+  LockKeyhole,
+  LockKeyholeOpen,
   Heart,
   Maximize2,
   MessageCircle,
@@ -62,12 +63,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@gooseforum/ui/components/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@gooseforum/ui/components/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@gooseforum/ui/components/tooltip";
 import { Input } from "@gooseforum/ui/components/input";
 import { Label } from "@gooseforum/ui/components/label";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from "@gooseforum/ui/components/sheet";
 import { SliderPrimitive } from "@gooseforum/ui/components/slider";
 import { usePostPosition } from "../topics/use-post-position";
+import { toast } from "@gooseforum/ui/components/sonner";
 import { Spinner } from "@gooseforum/ui/components/spinner";
 import { Textarea } from "@gooseforum/ui/components/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@gooseforum/ui/components/toggle-group";
@@ -148,7 +150,7 @@ export function TopicPageView({
   const [watched, setWatched] = useState(page.topic.isWatched);
   const [pendingDiscussion, setPendingDiscussion] = useState<"close" | "takeOver">();
   const [discussionBusy, setDiscussionBusy] = useState(false);
-  const closeLabel = t(page.permissions.managerClose && page.permissions.isOwnTopic ? "discussionManagerClose" : "discussionClose");
+  const discussionLabel = t(page.topic.discussionClosed ? "discussionReopen" : "discussionClose");
   async function changeDiscussion(action: "close" | "reopen" | "takeOver") {
     if (discussionBusy) return;
     setDiscussionBusy(true);
@@ -156,6 +158,7 @@ export function TopicPageView({
     try {
       await runtime.api.moderation.setDiscussion(page.topic.id, action);
       await runtime.refresh();
+      if (action === "reopen") toast.success(t("discussionReopened"));
     } catch (reason) {
       setActionError(serverError(reason, t("actionFailed")));
     } finally {
@@ -857,26 +860,22 @@ export function TopicPageView({
             <Heart className="size-3.5" />
             {likeCount}
           </span>
-          {(page.permissions.canCloseDiscussion || page.permissions.canReopenDiscussion || page.permissions.canTakeOverDiscussion) && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon-sm" aria-label={t("more")} disabled={discussionBusy}>
-                  <Ellipsis />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {page.permissions.canCloseDiscussion && (
-                  <DropdownMenuItem onSelect={() => setPendingDiscussion("close")}>{closeLabel}</DropdownMenuItem>
-                )}
-                {page.permissions.canReopenDiscussion && (
-                  <DropdownMenuItem onSelect={() => void changeDiscussion("reopen")}>{t("discussionReopen")}</DropdownMenuItem>
-                )}
-                {page.permissions.canTakeOverDiscussion && (
-                  <DropdownMenuItem onSelect={() => setPendingDiscussion("takeOver")}>{t("discussionTakeOver")}</DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
+          {page.permissions.canCloseDiscussion || page.permissions.canReopenDiscussion ? (
+            <TooltipProvider delayDuration={150}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon-sm" aria-label={discussionLabel} disabled={discussionBusy}
+                    className="pointer-coarse:size-11"
+                    onClick={() => page.permissions.canReopenDiscussion ? void changeDiscussion("reopen") : setPendingDiscussion("close")}>
+                    {page.topic.discussionClosed ? <LockKeyholeOpen /> : <LockKeyhole />}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{discussionLabel}</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          ) : page.topic.discussionClosed ? (
+            <LockKeyhole role="img" aria-label={t("discussionClosed")} className="size-3.5" />
+          ) : null}
         </div>
       </header>
       {actionError ? (
@@ -954,11 +953,10 @@ export function TopicPageView({
               }
             />
           ))}
-          {page.topic.discussionClosed && <p role="status" className="border-t px-4 py-3 text-sm text-muted-foreground">{t("discussionClosed")}</p>}
           <div ref={sentinel} className={cn(
             "px-4 py-3 text-center",
-            hasAfter && "border-t",
-            shareTopicEndRow && "flex h-13 items-center justify-center",
+            shareTopicEndRow && "flex min-h-13 items-center",
+            shareTopicEndRow && !page.topic.discussionClosed && "justify-center",
           )}>
             {hasAfter ? (
               <Button
@@ -972,6 +970,21 @@ export function TopicPageView({
                 ) : null}
                 {windowError ? t("retryLoadReplies") : t("loadMoreReplies")}
               </Button>
+            ) : page.topic.discussionClosed ? (
+              <div className={cn(
+                "flex flex-wrap items-center gap-x-2 gap-y-1 text-left text-sm text-muted-foreground",
+                showMobilePosition && "max-xl:max-w-[64%]",
+              )}>
+                <span role="status" className="inline-flex items-center gap-2">
+                  <LockKeyhole aria-hidden="true" className="size-3.5 shrink-0" />
+                  {t(page.topic.discussionClosedByAuthor ? "discussionClosedByAuthor" : "discussionClosed")}
+                </span>
+                {page.permissions.canTakeOverDiscussion && (
+                  <Button variant="link" size="sm" disabled={discussionBusy} onClick={() => setPendingDiscussion("takeOver")}>
+                    {t("discussionTakeOver")}
+                  </Button>
+                )}
+              </div>
             ) : posts.length ? (
               <span className={cn("text-xs text-muted-foreground", shareTopicEndRow && "max-w-[32%] truncate")}>
                 {t("allRepliesShown")}
@@ -985,6 +998,7 @@ export function TopicPageView({
             className={cn(
               "pointer-events-none sticky bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-30 flex h-13 items-center gap-2 px-4",
               shareTopicEndRow && "-mt-13",
+              page.topic.discussionClosed && "justify-end",
               !showDockedReply && (showMobilePosition ? "xl:mt-0 xl:h-0" : "mt-0 h-0"),
             )}
           >
@@ -1039,12 +1053,15 @@ export function TopicPageView({
           draftPanel={<LocalDraftPanel compact status={localDraft.status} candidates={localDraft.candidates} onRestore={restoreDraft} onDiscard={localDraft.discard} onRetry={localDraft.retry} available={availableDraft} checking={(draft) => page.permissions.canPost && draftTargets.target(draft.replyTargetId).status === "checking"} failed={(draft) => draftTargets.target(draft.replyTargetId).status === "error"} onRetryTarget={draftTargets.retry} conflicts={(draft) => draft.sourceFingerprint !== draftFingerprint(composerBase)} />}
         />
       </Suspense>
-      <ConfirmDialog open={Boolean(pendingDiscussion)}
-        title={pendingDiscussion === "takeOver" ? t("discussionTakeOver") : closeLabel}
-        description={t(pendingDiscussion === "takeOver" ? "discussionTakeOverHint" : "discussionCloseHint")}
-        confirm={pendingDiscussion === "takeOver" ? t("discussionTakeOver") : closeLabel}
-        busy={discussionBusy} onClose={() => setPendingDiscussion(undefined)}
-        onConfirm={() => pendingDiscussion && void changeDiscussion(pendingDiscussion)} />
+      {pendingDiscussion && (
+        <ConfirmDialog open
+          title={t(pendingDiscussion === "takeOver" ? "discussionTakeOver" : "discussionCloseTitle")}
+          description={pendingDiscussion === "takeOver" ? t("discussionTakeOverHint") :
+            t(page.permissions.managerClose ? "discussionManagerClose" : "discussionCloseHint")}
+          confirm={t(pendingDiscussion === "takeOver" ? "discussionTakeOver" : "discussionClose")}
+          busy={discussionBusy} onClose={() => setPendingDiscussion(undefined)}
+          onConfirm={() => void changeDiscussion(pendingDiscussion)} />
+      )}
       <ConfirmDialog
         open={Boolean(pendingDelete)}
         title={

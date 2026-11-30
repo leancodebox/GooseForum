@@ -8,7 +8,6 @@ import {
   ChevronRight,
   Grid3X3,
   List,
-  LockKeyhole,
   Pin,
   Sparkles,
 } from "lucide-react";
@@ -303,10 +302,9 @@ const TopicRow = memo(function TopicRow({
                 <Pin
                   data-slot="topic-row-pin"
                   aria-hidden="true"
-                  className="mr-2 inline size-[1em] rotate-45 align-[-0.125em] text-destructive"
+                  className="mr-2 inline size-[1em] rotate-45 align-middle text-destructive"
                 />
               ) : null}
-              {topic.discussionClosed && <LockKeyhole role="img" aria-label={t("discussionClosed")} className="mr-1 inline size-[1em]" />}
               {topic.title}
             </GooseLink>
             {topic.unseen ? (

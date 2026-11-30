@@ -292,7 +292,7 @@ function UserEditor({ user, api, text, locale, canResetMFA, onClose, onSaved }: 
             {user && canResetMFA ? <TabsContent value="trust"><UserTrust text={text} api={api} userId={user.userId} locale={locale} /></TabsContent> : null}
           </div>
         </Tabs>
-        <DialogFooter className="mx-0 mb-0 rounded-b-none">
+        <DialogFooter className="shrink-0 border-t px-4 py-3">
           <Button variant="outline" type="button" disabled={saving} onClick={onClose}>{editorTab === 'trust' ? text('close') : text('cancel')}</Button>
           {editorTab !== 'trust' ? <Button type="submit" disabled={saving}>{saving ? <Spinner data-icon="inline-start" /> : null}{saving ? text('saving') : text('save')}</Button> : null}
         </DialogFooter>

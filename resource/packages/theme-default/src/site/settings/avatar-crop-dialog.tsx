@@ -63,7 +63,7 @@ export function AvatarCropDialog({
             {crop.cropError}
           </p>
         ) : null}
-        <DialogFooter className="mx-0 mb-0 shrink-0 flex-row flex-wrap justify-end border-t bg-muted/40 px-5 py-3">
+        <DialogFooter className="shrink-0 flex-row flex-wrap justify-end border-t bg-muted/40 px-5 py-3">
           <Button type="button" variant="secondary" disabled={crop.uploading} onClick={crop.close}>
             {t("cancel")}
           </Button>

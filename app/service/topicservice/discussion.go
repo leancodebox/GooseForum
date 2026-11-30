@@ -46,7 +46,7 @@ func DiscussionCapabilities(account users.AccountState, topic *topics.Entity, ac
 		CanCloseDiscussion:    state == topics.DiscussionOpen && (a.author || a.manager),
 		CanReopenDiscussion:   state != topics.DiscussionOpen && (a.manager || a.author && state == topics.DiscussionClosedByAuthor),
 		CanTakeOverDiscussion: a.manager && state == topics.DiscussionClosedByAuthor,
-		ManagerClose:          a.manager && topic.UserId == account.Id,
+		ManagerClose:          a.manager && state == topics.DiscussionOpen,
 	}, a.canReply && state == topics.DiscussionOpen
 }
 

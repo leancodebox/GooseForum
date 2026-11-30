@@ -348,6 +348,7 @@ export interface TopicDetailPayload {
   topicStatus: number
   processStatus: number
   discussionClosed?: boolean
+  discussionClosedByAuthor?: boolean
   author: {
     id: number
     username: string

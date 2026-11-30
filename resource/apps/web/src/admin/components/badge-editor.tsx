@@ -129,7 +129,7 @@ export function BadgeEditor({ value, api, text, onClose, onSaved }: {
         </div>
       </form>
       {error ? <p role="alert" className="shrink-0 text-sm text-destructive">{error}</p> : null}
-      <DialogFooter className="shrink-0"><Button variant="outline" disabled={busy} onClick={onClose}>{text('cancel')}</Button><Button form="badge-form" type="submit" disabled={busy}>{busy ? <Spinner data-icon="inline-start" /> : null}{text(saving ? 'saving' : 'save')}</Button></DialogFooter>
+      <DialogFooter className="shrink-0 border-t pt-3"><Button variant="outline" disabled={busy} onClick={onClose}>{text('cancel')}</Button><Button form="badge-form" type="submit" disabled={busy}>{busy ? <Spinner data-icon="inline-start" /> : null}{text(saving ? 'saving' : 'save')}</Button></DialogFooter>
     </DialogContent>
   </Dialog>
 }

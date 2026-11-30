@@ -212,6 +212,7 @@ const responsiveTopic = {
   replyCount: 128,
   viewCount: 6800,
   pinWeight: 10,
+  discussionClosed: true,
   unseen: true,
 }
 
@@ -531,6 +532,7 @@ test('uses the compact topic information hierarchy only on mobile', async ({ pag
 
   await expect(title).toBeVisible()
   await expect(pin).toBeVisible()
+  await expect(title.locator("svg")).toHaveCount(1)
   await expect(page.getByAltText('Responsive list badge')).toHaveCount(0)
   if ((page.viewportSize()?.width || 0) >= 1024) {
     await expect(mobileAvatar).toBeHidden()
@@ -4774,7 +4776,7 @@ test('author can close and reopen a discussion from the topic page', async ({ pa
   await page.route('**/__goose_page/**', route => route.fulfill({ json: {
     ...topicPage, props: {
       ...topicPage.props,
-      topic: { ...topicPage.props.topic, discussionClosed: closed },
+      topic: { ...topicPage.props.topic, discussionClosed: closed, discussionClosedByAuthor: closed },
       permissions: { ...topicPage.props.permissions, isOwnTopic: true, canPost: !closed, canCloseDiscussion: !closed, canReopenDiscussion: closed },
     },
   } }))
@@ -4784,16 +4786,59 @@ test('author can close and reopen a discussion from the topic page', async ({ pa
     return route.fulfill({ json: { code: 0, result: true } })
   })
   await page.goto('/p/test/60?lang=en')
-  const more = page.locator('main header').getByRole('button', { name: 'More', exact: true })
-  await more.click()
-  const close = page.getByRole('menuitem', { name: 'Close discussion', exact: true })
+  const close = page.getByRole('button', { name: 'Close discussion', exact: true })
+  await close.focus()
+  await expect(page.getByRole('tooltip')).toHaveText('Close discussion')
   await close.click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Close discussion' }).click()
-  await expect(page.getByText('Discussion closed. Existing replies are still visible.')).toBeVisible()
+  await expect(page.getByRole('dialog')).not.toContainText('Only moderators can reopen it.')
+  await page.getByRole('dialog').getByRole('button', { name: 'Close discussion', exact: true }).click()
+  await expect(page.getByText('The author closed this discussion.')).toBeVisible()
+  await expect(page.getByText('All replies shown')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Reply to topic', exact: true })).toHaveCount(0)
-  await more.click()
-  await page.getByRole('menuitem', { name: 'Reopen discussion' }).click()
-  await expect(page.getByText('Discussion closed. Existing replies are still visible.')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Reopen discussion' }).click()
+  await expect(page.getByText('Discussion reopened.', { exact: true })).toBeVisible()
+  await expect(page.getByText('The author closed this discussion.')).toHaveCount(0)
+  await expect(page.getByText('All replies shown')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Reply to topic', exact: true }).first()).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
+})
+
+test('moderator takes over an author closure from the end of the discussion', async ({ page }) => {
+  let state: 'author' | 'manager' | 'open' = 'author'
+  await page.route('**/__goose_page/**', route => route.fulfill({ json: {
+    ...topicPage, props: { ...topicPage.props,
+      topic: { ...topicPage.props.topic, discussionClosed: state !== 'open', discussionClosedByAuthor: state === 'author' },
+      permissions: { ...topicPage.props.permissions, isOwnTopic: false, canPost: state === 'open', managerClose: state === 'open',
+        canCloseDiscussion: state === 'open', canReopenDiscussion: state !== 'open', canTakeOverDiscussion: state === 'author' },
+    },
+  } }))
+  await page.route('**/api/forum/moderation/topic-discussion', route => {
+    const { action } = route.request().postDataJSON()
+    expect(action).toBe(state === 'author' ? 'takeOver' : 'reopen')
+    state = action === 'takeOver' ? 'manager' : 'open'
+    return route.fulfill({ json: { code: 0, result: true } })
+  })
+  await page.goto('/p/test/60?lang=en')
+  await page.getByRole('button', { name: 'Take over', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('The author will no longer be able to reopen this discussion.')
+  await dialog.getByRole('button', { name: 'Take over' }).click()
+  await expect(page.getByText('Discussion closed', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Take over' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Reopen discussion' }).click()
+  await page.getByRole('button', { name: 'Close discussion', exact: true }).click()
+  await expect(dialog).toContainText('Only moderators can reopen it.')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+})
+
+test('readers see a static lock on a closed discussion', async ({ page }) => {
+  await page.route('**/__goose_page/**', route => route.fulfill({ json: {
+    ...topicPage, props: { ...topicPage.props,
+      topic: { ...topicPage.props.topic, discussionClosed: true },
+      permissions: { isOwnTopic: false, canPost: false, canModerateTopic: false },
+    },
+  } }))
+  await page.goto('/p/test/60?lang=en')
+  await expect(page.getByRole('img', { name: 'Discussion closed', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Reopen discussion|Close discussion|Take over/ })).toHaveCount(0)
 })
