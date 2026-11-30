@@ -120,6 +120,10 @@ func Update(input UpdateInput) (posts.Entity, error) {
 		return posts.Entity{}, ErrOwnerMismatch
 	}
 
+	if topic.DiscussionState != topics.DiscussionOpen {
+		return posts.Entity{}, topics.ErrDiscussionClosed
+	}
+
 	expectedVersion := post.ModerationVersion
 	if input.ExpectedVersion != nil && *input.ExpectedVersion != expectedVersion {
 		return posts.Entity{}, ErrVersionConflict

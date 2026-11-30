@@ -168,7 +168,8 @@ export function TopicPageView({
       setQuestionBusy(false);
     }
   }
-  const discussionLabel = t(page.topic.discussionClosed ? "discussionReopen" : "discussionClose");
+  const discussionClosed = page.topic.discussionClosed;
+  const discussionLabel = t(discussionClosed ? "discussionReopen" : "discussionClose");
   async function changeDiscussion(action: "close" | "reopen" | "takeOver") {
     if (discussionBusy) return;
     setDiscussionBusy(true);
@@ -307,6 +308,7 @@ export function TopicPageView({
     if (openedLocalCopy.current || !layout.viewer.isAuthenticated) return;
     const query = new URL(runtime.currentUrl, window.location.origin).searchParams;
     const postId = Number(query.get("localEditPost"));
+    if (discussionClosed && postId > 0) return;
     if (!(postId > 0) && (!page.permissions.canPost || !query.has("localReply"))) return;
     openedLocalCopy.current = true;
     if (!postId) { openComposer(); return; }
@@ -319,13 +321,13 @@ export function TopicPageView({
     return () => { disposed = true; openedLocalCopy.current = false; };
     // This is an explicit entry from the local draft list, only once per page.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layout.viewer.isAuthenticated, page.permissions.canPost, page.topic.id, runtime.currentUrl]);
+  }, [layout.viewer.isAuthenticated, page.permissions.canPost, discussionClosed, page.topic.id, runtime.currentUrl]);
   const maxPostNo = Math.max(
     maxNo,
     ...posts.map((post) => post.postNo || 0),
     1,
   );
-  const canReplyToTopic = !page.topic.discussionClosed && (page.permissions.canPost || !layout.viewer.isAuthenticated);
+  const canReplyToTopic = !discussionClosed && (page.permissions.canPost || !layout.viewer.isAuthenticated);
   const showFirstTopicReply = canReplyToTopic && posts.some((post) => post.postNo === 1);
   const showDockedReply = canReplyToTopic && (!showFirstTopicReply || showFloatingReply) && !composerOpen;
   const showMobilePosition = maxPostNo > 1 && !composerOpen;
@@ -556,6 +558,7 @@ export function TopicPageView({
   async function submitComposer() {
     if (localDraft.recoveryPending) return;
     if (composerSubmitting.current) return;
+    if (discussionClosed) { setComposerError(t("discussionClosed")); return; }
     const content = composerContent.trim();
     if (!content) {
       setComposerError(t("replyRequired"));
@@ -684,9 +687,8 @@ export function TopicPageView({
       setReplyTargetId(0);
       setComposerBase({ version: undefined, title: "", content: "", categoryIds: [], replyTargetId: 0, sourceVersion: 1 });
     } catch (reason) {
-      setComposerError(
-        serverError(reason, t("actionFailed")),
-      );
+      const editBlocked = editingId && reason instanceof GooseClientError && reason.messageCode === "topic.discussion.closed";
+      setComposerError(editBlocked ? t("discussionClosed") : serverError(reason, t("actionFailed")));
       if (reason instanceof GooseClientError && (reason.status === 401 || reason.messageCode === "auth.required")) await clearAccountDrafts(draftOwner(layout.viewer.id));
     } finally {
       composerSubmitting.current = false;
@@ -886,13 +888,13 @@ export function TopicPageView({
                   <Button variant="ghost" size="icon-sm" aria-label={discussionLabel} disabled={discussionBusy}
                     className="pointer-coarse:size-11"
                     onClick={() => page.permissions.canReopenDiscussion ? void changeDiscussion("reopen") : setPendingDiscussion("close")}>
-                    {page.topic.discussionClosed ? <LockKeyholeOpen /> : <LockKeyhole />}
+                    {discussionClosed ? <LockKeyholeOpen /> : <LockKeyhole />}
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>{discussionLabel}</TooltipContent>
               </Tooltip>
             </TooltipProvider>
-          ) : page.topic.discussionClosed ? (
+          ) : discussionClosed ? (
             <LockKeyhole role="img" aria-label={t("discussionClosed")} className="size-3.5" />
           ) : null}
         </div>
@@ -960,7 +962,7 @@ export function TopicPageView({
               shareAction={!post.isHidden && <PostShare post={post} topic={page.topic} site={layout.site} path={post.postNo === 1 ? page.topic.url : postPermalink(post)} />}
               onToggle={toggleAction}
               onReply={() => openComposer(post)}
-              onEdit={() => editPost(post)}
+              onEdit={discussionClosed && post.postNo > 1 ? undefined : () => editPost(post)}
               onHistory={() => openHistory(post)}
               onDelete={() => setPendingDelete(post)}
               onReport={() =>
@@ -986,7 +988,7 @@ export function TopicPageView({
           <div ref={sentinel} className={cn(
             "px-4 py-3 text-center",
             shareTopicEndRow && "flex min-h-13 items-center",
-            shareTopicEndRow && !page.topic.discussionClosed && "justify-center",
+            shareTopicEndRow && !discussionClosed && "justify-center",
           )}>
             {hasAfter ? (
               <Button
@@ -1000,7 +1002,7 @@ export function TopicPageView({
                 ) : null}
                 {windowError ? t("retryLoadReplies") : t("loadMoreReplies")}
               </Button>
-            ) : page.topic.discussionClosed ? (
+            ) : discussionClosed ? (
               <div className={cn(
                 "flex flex-wrap items-center gap-x-2 gap-y-1 text-left text-sm text-muted-foreground",
                 showMobilePosition && "max-xl:max-w-[64%]",
@@ -1028,7 +1030,7 @@ export function TopicPageView({
             className={cn(
               "pointer-events-none sticky bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-30 flex h-13 items-center gap-2 px-4",
               shareTopicEndRow && "-mt-13",
-              page.topic.discussionClosed && "justify-end",
+              discussionClosed && "justify-end",
               !showDockedReply && (showMobilePosition ? "xl:mt-0 xl:h-0" : "mt-0 h-0"),
             )}
           >
@@ -1512,7 +1514,7 @@ function PostRow({
   shareAction: ReactNode;
   onToggle(type: "like" | "bookmark" | "watch"): void;
   onReply(): void;
-  onEdit(): void;
+  onEdit?(): void;
   onHistory(): void;
   onDelete(): void;
   onReport(): void;
@@ -1558,7 +1560,7 @@ function PostRow({
             {shareAction}
             {post.isOwnPost ? (
               <>
-                <Button
+                {onEdit && <Button
                   variant="ghost"
                   size="icon-xs"
                   className="text-muted-foreground hover:bg-primary/10 hover:text-primary"
@@ -1567,7 +1569,7 @@ function PostRow({
                   onClick={onEdit}
                 >
                   <PenLine />
-                </Button>
+                </Button>}
                 <Button
                   variant="ghost"
                   size="icon-xs"

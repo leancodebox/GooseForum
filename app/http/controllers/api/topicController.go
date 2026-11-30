@@ -166,9 +166,6 @@ func CreatePost(req component.BetterRequest[CreatePostReq]) component.Response {
 		if response, ok := commonContentWriteFailure(err); ok {
 			return response
 		}
-		if errors.Is(err, topics.ErrDiscussionClosed) {
-			return component.FailResponseCode(component.MessageDiscussionClosed, nil)
-		}
 		if errors.Is(err, postwriteservice.ErrTopicUnavailable) {
 			return component.FailResponseCode(component.MessageTopicNotFound, nil)
 		}
@@ -226,6 +223,9 @@ func UpdatePost(req component.BetterRequest[UpdatePostReq]) component.Response {
 }
 
 func commonContentWriteFailure(err error) (component.Response, bool) {
+	if errors.Is(err, topics.ErrDiscussionClosed) {
+		return component.FailResponseCode(component.MessageDiscussionClosed, nil), true
+	}
 	if response, ok := trustWriteFailure(err); ok {
 		return response, true
 	}

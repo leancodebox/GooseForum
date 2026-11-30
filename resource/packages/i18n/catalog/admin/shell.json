@@ -131,28 +131,6 @@
       "fr": {"text":"Historique des connexions","sourceRevision":"a4e616c5a74057561e07ccfd818aca736c8f33534a33bbcd809733c61f2b4701","reviewed":true}
     }
   },
-  "autoCloseDays": {
-    "source": "采纳后按最后回复时间顺延，填 0 停用。",
-    "translations": {
-      "en": {"text":"New replies extend the deadline after an answer is accepted. Enter 0 to disable.","sourceRevision":"d368ac761abb3ece9c3f9c7c3a4ddea6d2d01d12df13d42465c882eb1bde95b8","reviewed":true},
-      "ja": {"text":"解決後に返信があると期限が延びます。0 で無効になります。","sourceRevision":"d368ac761abb3ece9c3f9c7c3a4ddea6d2d01d12df13d42465c882eb1bde95b8","reviewed":true},
-      "it": {"text":"Dopo la soluzione, ogni risposta rinvia la chiusura. Inserisci 0 per disattivare.","sourceRevision":"d368ac761abb3ece9c3f9c7c3a4ddea6d2d01d12df13d42465c882eb1bde95b8","reviewed":true},
-      "ru": {"text":"После принятия ответа новые сообщения продлевают срок. Введите 0 для отключения.","sourceRevision":"d368ac761abb3ece9c3f9c7c3a4ddea6d2d01d12df13d42465c882eb1bde95b8","reviewed":true},
-      "ko": {"text":"답변 채택 후 새 답글이 달리면 기한이 연장됩니다. 0을 입력하면 꺼집니다.","sourceRevision":"d368ac761abb3ece9c3f9c7c3a4ddea6d2d01d12df13d42465c882eb1bde95b8","reviewed":true},
-      "fr": {"text":"Après résolution, chaque réponse repousse la fermeture. Saisissez 0 pour désactiver.","sourceRevision":"d368ac761abb3ece9c3f9c7c3a4ddea6d2d01d12df13d42465c882eb1bde95b8","reviewed":true}
-    }
-  },
-  "autoCloseDaysLabel": {
-    "source": "自动关闭（天）",
-    "translations": {
-      "en": {"text":"Auto-close (days)","sourceRevision":"f94badb3d373f2918b0cf7fb9162200bb2220ab98427996f569d1d607bd63fc5","reviewed":true},
-      "ja": {"text":"自動クローズ（日数）","sourceRevision":"f94badb3d373f2918b0cf7fb9162200bb2220ab98427996f569d1d607bd63fc5","reviewed":true},
-      "it": {"text":"Chiusura automatica (giorni)","sourceRevision":"f94badb3d373f2918b0cf7fb9162200bb2220ab98427996f569d1d607bd63fc5","reviewed":true},
-      "ru": {"text":"Автозакрытие (дни)","sourceRevision":"f94badb3d373f2918b0cf7fb9162200bb2220ab98427996f569d1d607bd63fc5","reviewed":true},
-      "ko": {"text":"자동 닫기(일)","sourceRevision":"f94badb3d373f2918b0cf7fb9162200bb2220ab98427996f569d1d607bd63fc5","reviewed":true},
-      "fr": {"text":"Fermeture automatique (jours)","sourceRevision":"f94badb3d373f2918b0cf7fb9162200bb2220ab98427996f569d1d607bd63fc5","reviewed":true}
-    }
-  },
   "badges": {
     "source": "徽章",
     "translations": {

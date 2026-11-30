@@ -231,6 +231,10 @@ func TestTrustHTTPContract(t *testing.T) {
 		assertTimer(1)
 		change(adminToken, "accept", replies[2].Id, "")
 		request(t, "POST", "/api/forum/moderation/topic-discussion", adminToken, map[string]any{"topicId": topic.Id, "action": "close"}, 200, "")
+		request(t, "POST", "/api/forum/posts/update", memberToken, map[string]any{"postId": replies[2].Id, "content": "Changing this accepted answer should fail."}, 200, "topic.discussion.closed")
+		if got := posts.Get(replies[2].Id); got.Content != replies[2].Content || got.ModerationVersion != replies[2].ModerationVersion {
+			t.Fatalf("closed edit changed the answer: %+v", got)
+		}
 		change(token, "accept", replies[2].Id, "")
 		assertTimer(0)
 		var saved solutions.Answer

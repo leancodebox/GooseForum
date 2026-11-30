@@ -319,14 +319,14 @@
     }
   },
   "discussionCloseHint": {
-    "source": "关闭后无法回复。",
+    "source": "关闭后无法新增或编辑回复。",
     "translations": {
-      "en": {"text":"Replies will be closed.","sourceRevision":"b11f183ee36867dadb7e605ebed2d67c358b23be04c04ccdf2c9c86957a9b7a4","reviewed":true},
-      "ja": {"text":"閉じると返信できなくなります。","sourceRevision":"b11f183ee36867dadb7e605ebed2d67c358b23be04c04ccdf2c9c86957a9b7a4","reviewed":true},
-      "it": {"text":"Non sarà più possibile rispondere.","sourceRevision":"b11f183ee36867dadb7e605ebed2d67c358b23be04c04ccdf2c9c86957a9b7a4","reviewed":true},
-      "ru": {"text":"Отвечать больше не получится.","sourceRevision":"b11f183ee36867dadb7e605ebed2d67c358b23be04c04ccdf2c9c86957a9b7a4","reviewed":true},
-      "ko": {"text":"닫으면 답글을 쓸 수 없습니다.","sourceRevision":"b11f183ee36867dadb7e605ebed2d67c358b23be04c04ccdf2c9c86957a9b7a4","reviewed":true},
-      "fr": {"text":"Les réponses seront désactivées.","sourceRevision":"b11f183ee36867dadb7e605ebed2d67c358b23be04c04ccdf2c9c86957a9b7a4","reviewed":true}
+      "en": {"text":"Closing prevents new replies and edits to existing replies.","sourceRevision":"b4c95608ebd4541eb55e5a7ae559592d4acf0f6a466b97330b9a9c6854bdad0b","reviewed":true},
+      "ja": {"text":"閉じると返信の投稿や編集ができなくなります。","sourceRevision":"b4c95608ebd4541eb55e5a7ae559592d4acf0f6a466b97330b9a9c6854bdad0b","reviewed":true},
+      "it": {"text":"La chiusura impedisce di aggiungere o modificare risposte.","sourceRevision":"b4c95608ebd4541eb55e5a7ae559592d4acf0f6a466b97330b9a9c6854bdad0b","reviewed":true},
+      "ru": {"text":"После закрытия нельзя будет добавлять или редактировать ответы.","sourceRevision":"b4c95608ebd4541eb55e5a7ae559592d4acf0f6a466b97330b9a9c6854bdad0b","reviewed":true},
+      "ko": {"text":"닫으면 답글을 작성하거나 수정할 수 없습니다.","sourceRevision":"b4c95608ebd4541eb55e5a7ae559592d4acf0f6a466b97330b9a9c6854bdad0b","reviewed":true},
+      "fr": {"text":"La fermeture empêche l’ajout et la modification des réponses.","sourceRevision":"b4c95608ebd4541eb55e5a7ae559592d4acf0f6a466b97330b9a9c6854bdad0b","reviewed":true}
     }
   },
   "discussionCloseTitle": {
@@ -363,14 +363,14 @@
     }
   },
   "discussionManagerClose": {
-    "source": "关闭后无法回复，仅管理者可重开。",
+    "source": "关闭后无法新增或编辑回复。仅管理者可重开。",
     "translations": {
-      "en": {"text":"Replies will be closed. Only moderators can reopen it.","sourceRevision":"19d7488368398a6107bab7258f83c0b31c3707ce3afda6070a15df70e90ffd99","reviewed":true},
-      "ja": {"text":"閉じると返信できなくなり、再開できるのは管理者だけです。","sourceRevision":"19d7488368398a6107bab7258f83c0b31c3707ce3afda6070a15df70e90ffd99","reviewed":true},
-      "it": {"text":"Non sarà più possibile rispondere. Solo i moderatori potranno riaprire la discussione.","sourceRevision":"19d7488368398a6107bab7258f83c0b31c3707ce3afda6070a15df70e90ffd99","reviewed":true},
-      "ru": {"text":"Отвечать больше не получится. Открыть обсуждение смогут только модераторы.","sourceRevision":"19d7488368398a6107bab7258f83c0b31c3707ce3afda6070a15df70e90ffd99","reviewed":true},
-      "ko": {"text":"닫으면 답글을 쓸 수 없으며 관리자만 다시 열 수 있습니다.","sourceRevision":"19d7488368398a6107bab7258f83c0b31c3707ce3afda6070a15df70e90ffd99","reviewed":true},
-      "fr": {"text":"Les réponses seront désactivées. Seuls les modérateurs pourront rouvrir le sujet.","sourceRevision":"19d7488368398a6107bab7258f83c0b31c3707ce3afda6070a15df70e90ffd99","reviewed":true}
+      "en": {"text":"Closing prevents new replies and edits to existing replies. Only moderators can reopen it.","sourceRevision":"cb2bd20be83b46f1a649ee17fecb6535f001765e813ceb9dd75807a8a41822e1","reviewed":true},
+      "ja": {"text":"閉じると返信の投稿や編集ができなくなります。再開できるのは管理者だけです。","sourceRevision":"cb2bd20be83b46f1a649ee17fecb6535f001765e813ceb9dd75807a8a41822e1","reviewed":true},
+      "it": {"text":"La chiusura impedisce di aggiungere o modificare risposte. Solo i moderatori potranno riaprire la discussione.","sourceRevision":"cb2bd20be83b46f1a649ee17fecb6535f001765e813ceb9dd75807a8a41822e1","reviewed":true},
+      "ru": {"text":"После закрытия нельзя будет добавлять или редактировать ответы. Открыть обсуждение смогут только модераторы.","sourceRevision":"cb2bd20be83b46f1a649ee17fecb6535f001765e813ceb9dd75807a8a41822e1","reviewed":true},
+      "ko": {"text":"닫으면 답글을 작성하거나 수정할 수 없습니다. 관리자만 다시 열 수 있습니다.","sourceRevision":"cb2bd20be83b46f1a649ee17fecb6535f001765e813ceb9dd75807a8a41822e1","reviewed":true},
+      "fr": {"text":"La fermeture empêche l’ajout et la modification des réponses. Seuls les modérateurs pourront rouvrir le sujet.","sourceRevision":"cb2bd20be83b46f1a649ee17fecb6535f001765e813ceb9dd75807a8a41822e1","reviewed":true}
     }
   },
   "discussionReopen": {

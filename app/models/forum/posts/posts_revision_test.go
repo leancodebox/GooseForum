@@ -7,8 +7,19 @@ import (
 
 	"github.com/glebarez/sqlite"
 	"github.com/leancodebox/GooseForum/app/models/forum/postRevisions"
+	"github.com/leancodebox/GooseForum/app/models/forum/topics"
 	"gorm.io/gorm"
 )
+
+func createOpenRevisionTopic(t *testing.T, db *gorm.DB) {
+	t.Helper()
+	if err := db.AutoMigrate(&topics.Entity{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&topics.Entity{Id: 1}).Error; err != nil {
+		t.Fatal(err)
+	}
+}
 
 func TestSaveReviewedWithRevisionStoresPreviousContent(t *testing.T) {
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
@@ -18,11 +29,28 @@ func TestSaveReviewedWithRevisionStoresPreviousContent(t *testing.T) {
 	if err := db.AutoMigrate(&Entity{}, &postRevisions.Entity{}); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
+	createOpenRevisionTopic(t, db)
 	post := &Entity{TopicId: 1, PostNo: 2, UserId: 7, Content: "before", SourceVersion: 1}
 	if err := db.Create(post).Error; err != nil {
 		t.Fatalf("create post: %v", err)
 	}
 	post.Content, post.SourceVersion, post.ModerationVersion = "after", 2, 1
+	// Close after the edit has read the old reply but before its UPDATE runs.
+	closeBeforeUpdate := true
+	if err := db.Callback().Update().Before("gorm:update").Register("test:close_before_reply_update", func(tx *gorm.DB) {
+		if closeBeforeUpdate && tx.Statement.Table == "posts" {
+			closeBeforeUpdate = false
+			tx.AddError(db.Exec("UPDATE topics SET discussion_state = ? WHERE id = 1", topics.DiscussionClosedByManager).Error)
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := SaveReviewedWithRevisionWithDB(db, post, 0); !errors.Is(err, topics.ErrDiscussionClosed) {
+		t.Fatalf("closed edit: %v", err)
+	}
+	if err := db.Table("topics").Where("id = 1").UpdateColumn("discussion_state", topics.DiscussionOpen).Error; err != nil {
+		t.Fatal(err)
+	}
 	if err := SaveReviewedWithRevisionWithDB(db, post, 0); err != nil {
 		t.Fatalf("save reviewed: %v", err)
 	}
@@ -68,6 +96,7 @@ func TestSaveReviewedWithRevisionSucceedsWhenHistoryUnavailable(t *testing.T) {
 	if err := db.AutoMigrate(&Entity{}); err != nil {
 		t.Fatalf("migrate posts: %v", err)
 	}
+	createOpenRevisionTopic(t, db)
 	post := &Entity{TopicId: 1, PostNo: 2, UserId: 7, Content: "before"}
 	if err := db.Create(post).Error; err != nil {
 		t.Fatalf("create post: %v", err)
@@ -93,6 +122,7 @@ func TestRevisionRetentionAndConflictWithoutTransaction(t *testing.T) {
 	if err = db.AutoMigrate(&Entity{}, &postRevisions.Entity{}); err != nil {
 		t.Fatal(err)
 	}
+	createOpenRevisionTopic(t, db)
 	post := &Entity{TopicId: 1, PostNo: 2, UserId: 7, Content: "initial"}
 	if err = db.Create(post).Error; err != nil {
 		t.Fatal(err)

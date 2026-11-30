@@ -4898,7 +4898,7 @@ test('readers see a static lock on a closed discussion', async ({ page }) => {
 
 test('independently accepts and revokes multiple answers on a closed question', async ({ page, isMobile }) => {
   const first = topicPage.props.postStream.posts[0]
-  const replies = [2, 3].map(postNo => ({ ...first, id: 60 + postNo, postNo, isOwnPost: false, renderedContent: '<p>Reply</p>' }))
+  const replies = [2, 3].map(postNo => ({ ...first, id: 60 + postNo, postNo, isOwnPost: postNo === 2, renderedContent: '<p>Reply</p>' }))
   const accepted = new Set<number>()
   await page.route('**/__goose_page/**', route => route.fulfill({ json: {
     ...topicPage, props: {
@@ -4920,6 +4920,7 @@ test('independently accepts and revokes multiple answers on a closed question', 
   const answer = summary.getByRole('link')
   const row = page.locator('[data-post-no="2"]')
   const accept = row.locator('header').getByRole('button', { name: 'Accept answer' })
+  await expect(row.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0)
   await expect(row.locator('[data-slot="post-body"] button')).toHaveCount(0)
   if (isMobile) {
     const box = await accept.boundingBox()

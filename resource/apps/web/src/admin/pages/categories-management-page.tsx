@@ -29,19 +29,19 @@ import { accessGroupName, type AccessGroupTextKey } from '../access-groups-i18n'
 
 type GroupText = (key: AccessGroupTextKey) => string
 type Text = (key: AdminTextKey) => string
-type IconText = (key: SettingsTextKey) => string
+type SettingsText = (key: SettingsTextKey) => string
 
 interface CategoriesManagementPageProps {
   api: GooseAdminApi
   permissions: number[]
   text: Text
-  iconText: IconText
+  settingsText: SettingsText
   groupText: GroupText
 }
 
 const emptyCategory: AdminCategory = { id: 0, categoryType: 0, category: '', desc: '', icon: '', color: '#3b82f6', slug: '', sort: 0 }
 
-export function CategoriesManagementPage({ api, permissions, text, iconText, groupText }: CategoriesManagementPageProps) {
+export function CategoriesManagementPage({ api, permissions, text, settingsText, groupText }: CategoriesManagementPageProps) {
   const canManageCategories = hasAdminPermission(permissions, AdminPermission.TopicsManager)
   const canManageAccess = hasAdminPermission(permissions, AdminPermission.RoleManager)
   const [categories, setCategories] = useState<AdminCategory[]>([])
@@ -190,7 +190,7 @@ export function CategoriesManagementPage({ api, permissions, text, iconText, gro
 
       {deleteTarget && <RemovalDialog title={text('confirmDelete')} name={deleteTarget.category} text={text}
         onCancel={() => setDeleteTarget(null)} onConfirm={() => deleteCategory(deleteTarget)} />}
-      <CategoryEditor category={editor} api={api} text={text} iconText={iconText} onClose={() => setEditor(null)} onSaved={async () => { setEditor(null); await load() }} />
+      <CategoryEditor category={editor} api={api} text={text} settingsText={settingsText} onClose={() => setEditor(null)} onSaved={async () => { setEditor(null); await load() }} />
       <ModeratorSheet open={globalOpen} title={text('globalModerators')} description={text('globalHint')} moderators={globalModerators} api={api} text={text} onOpenChange={setGlobalOpen} onChanged={load} />
       <ModeratorSheet open={Boolean(moderatorCategory)} title={moderatorCategory?.category || text('moderators')} description={text('moderators')} moderators={moderatorCategory?.moderators || []} categoryId={moderatorCategory?.id} api={api} text={text} onOpenChange={(open) => !open && setModeratorCategory(null)} onChanged={load} />
       <AccessSheet groupText={groupText} category={accessCategory} overview={overview} api={api} text={text} onClose={() => setAccessCategory(null)} onSaved={load} />
@@ -268,7 +268,7 @@ function CategoryIdentity({ category, text }: { category: AdminCategory; text: T
   </div>
 }
 
-function CategoryEditor({ category, api, text, iconText, onClose, onSaved }: { category: AdminCategory | null; api: GooseAdminApi; text: Text; iconText: IconText; onClose(): void; onSaved(): Promise<void> }) {
+function CategoryEditor({ category, api, text, settingsText, onClose, onSaved }: { category: AdminCategory | null; api: GooseAdminApi; text: Text; settingsText: SettingsText; onClose(): void; onSaved(): Promise<void> }) {
   const [form, setForm] = useState(emptyCategory)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -317,7 +317,7 @@ function CategoryEditor({ category, api, text, iconText, onClose, onSaved }: { c
                 displayValue={iconName ?? form.icon}
                 preview={<CategoryIcon icon={form.icon} color={form.color || undefined} />}
                 onSelect={name => setForm(current => ({ ...current, icon: encodeCategoryIcon(name) }))}
-                text={iconText}
+                text={settingsText}
               />
               <Field>
                 <FieldLabel htmlFor="category-color">{text('color')}</FieldLabel>
@@ -343,11 +343,11 @@ function CategoryEditor({ category, api, text, iconText, onClose, onSaved }: { c
             </Field>
             {form.categoryType === 1 && (
               <Field>
-                <FieldLabel htmlFor="category-auto-close">{text('autoCloseDaysLabel')}</FieldLabel>
+                <FieldLabel htmlFor="category-auto-close">{settingsText('autoCloseDaysLabel')}</FieldLabel>
                 <Input id="category-auto-close" type="number" min={0} max={36500} step={1} required
                   aria-describedby="category-auto-close-hint" className="w-24"
                   value={form.autoCloseDays ?? 0} onChange={event => setForm({ ...form, autoCloseDays: Number(event.target.value) })} />
-                <FieldDescription id="category-auto-close-hint">{text('autoCloseDays')}</FieldDescription>
+                <FieldDescription id="category-auto-close-hint">{settingsText('autoCloseDays')}</FieldDescription>
               </Field>
             )}
           </div>

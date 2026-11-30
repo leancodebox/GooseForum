@@ -8,7 +8,9 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/attachments"
 	"github.com/leancodebox/GooseForum/app/models/forum/solutions"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicrank"
+	"github.com/leancodebox/GooseForum/app/models/forum/topics"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 func SaveOrCreateById(entity *Entity) int64 {
@@ -86,12 +88,30 @@ func saveReviewedWithDB(db *gorm.DB, entity *Entity, version uint64, recordRevis
 				return ErrVersionConflict
 			}
 		}
-		result := conn.Model(&Entity{}).Where("id = ? AND moderation_version = ?", entity.Id, version).
+		update := conn.Model(&Entity{}).Where("id = ? AND moderation_version = ?", entity.Id, version)
+		if recordRevision {
+			// Synchronize the edit statement with closing the topic. SQLite already
+			// serializes writers; MySQL and PostgreSQL lock the matching topic row.
+			openTopic := conn.Model(&topics.Entity{}).Select("id").
+				Where("id = ? AND discussion_state = ?", previous.TopicId, topics.DiscussionOpen).
+				Clauses(clause.Locking{Strength: "SHARE"})
+			update = update.Where("topic_id IN (?)", openTopic)
+		}
+		result := update.
 			Select("attachments", "content", "source_version", "legacy_mention_ids", "rendered_html", "rendered_version", "process_status", "moderation_status", "moderation_reason", "moderation_version", "moderated_at", "updated_at", "published_at").Updates(entity)
 		if result.Error != nil {
 			return result.Error
 		}
 		if result.RowsAffected == 0 {
+			if recordRevision {
+				var topic topics.Entity
+				if err := conn.Clauses(clause.Locking{Strength: "SHARE"}).Select("discussion_state").First(&topic, previous.TopicId).Error; err != nil {
+					return err
+				}
+				if topic.DiscussionState != topics.DiscussionOpen {
+					return topics.ErrDiscussionClosed
+				}
+			}
 			return ErrVersionConflict
 		}
 		return attachments.BindWithDB(conn, entity.UserId, entity.Id, entity.Attachments)

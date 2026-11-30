@@ -260,6 +260,10 @@ func TestAuthorizationForumWritesAndIsolation(t *testing.T) {
 	if ok, err := topics.ChangeDiscussionWithDB(db, topicForClosure, topics.DiscussionClosedByManager); err != nil || !ok {
 		t.Fatalf("close topic: %v, %v", ok, err)
 	}
+	replyID := result["data"].(map[string]any)["postId"].(string)
+	if status, out := call("PATCH", "/api/agent/v1/posts/"+replyID, refreshed.AccessToken, map[string]any{"content": "A late edit on a closed discussion.", "version": 0}); status != 409 || out["error"].(map[string]any)["code"] != "topic_closed" {
+		t.Fatalf("closed edit: %d %#v", status, out)
+	}
 	freshReply := map[string]any{"content": "A reply after closure.", "clientRequestId": uuid.NewString()}
 	if status, out := call("POST", "/api/agent/v1/topics/"+topicID+"/posts", refreshed.AccessToken, freshReply); status != 409 || out["error"].(map[string]any)["code"] != "topic_closed" {
 		t.Fatalf("closed reply: %d %#v", status, out)
@@ -271,7 +275,6 @@ func TestAuthorizationForumWritesAndIsolation(t *testing.T) {
 	if ok, err := topics.ChangeDiscussionWithDB(db, topicForClosure, topics.DiscussionOpen); err != nil || !ok {
 		t.Fatalf("reopen topic: %v, %v", ok, err)
 	}
-	replyID := result["data"].(map[string]any)["postId"].(string)
 	h.limits = limiter{}
 	originalSource := posts.Get(mustID(t, created["postId"].(string))).AgentSource
 	// Website-created legacy content has no Agent source or request key.
