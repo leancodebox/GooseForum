@@ -1,4 +1,37 @@
 {
+  "acceptAnswer": {
+    "source": "采纳答案",
+    "translations": {
+      "en": {"text":"Accept answer","sourceRevision":"c2a5cec39c420f817262c2fbd22edd9cc6c0754e20736bb7b55ea65fbb901b5e","reviewed":true},
+      "ja": {"text":"回答を採用","sourceRevision":"c2a5cec39c420f817262c2fbd22edd9cc6c0754e20736bb7b55ea65fbb901b5e","reviewed":true},
+      "it": {"text":"Accetta risposta","sourceRevision":"c2a5cec39c420f817262c2fbd22edd9cc6c0754e20736bb7b55ea65fbb901b5e","reviewed":true},
+      "ru": {"text":"Принять ответ","sourceRevision":"c2a5cec39c420f817262c2fbd22edd9cc6c0754e20736bb7b55ea65fbb901b5e","reviewed":true},
+      "ko": {"text":"답변 채택","sourceRevision":"c2a5cec39c420f817262c2fbd22edd9cc6c0754e20736bb7b55ea65fbb901b5e","reviewed":true},
+      "fr": {"text":"Accepter la réponse","sourceRevision":"c2a5cec39c420f817262c2fbd22edd9cc6c0754e20736bb7b55ea65fbb901b5e","reviewed":true}
+    }
+  },
+  "acceptedAnswer": {
+    "source": "已采纳答案",
+    "translations": {
+      "en": {"text":"Accepted answer","sourceRevision":"a54b37231e91bcc858606539bd6c4b8e17b7b77a8f3740f944f0343a64c6078f","reviewed":true},
+      "ja": {"text":"採用された回答","sourceRevision":"a54b37231e91bcc858606539bd6c4b8e17b7b77a8f3740f944f0343a64c6078f","reviewed":true},
+      "it": {"text":"Risposta accettata","sourceRevision":"a54b37231e91bcc858606539bd6c4b8e17b7b77a8f3740f944f0343a64c6078f","reviewed":true},
+      "ru": {"text":"Принятый ответ","sourceRevision":"a54b37231e91bcc858606539bd6c4b8e17b7b77a8f3740f944f0343a64c6078f","reviewed":true},
+      "ko": {"text":"채택된 답변","sourceRevision":"a54b37231e91bcc858606539bd6c4b8e17b7b77a8f3740f944f0343a64c6078f","reviewed":true},
+      "fr": {"text":"Réponse acceptée","sourceRevision":"a54b37231e91bcc858606539bd6c4b8e17b7b77a8f3740f944f0343a64c6078f","reviewed":true}
+    }
+  },
+  "acceptedAnswers": {
+    "source": "已采纳答案",
+    "translations": {
+      "en": {"text":"Accepted answers","sourceRevision":"a54b37231e91bcc858606539bd6c4b8e17b7b77a8f3740f944f0343a64c6078f","reviewed":true},
+      "ja": {"text":"採用された回答","sourceRevision":"a54b37231e91bcc858606539bd6c4b8e17b7b77a8f3740f944f0343a64c6078f","reviewed":true},
+      "it": {"text":"Risposte accettate","sourceRevision":"a54b37231e91bcc858606539bd6c4b8e17b7b77a8f3740f944f0343a64c6078f","reviewed":true},
+      "ru": {"text":"Принятые ответы","sourceRevision":"a54b37231e91bcc858606539bd6c4b8e17b7b77a8f3740f944f0343a64c6078f","reviewed":true},
+      "ko": {"text":"채택된 답변","sourceRevision":"a54b37231e91bcc858606539bd6c4b8e17b7b77a8f3740f944f0343a64c6078f","reviewed":true},
+      "fr": {"text":"Réponses acceptées","sourceRevision":"a54b37231e91bcc858606539bd6c4b8e17b7b77a8f3740f944f0343a64c6078f","reviewed":true}
+    }
+  },
   "actionFailed": {
     "source": "操作失败。",
     "translations": {
@@ -30,6 +63,17 @@
       "ru": {"text":"Все ответы показаны","sourceRevision":"50dc07ced49f38b0bcc1cbce3fc9cc0d6c1bf01cf6a57b0f73d983c2e78147fd","reviewed":true},
       "ko": {"text":"모든 답글 표시","sourceRevision":"50dc07ced49f38b0bcc1cbce3fc9cc0d6c1bf01cf6a57b0f73d983c2e78147fd","reviewed":true},
       "fr": {"text":"Toutes les réponses indiquées","sourceRevision":"50dc07ced49f38b0bcc1cbce3fc9cc0d6c1bf01cf6a57b0f73d983c2e78147fd","reviewed":true}
+    }
+  },
+  "answerAccepted": {
+    "source": "已采纳",
+    "translations": {
+      "en": {"text":"Accepted","sourceRevision":"5a8fb8cf2da53b22d9d5ba3ef6a8f5bad29bf81784ce3817c8b972d1465c90ad","reviewed":true},
+      "ja": {"text":"採用済み","sourceRevision":"5a8fb8cf2da53b22d9d5ba3ef6a8f5bad29bf81784ce3817c8b972d1465c90ad","reviewed":true},
+      "it": {"text":"Accettata","sourceRevision":"5a8fb8cf2da53b22d9d5ba3ef6a8f5bad29bf81784ce3817c8b972d1465c90ad","reviewed":true},
+      "ru": {"text":"Принят","sourceRevision":"5a8fb8cf2da53b22d9d5ba3ef6a8f5bad29bf81784ce3817c8b972d1465c90ad","reviewed":true},
+      "ko": {"text":"채택됨","sourceRevision":"5a8fb8cf2da53b22d9d5ba3ef6a8f5bad29bf81784ce3817c8b972d1465c90ad","reviewed":true},
+      "fr": {"text":"Acceptée","sourceRevision":"5a8fb8cf2da53b22d9d5ba3ef6a8f5bad29bf81784ce3817c8b972d1465c90ad","reviewed":true}
     }
   },
   "body": {
@@ -1134,6 +1178,17 @@
       "fr": {"text":"Réessayer les réponses au chargement","sourceRevision":"475efa87e0efeb1895d5a7057d111aaaa62f41ac2035934d2305960b8fe1eecb","reviewed":true}
     }
   },
+  "revokeAnswer": {
+    "source": "撤销采纳",
+    "translations": {
+      "en": {"text":"Unaccept answer","sourceRevision":"9d6355c587c6ef065d2f1af979cd318292dd33526ca37417b3119c627ef14383","reviewed":true},
+      "ja": {"text":"採用を取り消す","sourceRevision":"9d6355c587c6ef065d2f1af979cd318292dd33526ca37417b3119c627ef14383","reviewed":true},
+      "it": {"text":"Annulla accettazione","sourceRevision":"9d6355c587c6ef065d2f1af979cd318292dd33526ca37417b3119c627ef14383","reviewed":true},
+      "ru": {"text":"Отменить принятие","sourceRevision":"9d6355c587c6ef065d2f1af979cd318292dd33526ca37417b3119c627ef14383","reviewed":true},
+      "ko": {"text":"채택 취소","sourceRevision":"9d6355c587c6ef065d2f1af979cd318292dd33526ca37417b3119c627ef14383","reviewed":true},
+      "fr": {"text":"Annuler l’acceptation","sourceRevision":"9d6355c587c6ef065d2f1af979cd318292dd33526ca37417b3119c627ef14383","reviewed":true}
+    }
+  },
   "save": {
     "source": "保存",
     "translations": {
@@ -1198,6 +1253,17 @@
       "ru": {"text":"Поделиться темой","sourceRevision":"2ce9dce305a48976618b8c5fc006e9ede67499544d3186ddfd0a76879e1bee1e","reviewed":true},
       "ko": {"text":"게시글 공유","sourceRevision":"2ce9dce305a48976618b8c5fc006e9ede67499544d3186ddfd0a76879e1bee1e","reviewed":true},
       "fr": {"text":"Partager le sujet","sourceRevision":"2ce9dce305a48976618b8c5fc006e9ede67499544d3186ddfd0a76879e1bee1e","reviewed":true}
+    }
+  },
+  "showMoreAnswers": {
+    "source": "展开其余 {count} 条",
+    "translations": {
+      "en": {"text":"Show {count} more","sourceRevision":"114b3ae6e1c10dace6dfe059cecb639ee7a8f831c7dceb7adddf0eeebd7fdd8f","reviewed":true},
+      "ja": {"text":"残り{count}件を表示","sourceRevision":"114b3ae6e1c10dace6dfe059cecb639ee7a8f831c7dceb7adddf0eeebd7fdd8f","reviewed":true},
+      "it": {"text":"Mostra altre risposte ({count})","sourceRevision":"114b3ae6e1c10dace6dfe059cecb639ee7a8f831c7dceb7adddf0eeebd7fdd8f","reviewed":true},
+      "ru": {"text":"Показать ещё ({count})","sourceRevision":"114b3ae6e1c10dace6dfe059cecb639ee7a8f831c7dceb7adddf0eeebd7fdd8f","reviewed":true},
+      "ko": {"text":"나머지 {count}개 보기","sourceRevision":"114b3ae6e1c10dace6dfe059cecb639ee7a8f831c7dceb7adddf0eeebd7fdd8f","reviewed":true},
+      "fr": {"text":"Afficher la suite ({count})","sourceRevision":"114b3ae6e1c10dace6dfe059cecb639ee7a8f831c7dceb7adddf0eeebd7fdd8f","reviewed":true}
     }
   },
   "submitReport": {

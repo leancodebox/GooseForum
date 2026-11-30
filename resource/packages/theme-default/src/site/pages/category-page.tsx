@@ -1,3 +1,4 @@
+import { QuestionFilter } from "../topics/question-filter";
 import { Suspense } from "react";
 import type { CategoryPageProps } from "@gooseforum/client";
 import { Plus, UsersRound } from "lucide-react";
@@ -96,6 +97,7 @@ export function CategoryPageView({
               ))}
             </nav>
             </ListFilter>
+            <QuestionFilter pageUrl={pageUrl} />
             <TopicListModeSwitch
               mode={list.mode}
               t={t}

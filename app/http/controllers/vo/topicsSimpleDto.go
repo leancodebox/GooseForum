@@ -23,6 +23,8 @@ type TopicsSimpleVo struct {
 	PinWeight        int                     `json:"pinWeight"`
 	ProcessStatus    int8                    `json:"processStatus"`
 	DiscussionClosed bool                    `json:"discussionClosed"`
+	IsQuestion       bool                    `json:"isQuestion,omitempty"`
+	Solved           *bool                   `json:"solved,omitempty"`
 	Categories       []string                `json:"categories,omitempty"`
 	CategoriesId     []uint64                `json:"categoriesId,omitempty"`
 	AvatarUrl        string                  `json:"avatarUrl,omitempty"`

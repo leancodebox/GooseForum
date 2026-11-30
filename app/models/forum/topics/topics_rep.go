@@ -11,6 +11,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/bundles/jsonopt"
 	"github.com/leancodebox/GooseForum/app/bundles/pageutil"
 	"github.com/leancodebox/GooseForum/app/bundles/queryopt"
+	"github.com/leancodebox/GooseForum/app/models/forum/category"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicCategoryIndex"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicrank"
 	"gorm.io/gorm"
@@ -237,6 +238,7 @@ func DailyCreatedCount(userId uint64) (int64, error) {
 }
 
 type PageQuery struct {
+	QuestionFilter      string
 	Page, PageSize      int
 	Search              string
 	UserId              uint64
@@ -282,6 +284,19 @@ func PageWithDB(conn *gorm.DB, q PageQuery) TopicPage {
 		return TopicPage{Page: q.Page + 1, PageSize: q.PageSize, Data: []Entity{}}
 	}
 	b := conn.Table(tableName)
+	const questionCategories = "(SELECT id FROM category WHERE category_type = ?)"
+	switch q.QuestionFilter {
+	case "discussion":
+		b = b.Where("topics.main_category_id NOT IN "+questionCategories, category.Question)
+	case "question", "solved", "unsolved":
+		b = b.Where("topics.main_category_id IN "+questionCategories, category.Question)
+		const exists = "EXISTS (SELECT 1 FROM topic_solutions s WHERE s.topic_id = topics.id)"
+		if q.QuestionFilter == "solved" {
+			b = b.Where(exists)
+		} else if q.QuestionFilter == "unsolved" {
+			b = b.Where("NOT " + exists)
+		}
+	}
 	if q.CategoryId != 0 {
 		topicIDs, complete, err := topicCategoryIndex.ActiveTopicIDsByCategoryWithDB(conn, q.CategoryId, 256)
 		if err == nil && complete {

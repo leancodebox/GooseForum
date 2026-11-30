@@ -16,6 +16,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/category"
 	"github.com/leancodebox/GooseForum/app/models/forum/categoryGroupPermissions"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
+	"github.com/leancodebox/GooseForum/app/models/forum/solutions"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicUserAction"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
@@ -247,7 +248,10 @@ func TestBuildTopicDetailPropsReadsTopicPostTables(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	c, _ := gin.CreateTestContext(nil)
 	c.Request = httptest.NewRequest(http.MethodGet, "/p/post/990010", nil)
-	props := buildTopicDetailProps(c, &topic, &firstPost, 0)
+	var props TopicDetailProps
+	if total, qa := measureReads(t, "ordinary detail", func() { props = buildTopicDetailProps(c, &topic, &firstPost, 0) }); total > 3 || qa != 0 {
+		t.Fatalf("ordinary detail: got %d SELECTs (%d on Q&A tables)", total, qa)
+	}
 
 	if props.Topic.ID != topicID || props.Topic.MaxPostNo != 3 {
 		t.Fatalf("topic payload mismatch: %#v", props.Topic)
@@ -277,12 +281,51 @@ func TestBuildTopicDetailPropsReadsTopicPostTables(t *testing.T) {
 		t.Fatalf("post stream cursor mismatch: %#v", props.PostStream)
 	}
 
-	anchoredProps := buildTopicDetailProps(c, &topic, &firstPost, 3)
+	var anchoredProps TopicDetailProps
+	if total, qa := measureReads(t, "ordinary anchored detail", func() { anchoredProps = buildTopicDetailProps(c, &topic, &firstPost, 3) }); total > 3 || qa != 0 {
+		t.Fatalf("ordinary anchored detail: got %d SELECTs (%d on Q&A tables)", total, qa)
+	}
 	if anchoredProps.Topic.Author.ID != authorID || anchoredProps.Topic.Author.Username != "author" {
 		t.Fatalf("anchored topic author mismatch: %#v", anchoredProps.Topic.Author)
 	}
 	if len(anchoredProps.PostStream.Posts) != 1 || anchoredProps.PostStream.Posts[0].PostNo != 3 {
 		t.Fatalf("anchored post stream mismatch: %#v", anchoredProps.PostStream)
+	}
+	c.Set("userId", authorID)
+	c.Set("authenticatedAccount", users.AccountState{Id: authorID, IsActivated: users.ActivationSuccess})
+	if total, qa := measureReads(t, "ordinary author detail", func() { buildTopicDetailProps(c, &topic, &firstPost, 0) }); total > 4 || qa != 0 {
+		t.Fatalf("ordinary author detail: got %d SELECTs (%d on Q&A tables)", total, qa)
+	}
+	if err := conn.AutoMigrate(&solutions.Solution{}, &solutions.Answer{}); err != nil {
+		t.Fatal(err)
+	}
+	solution := solutions.Solution{TopicID: topic.Id}
+	if err := conn.Create(&solution).Error; err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { conn.Where("solution_id = ?", solution.ID).Delete(&solutions.Answer{}); conn.Delete(&solution) })
+	if err := conn.Create(&[]solutions.Answer{
+		{SolutionID: solution.ID, PostID: replyPostID, AcceptedBy: authorID},
+		{SolutionID: solution.ID, PostID: secondReplyPostID, AcceptedBy: authorID},
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := conn.Model(&category.Entity{}).Where("id = ?", categoryID).Update("category_type", category.Question).Error; err != nil {
+		t.Fatal(err)
+	}
+	hotdataserve.ClearCategoryCache()
+	if _, qa := measureReads(t, "question anchored detail", func() { anchoredProps = buildTopicDetailProps(c, &topic, &firstPost, 3) }); qa != 1 {
+		t.Fatalf("question detail used %d answer queries", qa)
+	}
+	if len(anchoredProps.Answers) != 2 || anchoredProps.Answers[1].PostNo != 3 || anchoredProps.Answers[0].PostNo != 2 || anchoredProps.Answers[0].Excerpt != "reply" {
+		t.Fatalf("answer outside window missing: %+v", anchoredProps.Answers)
+	}
+	if err := conn.Model(&category.Entity{}).Where("id = ?", categoryID).Update("category_type", category.Discussion).Error; err != nil {
+		t.Fatal(err)
+	}
+	hotdataserve.ClearCategoryCache()
+	if _, qa := measureReads(t, "ordinary detail with retained answer", func() { props = buildTopicDetailProps(c, &topic, &firstPost, 0) }); qa != 0 || props.Topic.IsQuestion || len(props.Answers) != 0 || props.Permissions.CanManageAnswers {
+		t.Fatalf("ordinary category exposed retained answer: reads=%d answers=%v", qa, props.Answers)
 	}
 }
 

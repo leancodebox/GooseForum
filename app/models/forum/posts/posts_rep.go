@@ -6,6 +6,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/queryopt"
 	"github.com/leancodebox/GooseForum/app/models/forum/attachments"
+	"github.com/leancodebox/GooseForum/app/models/forum/solutions"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicrank"
 	"gorm.io/gorm"
 )
@@ -96,7 +97,9 @@ func saveReviewedWithDB(db *gorm.DB, entity *Entity, version uint64, recordRevis
 		return attachments.BindWithDB(conn, entity.UserId, entity.Id, entity.Attachments)
 	}
 	var err error
-	if len(entity.Attachments) > 0 {
+	if entity.PostNo > 1 && entity.ProcessStatus != 0 {
+		err = writeHiddenReply(db, entity, write)
+	} else if len(entity.Attachments) > 0 {
 		err = db.Transaction(write)
 	} else {
 		err = write(db.Session(&gorm.Session{SkipDefaultTransaction: true}))
@@ -143,19 +146,53 @@ func UpdateProcessStatus(id uint64, processStatus int8) error {
 	if err := db.First(&entity, id).Error; err != nil {
 		return err
 	}
-	if err := builder().Where("id = ?", id).Updates(map[string]any{"process_status": processStatus, "moderation_version": gorm.Expr("moderation_version + 1"), "moderation_status": "none"}).Error; err != nil {
+	write := func(tx *gorm.DB) error {
+		return tx.Model(&Entity{}).Where("id = ?", id).Updates(map[string]any{"process_status": processStatus, "moderation_version": gorm.Expr("moderation_version + 1"), "moderation_status": "none"}).Error
+	}
+	var err error
+	if processStatus != 0 && entity.PostNo > 1 {
+		err = writeHiddenReply(db, &entity, write)
+	} else {
+		err = write(db)
+	}
+	if err != nil {
 		return err
 	}
 	topicrank.Notify(entity.TopicId)
 	return nil
 }
 
-func DeleteEntity(entity *Entity) int64 {
-	result := builder().Delete(entity)
-	if result.Error == nil && result.RowsAffected > 0 {
+// Serialize loss of visibility with accepting an answer on the same topic.
+func writeHiddenReply(db *gorm.DB, post *Entity, write func(*gorm.DB) error) error {
+	return db.Session(&gorm.Session{NewDB: true}).Transaction(func(tx *gorm.DB) error {
+		topic, err := solutions.LockTopic(tx, post.TopicId)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return write(tx)
+		}
+		if err != nil {
+			return err
+		}
+		if err := write(tx); err != nil {
+			return err
+		}
+		return solutions.RemovePost(tx, topic.Id, post.Id)
+	})
+}
+func DeleteEntity(entity *Entity) error {
+	err := writeHiddenReply(dbconnect.Connect(), entity, func(tx *gorm.DB) error {
+		r := tx.Delete(entity)
+		if r.Error != nil {
+			return r.Error
+		}
+		if r.RowsAffected != 1 {
+			return gorm.ErrRecordNotFound
+		}
+		return nil
+	})
+	if err == nil {
 		topicrank.Notify(entity.TopicId)
 	}
-	return result.RowsAffected
+	return err
 }
 
 func GetFirstPageByTopicId(topicId uint64) (entities []*Entity) {

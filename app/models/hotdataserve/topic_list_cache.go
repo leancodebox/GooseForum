@@ -1,13 +1,16 @@
 package hotdataserve
 
 import (
+	"log/slog"
 	"strconv"
 	"time"
 
+	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 	"github.com/leancodebox/GooseForum/app/cacheconfig"
 	"github.com/leancodebox/GooseForum/app/http/controllers/transform"
 	"github.com/leancodebox/GooseForum/app/http/controllers/vo"
+	"github.com/leancodebox/GooseForum/app/models/forum/solutions"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
 )
 
@@ -30,12 +33,13 @@ func GetLatestTopicsSimpleVoPaginatedForAudience(
 	readableCategoryIDs []uint64,
 	filterAudience bool,
 	cacheable bool,
+	filter string,
 ) TopicSimpleVoPage {
 	page = normalizeTopicPage(page)
 	sort = normalizeTopicSort(sort)
-	key := "home:GetLatestTopics:" + audience + ":" + sort + ":" + strconv.Itoa(page)
+	key := "home:GetLatestTopics:" + audience + ":" + sort + ":" + strconv.Itoa(page) + ":qa:" + filter
 	return getCachedTopicPage(cacheable, audience, page, key, func() TopicSimpleVoPage {
-		return loadLatestTopicsSimpleVoPaginated(page, sort, readableCategoryIDs, filterAudience)
+		return loadLatestTopicsSimpleVoPaginated(page, sort, readableCategoryIDs, filterAudience, filter)
 	})
 }
 
@@ -51,12 +55,13 @@ func GetTopicsByCategorySimpleVo(
 	readableCategoryIDs []uint64,
 	filterAudience bool,
 	cacheable bool,
+	filter string,
 ) TopicSimpleVoPage {
 	page = normalizeTopicPage(page)
 	sort = normalizeTopicSort(sort)
-	key := "GetTopicsByCategory:" + audience + ":" + strconv.FormatUint(categoryId, 10) + ":" + sort + ":" + strconv.Itoa(page)
+	key := "GetTopicsByCategory:" + audience + ":" + strconv.FormatUint(categoryId, 10) + ":" + sort + ":" + strconv.Itoa(page) + ":qa:" + filter
 	return getCachedTopicPage(cacheable, audience, page, key, func() TopicSimpleVoPage {
-		return loadTopicsByCategorySimpleVo(categoryId, sort, page, readableCategoryIDs, filterAudience)
+		return loadTopicsByCategorySimpleVo(categoryId, sort, page, readableCategoryIDs, filterAudience, filter)
 	})
 }
 
@@ -89,35 +94,31 @@ func shouldCacheTopicPage(page int) bool {
 	return page <= maxCachedTopicPage
 }
 
-func loadLatestTopicsSimpleVoPaginated(page int, sort string, readableCategoryIDs []uint64, filterAudience bool) TopicSimpleVoPage {
+func loadLatestTopicsSimpleVoPaginated(page int, sort string, readableCategoryIDs []uint64, filterAudience bool, filter string) TopicSimpleVoPage {
 	res := topics.Page(topics.PageQuery{
 		Page:                page,
 		PageSize:            20,
 		FilterStatus:        true,
+		QuestionFilter:      filter,
 		FilterAudience:      filterAudience,
 		ReadableCategoryIds: readableCategoryIDs,
 		Sort:                sort,
 	})
-	return TopicSimpleVoPage{
-		Topics:  transform.Topics2Vo(topicEntitiesToPointers(res.Data), CategoryMap()),
-		HasNext: res.HasNext,
-	}
+	return buildTopicListPage(res, filter)
 }
 
-func loadTopicsByCategorySimpleVo(categoryId uint64, sort string, page int, readableCategoryIDs []uint64, filterAudience bool) TopicSimpleVoPage {
+func loadTopicsByCategorySimpleVo(categoryId uint64, sort string, page int, readableCategoryIDs []uint64, filterAudience bool, filter string) TopicSimpleVoPage {
 	res := topics.Page(topics.PageQuery{
 		Page:                page,
 		PageSize:            20,
 		CategoryId:          categoryId,
 		FilterStatus:        true,
+		QuestionFilter:      filter,
 		FilterAudience:      filterAudience,
 		ReadableCategoryIds: readableCategoryIDs,
 		Sort:                sort,
 	})
-	return TopicSimpleVoPage{
-		Topics:  transform.Topics2Vo(topicEntitiesToPointers(res.Data), CategoryMap()),
-		HasNext: res.HasNext,
-	}
+	return buildTopicListPage(res, filter)
 }
 
 func topicEntitiesToPointers(data []topics.Entity) []*topics.Entity {
@@ -131,4 +132,40 @@ func topicEntitiesToPointers(data []topics.Entity) []*topics.Entity {
 func ClearTopicListCache() {
 	topicSimpleVoCache.Clear()
 	ClearPublicTopicMaxCache()
+}
+
+func buildTopicListPage(page topics.TopicPage, filter string) TopicSimpleVoPage {
+	rows := transform.Topics2Vo(topicEntitiesToPointers(page.Data), CategoryMap())
+	if filter != "" {
+		PopulateSolutionStatus(rows, filter)
+	}
+	return TopicSimpleVoPage{Topics: rows, HasNext: page.HasNext}
+}
+
+func PopulateSolutionStatus(rows []*vo.TopicsSimpleVo, filter string) {
+	var ids []uint64
+	for _, row := range rows {
+		if row.IsQuestion {
+			if filter == "solved" || filter == "unsolved" {
+				solved := filter == "solved"
+				row.Solved = &solved
+			} else {
+				ids = append(ids, row.Id)
+			}
+		}
+	}
+	if len(ids) == 0 {
+		return
+	}
+	solved, err := solutions.SolvedIDs(dbconnect.Connect(), ids)
+	if err != nil {
+		slog.Error("load solved topics", "error", err)
+		return
+	}
+	for _, row := range rows {
+		if row.IsQuestion {
+			value := solved[row.Id]
+			row.Solved = &value
+		}
+	}
 }

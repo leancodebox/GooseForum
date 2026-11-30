@@ -98,6 +98,7 @@ func TopicsWithUser2Vo(data []*topics.Entity, categoryMap map[uint64]*category.E
 			Categories:       categoryNames,
 			CategoriesId:     t.CategoryIds,
 			ProcessStatus:    t.ProcessStatus,
+			IsQuestion:       categoryMap[t.MainCategoryId].IsQuestion(),
 			DiscussionClosed: t.DiscussionState != topics.DiscussionOpen,
 			Posters:          postersVo,
 			LastPostId:       t.LastPostId,

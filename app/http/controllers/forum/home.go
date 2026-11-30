@@ -23,15 +23,17 @@ func Home(c *gin.Context) {
 		publicMax = &id
 	}
 	audience, cacheable := snapshot.ListCacheAudience()
+	filter := questionFilter(c)
 	topicPage := hotdataserve.GetLatestTopicsSimpleVoPaginatedForAudience(
 		page,
 		sort,
 		audience,
 		snapshot.ReadableCategoryIDs(),
 		!snapshot.HasGlobalManage(),
-		cacheable,
+		cacheable, filter,
 	)
 	props := buildHomeProps(component.LoginUserId(c), page, sort, topicPage.Topics, topicPage.HasNext)
+	applyQuestionFilter(filter, props.Tabs, &props.Pagination)
 	props.PublicMaxTopicID = publicMax
 	payload := PagePayload{
 		Component: PageComponentHome,

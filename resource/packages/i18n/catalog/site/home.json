@@ -362,6 +362,72 @@
       "fr": {"text":"Précédent","sourceRevision":"c5433fe3ddb8284ce3406c99ed1337660ab343b40298dde28d30de0b9f4d4975","reviewed":true}
     }
   },
+  "qaAll": {
+    "source": "全部主题",
+    "translations": {
+      "en": {"text":"All topics","sourceRevision":"300e364e44a2e9ebaaf58a681a83edcae4560c090863c4faed41391b49573dfc","reviewed":true},
+      "ja": {"text":"すべてのトピック","sourceRevision":"300e364e44a2e9ebaaf58a681a83edcae4560c090863c4faed41391b49573dfc","reviewed":true},
+      "it": {"text":"Tutte le discussioni","sourceRevision":"300e364e44a2e9ebaaf58a681a83edcae4560c090863c4faed41391b49573dfc","reviewed":true},
+      "ru": {"text":"Все темы","sourceRevision":"300e364e44a2e9ebaaf58a681a83edcae4560c090863c4faed41391b49573dfc","reviewed":true},
+      "ko": {"text":"모든 주제","sourceRevision":"300e364e44a2e9ebaaf58a681a83edcae4560c090863c4faed41391b49573dfc","reviewed":true},
+      "fr": {"text":"Tous les sujets","sourceRevision":"300e364e44a2e9ebaaf58a681a83edcae4560c090863c4faed41391b49573dfc","reviewed":true}
+    }
+  },
+  "qaDiscussion": {
+    "source": "普通讨论",
+    "translations": {
+      "en": {"text":"Discussion","sourceRevision":"ae7fb4111ad412140be194fe20c84629bd770352be83f2e4fed4b9b2e0977d97","reviewed":true},
+      "ja": {"text":"通常の議論","sourceRevision":"ae7fb4111ad412140be194fe20c84629bd770352be83f2e4fed4b9b2e0977d97","reviewed":true},
+      "it": {"text":"Discussione","sourceRevision":"ae7fb4111ad412140be194fe20c84629bd770352be83f2e4fed4b9b2e0977d97","reviewed":true},
+      "ru": {"text":"Обсуждение","sourceRevision":"ae7fb4111ad412140be194fe20c84629bd770352be83f2e4fed4b9b2e0977d97","reviewed":true},
+      "ko": {"text":"일반 토론","sourceRevision":"ae7fb4111ad412140be194fe20c84629bd770352be83f2e4fed4b9b2e0977d97","reviewed":true},
+      "fr": {"text":"Discussion","sourceRevision":"ae7fb4111ad412140be194fe20c84629bd770352be83f2e4fed4b9b2e0977d97","reviewed":true}
+    }
+  },
+  "qaQuestion": {
+    "source": "问答",
+    "translations": {
+      "en": {"text":"Question","sourceRevision":"48d30b1dd26a098b45f4fcd1c16e70a8a03bfce8dafaad23cad7cca0840a0a6c","reviewed":true},
+      "ja": {"text":"質問","sourceRevision":"48d30b1dd26a098b45f4fcd1c16e70a8a03bfce8dafaad23cad7cca0840a0a6c","reviewed":true},
+      "it": {"text":"Domanda","sourceRevision":"48d30b1dd26a098b45f4fcd1c16e70a8a03bfce8dafaad23cad7cca0840a0a6c","reviewed":true},
+      "ru": {"text":"Вопрос","sourceRevision":"48d30b1dd26a098b45f4fcd1c16e70a8a03bfce8dafaad23cad7cca0840a0a6c","reviewed":true},
+      "ko": {"text":"질문","sourceRevision":"48d30b1dd26a098b45f4fcd1c16e70a8a03bfce8dafaad23cad7cca0840a0a6c","reviewed":true},
+      "fr": {"text":"Question","sourceRevision":"48d30b1dd26a098b45f4fcd1c16e70a8a03bfce8dafaad23cad7cca0840a0a6c","reviewed":true}
+    }
+  },
+  "qaSolved": {
+    "source": "已解决",
+    "translations": {
+      "en": {"text":"Solved","sourceRevision":"a53ee2e280ab37ef36e4de413c385a1c80235f9791a0289b617d384d6bf35b91","reviewed":true},
+      "ja": {"text":"解決済み","sourceRevision":"a53ee2e280ab37ef36e4de413c385a1c80235f9791a0289b617d384d6bf35b91","reviewed":true},
+      "it": {"text":"Risolte","sourceRevision":"a53ee2e280ab37ef36e4de413c385a1c80235f9791a0289b617d384d6bf35b91","reviewed":true},
+      "ru": {"text":"Решено","sourceRevision":"a53ee2e280ab37ef36e4de413c385a1c80235f9791a0289b617d384d6bf35b91","reviewed":true},
+      "ko": {"text":"해결됨","sourceRevision":"a53ee2e280ab37ef36e4de413c385a1c80235f9791a0289b617d384d6bf35b91","reviewed":true},
+      "fr": {"text":"Résolu","sourceRevision":"a53ee2e280ab37ef36e4de413c385a1c80235f9791a0289b617d384d6bf35b91","reviewed":true}
+    }
+  },
+  "qaType": {
+    "source": "主题类型",
+    "translations": {
+      "en": {"text":"Topic type","sourceRevision":"79cc91f7fb98aa2ab9926373b871dd21061d1774cc2b95c27bfadd60fdedd539","reviewed":true},
+      "ja": {"text":"トピックの種類","sourceRevision":"79cc91f7fb98aa2ab9926373b871dd21061d1774cc2b95c27bfadd60fdedd539","reviewed":true},
+      "it": {"text":"Tipo di discussione","sourceRevision":"79cc91f7fb98aa2ab9926373b871dd21061d1774cc2b95c27bfadd60fdedd539","reviewed":true},
+      "ru": {"text":"Тип темы","sourceRevision":"79cc91f7fb98aa2ab9926373b871dd21061d1774cc2b95c27bfadd60fdedd539","reviewed":true},
+      "ko": {"text":"주제 유형","sourceRevision":"79cc91f7fb98aa2ab9926373b871dd21061d1774cc2b95c27bfadd60fdedd539","reviewed":true},
+      "fr": {"text":"Type de sujet","sourceRevision":"79cc91f7fb98aa2ab9926373b871dd21061d1774cc2b95c27bfadd60fdedd539","reviewed":true}
+    }
+  },
+  "qaUnsolved": {
+    "source": "未解决",
+    "translations": {
+      "en": {"text":"Unsolved","sourceRevision":"9a30d619528b2161e9477ded62c35408b92c189ebe8b86a6a7b7aa8051ce8fb3","reviewed":true},
+      "ja": {"text":"未解決","sourceRevision":"9a30d619528b2161e9477ded62c35408b92c189ebe8b86a6a7b7aa8051ce8fb3","reviewed":true},
+      "it": {"text":"Non risolte","sourceRevision":"9a30d619528b2161e9477ded62c35408b92c189ebe8b86a6a7b7aa8051ce8fb3","reviewed":true},
+      "ru": {"text":"Не решено","sourceRevision":"9a30d619528b2161e9477ded62c35408b92c189ebe8b86a6a7b7aa8051ce8fb3","reviewed":true},
+      "ko": {"text":"미해결","sourceRevision":"9a30d619528b2161e9477ded62c35408b92c189ebe8b86a6a7b7aa8051ce8fb3","reviewed":true},
+      "fr": {"text":"Non résolu","sourceRevision":"9a30d619528b2161e9477ded62c35408b92c189ebe8b86a6a7b7aa8051ce8fb3","reviewed":true}
+    }
+  },
   "replies": {
     "source": "回复",
     "translations": {

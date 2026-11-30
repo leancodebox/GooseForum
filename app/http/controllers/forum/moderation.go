@@ -249,6 +249,7 @@ func UpdateModerationPostStatus(req component.BetterRequest[ModerationPostStatus
 	if err := posts.UpdateProcessStatus(post.Id, nextStatus); err != nil {
 		return component.FailResponseCode(component.MessageOperationFailed, nil)
 	}
+	hotdataserve.ClearTopicListCache()
 	eventbus.Publish(context.Background(), &eventhandlers.PostUpdatedEvent{TopicID: topic.Id})
 	userMap := users.GetMapByIds([]uint64{post.UserId})
 	author := userPayload(post.UserId, userMap)
@@ -636,7 +637,7 @@ func moderationLogCategoryIDs(record moderationLog.Entity, params map[string]any
 func moderationLogCategories(record moderationLog.Entity, params map[string]any, topicMap map[uint64]*topics.Entity) []TopicCategoryPayload {
 	categoryIDs := moderationLogCategoryIDs(record, params, topicMap)
 	if len(categoryIDs) > 0 {
-		return categoryPayloads(categoryIDs)
+		return categoryPayloads(categoryIDs, hotdataserve.CategoryMap())
 	}
 	return []TopicCategoryPayload{}
 }
@@ -864,7 +865,7 @@ func buildModerationReportItem(userID uint64, categoryID uint64, record reports.
 		Resolution: resolution,
 		Reporter:   userPayload(record.ReporterId, batchMaps.UserMap),
 		Handler:    userPayload(record.HandlerId, batchMaps.UserMap),
-		Categories: categoryPayloads(categoryIDs),
+		Categories: categoryPayloads(categoryIDs, hotdataserve.CategoryMap()),
 		CreatedAt:  record.CreatedAt.Format(time.DateTime),
 	}
 	if record.HandledAt != nil {
@@ -918,6 +919,10 @@ type TopicDiscussionReq struct {
 
 func UpdateTopicDiscussion(req component.BetterRequest[TopicDiscussionReq]) component.Response {
 	err := topicservice.ChangeDiscussion(req.UserId, req.Params.TopicID, req.Params.Action)
+	return topicActionResponse(err)
+}
+
+func topicActionResponse(err error) component.Response {
 	switch {
 	case err == nil:
 		return component.SuccessResponse(true)
@@ -930,4 +935,19 @@ func UpdateTopicDiscussion(req component.BetterRequest[TopicDiscussionReq]) comp
 	default:
 		return component.FailResponseCode(component.MessageOperationFailed, nil)
 	}
+}
+
+type QuestionActionReq struct {
+	TopicID uint64 `json:"topicId" validate:"required"`
+	Action  string `json:"action" validate:"required,oneof=accept revoke"`
+	PostID  uint64 `json:"postId" validate:"required"`
+}
+
+func UpdateQuestion(req component.BetterRequest[QuestionActionReq]) component.Response {
+	p := req.Params
+	err := topicservice.ChangeQuestion(req.UserId, p.TopicID, p.PostID, p.Action)
+	if err == nil {
+		eventbus.Publish(context.Background(), &eventhandlers.PostUpdatedEvent{TopicID: p.TopicID})
+	}
+	return topicActionResponse(err)
 }

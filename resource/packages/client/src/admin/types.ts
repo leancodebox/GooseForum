@@ -27,6 +27,7 @@ export interface AdminCategoryModerator {
 }
 
 export interface AdminCategory {
+  categoryType?: 0 | 1
   id: number
   category: string
   desc?: string

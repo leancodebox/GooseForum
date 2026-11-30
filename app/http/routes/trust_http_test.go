@@ -35,6 +35,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
 	"github.com/leancodebox/GooseForum/app/models/forum/role"
 	"github.com/leancodebox/GooseForum/app/models/forum/rolePermissionRs"
+	"github.com/leancodebox/GooseForum/app/models/forum/solutions"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicCategoryIndex"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicUserAction"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicUserStat"
@@ -182,6 +183,114 @@ func TestTrustHTTPContract(t *testing.T) {
 		}
 		return out
 	}
+	t.Run("question-answers", func(t *testing.T) {
+		if err := db.AutoMigrate(&solutions.Solution{}, &solutions.Answer{}, &moderationLog.Entity{}); err != nil {
+			t.Fatal(err)
+		}
+		topic := topics.Entity{UserId: user.Id, Status: 1, MainCategoryId: cat.Id, CategoryIds: []uint64{cat.Id}}
+		if err := db.Create(&topic).Error; err != nil {
+			t.Fatal(err)
+		}
+		replies := []posts.Entity{{TopicId: topic.Id, PostNo: 1, UserId: user.Id}, {TopicId: topic.Id, PostNo: 2, UserId: member.Id, Content: "original answer"}, {TopicId: topic.Id, PostNo: 3, UserId: member.Id, Content: "replacement"}}
+		if err := db.Create(&replies).Error; err != nil {
+			t.Fatal(err)
+		}
+		change := func(actor, action string, target uint64, message string) {
+			t.Helper()
+			request(t, "POST", "/api/forum/topics/question", actor, map[string]any{"topicId": topic.Id, "action": action, "postId": target}, 200, message)
+		}
+		setType := func(kind category.Type) {
+			request(t, "POST", "/api/admin/category-save", adminToken, map[string]any{"id": cat.Id, "category": cat.Name, "slug": cat.Slug, "categoryType": kind}, 200, "")
+			if got := category.Get(cat.Id); got.CategoryType != kind {
+				t.Fatalf("category type = %v", got.CategoryType)
+			}
+		}
+		change(token, "accept", replies[1].Id, "permission.denied")
+		setType(category.Question)
+		change(token, "accept", replies[0].Id, "topic.notFound")
+		change(memberToken, "accept", replies[1].Id, "permission.denied")
+		change(token, "accept", replies[1].Id, "")
+		change(token, "accept", replies[1].Id, "")
+		var original solutions.Solution
+		if err := db.Where("topic_id = ?", topic.Id).First(&original).Error; err != nil {
+			t.Fatal(err)
+		}
+		change(adminToken, "accept", replies[2].Id, "")
+		request(t, "POST", "/api/forum/moderation/topic-discussion", adminToken, map[string]any{"topicId": topic.Id, "action": "close"}, 200, "")
+		change(token, "accept", replies[2].Id, "")
+		var saved solutions.Answer
+		if err := db.Where("post_id = ?", replies[2].Id).First(&saved).Error; err != nil || saved.AcceptedBy != admin.Id {
+			t.Fatalf("retry changed accepter: %+v %v", saved, err)
+		}
+		assertAnswers := func(want ...uint64) {
+			t.Helper()
+			visible, err := solutions.Visible(db, topic.Id)
+			if err != nil || len(visible) != len(want) {
+				t.Fatalf("answers: %+v, want %v, err=%v", visible, want, err)
+			}
+			solved, err := solutions.SolvedIDs(db, []uint64{topic.Id})
+			if err != nil || solved[topic.Id] != (len(want) > 0) {
+				t.Fatalf("solved flag for %v answers: %v, %v", want, solved, err)
+			}
+			for i, id := range want {
+				if visible[i].PostID != id {
+					t.Fatalf("answers: %+v, want %v", visible, want)
+				}
+			}
+		}
+		assertAnswers(replies[1].Id, replies[2].Id)
+		other := topics.Entity{UserId: user.Id, Status: 1, MainCategoryId: cat.Id}
+		if err := db.Create(&other).Error; err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { db.Unscoped().Delete(&other) })
+		request(t, "POST", "/api/forum/topics/question", token, map[string]any{"topicId": other.Id, "action": "revoke", "postId": replies[1].Id}, 200, "")
+		assertAnswers(replies[1].Id, replies[2].Id)
+		change(token, "revoke", replies[1].Id, "")
+		change(token, "revoke", replies[1].Id, "")
+		assertAnswers(replies[2].Id)
+		change(adminToken, "accept", replies[1].Id, "")
+		if err := posts.UpdateProcessStatus(replies[1].Id, 1); err != nil {
+			t.Fatal(err)
+		}
+		assertAnswers(replies[2].Id)
+		var current solutions.Solution
+		if err := db.Where("topic_id=?", topic.Id).First(&current).Error; err != nil || current.ID != original.ID || !current.CreatedAt.Equal(original.CreatedAt) {
+			t.Fatalf("solution changed: %+v, %v", current, err)
+		}
+		change(token, "accept", replies[1].Id, "topic.notFound")
+		request(t, "POST", "/api/admin/category-save", adminToken, map[string]any{"category": "Ordinary", "slug": "question-move-test", "categoryType": category.Discussion}, 200, "")
+		var ordinary category.Entity
+		if err := db.Where("slug = ?", "question-move-test").First(&ordinary).Error; err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { db.Delete(&ordinary) })
+		move := func(categories ...uint64) {
+			t.Helper()
+			request(t, "POST", "/api/admin/topics/categories-edit", adminToken, map[string]any{"topicId": topic.Id, "categoryId": categories}, 200, "")
+		}
+		move(ordinary.Id, cat.Id)
+		change(adminToken, "revoke", replies[2].Id, "permission.denied")
+		move(cat.Id, ordinary.Id)
+		assertAnswers(replies[2].Id)
+		setType(category.Discussion)
+		change(token, "revoke", replies[2].Id, "permission.denied")
+		setType(category.Question)
+		change(token, "revoke", replies[2].Id, "")
+		assertAnswers()
+		change(token, "accept", replies[2].Id, "")
+		setType(category.Discussion)
+		if err := posts.DeleteEntity(&replies[2]); err != nil {
+			t.Fatal(err)
+		}
+		var count int64
+		if err := db.Model(&solutions.Solution{}).Where("topic_id = ?", topic.Id).Count(&count).Error; err != nil || count != 0 {
+			t.Fatalf("deleted hidden answer: count=%d err=%v", count, err)
+		}
+		if topics.Get(topic.Id).DiscussionState != topics.DiscussionClosedByManager {
+			t.Fatal("category change reopened the topic")
+		}
+	})
 	t.Run("discussion-permissions-and-settings", func(t *testing.T) {
 		if err := db.AutoMigrate(&moderationLog.Entity{}); err != nil {
 			t.Fatal(err)

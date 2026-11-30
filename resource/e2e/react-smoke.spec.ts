@@ -219,6 +219,8 @@ const responsiveTopic = {
 const compactResponsiveTopic = {
   ...responsiveTopic,
   id: 102,
+  isQuestion: true,
+  solved: true,
   title: 'A short mobile topic',
   url: '/p/responsive/102',
   categories: [
@@ -537,6 +539,17 @@ test('uses the compact topic information hierarchy only on mobile', async ({ pag
   if ((page.viewportSize()?.width || 0) >= 1024) {
     await expect(mobileAvatar).toBeHidden()
     await expect(page.getByRole('columnheader', { name: 'Replies' })).toBeVisible()
+    const questionTitle = compactRow.locator('[data-slot="topic-row-title"]')
+    const boxes = await Promise.all([
+      questionTitle.locator('svg').boundingBox(),
+      questionTitle.locator('span').boundingBox(),
+      compactRow.locator('[data-slot="topic-category-link"]:visible').boundingBox(),
+    ])
+    const centers = boxes.map(box => {
+      if (!box) throw new Error('Missing question title element')
+      return box.y + box.height / 2
+    })
+    expect(Math.max(...centers) - Math.min(...centers)).toBeLessThanOrEqual(1)
     expect(errors).toEqual([])
     return
   }
@@ -562,9 +575,7 @@ test('uses the compact topic information hierarchy only on mobile', async ({ pag
   expect(avatarBox.x).toBeLessThan(titleBox.x)
   expect(titleBox.height).toBeGreaterThan(30)
   const titleLineRects = await title.evaluate((element) => {
-    const titleNode = Array.from(element.childNodes).find(
-      node => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
-    )
+    const titleNode = element.querySelector("span")
     if (!titleNode) return []
     const range = document.createRange()
     range.selectNodeContents(titleNode)
@@ -3638,7 +3649,7 @@ test('site appearance expands in place and saves a searchable navigation icon', 
 })
 
 test('category editor reuses the searchable icon picker and preserves legacy icons until changed', async ({ page, isMobile }) => {
-  let category = { id: 1, category: 'Coding', desc: '', slug: 'coding', sort: 0, icon: '💻', color: '#41d641' }
+  let category = { id: 1, category: 'Coding', categoryType: 0, desc: '', slug: 'coding', sort: 0, icon: '💻', color: '#41d641' }
   const categoryUrl = '/c/coding/1'
   const publicCategory = () => ({
     id: category.id, name: category.category, description: category.desc, icon: category.icon,
@@ -3695,9 +3706,12 @@ test('category editor reuses the searchable icon picker and preserves legacy ico
   await expect(editor).toHaveAttribute('data-slot', 'dialog-content')
   const icon = editor.getByRole('button', { name: 'Icon', exact: true })
   await expect(icon).toContainText('💻')
+  await editor.getByLabel('Category type').click()
+  await page.getByRole('option', {name:'Questions and answers'}).click()
   await editor.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(editor).toBeHidden()
   expect(category.icon).toBe('💻')
+  expect(category.categoryType).toBe(1)
 
   await editCategory()
   await icon.click()
@@ -4841,4 +4855,94 @@ test('readers see a static lock on a closed discussion', async ({ page }) => {
   await page.goto('/p/test/60?lang=en')
   await expect(page.getByRole('img', { name: 'Discussion closed', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: /Reopen discussion|Close discussion|Take over/ })).toHaveCount(0)
+})
+
+test('independently accepts and revokes multiple answers on a closed question', async ({ page, isMobile }) => {
+  const first = topicPage.props.postStream.posts[0]
+  const replies = [2, 3].map(postNo => ({ ...first, id: 60 + postNo, postNo, isOwnPost: false, renderedContent: '<p>Reply</p>' }))
+  const accepted = new Set<number>()
+  await page.route('**/__goose_page/**', route => route.fulfill({ json: {
+    ...topicPage, props: {
+      ...topicPage.props,
+      topic: { ...topicPage.props.topic, isQuestion: true, discussionClosed: true, maxPostNo: 3 },
+      permissions: { ...topicPage.props.permissions, canPost: false, canManageAnswers: true },
+      postStream: { ...topicPage.props.postStream, posts: [first, ...replies], total: 3, maxPostNo: 3, afterPostNo: 3 },
+      answers: Array.from(accepted, postId => ({ postId, postNo: postId - 60, excerpt: 'Answer excerpt' })),
+    },
+  } }))
+  await page.route('**/api/forum/topics/question', route => {
+    const { action, postId } = route.request().postDataJSON()
+    if (action === 'accept') accepted.add(postId)
+    else accepted.delete(postId)
+    return route.fulfill({ json: { code: 0, result: true } })
+  })
+  await page.goto('/p/test/60?lang=en')
+  const summary = page.locator('[data-post-no="1"] section').filter({ has: page.getByRole('heading', { name: /Accepted answer/ }) })
+  const answer = summary.getByRole('link')
+  const row = page.locator('[data-post-no="2"]')
+  const accept = row.locator('header').getByRole('button', { name: 'Accept answer' })
+  await expect(row.locator('[data-slot="post-body"] button')).toHaveCount(0)
+  if (isMobile) {
+    const box = await accept.boundingBox()
+    expect(box?.width).toBeGreaterThanOrEqual(44)
+    expect(box?.height).toBeGreaterThanOrEqual(44)
+  } else {
+    await accept.focus()
+    await expect(page.getByRole('tooltip', { name: 'Accept answer' })).toBeVisible()
+  }
+  await accept.click()
+  await expect(answer).toHaveAttribute('href', '/p/post/60/2#post-62')
+  const previous = page.locator('[data-post-no="2"] header')
+  await expect(previous.getByText('Accepted', { exact: true }).filter({ visible: true })).toBeVisible()
+  const third = page.locator('[data-post-no="3"] header')
+  await third.getByRole('button', { name: 'Accept answer' }).click()
+  await expect(summary.getByRole('heading')).toHaveAccessibleName('Accepted answers 2')
+  await expect(answer).toHaveCount(2)
+  await expect(answer.nth(1)).toHaveAttribute('href', '/p/post/60/3#post-63')
+  await previous.getByRole('button', { name: 'Unaccept answer' }).click()
+  await expect(answer).toHaveCount(1)
+  await expect(answer).toHaveAttribute('href', '/p/post/60/3#post-63')
+  await third.getByRole('button', { name: 'Unaccept answer' }).click()
+  await expect(answer).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Reply to topic', exact: true })).toHaveCount(0)
+})
+
+test('expands accepted answer excerpts and keeps their original floor links', async ({ page }) => {
+  const answers = [2, 4, 6, 8, 10].map(postNo => ({ postNo, postId: 60 + postNo, excerpt: 'Answer '.repeat(60) }))
+  await page.route('**/__goose_page/**', route => route.fulfill({ json: {
+    ...topicPage, props: { ...topicPage.props, topic: { ...topicPage.props.topic, isQuestion: true }, answers },
+  } }))
+  await page.goto('/p/test/60?lang=en')
+  const summary = page.locator('[data-post-no="1"] section').filter({ has: page.getByRole('heading', { name: 'Accepted answers 5' }) })
+  await expect(summary.getByRole('link')).toHaveCount(3)
+  await summary.getByRole('button', { name: 'Show 2 more' }).click()
+  await expect(summary.getByRole('link')).toHaveCount(5)
+  await expect(summary.getByRole('link').last()).toHaveAttribute('href', '/p/post/60/10#post-70')
+  await summary.getByRole('button', { name: 'Show less' }).click()
+  await expect(summary.getByRole('link')).toHaveCount(3)
+  await expect(summary.getByRole('button')).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('inherits question mode from the main category at publication and filters the topic list', async ({ page }) => {
+  await page.route('**/__goose_page/publish*', route => route.fulfill({ json: {
+    ...publishPage, props: { ...publishPage.props, categories: publishPage.props.categories.map(c => ({ ...c, isQuestion: true })) },
+  } }))
+  await page.goto('/publish?lang=en')
+  await expect(page.getByLabel('Topic type')).toHaveCount(0)
+  await page.getByPlaceholder('Enter topic title').fill('A question')
+  await page.getByRole('button', { name: 'Coding' }).click()
+  await expect(page.getByText('You can accept a reply after publishing.', { exact: false })).toBeVisible()
+  await page.getByRole('textbox', { name: 'Write and format the body directly' }).fill('What is the answer?')
+  const write = page.waitForRequest(request => request.method() === 'POST' && request.postDataJSON()?.title === 'A question')
+  await page.getByRole('button', { name: 'Publish topic' }).click()
+  const input = (await write).postDataJSON()
+  expect(input.categoryId).toEqual([4])
+  expect(input).not.toHaveProperty('topicType')
+  await page.route(url => url.pathname === '/__goose_page/', route => {
+    const url = new URL(route.request().url())
+    return route.fulfill({ json: { ...homePage, url: '/' + url.search } })
+  })
+  await page.goto('/?lang=en')
+  await page.getByLabel('Topic type').selectOption('unsolved')
+  await expect(page).toHaveURL(/qa=unsolved/)
 })

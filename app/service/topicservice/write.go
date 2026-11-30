@@ -8,6 +8,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/attachments"
 	"github.com/leancodebox/GooseForum/app/models/forum/category"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
+	"github.com/leancodebox/GooseForum/app/models/forum/solutions"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicCategoryIndex"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicrank"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
@@ -259,24 +260,26 @@ func DeleteTopicWithDB(conn *gorm.DB, topic *topics.Entity) error {
 	if topic == nil || topic.Id == 0 {
 		return errors.New("existing topic is required")
 	}
-	var stored topics.Entity
-	if err := conn.Select("id", "status", "process_status").First(&stored, topic.Id).Error; err != nil {
-		return err
-	}
-	wasCounted := isCountedTopic(&stored)
-	categoryIDs, err := topicCategoryIndex.ActiveCategoryIDsByTopicWithDB(conn, topic.Id)
-	if err != nil {
-		return err
-	}
-	if _, err := topicCategoryIndex.DeleteByTopicIdWithDB(conn, topic.Id); err != nil {
-		return err
-	}
-	if result := conn.Delete(topic); result.Error != nil {
-		return result.Error
-	} else if result.RowsAffected == 0 {
-		return errors.New("delete topic returned no affected rows")
-	}
-	return adjustCategoryTopicCounts(conn, wasCounted, categoryIDs, false, nil)
+	return conn.Transaction(func(tx *gorm.DB) error {
+		stored, err := solutions.LockTopic(tx, topic.Id)
+		if err != nil {
+			return err
+		}
+		categoryIDs, err := topicCategoryIndex.ActiveCategoryIDsByTopicWithDB(tx, topic.Id)
+		if err != nil {
+			return err
+		}
+		if _, err = topicCategoryIndex.DeleteByTopicIdWithDB(tx, topic.Id); err != nil {
+			return err
+		}
+		if err := solutions.Remove(tx, topic.Id); err != nil {
+			return err
+		}
+		if err := tx.Delete(topic).Error; err != nil {
+			return err
+		}
+		return adjustCategoryTopicCounts(tx, isCountedTopic(&stored), categoryIDs, false, nil)
+	})
 }
 
 func isCountedTopic(topic *topics.Entity) bool {

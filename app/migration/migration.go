@@ -39,6 +39,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/role"
 	"github.com/leancodebox/GooseForum/app/models/forum/rolePermissionRs"
 	"github.com/leancodebox/GooseForum/app/models/forum/sensitiveWord"
+	"github.com/leancodebox/GooseForum/app/models/forum/solutions"
 	"github.com/leancodebox/GooseForum/app/models/forum/taskQueue"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicCategoryIndex"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicUserAction"
@@ -92,6 +93,12 @@ func migrateSchema() error {
 	return nil
 }
 
+// Keep the post foreign key in the migration registry to avoid a posts/solutions import cycle.
+type answerSchema struct {
+	solutions.Answer
+	Post *posts.Entity `gorm:"foreignKey:PostID;constraint:OnDelete:CASCADE"`
+}
+
 // defaultSchemaModels shares the OIDC schema registry with the store migration.
 func defaultSchemaModels() []any {
 	return append([]any{
@@ -116,6 +123,8 @@ func defaultSchemaModels() []any {
 		&topics.Entity{},
 		&topicrank.Entity{},
 		&posts.Entity{},
+		&solutions.Solution{},
+		&answerSchema{},
 		&postRevisions.Entity{},
 		&category.Entity{},
 		&topicCategoryIndex.Entity{},

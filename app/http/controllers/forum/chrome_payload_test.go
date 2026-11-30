@@ -95,7 +95,7 @@ func TestTopicListAndDetailCategoryPayloadsCarrySavedIcon(t *testing.T) {
 	if !slices.Equal(list[0].Categories, want) {
 		t.Errorf("list categories = %+v, want %+v", list[0].Categories, want)
 	}
-	if detail := categoryPayloads(ids); !slices.Equal(detail, want) {
+	if detail := categoryPayloads(ids, hotdataserve.CategoryMap()); !slices.Equal(detail, want) {
 		t.Errorf("detail categories = %+v, want %+v", detail, want)
 	}
 }

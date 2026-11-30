@@ -7,9 +7,11 @@ import (
 	"log/slog"
 	"strings"
 
+	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/meiliconnect"
 	"github.com/leancodebox/GooseForum/app/http/controllers/markdown2html"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
+	"github.com/leancodebox/GooseForum/app/models/forum/solutions"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
 	"github.com/meilisearch/meilisearch-go"
 	"github.com/samber/lo"
@@ -64,11 +66,19 @@ func BuildSingleTopicSearchDocument(topic *topics.Entity, firstPost *posts.Entit
 		return nil, nil
 	}
 
+	var hasAnswer bool
+	if topic.IsPublished() {
+		solved, err := solutions.SolvedIDs(dbconnect.Connect(), []uint64{topic.Id})
+		if err != nil {
+			return nil, fmt.Errorf("read solution status: %w", err)
+		}
+		hasAnswer = solved[topic.Id]
+	}
 	client := meiliconnect.GetClient()
-	return syncTopicSearchDocument(client.Index(TopicIndex), topic, firstPost)
+	return syncTopicSearchDocument(client.Index(TopicIndex), topic, firstPost, hasAnswer)
 }
 
-func syncTopicSearchDocument(index meilisearch.IndexManager, topic *topics.Entity, firstPost *posts.Entity) (*meilisearch.TaskInfo, error) {
+func syncTopicSearchDocument(index meilisearch.IndexManager, topic *topics.Entity, firstPost *posts.Entity, hasAnswer bool) (*meilisearch.TaskInfo, error) {
 	var task *meilisearch.TaskInfo
 	var err error
 	pk := "id"
@@ -78,6 +88,7 @@ func syncTopicSearchDocument(index meilisearch.IndexManager, topic *topics.Entit
 			return nil, fmt.Errorf("read search replies: %w", err)
 		}
 		doc := convertTopicToSearchDocument(topic, firstPost, replies)
+		doc.HasAnswer = hasAnswer
 		task, err = index.AddDocuments(context.Background(), doc, &meilisearch.DocumentOptions{PrimaryKey: &pk})
 		if err != nil {
 			slog.Warn(fmt.Sprintf("Meilisearch 处理主题 ID:%v 失败: %v\n", doc.ID, err))
@@ -122,12 +133,22 @@ func BuildMeilisearchIndex() (*IndexBuildResult, error) {
 		if len(topicList) == 0 {
 			break
 		}
+		publishedIDs := make([]uint64, 0, len(topicList))
+		for _, topic := range topicList {
+			if topic.IsPublished() {
+				publishedIDs = append(publishedIDs, topic.Id)
+			}
+		}
+		solved, err := solutions.SolvedIDs(dbconnect.Connect(), publishedIDs)
+		if err != nil {
+			return nil, fmt.Errorf("read solution status for index batch: %w", err)
+		}
 		lo.ForEach(topicList, func(topic *topics.Entity, _ int) {
 			firstPost := posts.Get(topic.FirstPostId)
 			if firstPost.Id == 0 {
 				firstPost, _ = posts.GetByTopicPostNoAtOrAfter(topic.Id, 1)
 			}
-			task, err := BuildSingleTopicSearchDocument(topic, &firstPost)
+			task, err := syncTopicSearchDocument(index, topic, &firstPost, solved[topic.Id])
 			if err != nil {
 				failedCount++
 				slog.Warn("failed to build topic search document", "topicId", topic.Id, "err", err)
@@ -172,6 +193,7 @@ func configureIndex(index meilisearch.IndexManager) error {
 	}
 
 	filterableAttributes := []any{
+		"hasAnswer",
 		"category",
 		"mainCategory",
 		"topicStatus",

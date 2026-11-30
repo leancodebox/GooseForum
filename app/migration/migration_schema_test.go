@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/glebarez/sqlite"
+	"github.com/leancodebox/GooseForum/app/models/forum/category"
 	"github.com/leancodebox/GooseForum/app/models/forum/eventNotification"
 	"github.com/leancodebox/GooseForum/app/models/forum/oidcProviderStore"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
@@ -181,5 +182,42 @@ func TestStartupPreservesLegacyContentAndNotifications(t *testing.T) {
 	duplicate := eventNotification.Entity{UserId: 7, TopicId: 1, DedupeKey: &key}
 	if err := db.Create(&duplicate).Error; err == nil {
 		t.Fatal("startup omitted the notification deduplication constraint")
+	}
+}
+
+func TestStartupSchemaQuestionRelationships(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open(filepath.Join(t.TempDir(), "questions.sqlite")), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Exec("CREATE TABLE category (id integer PRIMARY KEY AUTOINCREMENT, name varchar(64) NOT NULL DEFAULT '')").Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Exec("INSERT INTO category (id,name) VALUES (123,'General')").Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.AutoMigrate(defaultSchemaModels()...); err != nil {
+		t.Fatal(err)
+	}
+	var legacy category.Entity
+	if err := db.First(&legacy, 123).Error; err != nil || legacy.CategoryType != category.Discussion || legacy.Name != "General" {
+		t.Fatalf("legacy category after upgrade: %+v, %v", legacy, err)
+	}
+	var keys []struct{ Table, From, OnDelete string }
+	if err := db.Raw("PRAGMA foreign_key_list(topic_solution_answers)").Scan(&keys).Error; err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"solution_id": "topic_solutions/CASCADE", "post_id": "posts/CASCADE", "accepted_by": "users/RESTRICT"}
+	for _, key := range keys {
+		if key.Table+"/"+key.OnDelete != want[key.From] {
+			t.Fatalf("unexpected answer foreign key: %+v", key)
+		}
+		delete(want, key.From)
+	}
+	if len(want) != 0 {
+		t.Fatalf("missing answer foreign keys: %v", want)
+	}
+	if !db.Migrator().HasIndex(&answerSchema{}, "idx_solution_answers_solution_id_id") {
+		t.Fatal("missing solution lookup index")
 	}
 }

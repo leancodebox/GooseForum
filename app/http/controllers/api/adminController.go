@@ -697,14 +697,15 @@ type CategoryListReq struct {
 }
 
 type CategoryItem struct {
-	Id         uint64                  `json:"id"`
-	Category   string                  `json:"category"`
-	Desc       string                  `json:"desc"`
-	Icon       string                  `json:"icon"`
-	Color      string                  `json:"color"`
-	Slug       string                  `json:"slug"`
-	Sort       int                     `json:"sort"`
-	Moderators []CategoryModeratorItem `json:"moderators"`
+	Id           uint64                  `json:"id"`
+	Category     string                  `json:"category"`
+	Desc         string                  `json:"desc"`
+	Icon         string                  `json:"icon"`
+	Color        string                  `json:"color"`
+	Slug         string                  `json:"slug"`
+	CategoryType category.Type           `json:"categoryType"`
+	Sort         int                     `json:"sort"`
+	Moderators   []CategoryModeratorItem `json:"moderators"`
 }
 
 type CategoryModeratorItem struct {
@@ -733,14 +734,15 @@ func GetCategoryList(req component.BetterRequest[CategoryListReq]) component.Res
 
 	return component.SuccessResponse(lo.Map(categories, func(t *category.Entity, _ int) CategoryItem {
 		return CategoryItem{
-			Id:         t.Id,
-			Category:   t.Name,
-			Desc:       t.Desc,
-			Icon:       t.Icon,
-			Color:      t.Color,
-			Slug:       t.Slug,
-			Sort:       t.Sort,
-			Moderators: buildCategoryModeratorItems(moderatorGroup[t.Id], userMap),
+			Id:           t.Id,
+			Category:     t.Name,
+			Desc:         t.Desc,
+			Icon:         t.Icon,
+			Color:        t.Color,
+			Slug:         t.Slug,
+			CategoryType: t.CategoryType,
+			Sort:         t.Sort,
+			Moderators:   buildCategoryModeratorItems(moderatorGroup[t.Id], userMap),
 		}
 	}))
 }
@@ -896,13 +898,14 @@ func DeleteCategoryModerator(req component.BetterRequest[struct {
 }
 
 type CategorySaveReq struct {
-	Id       uint64 `json:"id"`
-	Category string `json:"category" validate:"required"`
-	Desc     string `json:"desc"`
-	Icon     string `json:"icon"`
-	Color    string `json:"color"`
-	Slug     string `json:"slug"`
-	Sort     int    `json:"sort"`
+	Id           uint64         `json:"id"`
+	Category     string         `json:"category" validate:"required"`
+	Desc         string         `json:"desc"`
+	Icon         string         `json:"icon"`
+	Color        string         `json:"color"`
+	Slug         string         `json:"slug"`
+	CategoryType *category.Type `json:"categoryType" validate:"omitempty,oneof=0 1"`
+	Sort         int            `json:"sort"`
 }
 
 // SaveCategory 保存分类
@@ -915,6 +918,9 @@ func SaveCategory(req component.BetterRequest[CategorySaveReq]) component.Respon
 	entity := category.Get(req.Params.Id)
 	if req.Params.Id != 0 && entity.Id == 0 {
 		return component.FailResponseCode(component.MessageAdminCategoryDataNotFound, nil)
+	}
+	if req.Params.CategoryType != nil {
+		entity.CategoryType = *req.Params.CategoryType
 	}
 	entity.Name = req.Params.Category
 	entity.Desc = req.Params.Desc

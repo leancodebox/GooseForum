@@ -278,7 +278,9 @@ func DeletePost(req component.BetterRequest[DeletePostReq]) component.Response {
 		hotdataserve.ClearTopicWriteCaches(true)
 		return component.SuccessResponse(true)
 	}
-	posts.DeleteEntity(&postEntity)
+	if err := posts.DeleteEntity(&postEntity); err != nil {
+		return component.FailResponseCode(component.MessageOperationFailed, nil)
+	}
 	eventbus.Publish(context.Background(), &eventhandlers.PostUpdatedEvent{TopicID: topicEntity.Id})
 	if topicEntity.Id > 0 && postEntity.ProcessStatus == 0 {
 		postservice.SyncTopicPostStats(topicEntity, postEntity, true)

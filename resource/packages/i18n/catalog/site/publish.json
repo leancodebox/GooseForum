@@ -1316,6 +1316,17 @@
       "fr": {"text":"Publier le sujet","sourceRevision":"998ea1673dfd26e272c275860027986825b47048589aead450f1bd05c7265088","reviewed":true}
     }
   },
+  "questionCategoryHint": {
+    "source": "发布后可采纳回复。",
+    "translations": {
+      "en": {"text":"You can accept a reply after publishing.","sourceRevision":"e9a088c2ab9de76d37c3e3a691be9ba6aabb1d3d65196d6684c11f7cf9c7902d","reviewed":true},
+      "ja": {"text":"投稿後に返信を回答として承認できます。","sourceRevision":"e9a088c2ab9de76d37c3e3a691be9ba6aabb1d3d65196d6684c11f7cf9c7902d","reviewed":true},
+      "it": {"text":"Dopo la pubblicazione puoi accettare una risposta.","sourceRevision":"e9a088c2ab9de76d37c3e3a691be9ba6aabb1d3d65196d6684c11f7cf9c7902d","reviewed":true},
+      "ru": {"text":"После публикации можно принять ответ.","sourceRevision":"e9a088c2ab9de76d37c3e3a691be9ba6aabb1d3d65196d6684c11f7cf9c7902d","reviewed":true},
+      "ko": {"text":"게시 후 답변을 채택할 수 있습니다.","sourceRevision":"e9a088c2ab9de76d37c3e3a691be9ba6aabb1d3d65196d6684c11f7cf9c7902d","reviewed":true},
+      "fr": {"text":"Vous pourrez accepter une réponse après la publication.","sourceRevision":"e9a088c2ab9de76d37c3e3a691be9ba6aabb1d3d65196d6684c11f7cf9c7902d","reviewed":true}
+    }
+  },
   "restrictedCategorySingleHint": {
     "source": "受限分类必须单独选择；选择它会替换当前分类",
     "translations": {

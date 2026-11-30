@@ -76,6 +76,7 @@ export function PublishPageView({ page, layout }: { page: PublishPageProps; layo
   );
   const restricted = selected.find((category) => category.isRestricted);
   const limit = restricted ? 1 : 3;
+  const mainCategory = page.categories.find(category => category.id === categoryIds[0]);
   const valid = Boolean(title.trim() && content.trim() && categoryIds.length);
   const canPublish =
     page.topic.topicStatus === 1 ||
@@ -257,12 +258,10 @@ export function PublishPageView({ page, layout }: { page: PublishPageProps; layo
               <FieldDescription>
                 {categoryIds[0]
                   ? t("mainCategoryHint", {
-                      category:
-                        page.categories.find(
-                          (category) => category.id === categoryIds[0],
-                        )?.name || "",
+                      category: mainCategory?.name || "",
                     })
                   : t("maxCategories")}
+                {mainCategory?.isQuestion && <> {t("questionCategoryHint")}</>}
               </FieldDescription>
               <div className="flex flex-wrap gap-2">
                 {page.categories.map((category) => {

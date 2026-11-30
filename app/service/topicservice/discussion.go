@@ -15,6 +15,7 @@ import (
 )
 
 type DiscussionPermissions struct {
+	CanManageAnswers      bool `json:"canManageAnswers,omitempty"`
 	CanCloseDiscussion    bool `json:"canCloseDiscussion"`
 	CanReopenDiscussion   bool `json:"canReopenDiscussion"`
 	CanTakeOverDiscussion bool `json:"canTakeOverDiscussion"`
@@ -43,6 +44,7 @@ func DiscussionCapabilities(account users.AccountState, topic *topics.Entity, ac
 	a := discussionRights(account, topic, access, enabled)
 	state := topic.DiscussionState
 	return DiscussionPermissions{
+		CanManageAnswers:      a.manager || a.canReply && topic.UserId == account.Id,
 		CanCloseDiscussion:    state == topics.DiscussionOpen && (a.author || a.manager),
 		CanReopenDiscussion:   state != topics.DiscussionOpen && (a.manager || a.author && state == topics.DiscussionClosedByAuthor),
 		CanTakeOverDiscussion: a.manager && state == topics.DiscussionClosedByAuthor,

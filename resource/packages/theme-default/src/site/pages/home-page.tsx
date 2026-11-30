@@ -1,3 +1,4 @@
+import { QuestionFilter } from "../topics/question-filter";
 import type { HomeProps, LayoutPayload } from "@gooseforum/client";
 import { Mail, Plus, UsersRound, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -91,6 +92,7 @@ export function HomePageView({
               ))}
             </nav>
             </ListFilter>
+            <QuestionFilter pageUrl={pageUrl} />
             <TopicListModeSwitch
               mode={list.mode}
               t={t}

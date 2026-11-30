@@ -9,6 +9,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/dailyStats"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
+	"github.com/leancodebox/GooseForum/app/models/forum/solutions"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicCategoryIndex"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
@@ -48,7 +49,17 @@ func TestTopicListCacheReadsTopics(t *testing.T) {
 	})
 	conn.Create(&topicCategoryIndex.Entity{TopicId: 10, CategoryId: 3, Effective: 1})
 
-	page := GetLatestTopicsSimpleVoPaginatedForAudience(1, "latest", "public", []uint64{3}, true, true)
+	var page TopicSimpleVoPage
+	if total, qa := measureReads(t, "ordinary home cold", func() {
+		page = GetLatestTopicsSimpleVoPaginatedForAudience(1, "latest", "public", []uint64{3}, true, true, "all")
+	}); total > 3 || qa != 0 {
+		t.Fatalf("ordinary home cold: got %d SELECTs (%d on Q&A tables)", total, qa)
+	}
+	if n, _ := measureReads(t, "ordinary home cached", func() {
+		GetLatestTopicsSimpleVoPaginatedForAudience(1, "latest", "public", []uint64{3}, true, true, "all")
+	}); n != 0 {
+		t.Fatal("cached list queried database")
+	}
 	if len(page.Topics) != 1 {
 		t.Fatalf("latest topics len=%d, want 1", len(page.Topics))
 	}
@@ -57,16 +68,62 @@ func TestTopicListCacheReadsTopics(t *testing.T) {
 		t.Fatalf("topic list item mismatch: %#v", item)
 	}
 
-	categoryPage := GetTopicsByCategorySimpleVo(3, "latest", 1, "public", []uint64{3}, true, false)
+	var categoryPage TopicSimpleVoPage
+	if total, qa := measureReads(t, "ordinary category", func() {
+		categoryPage = GetTopicsByCategorySimpleVo(3, "latest", 1, "public", []uint64{3}, true, false, "all")
+	}); total > 3 || qa != 0 {
+		t.Fatalf("ordinary category: got %d SELECTs (%d on Q&A tables)", total, qa)
+	}
 	if len(categoryPage.Topics) != 1 || categoryPage.Topics[0].Id != 10 {
 		t.Fatalf("category topic page=%#v, want topic 10", categoryPage.Topics)
 	}
 	// Category 3 is browsed as an auxiliary tag by a viewer who cannot read the
 	// topic's main category: the listing must stay empty.
-	hiddenPage := GetTopicsByCategorySimpleVo(3, "latest", 1, "other", []uint64{4}, true, false)
+	hiddenPage := GetTopicsByCategorySimpleVo(3, "latest", 1, "other", []uint64{4}, true, false, "")
 	if len(hiddenPage.Topics) != 0 {
 		t.Fatalf("auxiliary listing leaked topics: %#v", hiddenPage.Topics)
 	}
+	if err := conn.AutoMigrate(&solutions.Solution{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := conn.Create(&category.Entity{Id: 4, Name: "Support", CategoryType: category.Question}).Error; err != nil {
+		t.Fatal(err)
+	}
+	ClearCategoryCache()
+	for _, id := range []uint64{11, 12} {
+		if err := conn.Create(&topics.Entity{Id: id, UserId: 1, MainCategoryId: 4, Status: 1}).Error; err != nil {
+			t.Fatal(err)
+		}
+		if err := conn.Create(&topicCategoryIndex.Entity{TopicId: id, CategoryId: 3, Effective: 1}).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := conn.Create(&solutions.Solution{TopicID: 11}).Error; err != nil {
+		t.Fatal(err)
+	}
+	ClearTopicListCache()
+	load := func(filter string) TopicSimpleVoPage {
+		return GetLatestTopicsSimpleVoPaginatedForAudience(1, "latest", "public", []uint64{3, 4}, true, true, filter)
+	}
+	if _, n := measureReads(t, "mixed home cold", func() { page = load("all") }); n != 1 {
+		t.Fatalf("mixed page used %d Q&A queries", n)
+	}
+	if n, _ := measureReads(t, "mixed home cached", func() { load("all") }); n != 0 {
+		t.Fatalf("cached mixed page used %d queries", n)
+	}
+	if _, n := measureReads(t, "popular recommendations", func() {
+		GetLatestTopicsSimpleVoPaginatedForAudience(1, "hot", "public", []uint64{3, 4}, true, true, "")
+	}); n != 0 {
+		t.Fatal("recommendations read Q&A tables")
+	}
+	for filter, id := range map[string]uint64{"discussion": 10, "solved": 11, "unsolved": 12} {
+		for _, filtered := range []TopicSimpleVoPage{load(filter), GetTopicsByCategorySimpleVo(3, "latest", 1, "public", []uint64{3, 4}, true, false, filter)} {
+			if len(filtered.Topics) != 1 || filtered.Topics[0].Id != id {
+				t.Fatalf("wrong results for %s: %+v", filter, filtered)
+			}
+		}
+	}
+
 }
 
 func TestCategoryCacheReadsCleanCategories(t *testing.T) {

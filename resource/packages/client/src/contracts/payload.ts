@@ -318,12 +318,14 @@ export interface HomeProps {
 }
 
 export interface TopicDetailProps {
+  answers?: Array<{postId: number; postNo: number; excerpt: string}>
   topic: TopicDetailPayload
   postStream: PostWindowPayload
   hotTopics: TopicPayload[]
   permissions: {
     isOwnTopic: boolean
     canPost: boolean
+    canManageAnswers?: boolean
     canCloseDiscussion?: boolean
     canReopenDiscussion?: boolean
     canTakeOverDiscussion?: boolean
@@ -341,6 +343,7 @@ export interface TopicCategoryPayload {
 }
 
 export interface TopicDetailPayload {
+  isQuestion?: boolean
   id: number
   title: string
   description: string
@@ -424,6 +427,8 @@ export interface PostWindowPayload {
 }
 
 export interface TopicPayload {
+  isQuestion?: boolean
+  solved?: boolean
   id: number
   title: string
   description: string
@@ -890,6 +895,7 @@ export interface PublishPageProps {
 export type AccessGroupsPageProps = Record<string, never>
 
 export interface PublishCategoryPayload {
+  isQuestion?: boolean
   id: number
   name: string
   color: string
@@ -898,6 +904,7 @@ export interface PublishCategoryPayload {
 }
 
 export interface SearchPageProps {
+  questionFilter?: string
   query: string
   sort: 'relevance' | 'new' | 'updated'
   matches: Record<number, {

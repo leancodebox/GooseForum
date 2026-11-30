@@ -1,3 +1,4 @@
+import { QuestionFilter } from "../topics/question-filter";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import type { SearchPageProps } from "@gooseforum/client";
 import { Search, UsersRound } from "lucide-react";
@@ -28,6 +29,7 @@ export function SearchPageView({ page }: { page: SearchPageProps }) {
   const payloadQuery = useRef(page.query);
   const hasQuery = Boolean(page.query.trim());
   const sort = page.sort;
+  const qa = page.questionFilter ?? "all";
 
   useEffect(() => {
     if (payloadQuery.current === page.query) return;
@@ -37,7 +39,7 @@ export function SearchPageView({ page }: { page: SearchPageProps }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void runtime.navigate(searchUrl(query, sort));
+    void runtime.navigate(searchUrl(query, sort, 1, qa));
   }
 
   const description = hasQuery
@@ -62,6 +64,7 @@ export function SearchPageView({ page }: { page: SearchPageProps }) {
             className="w-full lg:w-96"
             onSubmit={submit}
           >
+            {qa !== "all" && <input type="hidden" name="qa" value={qa} />}
             <input type="hidden" name="sort" value={sort} />
             <div className="flex h-10 items-center gap-2 rounded-md border bg-background px-3 text-sm text-muted-foreground transition focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/20">
               <Search className="size-4 shrink-0" />
@@ -95,7 +98,7 @@ export function SearchPageView({ page }: { page: SearchPageProps }) {
               {(["relevance", "new", "updated"] as const).map((key) => (
                 <ListFilterItem key={key} asChild>
                   <GooseLink
-                    href={searchUrl(page.query, key)}
+                    href={searchUrl(page.query, key, 1, qa)}
                     aria-current={sort === key ? "page" : undefined}
                   >
                     {searchT(key)}
@@ -104,6 +107,7 @@ export function SearchPageView({ page }: { page: SearchPageProps }) {
               ))}
             </nav>
           </ListFilter>
+          <QuestionFilter pageUrl={searchUrl(page.query, sort, page.pagination.page, qa)} />
         </TopicListToolbar>
         {page.topics.length ? (
           <>
@@ -144,7 +148,7 @@ export function SearchPageView({ page }: { page: SearchPageProps }) {
                   {page.pagination.page > 1 ? (
                     <Button asChild variant="outline" size="sm">
                       <GooseLink
-                        href={searchUrl(page.query, sort, page.pagination.page - 1)}
+                        href={searchUrl(page.query, sort, page.pagination.page - 1, qa)}
                         rel="prev"
                       >
                         {topicT("previous")}

@@ -18,3 +18,18 @@ func TestBuildTopicFilterAddsReadableCategories(t *testing.T) {
 		t.Fatalf("filter = %q, want %q", got, want)
 	}
 }
+
+func TestQuestionSearchFiltersKeepAudienceAndVisibility(t *testing.T) {
+	for filter, predicate := range map[string]string{
+		"discussion": "mainCategory NOT IN [7, 9]",
+		"question":   "mainCategory IN [7, 9]",
+		"solved":     "mainCategory IN [7, 9] AND hasAnswer = true",
+		"unsolved":   "mainCategory IN [7, 9] AND hasAnswer = false",
+	} {
+		got := buildTopicFilter(SearchRequest{QuestionFilter: filter, QuestionCategories: []uint64{7, 9}, FilterByCategories: true, Categories: []uint64{7}})
+		want := "topicStatus = 1 AND processStatus = 0 AND " + predicate + " AND (mainCategory = 7)"
+		if got != want {
+			t.Errorf("%s filter = %q, want %q", filter, got, want)
+		}
+	}
+}

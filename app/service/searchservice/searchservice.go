@@ -13,6 +13,8 @@ import (
 
 // SearchRequest is a topic search request.
 type SearchRequest struct {
+	QuestionCategories []uint64 `json:"-"`
+	QuestionFilter     string   `json:"qa,omitempty"`
 	Query              string   `json:"query"`
 	Sort               string   `json:"sort"`
 	Categories         []uint64 `json:"categories"`
@@ -37,7 +39,8 @@ type SearchResponse struct {
 
 // SearchTopics returns topic IDs and titles directly from Meilisearch.
 func SearchTopics(req SearchRequest) (*SearchResponse, error) {
-	if req.FilterByCategories && len(req.Categories) == 0 {
+	questionsOnly := req.QuestionFilter == "question" || req.QuestionFilter == "solved" || req.QuestionFilter == "unsolved"
+	if (req.FilterByCategories && len(req.Categories) == 0) || (questionsOnly && len(req.QuestionCategories) == 0) {
 		return &SearchResponse{Results: []SearchResult{}}, nil
 	}
 	if !meiliconnect.IsAvailable() {
@@ -96,6 +99,17 @@ func SearchTopics(req SearchRequest) (*SearchResponse, error) {
 
 func buildTopicFilter(req SearchRequest) string {
 	filters := []string{"topicStatus = 1", "processStatus = 0"}
+	if req.QuestionFilter != "" && req.QuestionFilter != "all" && len(req.QuestionCategories) > 0 {
+		ids := lo.Map(req.QuestionCategories, func(id uint64, _ int) string { return fmt.Sprint(id) })
+		operator := "IN"
+		if req.QuestionFilter == "discussion" {
+			operator = "NOT IN"
+		}
+		filters = append(filters, "mainCategory "+operator+" ["+strings.Join(ids, ", ")+"]")
+		if req.QuestionFilter == "solved" || req.QuestionFilter == "unsolved" {
+			filters = append(filters, fmt.Sprintf("hasAnswer = %t", req.QuestionFilter == "solved"))
+		}
+	}
 	if req.FilterByCategories {
 		categories := lo.Map(req.Categories, func(categoryID uint64, _ int) string {
 			return fmt.Sprintf("mainCategory = %d", categoryID)

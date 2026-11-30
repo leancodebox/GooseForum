@@ -17,6 +17,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/pointsRecord"
 	"github.com/leancodebox/GooseForum/app/models/forum/postRevisions"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
+	"github.com/leancodebox/GooseForum/app/models/forum/solutions"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicCategoryIndex"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicUserAction"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicUserStat"
@@ -42,7 +43,7 @@ func setupTopicWriteTestDB(t *testing.T) *gorm.DB {
 		&users.EntityComplete{},
 		&userStatistics.Entity{},
 		&topics.Entity{},
-		&posts.Entity{},
+		&posts.Entity{}, &solutions.Solution{}, &solutions.Answer{},
 		&postRevisions.Entity{},
 		&category.Entity{},
 		&topicCategoryIndex.Entity{},

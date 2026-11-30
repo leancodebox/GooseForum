@@ -53,6 +53,7 @@ export function createSiteApi(http: GooseHttpClient): GooseSiteApi {
       writeReviewed: (input) => post(http, route('topicsWrite'), { ...input, returnReview: true }),
     },
     moderation: {
+      question: (topicId, action, postId) => post(http, route('question'), {topicId, action, postId}),
       setDiscussion: (topicId, action) => post(http, route('moderationDiscussion'), { topicId, action }),
       setTopicStatus: (topicId, action) => post(http, route('moderationTopicStatus'), { topicId, action }),
       setPostStatus: (postId, action) => post(http, route('moderationPostStatus'), { postId, action }),

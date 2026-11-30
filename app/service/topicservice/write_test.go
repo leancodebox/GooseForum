@@ -10,6 +10,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/categoryGroupPermissions"
 	"github.com/leancodebox/GooseForum/app/models/forum/postRevisions"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
+	"github.com/leancodebox/GooseForum/app/models/forum/solutions"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicCategoryIndex"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
 	"github.com/leancodebox/GooseForum/app/service/accesscontrol"
@@ -200,7 +201,7 @@ func openTopicWriteDB(t *testing.T) *gorm.DB {
 	}
 	if err := conn.AutoMigrate(
 		&accessGroups.Entity{}, &categoryGroupPermissions.Entity{},
-		&topics.Entity{}, &posts.Entity{}, &postRevisions.Entity{}, &category.Entity{}, &topicCategoryIndex.Entity{},
+		&topics.Entity{}, &posts.Entity{}, &solutions.Solution{}, &solutions.Answer{}, &postRevisions.Entity{}, &category.Entity{}, &topicCategoryIndex.Entity{},
 	); err != nil {
 		t.Fatalf("migrate topic write tables: %v", err)
 	}

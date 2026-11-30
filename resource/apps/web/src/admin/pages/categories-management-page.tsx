@@ -40,7 +40,7 @@ interface CategoriesManagementPageProps {
   groupText: GroupText
 }
 
-const emptyCategory: AdminCategory = { id: 0, category: '', desc: '', icon: '', color: '#3b82f6', slug: '', sort: 0 }
+const emptyCategory: AdminCategory = { id: 0, categoryType: 0, category: '', desc: '', icon: '', color: '#3b82f6', slug: '', sort: 0 }
 
 export function CategoriesManagementPage({ api, permissions, text, iconText, groupText }: CategoriesManagementPageProps) {
   const canManageCategories = hasAdminPermission(permissions, AdminPermission.TopicsManager)
@@ -270,6 +270,16 @@ function CategoryEditor({ category, api, text, iconText, onClose, onSaved }: { c
               <FieldLabel htmlFor="category-name">{text('name')}</FieldLabel>
               <Input id="category-name" autoFocus value={form.category} onChange={event => setForm({ ...form, category: event.target.value })} />
               <FieldError>{error}</FieldError>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="category-type">{text('categoryType')}</FieldLabel>
+              <Select value={String(form.categoryType ?? 0)} onValueChange={value => setForm({ ...form, categoryType: value === '1' ? 1 : 0 })}>
+                <SelectTrigger id="category-type"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="0">{text('discussionCategory')}</SelectItem>
+                  <SelectItem value="1">{text('questionCategory')}</SelectItem>
+                </SelectContent>
+              </Select>
             </Field>
             <Field>
               <FieldLabel htmlFor="category-slug">{text('slug')}</FieldLabel>

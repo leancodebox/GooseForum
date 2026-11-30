@@ -5,6 +5,7 @@ const TopicIndex = "topics"
 
 // TopicSearchDocument 主题搜索文档结构
 type TopicSearchDocument struct {
+	HasAnswer     bool         `json:"hasAnswer"`
 	ID            uint64       `json:"id"`
 	Title         string       `json:"title"`         // 主要搜索字段
 	SearchContent string       `json:"searchContent"` // 优化后的搜索文本

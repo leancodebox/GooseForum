@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 	"github.com/leancodebox/GooseForum/app/bundles/pageutil"
 	"github.com/leancodebox/GooseForum/app/bundles/redirectopt"
@@ -26,6 +27,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/eventNotification"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
+	"github.com/leancodebox/GooseForum/app/models/forum/solutions"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicUserAction"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
 	"github.com/leancodebox/GooseForum/app/models/forum/userActivities"
@@ -277,6 +279,8 @@ type TopicPayload struct {
 	PinWeight        int                    `json:"pinWeight"`
 	ProcessStatus    int8                   `json:"processStatus"`
 	DiscussionClosed bool                   `json:"discussionClosed"`
+	IsQuestion       bool                   `json:"isQuestion,omitempty"`
+	Solved           *bool                  `json:"solved,omitempty"`
 	Author           TopicAuthorPayload     `json:"author"`
 	Participants     []TopicAuthorPayload   `json:"participants"`
 	Categories       []TopicCategoryPayload `json:"categories"`
@@ -311,10 +315,11 @@ type TopicCategoryPayload struct {
 }
 
 type TopicDetailProps struct {
-	Topic       TopicDetailPayload `json:"topic"`
-	PostStream  PostWindowPayload  `json:"postStream"`
-	HotTopics   []TopicPayload     `json:"hotTopics"`
-	Permissions TopicPermissions   `json:"permissions"`
+	Answers     []solutions.VisibleAnswer `json:"answers,omitempty"`
+	Topic       TopicDetailPayload        `json:"topic"`
+	PostStream  PostWindowPayload         `json:"postStream"`
+	HotTopics   []TopicPayload            `json:"hotTopics"`
+	Permissions TopicPermissions          `json:"permissions"`
 }
 
 type TopicDetailPayload struct {
@@ -325,6 +330,7 @@ type TopicDetailPayload struct {
 	URL                      string                 `json:"url"`
 	TopicStatus              int8                   `json:"topicStatus"`
 	ProcessStatus            int8                   `json:"processStatus"`
+	IsQuestion               bool                   `json:"isQuestion,omitempty"`
 	DiscussionClosed         bool                   `json:"discussionClosed"`
 	DiscussionClosedByAuthor bool                   `json:"discussionClosedByAuthor,omitempty"`
 	Author                   TopicAuthorPayload     `json:"author"`
@@ -630,6 +636,7 @@ type PublishCategoryPayload struct {
 	Name         string `json:"name"`
 	Color        string `json:"color"`
 	IsRestricted bool   `json:"isRestricted"`
+	IsQuestion   bool   `json:"isQuestion,omitempty"`
 	CanCreate    bool   `json:"canCreate"`
 }
 
@@ -650,13 +657,14 @@ type PublishTopicPayload struct {
 }
 
 type SearchPageProps struct {
-	Query      string                                `json:"query"`
-	Sort       string                                `json:"sort"`
-	Matches    map[uint64]*searchservice.SearchMatch `json:"matches"`
-	Topics     []TopicPayload                        `json:"topics"`
-	Total      int64                                 `json:"total"`
-	TotalPages int                                   `json:"totalPages"`
-	Pagination PaginationPayload                     `json:"pagination"`
+	QuestionFilter string                                `json:"questionFilter"`
+	Query          string                                `json:"query"`
+	Sort           string                                `json:"sort"`
+	Matches        map[uint64]*searchservice.SearchMatch `json:"matches"`
+	Topics         []TopicPayload                        `json:"topics"`
+	Total          int64                                 `json:"total"`
+	TotalPages     int                                   `json:"totalPages"`
+	Pagination     PaginationPayload                     `json:"pagination"`
 }
 
 func buildLayout(c *gin.Context, activeKey string) LayoutPayload {
@@ -1044,6 +1052,8 @@ func buildTopicPayloads(topics []*vo.TopicsSimpleVo) []TopicPayload {
 			URL:              urlconfig.PostDetail(topic.Id),
 			PinWeight:        topic.PinWeight,
 			ProcessStatus:    topic.ProcessStatus,
+			IsQuestion:       topic.IsQuestion,
+			Solved:           topic.Solved,
 			DiscussionClosed: topic.DiscussionClosed,
 			Author: TopicAuthorPayload{
 				ID:        topic.AuthorId,
@@ -1181,8 +1191,22 @@ func buildTopicDetailProps(c *gin.Context, topic *topics.Entity, firstPost *post
 	selectedBadges := transform.SelectedWornBadgeCodes(userMap)
 	wornBadges := badgeservice.GetWornBadges(selectedBadges)
 
+	detail := buildTopicDetailPayload(c, topic, firstPost, userMap, wornBadges)
+	discussion.CanManageAnswers = discussion.CanManageAnswers && detail.IsQuestion
+	var answers []solutions.VisibleAnswer
+	if detail.IsQuestion {
+		var err error
+		answers, err = solutions.Visible(dbconnect.Connect(), topic.Id)
+		if err != nil {
+			slog.Error("read topic answers", "topic", topic.Id, "error", err)
+		}
+		for i := range answers {
+			answers[i].Excerpt = markdown2html.ExtractPreviewVersion(answers[i].Content, 200, answers[i].SourceVersion)
+		}
+	}
 	return TopicDetailProps{
-		Topic: buildTopicDetailPayload(c, topic, firstPost, userMap, wornBadges),
+		Answers: answers,
+		Topic:   detail,
 		PostStream: buildPostWindowPayloadFromEntities(
 			postEntities,
 			userMap,
@@ -1198,8 +1222,8 @@ func buildTopicDetailProps(c *gin.Context, topic *topics.Entity, firstPost *post
 		),
 		HotTopics: buildTopicHotTopics(c, topic.Id),
 		Permissions: TopicPermissions{
-			IsOwnTopic:            currentUserID == topic.UserId,
 			DiscussionPermissions: discussion,
+			IsOwnTopic:            currentUserID == topic.UserId,
 			CanPost:               canPost,
 			CanModerateTopic:      canModerate,
 		},
@@ -1388,7 +1412,7 @@ func buildTopicHotTopics(c *gin.Context, currentTopicID uint64) []TopicPayload {
 		audience,
 		snapshot.ReadableCategoryIDs(),
 		!snapshot.HasGlobalManage(),
-		cacheable,
+		cacheable, "",
 	)
 	filtered := make([]*vo.TopicsSimpleVo, 0, 6)
 	for _, topic := range topicPage.Topics {
@@ -1446,7 +1470,9 @@ func buildTopicDetailPayload(c *gin.Context, topic *topics.Entity, firstPost *po
 		lastPostedAt = *topic.LastPostedAt
 	}
 
+	categoryMap := hotdataserve.CategoryMap()
 	return TopicDetailPayload{
+		IsQuestion:               categoryMap[topic.MainCategoryId].IsQuestion(),
 		ID:                       topic.Id,
 		Title:                    topic.Title,
 		Description:              topic.Excerpt,
@@ -1458,7 +1484,7 @@ func buildTopicDetailPayload(c *gin.Context, topic *topics.Entity, firstPost *po
 		DiscussionClosedByAuthor: topic.DiscussionState == topics.DiscussionClosedByAuthor,
 		Author:                   authorPayload(topic.UserId),
 		Participants:             participants,
-		Categories:               categoryPayloads(topic.CategoryIds),
+		Categories:               categoryPayloads(topic.CategoryIds, categoryMap),
 		ReplyCount:               topic.ReplyCount,
 		MaxPostNo:                topic.PostSeq,
 		ViewCount:                topic.ViewCount,
@@ -1472,8 +1498,7 @@ func buildTopicDetailPayload(c *gin.Context, topic *topics.Entity, firstPost *po
 	}
 }
 
-func categoryPayloads(ids []uint64) []TopicCategoryPayload {
-	categoryMap := hotdataserve.CategoryMap()
+func categoryPayloads(ids []uint64, categoryMap map[uint64]*category.Entity) []TopicCategoryPayload {
 	res := make([]TopicCategoryPayload, 0, len(ids))
 	for _, id := range ids {
 		if category := categoryMap[id]; category != nil {
@@ -2480,6 +2505,7 @@ func buildPublishCategories(actor accesscontrol.Snapshot, everyone accesscontrol
 			continue
 		}
 		res = append(res, PublishCategoryPayload{
+			IsQuestion:   category.IsQuestion(),
 			ID:           category.Id,
 			Name:         category.Name,
 			Color:        category.Color,
@@ -2493,10 +2519,11 @@ func buildPublishCategories(actor accesscontrol.Snapshot, everyone accesscontrol
 func buildSearchPageProps(c *gin.Context, query string, page int, sort string) SearchPageProps {
 	const pageSize = 10
 	props := SearchPageProps{
-		Matches: map[uint64]*searchservice.SearchMatch{},
-		Query:   query,
-		Sort:    sort,
-		Topics:  []TopicPayload{},
+		QuestionFilter: questionFilter(c),
+		Matches:        map[uint64]*searchservice.SearchMatch{},
+		Query:          query,
+		Sort:           sort,
+		Topics:         []TopicPayload{},
 		Pagination: PaginationPayload{
 			Page: page,
 		},
@@ -2512,7 +2539,17 @@ func buildSearchPageProps(c *gin.Context, query string, page int, sort string) S
 	if !ok {
 		return props
 	}
+	var questionCategories []uint64
+	if props.QuestionFilter != "all" {
+		for _, c := range hotdataserve.GetCategory() {
+			if c.IsQuestion() {
+				questionCategories = append(questionCategories, c.Id)
+			}
+		}
+	}
 	result, err := searchservice.SearchTopics(searchservice.SearchRequest{
+		QuestionCategories: questionCategories,
+		QuestionFilter:     props.QuestionFilter,
 		Query:              query,
 		Sort:               sort,
 		IncludeMatches:     true,
@@ -2536,7 +2573,9 @@ func buildSearchPageProps(c *gin.Context, query string, page int, sort string) S
 	totalPageCount := totalPages(result.Total, pageSize)
 	hasNext := page < totalPageCount
 
-	props.Topics = buildTopicPayloads(transform.Topics2Vo(orderedTopics, hotdataserve.CategoryMap()))
+	rows := transform.Topics2Vo(orderedTopics, hotdataserve.CategoryMap())
+	hotdataserve.PopulateSolutionStatus(rows, "all")
+	props.Topics = buildTopicPayloads(rows)
 	searchMatches := make(map[uint64]*searchservice.SearchMatch, len(result.Results))
 	for _, hit := range result.Results {
 		if hit.Match != nil {
@@ -2555,6 +2594,7 @@ func buildSearchPageProps(c *gin.Context, query string, page int, sort string) S
 	props.Pagination = buildPagePagination(page, hasNext, func(nextPage int) string {
 		return buildSearchURL(query, nextPage, sort)
 	})
+	applyQuestionFilter(props.QuestionFilter, nil, &props.Pagination)
 	return props
 }
 
@@ -2597,4 +2637,32 @@ func parsePositiveInt(value string, fallback int) int {
 		return fallback
 	}
 	return n
+}
+
+func questionFilter(c *gin.Context) string {
+	switch filter := c.Query("qa"); filter {
+	case "discussion", "question", "solved", "unsolved":
+		return filter
+	}
+	return "all"
+}
+
+func applyQuestionFilter(filter string, tabs []TabPayload, p *PaginationPayload) {
+	if filter == "all" {
+		return
+	}
+	add := func(raw string) string {
+		u, err := url.Parse(raw)
+		if err != nil || raw == "" {
+			return raw
+		}
+		q := u.Query()
+		q.Set("qa", filter)
+		u.RawQuery = q.Encode()
+		return u.String()
+	}
+	for i := range tabs {
+		tabs[i].URL = add(tabs[i].URL)
+	}
+	p.NextURL = add(p.NextURL)
 }

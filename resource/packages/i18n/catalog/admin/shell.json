@@ -230,6 +230,17 @@
       "fr": {"text":"Les valeurs plus élevées apparaissent en premier ; les liens sont classés par catégorie ID ascendante.","sourceRevision":"ecccedaf8ca24b524c7db7e5e29538d3a3aab1b9dca64beba50520015087cd4e","reviewed":true}
     }
   },
+  "categoryType": {
+    "source": "分类类型",
+    "translations": {
+      "en": {"text":"Category type","sourceRevision":"dd9c08cc6d3491380defb1725f6209b9eef987993ecb8d36131052e9415bcf45","reviewed":true},
+      "ja": {"text":"カテゴリの種類","sourceRevision":"dd9c08cc6d3491380defb1725f6209b9eef987993ecb8d36131052e9415bcf45","reviewed":true},
+      "it": {"text":"Tipo di categoria","sourceRevision":"dd9c08cc6d3491380defb1725f6209b9eef987993ecb8d36131052e9415bcf45","reviewed":true},
+      "ru": {"text":"Тип категории","sourceRevision":"dd9c08cc6d3491380defb1725f6209b9eef987993ecb8d36131052e9415bcf45","reviewed":true},
+      "ko": {"text":"카테고리 유형","sourceRevision":"dd9c08cc6d3491380defb1725f6209b9eef987993ecb8d36131052e9415bcf45","reviewed":true},
+      "fr": {"text":"Type de catégorie","sourceRevision":"dd9c08cc6d3491380defb1725f6209b9eef987993ecb8d36131052e9415bcf45","reviewed":true}
+    }
+  },
   "close": {
     "source": "关闭",
     "translations": {
@@ -338,6 +349,17 @@
       "ru": {"text":"Отключена","sourceRevision":"2b2101dedf25167c264f41a136b105ae235c8f3aed610c3f66d17e7364350994","reviewed":true},
       "ko": {"text":"비활성","sourceRevision":"2b2101dedf25167c264f41a136b105ae235c8f3aed610c3f66d17e7364350994","reviewed":true},
       "fr": {"text":"Désactivé","sourceRevision":"2b2101dedf25167c264f41a136b105ae235c8f3aed610c3f66d17e7364350994","reviewed":true}
+    }
+  },
+  "discussionCategory": {
+    "source": "普通讨论",
+    "translations": {
+      "en": {"text":"Discussion","sourceRevision":"ae7fb4111ad412140be194fe20c84629bd770352be83f2e4fed4b9b2e0977d97","reviewed":true},
+      "ja": {"text":"通常のディスカッション","sourceRevision":"ae7fb4111ad412140be194fe20c84629bd770352be83f2e4fed4b9b2e0977d97","reviewed":true},
+      "it": {"text":"Discussione","sourceRevision":"ae7fb4111ad412140be194fe20c84629bd770352be83f2e4fed4b9b2e0977d97","reviewed":true},
+      "ru": {"text":"Обсуждение","sourceRevision":"ae7fb4111ad412140be194fe20c84629bd770352be83f2e4fed4b9b2e0977d97","reviewed":true},
+      "ko": {"text":"일반 토론","sourceRevision":"ae7fb4111ad412140be194fe20c84629bd770352be83f2e4fed4b9b2e0977d97","reviewed":true},
+      "fr": {"text":"Discussion","sourceRevision":"ae7fb4111ad412140be194fe20c84629bd770352be83f2e4fed4b9b2e0977d97","reviewed":true}
     }
   },
   "edit": {
@@ -679,6 +701,17 @@
       "ru": {"text":"Публикации","sourceRevision":"ee7bbc811648710463695e86cd8c7ab43794b6de3306afdafb16c2e2e4551d8c","reviewed":true},
       "ko": {"text":"게시물","sourceRevision":"ee7bbc811648710463695e86cd8c7ab43794b6de3306afdafb16c2e2e4551d8c","reviewed":true},
       "fr": {"text":"Publications","sourceRevision":"ee7bbc811648710463695e86cd8c7ab43794b6de3306afdafb16c2e2e4551d8c","reviewed":true}
+    }
+  },
+  "questionCategory": {
+    "source": "问答",
+    "translations": {
+      "en": {"text":"Questions and answers","sourceRevision":"48d30b1dd26a098b45f4fcd1c16e70a8a03bfce8dafaad23cad7cca0840a0a6c","reviewed":true},
+      "ja": {"text":"質問と回答","sourceRevision":"48d30b1dd26a098b45f4fcd1c16e70a8a03bfce8dafaad23cad7cca0840a0a6c","reviewed":true},
+      "it": {"text":"Domande e risposte","sourceRevision":"48d30b1dd26a098b45f4fcd1c16e70a8a03bfce8dafaad23cad7cca0840a0a6c","reviewed":true},
+      "ru": {"text":"Вопросы и ответы","sourceRevision":"48d30b1dd26a098b45f4fcd1c16e70a8a03bfce8dafaad23cad7cca0840a0a6c","reviewed":true},
+      "ko": {"text":"질문과 답변","sourceRevision":"48d30b1dd26a098b45f4fcd1c16e70a8a03bfce8dafaad23cad7cca0840a0a6c","reviewed":true},
+      "fr": {"text":"Questions et réponses","sourceRevision":"48d30b1dd26a098b45f4fcd1c16e70a8a03bfce8dafaad23cad7cca0840a0a6c","reviewed":true}
     }
   },
   "read": {

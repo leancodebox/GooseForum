@@ -25,6 +25,7 @@ export const siteApiRoutes = {
   topicsWatch: ['POST', '/api/forum/topics/watch'],
   topicsStatus: ['POST', '/api/forum/topics/status'],
   topicsWrite: ['POST', '/api/forum/topics/write'],
+  question: ['POST', '/api/forum/topics/question'],
   moderationDiscussion: ['POST', '/api/forum/moderation/topic-discussion'],
   moderationTopicStatus: ['POST', '/api/forum/moderation/topic-status'],
   moderationPostStatus: ['POST', '/api/forum/moderation/post-status'],

@@ -29,6 +29,9 @@ import {
   Bell,
   BellRing,
   Bookmark,
+  Check,
+  CircleCheck,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -150,6 +153,21 @@ export function TopicPageView({
   const [watched, setWatched] = useState(page.topic.isWatched);
   const [pendingDiscussion, setPendingDiscussion] = useState<"close" | "takeOver">();
   const [discussionBusy, setDiscussionBusy] = useState(false);
+  const [questionBusy, setQuestionBusy] = useState(false);
+  const acceptedIds = useMemo(() => new Set(page.answers?.map(answer => answer.postId)), [page.answers]);
+  async function changeQuestion(action: "accept" | "revoke", postId: number) {
+    if (questionBusy) return;
+    setQuestionBusy(true);
+    setActionError("");
+    try {
+      await runtime.api.moderation.question(page.topic.id, action, postId);
+      await runtime.refresh();
+    } catch (reason) {
+      setActionError(serverError(reason, t("actionFailed")));
+    } finally {
+      setQuestionBusy(false);
+    }
+  }
   const discussionLabel = t(page.topic.discussionClosed ? "discussionReopen" : "discussionClose");
   async function changeDiscussion(action: "close" | "reopen" | "takeOver") {
     if (discussionBusy) return;
@@ -860,6 +878,7 @@ export function TopicPageView({
             <Heart className="size-3.5" />
             {likeCount}
           </span>
+          {page.topic.isQuestion && <Badge variant="secondary">{homeT(acceptedIds.size ? "qaSolved" : "qaQuestion")}</Badge>}
           {page.permissions.canCloseDiscussion || page.permissions.canReopenDiscussion ? (
             <TooltipProvider delayDuration={150}>
               <Tooltip>
@@ -918,6 +937,17 @@ export function TopicPageView({
               liked={liked}
               bookmarked={bookmarked}
               watched={watched}
+              answerPanel={post.postNo === 1 && page.answers?.length ? (
+                <AcceptedAnswers topicId={page.topic.id} answers={page.answers} t={t} />
+              ) : undefined}
+              accepted={acceptedIds.has(post.id) && !post.isHidden && post.processStatus === 0}
+              answerAction={page.topic.isQuestion && page.permissions.canManageAnswers && post.postNo > 1 && !post.isHidden && post.processStatus === 0 && (
+                <AnswerButton
+                  label={t(acceptedIds.has(post.id) ? "revokeAnswer" : "acceptAnswer")}
+                  busy={questionBusy}
+                  onClick={() => void changeQuestion(acceptedIds.has(post.id) ? "revoke" : "accept", post.id)}
+                />
+              )}
               topicReplyAction={showFirstTopicReply && post.postNo === 1 ? topicReplyButton() : undefined}
               likeCount={likeCount}
               actionBusy={actionBusy}
@@ -1371,6 +1401,66 @@ function PostActionGroup({
   );
 }
 
+const visibleAnswerLimit = 3;
+
+function AcceptedAnswers({ topicId, answers, t }: {
+  topicId: number;
+  answers: NonNullable<TopicDetailProps["answers"]>;
+  t: Translate;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const listId = useId();
+  const visibleAnswers = expanded ? answers : answers.slice(0, visibleAnswerLimit);
+  return (
+    <section className="mt-3 min-w-0 border-l-2 border-primary/45 bg-muted/40 px-3 py-2 text-sm">
+      <h3 className="flex items-center gap-1.5 font-medium text-foreground">
+        <CircleCheck aria-hidden="true" className="size-4 text-success" />
+        {t(answers.length === 1 ? "acceptedAnswer" : "acceptedAnswers")}
+        {answers.length > 1 && <span className="text-xs font-normal tabular-nums text-muted-foreground">{answers.length}</span>}
+      </h3>
+      <ul id={listId} className="mt-1 divide-y divide-border/70">
+        {visibleAnswers.map(answer => (
+          <li key={answer.postId}>
+            <GooseLink
+              className="group/answer -mx-1 flex min-w-0 items-baseline gap-2 rounded-sm px-1 py-1.5 hover:bg-primary/5 focus-visible:bg-primary/5 focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:py-2"
+              href={postPermalink({ topicId, postNo: answer.postNo, id: answer.postId })}
+            >
+              <span className="shrink-0 rounded bg-primary/8 px-1.5 py-0.5 text-xs font-medium tabular-nums text-primary">
+                #{answer.postNo}
+              </span>
+              <span className="line-clamp-2 min-w-0 flex-1 wrap-anywhere text-foreground">{answer.excerpt}</span>
+              <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 self-center text-muted-foreground group-hover/answer:text-primary group-focus-visible/answer:text-primary" />
+            </GooseLink>
+          </li>
+        ))}
+      </ul>
+      {answers.length > visibleAnswerLimit && (
+        <Button variant="ghost" size="sm" className="-ml-1 h-auto gap-1 px-1 py-1 text-xs text-muted-foreground hover:text-primary"
+          aria-expanded={expanded} aria-controls={listId} onClick={() => setExpanded(!expanded)}>
+          {expanded ? t("collapseReply") : t("showMoreAnswers", { count: answers.length - visibleAnswerLimit })}
+          <ChevronDown aria-hidden="true" className={cn("size-3.5", expanded && "rotate-180")} />
+        </Button>
+      )}
+    </section>
+  );
+}
+
+function AnswerButton({ label, busy, onClick }: { label: string; busy: boolean; onClick(): void }) {
+  return (
+    <TooltipProvider delayDuration={150}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button variant="ghost" size="icon-xs" aria-label={label} disabled={busy} onClick={onClick}
+            className="text-muted-foreground hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11">
+            <CircleCheck />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
+
 function PostRow({
   post,
   target,
@@ -1379,6 +1469,9 @@ function PostRow({
   liked,
   bookmarked,
   watched,
+  answerPanel,
+  accepted,
+  answerAction,
   topicReplyAction,
   likeCount,
   actionBusy,
@@ -1404,6 +1497,9 @@ function PostRow({
   liked: boolean;
   bookmarked: boolean;
   watched: boolean;
+  answerPanel?: ReactNode;
+  accepted: boolean;
+  answerAction?: ReactNode;
   topicReplyAction?: ReactNode;
   likeCount: number;
   actionBusy: string;
@@ -1422,6 +1518,11 @@ function PostRow({
   onReport(): void;
   onModerate(action: "ban" | "unban"): void;
 }) {
+  const acceptedMark = accepted && (
+    <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-success">
+      <Check aria-hidden="true" className="size-3.5" />{t("answerAccepted")}
+    </span>
+  );
   const hidden = post.isHidden && !post.canModerate;
   return (
     <article
@@ -1440,17 +1541,20 @@ function PostRow({
                   {t("originalPost")}
                 </Badge>
               ) : null}
-              <PostPermalink post={post} className="hidden lg:inline" />
+              <PostPermalink post={post} className="hidden shrink-0 lg:inline" />
+              {acceptedMark && <span className="hidden lg:contents">{acceptedMark}</span>}
             </div>
-            <div className="mt-0.5 flex items-center gap-2 lg:hidden">
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 lg:hidden">
               <PostPermalink post={post} />
+              {acceptedMark}
               <time dateTime={post.createdAt} className="truncate">
                 {formatDate(post.createdAt, locale)}
               </time>
             </div>
           </div>
           <PostActionGroup placement="header">
-            <div className="col-start-3 row-start-1 flex items-start justify-end gap-0 self-start lg:contents">
+            <div className="col-start-3 row-start-1 flex items-center justify-end gap-0 self-start lg:contents">
+            {answerAction}
             {shareAction}
             {post.isOwnPost ? (
               <>
@@ -1554,6 +1658,7 @@ function PostRow({
             <AttachmentList files={post.attachments || []} />
           </>
         )}
+        {answerPanel}
         {post.isHidden && post.canModerate ? (
           <Badge variant="secondary" className="mt-2">
             {t("hiddenReplyBadge")}
@@ -1627,7 +1732,7 @@ function PostRow({
     </article>
   );
 }
-function postPermalink(post: PostPayload) {
+function postPermalink(post: Pick<PostPayload, "id" | "topicId" | "postNo">) {
   return `/p/post/${post.topicId}${post.postNo > 1 ? `/${post.postNo}` : ""}#post-${post.id}`;
 }
 

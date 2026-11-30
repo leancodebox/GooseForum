@@ -106,7 +106,7 @@ func TestListAndDetailAgreeOnMainCategory(t *testing.T) {
 	// The one rule the model still needs: the public category is an auxiliary
 	// tag on the restricted-main topic, so browsing it must not surface that
 	// topic even though the tag itself is readable.
-	categoryPage := hotdataserve.GetTopicsByCategorySimpleVo(publicCategoryID, "new", 1, "public", readable, true, false)
+	categoryPage := hotdataserve.GetTopicsByCategorySimpleVo(publicCategoryID, "new", 1, "public", readable, true, false, "")
 	for _, item := range categoryPage.Topics {
 		if item != nil && item.Id == restrictedMainTopicID {
 			t.Fatal("auxiliary category listing leaked a topic whose main category is restricted")

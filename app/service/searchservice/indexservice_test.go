@@ -25,7 +25,7 @@ func TestUnpublishedTopicDeletesOnlyItsSearchDocument(t *testing.T) {
 	}))
 	defer server.Close()
 	index := meilisearch.New(server.URL).Index(TopicIndex)
-	task, err := syncTopicSearchDocument(index, &topics.Entity{Id: 123, Status: 0}, nil)
+	task, err := syncTopicSearchDocument(index, &topics.Entity{Id: 123, Status: 0}, nil, false)
 	if err != nil {
 		t.Fatal(err)
 	}

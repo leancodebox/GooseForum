@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { PagePayload, TopicPayload } from "@gooseforum/client";
 import type { TFunction } from "i18next";
 import {
+  Square, SquareCheck,
   ChevronLeft,
   ChevronRight,
   Grid3X3,
@@ -296,16 +297,19 @@ const TopicRow = memo(function TopicRow({
             <GooseLink
               href={topic.url}
               data-slot="topic-row-title"
-              className="line-clamp-2 min-w-0 text-base font-medium leading-[1.35] group-hover:text-primary sm:text-[17px] lg:block lg:truncate lg:text-base lg:leading-6"
+              className="line-clamp-2 min-w-0 text-base font-medium leading-[1.35] group-hover:text-primary sm:text-[17px] lg:flex lg:items-center lg:text-base lg:leading-6"
             >
               {showPinned && topic.pinWeight > 0 ? (
                 <Pin
                   data-slot="topic-row-pin"
                   aria-hidden="true"
-                  className="mr-2 inline size-[1em] rotate-45 align-middle text-destructive"
+                  className="mr-2 inline size-[1em] shrink-0 rotate-45 align-[-0.125em] text-destructive"
                 />
               ) : null}
-              {topic.title}
+              {topic.isQuestion && (topic.solved
+                ? <SquareCheck role="img" aria-label={t("qaSolved")} className="mr-1 inline size-[1em] shrink-0 align-[-0.125em] text-success" />
+                : <Square role="img" aria-label={t(topic.solved === false ? "qaUnsolved" : "qaQuestion")} className="mr-1 inline size-[1em] shrink-0 align-[-0.125em] text-muted-foreground" />)}
+              <span className="lg:truncate">{topic.title}</span>
             </GooseLink>
             {topic.unseen ? (
               <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary lg:mt-0" />
