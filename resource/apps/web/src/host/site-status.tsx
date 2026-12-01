@@ -52,7 +52,8 @@ export function SiteStatusNotice({ api, initialDeployment, admin = false }: {
     window.addEventListener('online', visible)
     window.addEventListener('vite:preloadError', preloadFailed)
     const timer = window.setInterval(() => void check(), 30_000)
-    void check()
+    // Skip the initial fetch if this effect is cleaned up in the same turn.
+    void Promise.resolve().then(check)
     return () => {
       stopped = true
       request?.abort()

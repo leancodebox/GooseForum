@@ -65,6 +65,7 @@ export default defineConfig(({ command, mode }) => {
         '@dnd-kit/sortable',
         '@dnd-kit/utilities',
         '@gooseforum/theme-default > cropperjs',
+        '@gooseforum/theme-default > simple-icons',
         '@gooseforum/ui > mermaid',
         '@gooseforum/theme-default > qrcode.react',
         '@gooseforum/theme-default > @hcaptcha/react-hcaptcha',

@@ -357,6 +357,13 @@ test.beforeEach(async ({ page }) => {
   })
   await page.route(url => url.pathname.startsWith('/api/'), async route => {
     const { pathname } = new URL(route.request().url())
+    if (pathname === '/api/forum/get-site-statistics') return route.fulfill({ json: { code: 0, result: {
+      userCount: 1, userMonthCount: 1, topicMaxId: 10, topicMonthCount: 1, postMaxId: 20, linksCount: 0,
+    } } })
+    if (pathname === '/api/admin/badges' || pathname === '/api/admin/traffic-overview') {
+      return route.fulfill({ json: { code: 0, result: [] } })
+    }
+    if (pathname === '/api/admin/server-version') return route.fulfill({ json: { code: 0, result: { version: 'dev' } } })
     if (pathname === '/api/markdown-preview' || pathname === '/api/admin/announcement-preview') return route.fallback()
     if (route.request().url().includes('/api/forum/topics/watch')) {
       await route.fulfill({ json: { code: 0, result: true } })

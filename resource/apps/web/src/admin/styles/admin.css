@@ -37,7 +37,3 @@
     width: 100%;
   }
 }
-
-.goose-admin-document .sidebar-nav-link[aria-current="page"] {
-  color: color-mix(in srgb, var(--primary) 80%, var(--foreground));
-}

@@ -1,6 +1,14 @@
 import { expect, test } from './fixtures'
 import type { Locator, Page } from '@playwright/test'
 
+async function openDateRange(page: Page, start: string, end: string) {
+  const label = await page.evaluate(([from, to]) => {
+    const formatter = new Intl.DateTimeFormat('zh', { dateStyle: 'medium' })
+    return formatter.formatRange(new Date(from + 'T00:00:00'), new Date(to + 'T00:00:00'))
+  }, [start, end])
+  await page.getByRole('button', { name: label, exact: true }).click()
+}
+
 async function prepareDashboard(page: Page) {
   await page.clock.setFixedTime(new Date('2026-11-17T12:00:00Z'))
   await page.route('**/__goose_page/**', route => route.fulfill({ json: {
@@ -18,7 +26,7 @@ async function prepareDashboard(page: Page) {
   await page.goto('/admin?lang=zh')
   await expect(page.getByText('流量概览', { exact: true })).toBeVisible()
   await page.addStyleTag({ content: '[data-slot="calendar"] *, [data-slot="popover-content"] { transition: none !important; animation: none !important; }' })
-  await page.getByRole('button', { name: /2026年11月11日.*2026年11月17日/ }).click()
+  await openDateRange(page, '2026-11-11', '2026-11-17')
   const popup = page.locator('[data-slot="popover-content"][data-state="open"]')
   await expect(popup).toBeVisible()
   return { popup, requests }
@@ -87,6 +95,7 @@ for (const theme of ['gf-light', 'gf-dark']) {
     const { popup } = await prepareDashboard(page)
     await page.evaluate(theme => document.documentElement.setAttribute('data-theme', theme), theme)
     await day(popup, '2026-11-10').click()
+    await day(popup, '2026-11-17').click()
     await expect(day(popup, '2026-11-10')).toHaveAttribute('data-range-start', 'true')
     await expect(day(popup, '2026-11-17')).toHaveAttribute('data-range-end', 'true')
     for (const date of ['2026-11-10', '2026-11-17', '2026-11-12', '2026-11-09']) {
@@ -104,13 +113,14 @@ for (const theme of ['gf-light', 'gf-dark']) {
   })
 }
 
-test('keeps same-day, cross-week and cross-month ranges usable with apply, cancel and presets', async ({ page }, info) => {
+test('keeps same-day, cross-week and cross-month ranges usable with apply, cancel and presets', async ({ page, isMobile }, info) => {
   const { popup, requests } = await prepareDashboard(page)
   await day(popup, '2026-11-10').click()
   await popup.getByRole('button', { name: '取消', exact: true }).click()
   await expect(popup).not.toBeVisible()
   expect(requests).toHaveLength(1)
-  await page.getByRole('button', { name: /2026年11月11日.*2026年11月17日/ }).click()
+  await openDateRange(page, '2026-11-11', '2026-11-17')
+  await day(popup, '2026-11-17').click()
   await day(popup, '2026-11-17').click()
   await expect(day(popup, '2026-11-17')).toHaveAttribute('data-range-start', 'true')
   await expect(day(popup, '2026-11-17')).toHaveAttribute('data-range-end', 'true')
@@ -151,17 +161,21 @@ test('keeps same-day, cross-week and cross-month ranges usable with apply, cance
   }
   await popup.getByRole('button', { name: '应用', exact: true }).click()
   await expect.poll(() => requests.at(-1)).toEqual({ startDate: '2026-11-17', endDate: '2026-11-17' })
-  await page.getByRole('button', { name: /2026年11月17日.*2026年11月17日/ }).click()
+  await openDateRange(page, '2026-11-17', '2026-11-17')
+  if (isMobile) await popup.locator('.rdp-button_previous').click()
   await day(popup, '2026-10-30').click()
+  if (isMobile) await popup.locator('.rdp-button_next').click()
   await day(popup, '2026-11-05').click()
+  if (isMobile) await popup.locator('.rdp-button_previous').click()
   await expect(day(popup, '2026-10-30')).toHaveAttribute('data-range-start', 'true')
+  if (isMobile) await popup.locator('.rdp-button_next').click()
   await expect(day(popup, '2026-11-05')).toHaveAttribute('data-range-end', 'true')
   await expect(day(popup, '2026-11-02')).toHaveAttribute('data-range-middle', 'true')
   await expectVisibleFocusRing(page, day(popup, '2026-11-05'))
   await page.screenshot({ path: info.outputPath('calendar-cross-month.png'), fullPage: true })
   await popup.getByRole('button', { name: '应用', exact: true }).click()
   await expect.poll(() => requests.at(-1)).toEqual({ startDate: '2026-10-30', endDate: '2026-11-05' })
-  await page.getByRole('button', { name: /2026年10月30日.*2026年11月5日/ }).click()
+  await openDateRange(page, '2026-10-30', '2026-11-05')
   await popup.getByRole('button', { name: '近 7 天', exact: true }).click()
   await expect.poll(() => requests.at(-1)).toEqual({ startDate: '2026-11-11', endDate: '2026-11-17' })
   await expect(popup).not.toBeVisible()

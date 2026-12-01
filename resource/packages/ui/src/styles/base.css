@@ -9,7 +9,8 @@
   visibility: hidden;
 }
 .sidebar-nav-link[aria-current="page"] {
-  @apply bg-primary/10 text-primary;
+  @apply bg-primary/10;
+  color: color-mix(in srgb, var(--primary) 80%, var(--foreground));
 }
 .sidebar-nav-link[aria-current="page"]:hover {
   @apply bg-primary/15;
