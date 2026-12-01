@@ -33,8 +33,8 @@ func TestAltchaRedemption(t *testing.T) {
 		t.Fatalf("solve: %v", err)
 	}
 	token := encodeAltchaProof(t, challenge, *solution)
-	if VerifyAltcha(token, "register") {
-		t.Fatal("accepted a login proof for registration")
+	if VerifyAltcha(token, "register") || VerifyAltcha(token, "forgot") {
+		t.Fatal("accepted a login proof for another action")
 	}
 	if VerifyAltcha(encodeAltchaProof(t, challenge, altcha.Solution{}), "login") {
 		t.Fatal("accepted an empty solution")

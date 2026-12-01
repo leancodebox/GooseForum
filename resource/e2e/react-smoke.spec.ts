@@ -4754,8 +4754,44 @@ for (const canModerate of [false, true]) test(`hides another author's edit histo
   expect(requests).toBe(0)
 })
 
+test('uses a fresh ALTCHA proof for password recovery', async ({ page }) => {
+  await page.route('**/__goose_page/login**', route => route.fulfill({ json: {
+    ...homePage, component: 'auth.login', url: '/login', props: {
+      initialMode: 'login', oauthProviders: [], registrationCaptcha: 'altcha',
+    },
+  } }))
+  // A low-cost Go-issued challenge. The browser runs the real ALTCHA worker.
+  await page.route('**/api/altcha-challenge?action=forgot', route => route.fulfill({ json: {
+    parameters: {
+      algorithm: 'PBKDF2/SHA-256', cost: 1000, keyLength: 32, data: { action: 'forgot' },
+      nonce: '05ddbe4d7a8aa25ab533d5e86af41eec', salt: 'c1c5bbe1ccafc394d24a7fc4f72bd17d',
+      keyPrefix: 'cb489a9d995ed6741dfc726dafc6b3b2', keySignature: 'f40d4c24672619181aeefa20fdcb31b7d6e2b931feb9e339d9de8ce963472591',
+    },
+    signature: '829e8a34fd24a020b4b9edd95993b742a85a7c47c129f0b283b6a847111bfcbb',
+  } }))
+  const requests: Array<{ email: string; captchaToken: string }> = []
+  await page.route('**/api/forgot-password', route => {
+    requests.push(route.request().postDataJSON())
+    return route.fulfill({ json: { code: 1, messageCode: 'auth.captcha.invalid' } })
+  })
+  await page.goto('/login?lang=en')
+  await page.getByRole('button', { name: /forgot password/i }).click()
+  await expect(page.getByLabel('Captcha', { exact: true })).toHaveCount(0)
+  await page.getByLabel('Registered email').fill('pending@example.com')
+  const widget = page.locator('altcha-widget')
+  await expect(widget.getByRole('checkbox')).toBeChecked()
+  await page.getByRole('button', { name: 'Send reset email' }).click()
+  await expect(page.getByRole('alert')).toBeVisible()
+  expect(requests).toHaveLength(1)
+  expect(requests[0].email).toBe('pending@example.com')
+  expect(JSON.parse(Buffer.from(requests[0].captchaToken, 'base64').toString())).toMatchObject({
+    challenge: { parameters: { data: { action: 'forgot' } } }, solution: { counter: 2 },
+  })
+  await expect(widget.getByRole('checkbox')).not.toBeChecked()
+})
+
 for (const provider of ['hcaptcha', 'recaptcha_v2', 'recaptcha_v3']) {
-  for (const action of ['login', 'register']) test(`submits the ${provider} ${action} proof`, async ({ page }) => {
+  for (const action of ['login', 'register', 'forgot']) test(`submits the ${provider} ${action} proof`, async ({ page }) => {
     await page.route('**/__goose_page/login**', route => route.fulfill({ json: {
       ...homePage, component: 'auth.login', url: '/login', props: {
         initialMode: action, redirectUrl: '/', oauthProviders: [],
@@ -4786,13 +4822,17 @@ for (const provider of ['hcaptcha', 'recaptcha_v2', 'recaptcha_v3']) {
       } } }))
     }
     let submitted: unknown
-    await page.route(`**/api/${action}`, route => {
+    await page.route(`**/api/${action === 'forgot' ? 'forgot-password' : action}`, route => {
       submitted = route.request().postDataJSON()
       return route.fulfill({ json: { code: 1, messageCode: 'auth.email.exists' } })
     })
     await page.goto(`/login?mode=${action}&lang=en`)
-    await page.getByLabel(action === 'login' ? 'Username or email' : 'Username', { exact: true }).fill('pending-user')
-    await page.getByLabel('Password', { exact: true }).fill('password123')
+    if (action === 'forgot') {
+      await page.getByLabel('Registered email').fill('pending@example.com')
+    } else {
+      await page.getByLabel(action === 'login' ? 'Username or email' : 'Username', { exact: true }).fill('pending-user')
+      await page.getByLabel('Password', { exact: true }).fill('password123')
+    }
     if (action === 'register') {
       await page.getByLabel('Email', { exact: true }).fill('pending@example.com')
       await page.getByLabel('Confirm password').fill('password123')
@@ -4803,7 +4843,7 @@ for (const provider of ['hcaptcha', 'recaptcha_v2', 'recaptcha_v3']) {
     } else {
       await page.getByRole('button', { name: 'Complete test challenge' }).click()
     }
-    await page.getByRole('button', { name: action === 'register' ? 'Create account' : 'Log in' }).click()
+    await page.getByRole('button', { name: { register: 'Create account', login: 'Log in', forgot: 'Send reset email' }[action] }).click()
     await expect.poll(() => submitted).toMatchObject({ captchaToken: provider === 'recaptcha_v3' ? `public-key:${action}` : 'widget-token' })
   })
 }

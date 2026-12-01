@@ -16,6 +16,8 @@ import (
 	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 )
 
+var ErrInvalidAltchaAction = errors.New("invalid challenge action")
+
 var altchaIssueLimits = limiter{entries: make(map[string]counter)}
 var altchaPending = sharedcache.Cache[bool]{Name: "altcha-pending"}
 
@@ -49,8 +51,8 @@ func altchaCounterBase(difficulty string) (int, error) {
 }
 
 func NewAltchaChallenge(action, ip, difficulty string) (altcha.Challenge, error) {
-	if action != "login" && action != "register" {
-		return altcha.Challenge{}, errors.New("invalid challenge action")
+	if action != "login" && action != "register" && action != "forgot" {
+		return altcha.Challenge{}, ErrInvalidAltchaAction
 	}
 	addr, err := netip.ParseAddr(ip)
 	if err != nil {

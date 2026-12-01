@@ -118,6 +118,11 @@ describe('LoginPageView', () => {
     await user.click(screen.getByRole('button', { name: /forgot/i }))
     expect(await screen.findByLabelText('Captcha')).toBeTruthy()
     expect(auth.captcha).toHaveBeenCalledTimes(1)
+    auth.forgotPassword.mockResolvedValue({ message: 'Queued' })
+    await user.type(screen.getByLabelText('Registered email'), 'member@example.com')
+    await user.type(screen.getByLabelText('Captcha'), '1234')
+    await user.click(screen.getByRole('button', { name: 'Send reset email' }))
+    expect(auth.forgotPassword).toHaveBeenCalledWith('member@example.com', { captchaId: 'captcha-id', captchaCode: '1234' })
   })
 
   it('loads and refreshes the captcha through the runtime API', async () => {

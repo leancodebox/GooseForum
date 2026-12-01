@@ -38,7 +38,7 @@ test('configures a hosted registration captcha', async ({ page }) => {
     return route.fulfill({ json: { code: 0, result: true } });
   });
   await page.goto('/admin/settings/security?lang=en');
-  const captcha = page.getByRole('combobox', { name: 'Login and registration verification' });
+  const captcha = page.getByRole('combobox', { name: 'Login, registration and password recovery verification' });
   await expect(captcha).toHaveText('Numeric image CAPTCHA');
   await captcha.click();
   await expect(page.getByRole('option')).toHaveCount(6);
@@ -66,6 +66,6 @@ test('configures a hosted registration captcha', async ({ page }) => {
   await page.getByLabel('Site Key', { exact: true }).fill('another-key');
   await expect(page.getByLabel('Secret Key', { exact: true })).toHaveAccessibleDescription('Enter the secret from your verification provider.');
   await captcha.click();
-  await page.getByRole('option', { name: 'No CAPTCHA' }).click();
+  await page.getByRole('option', { name: 'Off for login and registration (password recovery uses an image captcha)' }).click();
   await expect(page.getByLabel('Secret Key', { exact: true })).toHaveCount(0);
 });

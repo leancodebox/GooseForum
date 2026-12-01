@@ -67,11 +67,11 @@ func AltchaChallenge(c *gin.Context) {
 		return
 	}
 	action := c.Query("action")
-	if action != "login" && action != "register" {
+	challenge, err := registrationservice.NewAltchaChallenge(action, c.ClientIP(), settings.RegistrationCaptcha.Difficulty)
+	if errors.Is(err, registrationservice.ErrInvalidAltchaAction) {
 		c.Status(http.StatusBadRequest)
 		return
 	}
-	challenge, err := registrationservice.NewAltchaChallenge(action, c.ClientIP(), settings.RegistrationCaptcha.Difficulty)
 	if errors.Is(err, registrationservice.ErrRateLimited) {
 		c.Status(http.StatusTooManyRequests)
 		return
@@ -84,7 +84,7 @@ func AltchaChallenge(c *gin.Context) {
 }
 
 func validAuthCaptcha(c *gin.Context, cfg *pageConfig.RegistrationCaptcha, action, id, answer, token string) bool {
-	if cfg == nil || cfg.Provider == "image" {
+	if cfg == nil || cfg.Provider == "image" || (action == "forgot" && cfg.Provider == "none") {
 		return verifyImageCaptcha(id, answer)
 	}
 	if cfg.Provider == "altcha" {

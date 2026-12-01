@@ -541,14 +541,19 @@ func ChangePassword(req component.BetterRequest[ChangePasswordReq]) component.Re
 
 // ForgotPasswordReq is the password reset email request.
 type ForgotPasswordReq struct {
-	Email       string `json:"email" validate:"required,email"`
-	CaptchaId   string `json:"captchaId" validate:"required"`
-	CaptchaCode string `json:"captchaCode" validate:"required"`
+	Email        string `json:"email" validate:"required,email"`
+	CaptchaId    string `json:"captchaId"`
+	CaptchaCode  string `json:"captchaCode"`
+	CaptchaToken string `json:"captchaToken"`
 }
 
 // ForgotPassword 忘记密码 - 发送重置邮件
 func ForgotPassword(req component.BetterRequest[ForgotPasswordReq]) component.Response {
-	if !captchaOpt.VerifyCaptcha(req.Params.CaptchaId, req.Params.CaptchaCode) {
+	security, err := hotdataserve.LoadSecuritySettings()
+	if err != nil {
+		return component.FailResponseCode(component.MessageOperationFailed, nil)
+	}
+	if !validAuthCaptcha(req.GinContext, security.RegistrationCaptcha, "forgot", req.Params.CaptchaId, req.Params.CaptchaCode, req.Params.CaptchaToken) {
 		return component.FailResponseCode(component.MessageAuthCaptchaInvalid, nil)
 	}
 	if err := registrationservice.AllowMail(req.GinContext.ClientIP(), req.Params.Email); err != nil {

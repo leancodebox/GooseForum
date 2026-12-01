@@ -41,7 +41,7 @@ import { AuthLocaleSwitcher } from './auth-locale-switcher'
 const AltchaChallenge = lazy(() => import('./altcha-challenge'))
 const AuthChallenge = lazy(() => import('./auth-challenge'))
 
-type Mode = 'login' | 'register' | 'forgot'
+type Mode = LoginPageProps['initialMode']
 
 interface LoginPageViewProps {
   layout: LayoutPayload
@@ -57,9 +57,10 @@ export function LoginPageView({ layout, page }: LoginPageViewProps) {
   const [oauthMfa, setOAuthMfa] = useState(mfa)
   const [mfaCode, setMfaCode] = useState('')
   const [captcha, setCaptcha] = useState({ id: '', image: '' })
-  const provider = page.registrationCaptcha ?? 'image'
+  const configuredProvider = page.registrationCaptcha ?? 'image'
+  const provider = mode === 'forgot' && configuredProvider === 'none' ? 'image' : configuredProvider
   const needsToken = provider !== 'none' && provider !== 'image'
-  const needsImage = !mfa && (mode === 'forgot' || provider === 'image')
+  const needsImage = !mfa && provider === 'image'
   const proof = useRef<(() => Promise<string>) | null>(null)
   const [challengeAttempt, setChallengeAttempt] = useState(0)
   const [captchaLoading, setCaptchaLoading] = useState(false)
@@ -220,28 +221,30 @@ export function LoginPageView({ layout, page }: LoginPageViewProps) {
     event.preventDefault()
     const email = forgotForm.email.trim()
     const captchaCode = forgotForm.captcha.trim()
-    if (!email || !captchaCode) {
+    if (!email || (provider === 'image' && !captchaCode)) {
       setError(t('validation.forgotRequired'))
       return
     }
 
     setPending('forgot')
+    setNotice('')
     setError('')
     try {
-      const result = await runtime.api.auth.forgotPassword(email, captcha.id, captchaCode)
+      const fields = await readCaptcha(captchaCode)
+      if (!fields) return
+      const result = await runtime.api.auth.forgotPassword(email, fields)
       setNotice(result.message || t('server.passwordResetMailQueued'))
-      setForgotForm((current) => ({ ...current, captcha: '' }))
-      void refreshCaptcha()
     } catch (nextError) {
       setError(resolveError(nextError, t('validation.resetEmailFailed')))
-      setForgotForm((current) => ({ ...current, captcha: '' }))
-      void refreshCaptcha()
     } finally {
       setPending(null)
     }
+    setForgotForm(current => ({ ...current, captcha: '' }))
+    if (needsImage) void refreshCaptcha()
+    else setChallengeAttempt(n => n + 1)
   }
 
-  const tokenChallenge = mode !== 'forgot' && needsToken && (
+  const tokenChallenge = needsToken && (
     <Suspense fallback={<Spinner />}>
       {provider === 'altcha'
         ? <AltchaChallenge key={mode + challengeAttempt} action={mode} proof={proof} />
@@ -437,7 +440,7 @@ export function LoginPageView({ layout, page }: LoginPageViewProps) {
                         value={forgotForm.email}
                         onChange={(event) => setForgotForm((current) => ({ ...current, email: event.target.value }))}
                       />
-                      <CaptchaField
+                      {needsImage && <CaptchaField
                         value={forgotForm.captcha}
                         onChange={(value) => setForgotForm((current) => ({ ...current, captcha: value }))}
                         image={captcha.image}
@@ -446,7 +449,8 @@ export function LoginPageView({ layout, page }: LoginPageViewProps) {
                         imageAlt={t('captchaAlt')}
                         refreshLabel={t('refreshCaptcha')}
                         onRefresh={() => void refreshCaptcha()}
-                      />
+                      />}
+                      {tokenChallenge}
                       <SubmitButton pending={pending === 'forgot'}>{t('sendResetEmail')}</SubmitButton>
                       <Button type="button" variant="link" onClick={() => switchMode('login')}>
                         {t('backToLogin')}

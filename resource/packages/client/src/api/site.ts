@@ -125,7 +125,10 @@ export function createSiteApi(http: GooseHttpClient): GooseSiteApi {
         captchaCode: input.captchaCode,
         invitationCode: input.invitationCode,
       }),
-      forgotPassword: (email, captchaId, captchaCode) => postWithMeta(http, route('authForgotPassword'), { email, captchaId, captchaCode }),
+      forgotPassword: (email, ...captcha) => {
+        const fields = captcha.length === 2 ? { captchaId: captcha[0], captchaCode: captcha[1] } : captcha[0]
+        return postWithMeta(http, route('authForgotPassword'), { email, ...fields })
+      },
       resetPassword: (token, newPassword) => postWithMeta(http, route('authResetPassword'), { token, newPassword }),
       logout: () => post(http, route('authLogout')),
     },

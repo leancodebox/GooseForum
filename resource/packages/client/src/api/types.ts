@@ -308,7 +308,7 @@ export interface GooseSiteApi {
     login(input: LoginInput): Promise<{ mfaRequired?: boolean } | void>
     mfaLogin(code: string): Promise<{ redirect: string }>
     register(input: RegisterInput): Promise<GooseApiResult<void>>
-    forgotPassword(email: string, captchaId: string, captchaCode: string): Promise<GooseApiResult<void>>
+    forgotPassword(email: string, ...captcha: [captchaId: string, captchaCode: string] | [fields: Pick<LoginInput, 'captchaId' | 'captchaCode' | 'captchaToken'>]): Promise<GooseApiResult<void>>
     resetPassword(token: string, newPassword: string): Promise<GooseApiResult<void>>
     logout(): Promise<void>
   }

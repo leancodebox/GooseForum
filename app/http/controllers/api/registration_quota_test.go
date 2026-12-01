@@ -1,16 +1,19 @@
 package api
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"testing"
 	"time"
 
+	altcha "github.com/altcha-org/altcha-lib-go/v2"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
+	"github.com/leancodebox/GooseForum/app/service/registrationservice"
 )
 
 func TestInvalidRegistrationCaptchaCannotExhaustSignupQuota(t *testing.T) {
@@ -146,5 +149,43 @@ func TestPasswordLoginCaptchaAndAttemptLimit(t *testing.T) {
 	}
 	if got := attempt(quotaPeer, "invalid"); got.MessageCode != component.MessageLoginRateLimited {
 		t.Fatalf("expected limit before decryption, got %s", got.MessageCode)
+	}
+}
+
+func TestForgotPasswordUsesConfiguredCaptcha(t *testing.T) {
+	db := dbconnect.Connect()
+	preserveSecuritySettings(t, db)
+	setProvider := func(provider string) {
+		t.Helper()
+		if err := pageConfig.SaveConfig(pageConfig.SecuritySettings, fmt.Sprintf(`{"registrationCaptcha":{"provider":%q}}`, provider)); err != nil {
+			t.Fatal(err)
+		}
+		hotdataserve.ClearSecuritySettingsConfigCache()
+	}
+	ctx, _ := mfaAPIContext("", nil)
+	req := component.BetterRequest[ForgotPasswordReq]{GinContext: ctx, Params: ForgotPasswordReq{Email: fmt.Sprintf("absent-%d@example.com", time.Now().UnixNano())}}
+	setProvider("none")
+	if got := ForgotPassword(req).Data.MessageCode; got != component.MessageAuthCaptchaInvalid {
+		t.Fatalf("missing recovery image: %s", got)
+	}
+	setProvider("altcha")
+	challenge, err := registrationservice.NewAltchaChallenge("forgot", "192.0.2.23", "low")
+	if err != nil {
+		t.Fatal(err)
+	}
+	solution, err := altcha.SolveChallenge(altcha.SolveChallengeOptions{Challenge: challenge, DeriveKey: altcha.DeriveKeyPBKDF2()})
+	if err != nil || solution == nil {
+		t.Fatalf("solve: %v", err)
+	}
+	raw, err := json.Marshal(altcha.Payload{Challenge: challenge, Solution: *solution})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Params.CaptchaToken = base64.StdEncoding.EncodeToString(raw)
+	if got := ForgotPassword(req).Data.MessageCode; got != component.MessageAuthResetMailQueued {
+		t.Fatalf("valid recovery proof: %s", got)
+	}
+	if got := ForgotPassword(req).Data.MessageCode; got != component.MessageAuthCaptchaInvalid {
+		t.Fatalf("reused recovery proof: %s", got)
 	}
 }

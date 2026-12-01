@@ -5,9 +5,9 @@ import 'altcha/i18n/zh-cn'
 import 'altcha/i18n/it'
 import 'altcha/i18n/ja'
 import 'altcha/i18n/ru'
-import type { AuthProof } from './auth-challenge'
+import type { AuthAction, AuthProof } from './auth-challenge'
 
-export default function AltchaChallenge({ action, proof }: { action: 'login' | 'register'; proof: AuthProof }) {
+export default function AltchaChallenge({ action, proof }: { action: AuthAction; proof: AuthProof }) {
   const ref = useRef<HTMLElement>(null)
   useEffect(() => {
     const widget = ref.current!

@@ -209,14 +209,14 @@
     }
   },
   "captchaNone": {
-    "source": "不启用验证码",
+    "source": "登录与注册不验证（找回密码使用数字验证码）",
     "translations": {
-      "en": {"text":"No CAPTCHA","sourceRevision":"a6ef827e2389cc4c10b716876a10467a5e0cbb27b9d76beedffdfb3f0eb01d42","reviewed":true},
-      "ja": {"text":"画像認証なし","sourceRevision":"a6ef827e2389cc4c10b716876a10467a5e0cbb27b9d76beedffdfb3f0eb01d42","reviewed":true},
-      "it": {"text":"Nessun CAPTCHA","sourceRevision":"a6ef827e2389cc4c10b716876a10467a5e0cbb27b9d76beedffdfb3f0eb01d42","reviewed":true},
-      "ru": {"text":"Без капчи","sourceRevision":"a6ef827e2389cc4c10b716876a10467a5e0cbb27b9d76beedffdfb3f0eb01d42","reviewed":true},
-      "ko": {"text":"CAPTCHA 사용 안 함","sourceRevision":"a6ef827e2389cc4c10b716876a10467a5e0cbb27b9d76beedffdfb3f0eb01d42","reviewed":true},
-      "fr": {"text":"Sans CAPTCHA","sourceRevision":"a6ef827e2389cc4c10b716876a10467a5e0cbb27b9d76beedffdfb3f0eb01d42","reviewed":true}
+      "en": {"text":"Off for login and registration (password recovery uses an image captcha)","sourceRevision":"5cf6d849411ad2a16e9bccd8f7d43bee6aae26ca5a3114841a5dbd6ba440a71c","reviewed":true},
+      "ja": {"text":"ログインと登録では無効（パスワード再設定には画像認証を使用）","sourceRevision":"5cf6d849411ad2a16e9bccd8f7d43bee6aae26ca5a3114841a5dbd6ba440a71c","reviewed":true},
+      "it": {"text":"Disattivata per accesso e registrazione (captcha immagine per il recupero password)","sourceRevision":"5cf6d849411ad2a16e9bccd8f7d43bee6aae26ca5a3114841a5dbd6ba440a71c","reviewed":true},
+      "ru": {"text":"Отключена для входа и регистрации (при восстановлении пароля используется код с картинки)","sourceRevision":"5cf6d849411ad2a16e9bccd8f7d43bee6aae26ca5a3114841a5dbd6ba440a71c","reviewed":true},
+      "ko": {"text":"로그인 및 가입 시 사용 안 함 (비밀번호 재설정 시 이미지 인증 사용)","sourceRevision":"5cf6d849411ad2a16e9bccd8f7d43bee6aae26ca5a3114841a5dbd6ba440a71c","reviewed":true},
+      "fr": {"text":"Désactivée pour la connexion et l’inscription (captcha visuel pour la récupération du mot de passe)","sourceRevision":"5cf6d849411ad2a16e9bccd8f7d43bee6aae26ca5a3114841a5dbd6ba440a71c","reviewed":true}
     }
   },
   "captchaRecaptchaV2": {
@@ -495,14 +495,14 @@
     }
   },
   "registrationCaptcha": {
-    "source": "登录与注册验证方式",
+    "source": "登录、注册与找回密码验证方式",
     "translations": {
-      "en": {"text":"Login and registration verification","sourceRevision":"ce61f82b948a8c7280f0b2226a976f721e82ff74020b7be3fa259aecd9a53bfd","reviewed":true},
-      "ja": {"text":"ログインと登録確認","sourceRevision":"ce61f82b948a8c7280f0b2226a976f721e82ff74020b7be3fa259aecd9a53bfd","reviewed":true},
-      "it": {"text":"Login e verifica della registrazione","sourceRevision":"ce61f82b948a8c7280f0b2226a976f721e82ff74020b7be3fa259aecd9a53bfd","reviewed":true},
-      "ru": {"text":"Проверка при входе и регистрации","sourceRevision":"ce61f82b948a8c7280f0b2226a976f721e82ff74020b7be3fa259aecd9a53bfd","reviewed":true},
-      "ko": {"text":"로그인 및 등록 검증","sourceRevision":"ce61f82b948a8c7280f0b2226a976f721e82ff74020b7be3fa259aecd9a53bfd","reviewed":true},
-      "fr": {"text":"Vérification de la connexion et de l’enregistrement","sourceRevision":"ce61f82b948a8c7280f0b2226a976f721e82ff74020b7be3fa259aecd9a53bfd","reviewed":true}
+      "en": {"text":"Login, registration and password recovery verification","sourceRevision":"4dbe9a3ceed1a8f0ac3786d9f507372c65fb654188cfd10f001b93e25ef418e3","reviewed":true},
+      "ja": {"text":"ログイン・登録・パスワード再設定の認証方式","sourceRevision":"4dbe9a3ceed1a8f0ac3786d9f507372c65fb654188cfd10f001b93e25ef418e3","reviewed":true},
+      "it": {"text":"Verifica per accesso, registrazione e recupero password","sourceRevision":"4dbe9a3ceed1a8f0ac3786d9f507372c65fb654188cfd10f001b93e25ef418e3","reviewed":true},
+      "ru": {"text":"Проверка при входе, регистрации и восстановлении пароля","sourceRevision":"4dbe9a3ceed1a8f0ac3786d9f507372c65fb654188cfd10f001b93e25ef418e3","reviewed":true},
+      "ko": {"text":"로그인, 가입 및 비밀번호 재설정 인증 방식","sourceRevision":"4dbe9a3ceed1a8f0ac3786d9f507372c65fb654188cfd10f001b93e25ef418e3","reviewed":true},
+      "fr": {"text":"Vérification pour la connexion, l’inscription et la récupération du mot de passe","sourceRevision":"4dbe9a3ceed1a8f0ac3786d9f507372c65fb654188cfd10f001b93e25ef418e3","reviewed":true}
     }
   },
   "registrationEmailLimit": {

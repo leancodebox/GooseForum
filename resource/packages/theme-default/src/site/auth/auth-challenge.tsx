@@ -1,3 +1,4 @@
+import type { LoginPageProps } from '@gooseforum/client'
 import { useEffect, type RefObject } from 'react'
 import HCaptcha from '@hcaptcha/react-hcaptcha'
 import ReCAPTCHA from 'react-google-recaptcha'
@@ -5,9 +6,9 @@ import { GoogleReCaptchaProvider, useGoogleReCaptcha } from 'react-google-recapt
 
 export type AuthProof = RefObject<(() => Promise<string>) | null>
 
-type Action = 'login' | 'register'
+export type AuthAction = LoginPageProps['initialMode']
 
-function ScoreChallenge({ proof, action }: { proof: AuthProof; action: Action }) {
+function ScoreChallenge({ proof, action }: { proof: AuthProof; action: AuthAction }) {
   const { executeRecaptcha } = useGoogleReCaptcha()
   useEffect(() => {
     proof.current = executeRecaptcha ? () => executeRecaptcha(action) : null
@@ -17,7 +18,7 @@ function ScoreChallenge({ proof, action }: { proof: AuthProof; action: Action })
 }
 
 interface Props {
-  action: Action
+  action: AuthAction
   provider: 'hcaptcha' | 'recaptcha_v2' | 'recaptcha_v3'
   siteKey: string
   proof: AuthProof
