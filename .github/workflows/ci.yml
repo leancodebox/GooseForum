@@ -152,9 +152,20 @@ jobs:
         working-directory: resource
         run: pnpm install --frozen-lockfile
 
-      - name: Build
+      - name: Build React assets
         working-directory: resource
         run: pnpm build
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build Linux executable with embedded React assets
+        env:
+          CGO_ENABLED: '0'
+        run: go build -trimpath -tags=nomsgpack -o gooseforum .
 
       - name: Upload production assets for Go tests
         uses: actions/upload-artifact@v6
@@ -162,6 +173,45 @@ jobs:
           name: react-assets
           path: resource/static/dist/react
           include-hidden-files: true
+
+  build-windows:
+    name: Windows build
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: resource/package.json
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: resource/.node-version
+          cache: pnpm
+          cache-dependency-path: resource/pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: resource
+        run: pnpm install --frozen-lockfile
+
+      - name: Build React assets
+        working-directory: resource
+        run: pnpm build
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build Windows executable with embedded React assets
+        env:
+          CGO_ENABLED: '0'
+        run: go build -trimpath -tags=nomsgpack -o gooseforum.exe .
 
   react-quality:
     name: React quality gates
