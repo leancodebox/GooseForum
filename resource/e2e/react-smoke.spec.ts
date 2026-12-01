@@ -238,6 +238,7 @@ const responsiveTopics = [
   ...Array.from({ length: 12 }, (_, index) => ({
     ...compactResponsiveTopic,
     id: 200 + index,
+    solved: false,
     title: `A later page topic ${index + 1}`,
     url: '/p/test/60?transition=slow',
   })),
@@ -536,6 +537,9 @@ test('uses the compact topic information hierarchy only on mobile', async ({ pag
   await expect(pin).toBeVisible()
   await expect(title.locator("svg")).toHaveCount(1)
   await expect(page.getByAltText('Responsive list badge')).toHaveCount(0)
+  const unsolvedTitle = rows.nth(2).locator('[data-slot="topic-row-title"]')
+  await expect(unsolvedTitle).toHaveText('A later page topic 1')
+  await expect(unsolvedTitle.locator('svg')).toHaveCount(0)
   const questionTitle = compactRow.locator('[data-slot="topic-row-title"]')
   const [questionIconBox, questionTextBox, titleFontSize] = await Promise.all([
     questionTitle.getByRole('img').boundingBox(),

@@ -4,13 +4,13 @@ import type { ReactNode } from "react";
 import type { PagePayload, TopicPayload } from "@gooseforum/client";
 import type { TFunction } from "i18next";
 import {
-  Square, SquareCheck,
   ChevronLeft,
   ChevronRight,
   Grid3X3,
   List,
   Pin,
   Sparkles,
+  SquareCheck,
 } from "lucide-react";
 import {
   Avatar,
@@ -261,7 +261,6 @@ const TopicRow = memo(function TopicRow({
   const isHot = showHot && topic.viewCount > 500;
   const hasMobileLabels =
     (showCategories && topic.categories.length > 0) || isHot;
-  const QuestionIcon = topic.solved ? SquareCheck : Square;
 
   return (
     <div
@@ -307,11 +306,11 @@ const TopicRow = memo(function TopicRow({
                   className="mr-2 inline size-[1em] shrink-0 rotate-45 align-[-0.125em] text-destructive"
                 />
               ) : null}
-              {topic.isQuestion && (
-                <QuestionIcon
+              {topic.isQuestion && topic.solved && (
+                <SquareCheck
                   role="img"
-                  aria-label={t(topic.solved ? "qaSolved" : topic.solved === false ? "qaUnsolved" : "qaQuestion")}
-                  className={`mr-1 inline size-[1.125em] shrink-0 align-[-0.15em] ${topic.solved ? "text-success" : "text-muted-foreground"}`}
+                  aria-label={t("qaSolved")}
+                  className="mr-1 inline size-[1.125em] shrink-0 align-[-0.15em] text-success"
                 />
               )}
               <span className="lg:truncate">{topic.title}</span>
