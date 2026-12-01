@@ -1,9 +1,11 @@
+import { AdminPageReady, useAdminPageReady } from './page-ready'
 import { readLocalePreference } from "@gooseforum/runtime/browser-host";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { commitHistory, historyIndex, listenToHistory, rememberScroll, restoreScroll, useLatestRequest, type AreaNavigation } from '@gooseforum/runtime'
 import { applyBrowserTheme, createThemeTransition, detectBrowserTheme, detectBrowserThemePreference, resolveBrowserTheme, saveBrowserThemePreference, type BrowserThemePreference } from '@gooseforum/runtime/browser-host'
 import type { GooseAdminApi, PagePayload } from '@gooseforum/client'
+import { SitePanel } from '@gooseforum/ui/components/site-panel'
 import { ShellGrid, useShellSidebar } from '@gooseforum/ui/components/shell-layout'
 import { logout } from '@gooseforum/runtime/account'
 import { applyBrowserLocale, browserPageSource, detectBrowserLocale } from '../host/browser-runtime'
@@ -39,11 +41,31 @@ import { DashboardPage, CategoriesManagementPage, AccessGroupsManagementPage, Ro
 const SettingsSectionLayout = lazy(() => import('./components/settings-section-layout').then(module => ({ default: module.SettingsSectionLayout })))
 const Toaster = lazy(() => import('@gooseforum/ui/components/sonner').then(module => ({ default: module.Toaster })))
 
+function UnavailablePage({ children }: { children: React.ReactNode }) {
+  useAdminPageReady(false)
+  return children
+}
+
+interface AdminRoute {
+  pathname: string
+  id: number
+  listData?: AdminListData
+}
+
+function hasPreparedList(path: string) {
+  return path === '/admin/users' || path === '/admin/posts'
+}
+
 export function AdminApp({ page, api, initialListData, navigateArea }: { navigateArea?: AreaNavigation; page: PagePayload; api: GooseAdminApi; initialListData?: AdminListData }) {
   const sidebar = useShellSidebar({ keyboardShortcut: true })
-  const [pathname, setPathname] = useState(() => normalizeAdminPath(window.location.pathname))
-  const [routeKey, setRouteKey] = useState(() => `${historyIndex()}:${window.location.pathname}${window.location.search}`)
-  const [listData, setListData] = useState(initialListData)
+  const [current, setCurrent] = useState<AdminRoute>(() => ({
+    id: 0, pathname: normalizeAdminPath(window.location.pathname), listData: initialListData,
+  }))
+  const { pathname, id: routeKey } = current
+  const sequence = useRef(0)
+  const [pending, setPending] = useState<{ route: AdminRoute; finish(error?: string): void }>()
+  const [initialStatus, setInitialStatus] = useState<'loading' | 'ready' | 'failed'>(() =>
+    hasPreparedList(pathname) ? 'ready' : 'loading')
   const rememberedUrls = useRef(new Map<string, string>())
   const activeHistoryIndex = useRef(historyIndex())
   const restoringHistory = useRef(false)
@@ -94,8 +116,12 @@ export function AdminApp({ page, api, initialListData, navigateArea }: { navigat
 
   const navigate = useCallback(async (path: string, updateHistory = true, targetHistoryIndex = historyIndex()) => {
     const isCurrent = beginNavigationRequest()
+    setPending(undefined)
     const requestedUrl = new URL(path, window.location.href)
-    if (navigateArea?.(requestedUrl, updateHistory ? "push" : "pop", activeHistoryIndex.current)) return
+    if (navigateArea?.(requestedUrl, updateHistory ? "push" : "pop", activeHistoryIndex.current)) {
+      setIsNavigating(false)
+      return
+    }
     const nextPath = normalizeAdminPath(requestedUrl.pathname)
     // A popstate already changed the address; remember the page being left separately.
     const leavingUrl = committedUrl.current
@@ -116,30 +142,43 @@ export function AdminApp({ page, api, initialListData, navigateArea }: { navigat
         commitHistory(committedUrl.current, 'replace', activeHistoryIndex.current)
       }
     }
-    if (updateHistory && nextKey === leavingUrl) { restoreHistory(); setIsNavigating(false); return }
+    if (updateHistory && nextKey === leavingUrl && initialStatus !== 'failed') { restoreHistory(); setIsNavigating(false); return }
     setIsNavigating(true)
     try {
       const language = localeRef.current
       const [, , nextData] = await Promise.all([prepareAdminPage(nextPath), prepareAdminTranslations(language, adminPageNamespaces(nextPath)), prepareAdminListData(api, nextUrl)])
       if (language !== localeRef.current) await prepareAdminTranslations(localeRef.current, adminPageNamespaces(nextPath))
       if (!isCurrent()) return
-      const nextHistoryIndex = updateHistory ? commitHistory(nextKey, 'push') : targetHistoryIndex
-      committedUrl.current = nextKey
-      pendingScroll.current = { index: updateHistory ? undefined : nextHistoryIndex }
-      activeHistoryIndex.current = nextHistoryIndex
-      pathnameRef.current = nextPath
-      setListData(nextData)
-      setRouteKey(`${nextHistoryIndex}:${nextKey}`)
-      setPathname(nextPath)
+      const route = { id: ++sequence.current, pathname: nextPath, listData: nextData }
+      let settled = false
+      function finish(error?: string) {
+        if (settled || !isCurrent()) return
+        settled = true
+        if (error) {
+          restoreHistory()
+          setNavigationError(error)
+        } else {
+          const index = updateHistory && nextKey !== leavingUrl ? commitHistory(nextKey, 'push') : targetHistoryIndex
+          committedUrl.current = nextKey
+          pendingScroll.current = { index: updateHistory ? undefined : index }
+          activeHistoryIndex.current = index
+          pathnameRef.current = nextPath
+          setCurrent(route)
+          setInitialStatus('ready')
+        }
+        setPending(undefined)
+        setIsNavigating(false)
+      }
+      if (hasPreparedList(nextPath)) finish()
+      else setPending({ route, finish })
     } catch (error) {
       if (isCurrent()) {
         restoreHistory()
         setNavigationError(errorMessage(error, 'Navigation failed'))
+        setIsNavigating(false)
       }
-    } finally {
-      if (isCurrent()) setIsNavigating(false)
     }
-  }, [api, beginNavigationRequest, pathname, navigateArea])
+  }, [api, beginNavigationRequest, pathname, navigateArea, initialStatus])
 
   useLayoutEffect(() => {
     if (pendingScroll.current === undefined) return
@@ -228,57 +267,72 @@ export function AdminApp({ page, api, initialListData, navigateArea }: { navigat
     return () => media.removeEventListener('change', update)
   }, [themePreference, page.layout.theme.colors, themeTransition])
 
-  const content = pathname === '/admin/categories'
-    ? <CategoriesManagementPage groupText={accessGroupText} api={api} permissions={page.layout.viewer.adminPermissions} text={text} settingsText={settingsText} />
-    : pathname === '/admin/access-groups'
-      ? <AccessGroupsManagementPage api={api} text={accessGroupText} onNavigate={navigate} />
-      : pathname === '/admin/roles'
-        ? <RolesManagementPage locale={locale} api={api} text={roleText} />
-      : pathname === '/admin/users'
-        ? <UsersManagementPage key={routeKey} api={api} initialData={listData?.kind === 'users' ? listData.data : undefined} onUrlChange={rememberQueryUrl} text={userText} locale={locale} canResetMFA={page.layout.viewer?.adminPermissions?.includes(0)} currentUserId={page.layout.viewer?.id} />
-      : pathname === '/admin/registration-invitations'
-        ? <RegistrationInvitationsPage api={api} text={assetText} locale={locale} />
-      : pathname === '/admin/posts'
-        ? <PostsManagementPage key={routeKey} api={api} initialData={listData?.kind === 'posts' ? listData.data : undefined} onUrlChange={rememberQueryUrl} text={postText} />
-      : pathname === '/admin/links'
-        ? <LinksManagementPage api={api} text={pageConfigText} />
-      : pathname === '/admin/sponsors'
-        ? <SponsorsManagementPage api={api} text={pageConfigText} />
-      : pathname === '/admin/badges'
-        ? <BadgesManagementPage api={api} text={assetText} canManageRecipients={hasAdminPermission(page.layout.viewer?.adminPermissions || [], AdminPermission.UserManager)} />
-      : pathname === '/admin/files/resources'
-        ? <FileResourcesManagementPage api={api} text={assetText} />
-      : pathname === '/admin/opt-records'
-        ? <OptRecordsManagementPage api={api} text={auditText} locale={locale} />
-      : pathname === '/admin/auth-logs'
-        ? <AuthLogsPage key={page.layout.viewer.id} api={api} locale={locale} />
-      : pathname === '/admin/settings/site-info'
-        ? <SiteInfoManagementPage api={api} text={settingsText} onDefaultLocaleSaved={setDefaultLocale} />
-      : pathname === '/admin/settings/site-chrome'
-        ? <SiteChromeManagementPage api={api} text={settingsText} layout={page.layout} />
-      : pathname === '/admin/settings/mail'
-        ? <MailSettingsPage api={api} text={systemSettingsText} />
-      : pathname === '/admin/settings/security'
-        ? <SecuritySettingsPage api={api} text={systemSettingsText} />
-      : pathname === '/admin/settings/posting'
-        ? <PostingSettingsPage api={api} text={contentSettingsText} />
-      : pathname === '/admin/settings/agent'
-        ? <AgentSettingsPage api={api} text={systemSettingsText} />
-      : pathname === '/admin/settings/trust'
-        ? <TrustSettingsPage api={api} locale={locale} text={trustSettingsText} />
-      : pathname === '/admin/settings/announcement'
-        ? <AnnouncementSettingsPage api={api} text={contentSettingsText} />
-      : pathname === '/admin/settings/http-notify'
-        ? <HttpNotifySettingsPage api={api} text={moderationSettingsText} locale={locale} />
-      : pathname === '/admin/settings/sensitive-words'
-        ? <SensitiveWordsSettingsPage api={api} text={moderationSettingsText} />
-      : pathname === '/admin/settings/oauth'
-        ? <OAuthSettingsPage api={api} text={identityText} />
-      : pathname === '/admin/settings/oidc-provider'
-        ? <OIDCProviderSettingsPage api={api} text={identityText} />
-      : pathname === '/admin'
-                        ? <DashboardPage api={api} text={dashboardText} locale={locale} />
-                        : <div className="flex flex-1 items-center justify-center p-6"><div className="max-w-md rounded-xl border bg-card p-6 text-center"><h2 className="text-lg font-semibold">{text(titleKey)}</h2><p className="mt-2 text-sm text-muted-foreground">{text('notAvailable')}</p></div></div>
+  const finishInitial = useCallback((error?: string) => {
+    setInitialStatus(error ? 'failed' : 'ready')
+    if (error) setNavigationError(error)
+  }, [])
+
+  function renderRoute({ pathname, id: routeKey, listData }: AdminRoute) {
+    const content = pathname === '/admin/categories'
+      ? <CategoriesManagementPage groupText={accessGroupText} api={api} permissions={page.layout.viewer.adminPermissions} text={text} settingsText={settingsText} />
+      : pathname === '/admin/access-groups'
+        ? <AccessGroupsManagementPage api={api} text={accessGroupText} onNavigate={navigate} />
+        : pathname === '/admin/roles'
+          ? <RolesManagementPage locale={locale} api={api} text={roleText} />
+        : pathname === '/admin/users'
+          ? <UsersManagementPage key={routeKey} api={api} initialData={listData?.kind === 'users' ? listData.data : undefined} onUrlChange={rememberQueryUrl} text={userText} locale={locale} canResetMFA={page.layout.viewer?.adminPermissions?.includes(0)} currentUserId={page.layout.viewer?.id} />
+        : pathname === '/admin/registration-invitations'
+          ? <RegistrationInvitationsPage api={api} text={assetText} locale={locale} />
+        : pathname === '/admin/posts'
+          ? <PostsManagementPage key={routeKey} api={api} initialData={listData?.kind === 'posts' ? listData.data : undefined} onUrlChange={rememberQueryUrl} text={postText} />
+        : pathname === '/admin/links'
+          ? <LinksManagementPage api={api} text={pageConfigText} />
+        : pathname === '/admin/sponsors'
+          ? <SponsorsManagementPage api={api} text={pageConfigText} />
+        : pathname === '/admin/badges'
+          ? <BadgesManagementPage api={api} text={assetText} canManageRecipients={hasAdminPermission(page.layout.viewer?.adminPermissions || [], AdminPermission.UserManager)} />
+        : pathname === '/admin/files/resources'
+          ? <FileResourcesManagementPage api={api} text={assetText} />
+        : pathname === '/admin/opt-records'
+          ? <OptRecordsManagementPage api={api} text={auditText} locale={locale} />
+        : pathname === '/admin/auth-logs'
+          ? <AuthLogsPage key={page.layout.viewer.id} api={api} locale={locale} />
+        : pathname === '/admin/settings/site-info'
+          ? <SiteInfoManagementPage api={api} text={settingsText} onDefaultLocaleSaved={setDefaultLocale} />
+        : pathname === '/admin/settings/site-chrome'
+          ? <SiteChromeManagementPage api={api} text={settingsText} layout={page.layout} />
+        : pathname === '/admin/settings/mail'
+          ? <MailSettingsPage api={api} text={systemSettingsText} />
+        : pathname === '/admin/settings/security'
+          ? <SecuritySettingsPage api={api} text={systemSettingsText} />
+        : pathname === '/admin/settings/posting'
+          ? <PostingSettingsPage api={api} text={contentSettingsText} />
+        : pathname === '/admin/settings/agent'
+          ? <AgentSettingsPage api={api} text={systemSettingsText} />
+        : pathname === '/admin/settings/trust'
+          ? <TrustSettingsPage api={api} locale={locale} text={trustSettingsText} />
+        : pathname === '/admin/settings/announcement'
+          ? <AnnouncementSettingsPage api={api} text={contentSettingsText} />
+        : pathname === '/admin/settings/http-notify'
+          ? <HttpNotifySettingsPage api={api} text={moderationSettingsText} locale={locale} />
+        : pathname === '/admin/settings/sensitive-words'
+          ? <SensitiveWordsSettingsPage api={api} text={moderationSettingsText} />
+        : pathname === '/admin/settings/oauth'
+          ? <OAuthSettingsPage api={api} text={identityText} />
+        : pathname === '/admin/settings/oidc-provider'
+          ? <OIDCProviderSettingsPage api={api} text={identityText} />
+        : pathname === '/admin'
+                          ? <DashboardPage api={api} text={dashboardText} locale={locale} />
+                          : <UnavailablePage><div className="flex flex-1 items-center justify-center p-6"><div className="max-w-md rounded-xl border bg-card p-6 text-center"><h2 className="text-lg font-semibold">{text(titleKey)}</h2><p className="mt-2 text-sm text-muted-foreground">{text('notAvailable')}</p></div></div></UnavailablePage>
+
+    const community = communityRulePaths.some(path => path === pathname)
+    const identity = identitySettingPaths.some(path => path === pathname)
+    return community || identity
+      ? <SettingsSectionLayout section={identity ? 'identity' : 'community'} pathname={pathname} permissions={page.layout.viewer.adminPermissions} text={text} navigate={navigate}>{content}</SettingsSectionLayout>
+      : content
+  }
+
+  const visibleError = navigationError || (initialStatus === 'failed' && !isNavigating ? text('loadFailed') : '')
 
   const navigation = <AppSidebar layout={page.layout}
     pathname={isCommunityRules ? '/admin/settings/security' : isIdentitySettings ? '/admin/settings/oauth' : pathname}
@@ -294,14 +348,19 @@ export function AdminApp({ page, api, initialListData, navigateArea }: { navigat
         navigate={navigate} locale={locale} themePreference={themePreference} onLocaleChange={changeLocale} onThemeChange={changeTheme} />
       {isNavigating && <div role="progressbar" aria-label={text('loading')} className="admin-navigation-progress fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden bg-primary/15"><div className="h-full w-1/3 bg-primary" /></div>}
       <ShellGrid as="div" sidebar={sidebar} navigation={navigation}>
-        <div className="flex min-w-0 flex-col rounded-xl bg-background shadow-sm" aria-busy={isNavigating}>
-          {navigationError && <p role="alert" className="px-4 py-2 text-sm text-destructive">{navigationError}</p>}
-          <Suspense fallback={<div className="flex min-h-48 items-center justify-center text-sm text-muted-foreground">{text('loading')}</div>}>
-            {isCommunityRules || isIdentitySettings
-              ? <SettingsSectionLayout section={isIdentitySettings ? 'identity' : 'community'} pathname={pathname} permissions={page.layout.viewer.adminPermissions} text={text} navigate={navigate}>{content}</SettingsSectionLayout>
-              : content}
-          </Suspense>
-        </div>
+        <SitePanel className="flex min-w-0 flex-col" aria-busy={isNavigating || initialStatus === 'loading'}>
+          {visibleError && <p role="alert" className="px-4 py-2 text-sm text-destructive">{visibleError}</p>}
+          {initialStatus === 'loading' && <div role="status" className="min-h-48 grid place-items-center text-sm text-muted-foreground">{text('loading')}</div>}
+          {[current, ...(pending ? [pending.route] : [])].map(route => {
+            const staging = route !== current
+            const finish = staging ? pending?.finish : initialStatus === 'loading' ? finishInitial : undefined
+            return <div key={route.id} hidden={staging || initialStatus !== 'ready'} className="min-w-0">
+              <AdminPageReady.Provider value={finish}>
+                <Suspense fallback={null}>{renderRoute(route)}</Suspense>
+              </AdminPageReady.Provider>
+            </div>
+          })}
+        </SitePanel>
       </ShellGrid>
     </div>
     <Suspense fallback={null}><Toaster position="bottom-right" /></Suspense>

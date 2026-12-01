@@ -1,3 +1,4 @@
+import { useAdminPageReady } from '../page-ready'
 import { errorMessage } from '../error-message'
 import { AdminPage } from '../components/admin-page'
 import { useLatestRequest } from '@gooseforum/runtime'
@@ -32,6 +33,7 @@ export function RolesManagementPage({ api, text, locale }: { locale: string; api
   const [pageSize, setPageSize] = useState(10)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  useAdminPageReady(loading, error)
   const [draft, setDraft] = useState<RoleDraft | null>(null)
   const [deletingRole, setDeletingRole] = useState<AdminRole | null>(null)
 

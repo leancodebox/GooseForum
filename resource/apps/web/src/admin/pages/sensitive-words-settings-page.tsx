@@ -1,3 +1,4 @@
+import { useAdminPageLoadError } from '../page-ready'
 import { errorMessage } from "../error-message";
 import { AdminPage } from '../components/admin-page'
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -58,6 +59,7 @@ export function SensitiveWordsSettingsPage({
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const reportLoadError = useAdminPageLoadError(loading, toast.error)
   const [saving, setSaving] = useState(false);
   const tr = useRef(text);
   useEffect(() => {
@@ -73,11 +75,11 @@ export function SensitiveWordsSettingsPage({
       setSettings(a);
       setWords(b);
     } catch (r) {
-      toast.error(errorMessage(r, tr.current("loadFailed")));
+      reportLoadError(errorMessage(r, tr.current("loadFailed")));
     } finally {
       setLoading(false);
     }
-  }, [api]);
+  }, [reportLoadError, api]);
   useEffect(() => {
     void load();
   }, [load]);

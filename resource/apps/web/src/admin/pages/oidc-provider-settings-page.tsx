@@ -1,3 +1,4 @@
+import { useAdminPageLoadError } from '../page-ready'
 import { errorMessage } from "../error-message";
 import { AdminPage } from '../components/admin-page'
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -75,6 +76,7 @@ export function OIDCProviderSettingsPage({
   const [status, setStatus] = useState<OIDCProviderStatus | null>(null);
   const [clients, setClients] = useState<OIDCClient[]>([]);
   const [loading, setLoading] = useState(true);
+  const reportLoadError = useAdminPageLoadError(loading, toast.error)
   const [saving, setSaving] = useState(false);
   const [editor, setEditor] = useState<Form | null>(null);
   const [rotate, setRotate] = useState<OIDCClient | null>(null);
@@ -107,13 +109,11 @@ export function OIDCProviderSettingsPage({
             ? b.reason
             : null;
       if (failure)
-        toast.error(
-          errorMessage(failure, tr.current("loadFailed")),
-        );
+        reportLoadError(errorMessage(failure, tr.current("loadFailed")));
     } finally {
       setLoading(false);
     }
-  }, [api]);
+  }, [reportLoadError, api]);
   useEffect(() => {
     void load();
   }, [load]);

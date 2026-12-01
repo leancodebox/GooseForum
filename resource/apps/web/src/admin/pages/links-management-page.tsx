@@ -1,3 +1,4 @@
+import { useAdminPageReady } from '../page-ready'
 import { errorMessage } from '../error-message'
 import { AdminPage } from '../components/admin-page'
 import { withEditorId, withoutEditorId, type EditorIdentity } from '../editor-identity'
@@ -35,6 +36,7 @@ export function LinksManagementPage({ api, text }: { api: GooseAdminApi; text: T
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  useAdminPageReady(loading, error)
   const [groupDialog, setGroupDialog] = useState<GroupDialog | null>(null)
   const [linkDialog, setLinkDialog] = useState<LinkDialog | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null)

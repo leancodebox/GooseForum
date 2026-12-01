@@ -1,3 +1,4 @@
+import { useAdminPageReady } from '../page-ready'
 import { useEffect, useState } from 'react';
 import type { AuthLogPayload, GooseAdminApi } from '@gooseforum/client';
 import type { AuthLocale } from '@gooseforum/runtime/i18n/auth';
@@ -31,6 +32,7 @@ export function AuthLogsPage({ api, locale }: { api: GooseAdminApi; locale: Auth
   const [refresh, setRefresh] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  useAdminPageReady(loading, error ? text.error : undefined)
   const beginRequest = useLatestRequest();
   const [owner, setOwner] = useState(api);
   if (owner !== api) {

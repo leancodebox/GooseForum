@@ -1,3 +1,4 @@
+import { useAdminPageLoadError } from '../page-ready'
 import { errorMessage } from "../error-message";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
@@ -39,6 +40,7 @@ export function AnnouncementSettingsPage({ api, text }: { api: GooseAdminApi; te
   const [form, setForm] = useState<Form>({ enabled: false, content: "", items: [] });
   const [selectedId, setSelectedId] = useState("");
   const [loading, setLoading] = useState(true);
+  const reportLoadError = useAdminPageLoadError(loading, toast.error)
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const tr = useRef(text);
@@ -54,9 +56,9 @@ export function AnnouncementSettingsPage({ api, text }: { api: GooseAdminApi; te
       setForm(next);
       setSelectedId(next.items[0]?.id ?? "");
     } catch (reason) {
-      toast.error(errorMessage(reason, tr.current("loadFailed")));
+      reportLoadError(errorMessage(reason, tr.current("loadFailed")));
     } finally { setLoading(false); }
-  }, [api]);
+  }, [reportLoadError, api]);
   useEffect(() => { void load(); }, [load]);
 
   function update(id: string, patch: Partial<AnnouncementItemConfig>) {
@@ -90,7 +92,7 @@ export function AnnouncementSettingsPage({ api, text }: { api: GooseAdminApi; te
     finally { setSaving(false); }
   }
 
-  return <main className="flex flex-1 flex-col gap-4 px-3 py-3 lg:px-4">
+  return <main className="flex flex-1 flex-col gap-4 px-4 py-3">
     <header className="flex items-center justify-between gap-3">
       <div><h2 className="text-lg font-semibold">{text("announcement")}</h2>
         <p className="text-xs text-muted-foreground">{text("announcementOrderHint")}</p></div>

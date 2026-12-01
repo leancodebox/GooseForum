@@ -1,3 +1,4 @@
+import { useAdminPageLoadError } from '../page-ready'
 import { useLatestRequest } from '@gooseforum/runtime';
 import { errorMessage } from "../error-message";
 import { useEffect, useRef, useState } from "react";
@@ -34,6 +35,7 @@ export function AgentSettingsPage({
 }) {
   const [form, setForm] = useState<AgentSettings>();
   const [loading, setLoading] = useState(true);
+  const reportLoadError = useAdminPageLoadError(loading, toast.error)
   const [saving, setSaving] = useState(false);
   const [reload, setReload] = useState(0);
   const inFlight = useRef(false);
@@ -51,14 +53,12 @@ export function AgentSettingsPage({
       })
       .catch((reason: unknown) => {
         if (isCurrent())
-          toast.error(
-            errorMessage(reason, translate.current("loadFailed")),
-          );
+          reportLoadError(errorMessage(reason, translate.current("loadFailed")));
       })
       .finally(() => {
         if (isCurrent()) setLoading(false);
       });
-      }, [api, reload, beginRequest]);
+      }, [reportLoadError, api, reload, beginRequest]);
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -79,7 +79,7 @@ export function AgentSettingsPage({
   }
 
   return (
-    <main className="flex flex-1 flex-col gap-5 px-3 py-3 lg:px-4">
+    <main className="flex flex-1 flex-col gap-5 px-4 py-3">
       <form
         onSubmit={(event) => void save(event)}
         className="flex flex-col gap-6"

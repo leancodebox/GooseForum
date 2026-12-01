@@ -1,3 +1,4 @@
+import { useAdminPageReady } from '../page-ready'
 import { localeMenuOrder, localeLabels } from "@gooseforum/client/i18n/locale";
 import { defaultAvatarFile } from "../default-avatar-file";
 import { errorMessage } from "../error-message";
@@ -64,6 +65,7 @@ export function SiteInfoManagementPage({
   const [avatarsExpanded, setAvatarsExpanded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  useAdminPageReady(loading, error)
   const textRef = useRef(text);
   useEffect(() => {
     textRef.current = text;

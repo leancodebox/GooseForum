@@ -1,3 +1,4 @@
+import { useAdminPageReady } from '../page-ready'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { GooseAdminApi, RegistrationInvitation } from '@gooseforum/client'
 import { AdminPage } from '../components/admin-page'
@@ -46,6 +47,7 @@ export function RegistrationInvitationsPage({ api, text, locale = 'en' }: { api:
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  useAdminPageReady(loading, error)
   const [createOpen, setCreateOpen] = useState(false)
   const [maxUses, setMaxUses] = useState(1)
   const [expiresAt, setExpiresAt] = useState('')

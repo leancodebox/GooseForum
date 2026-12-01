@@ -1,3 +1,4 @@
+import { useAdminPageLoadError } from '../page-ready'
 import { errorMessage } from "../error-message";
 import { AdminPage } from '../components/admin-page'
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -146,6 +147,7 @@ export function SiteChromeManagementPage({
     sidebarGroups: [],
   });
   const [loading, setLoading] = useState(true);
+  const reportLoadError = useAdminPageLoadError(loading, toast.error)
   const [saving, setSaving] = useState(false);
   const [dialog, setDialog] = useState<ItemDialog | null>(null);
   const [groupDialog, setGroupDialog] = useState<number | null | undefined>();
@@ -166,11 +168,11 @@ export function SiteChromeManagementPage({
     try {
       setConfig(normalize(await api.settings.chrome()));
     } catch (r) {
-      toast.error(errorMessage(r, textRef.current("loadFailed")));
+      reportLoadError(errorMessage(r, textRef.current("loadFailed")));
     } finally {
       setLoading(false);
     }
-  }, [api]);
+  }, [reportLoadError, api]);
   useEffect(() => {
     void load();
   }, [load]);

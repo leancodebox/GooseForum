@@ -1,3 +1,4 @@
+import { useAdminPageReady } from '../page-ready'
 import { AdminPage } from '../components/admin-page'
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { GooseAdminApi, OAuthProviderSettings } from "@gooseforum/client";
@@ -82,6 +83,7 @@ export function OAuthSettingsPage({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState("");
+  useAdminPageReady(loading, loadError)
   const [deletingIndex, setDeletingIndex] = useState<number | null>(null);
   const tr = useRef(text);
   useEffect(() => {

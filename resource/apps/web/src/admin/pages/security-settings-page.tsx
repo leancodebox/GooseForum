@@ -1,3 +1,4 @@
+import { useAdminPageLoadError } from '../page-ready'
 import { errorMessage } from "../error-message";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { GooseAdminApi, SecuritySettings } from "@gooseforum/client";
@@ -35,6 +36,7 @@ export function SecuritySettingsPage({
   const [savedCaptcha, setSavedCaptcha] = useState<SecuritySettings["registrationCaptcha"]>();
   const [domain, setDomain] = useState("");
   const [loading, setLoading] = useState(true);
+  const reportLoadError = useAdminPageLoadError(loading, toast.error)
   const [saving, setSaving] = useState(false);
   const tr = useRef(text);
   useEffect(() => {
@@ -54,11 +56,11 @@ export function SecuritySettingsPage({
         allowedDomains: Array.isArray(v.allowedDomains) ? v.allowedDomains : [],
       });
     } catch (r) {
-      toast.error(errorMessage(r, tr.current("loadFailed")));
+      reportLoadError(errorMessage(r, tr.current("loadFailed")));
     } finally {
       setLoading(false);
     }
-  }, [api]);
+  }, [reportLoadError, api]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -93,7 +95,7 @@ export function SecuritySettingsPage({
     }
   }
   return (
-    <main className="flex flex-1 flex-col gap-6 px-3 py-3 lg:px-4">
+    <main className="flex flex-1 flex-col gap-6 px-4 py-3">
       <header className="flex justify-end">
         <Button
           size="sm"

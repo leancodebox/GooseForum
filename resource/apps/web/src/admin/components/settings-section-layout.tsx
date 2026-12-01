@@ -22,7 +22,7 @@ export function SettingsSectionLayout({ pathname, permissions, text, navigate, c
     { path: communityRulePaths[1], label: 'posting' as const, icon: FileText },
     { path: communityRulePaths[2], label: 'trust' as const, icon: BadgeCheck },
   ]).filter(item => canVisitAdminPath(permissions, item.path))
-  return <div className={`grid min-w-0 gap-5 px-3 py-4 lg:gap-7 lg:px-4 ${section === 'identity' ? 'lg:grid-cols-[12rem_minmax(0,1fr)]' : 'lg:grid-cols-[10rem_minmax(0,1fr)]'}`}>
+  return <div className={`grid min-w-0 gap-5 px-4 py-3 lg:gap-7 ${section === 'identity' ? 'lg:grid-cols-[12rem_minmax(0,1fr)]' : 'lg:grid-cols-[10rem_minmax(0,1fr)]'}`}>
     <nav aria-label={text(section === 'identity' ? 'oauthOidc' : 'communityRules')} className="flex flex-wrap content-start gap-0.5 border-b pb-3 lg:flex-col lg:flex-nowrap lg:items-stretch lg:content-normal lg:border-b-0 lg:border-r lg:pr-3 lg:pb-0">
       {items.map(({ path, label, icon: Icon }) => <a key={path} href={path} title={text(label)} aria-current={pathname === path ? 'page' : undefined}
         className="flex h-8 min-w-0 shrink-0 items-center gap-2 rounded-md px-2 py-0 text-[13px] leading-[18.5714px] text-foreground/75 hover:bg-accent hover:text-foreground lg:w-full pointer-coarse:h-11 sidebar-nav-link aria-[current=page]:font-medium"

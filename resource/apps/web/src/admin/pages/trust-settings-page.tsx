@@ -1,3 +1,4 @@
+import { useAdminPageReady } from '../page-ready'
 import { trustLevelName } from '@gooseforum/i18n/admin'
 import type { AuthLocale } from '@gooseforum/runtime/i18n/auth'
 import { useLatestRequest } from '@gooseforum/runtime';
@@ -21,6 +22,7 @@ export function TrustSettingsPage({ api, locale, text }: { api: GooseAdminApi; l
   const [form, setForm] = useState<TrustConfig>()
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  useAdminPageReady(loading, error)
   const [saving, setSaving] = useState(false)
   const [reload, setReload] = useState(0)
   const busy = useRef(false)
@@ -47,7 +49,7 @@ export function TrustSettingsPage({ api, locale, text }: { api: GooseAdminApi; l
   function updateLimit(index: number, patch: Partial<TrustLimits>) {
     setForm(current => current && { ...current, levelLimits: current.levelLimits.map((value, i) => i === index ? { ...value, ...patch } : value) })
   }
-  return <main className="flex flex-1 flex-col gap-5 px-3 py-3 lg:px-4">
+  return <main className="flex flex-1 flex-col gap-5 px-4 py-3">
     <form onSubmit={event => void save(event)} className="w-full space-y-5">
       <header className="flex justify-end"><Button type="submit" size="sm" disabled={!form || loading || saving}>{saving ? <Spinner /> : <Save />}{text('save')}</Button></header>
       {error ? <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-destructive">{error}<Button type="button" size="sm" variant="outline" disabled={saving} onClick={() => { setLoading(true); setError(''); setReload(value => value + 1) }}><RefreshCw />{text('reload')}</Button></div> : null}

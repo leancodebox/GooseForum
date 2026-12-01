@@ -1,3 +1,4 @@
+import { useAdminPageReady } from '../page-ready'
 import { AdminPage } from '../components/admin-page'
 import { useLatestRequest } from '@gooseforum/runtime'
 import { lazy, Suspense, useEffect, useState } from "react";
@@ -48,7 +49,9 @@ export default function DashboardPage({
   const [traffic, setTraffic] = useState<DailyTraffic[]>([]);
   const [version, setVersion] = useState<ServerVersion>();
   const [releases, setReleases] = useState<GithubRelease[]>([]);
+  const [statsError, setStatsError] = useState("");
   const [statsLoading, setStatsLoading] = useState(true);
+  useAdminPageReady(statsLoading, statsError)
   const [trafficLoading, setTrafficLoading] = useState(true);
   const [releasesLoading, setReleasesLoading] = useState(true);
   const [range, setRange] = useState(() => {
@@ -65,7 +68,7 @@ export default function DashboardPage({
       .then((value) => {
         if (isCurrent()) setStats(value);
       })
-      .catch(() => undefined)
+      .catch((reason) => { if (isCurrent()) setStatsError(String(reason)) })
       .finally(() => {
         if (isCurrent()) setStatsLoading(false);
       });

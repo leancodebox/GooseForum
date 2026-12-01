@@ -179,3 +179,12 @@
 @media (prefers-reduced-motion: reduce) {
   .goose-shell-grid[data-sidebar-animate="true"] { transition: none; }
 }
+
+/* Surface overrides also apply to shared Card utility classes. */
+@media (width < 64rem) {
+  .site-panel {
+    border-radius: 0;
+    border-inline-width: 0;
+    box-shadow: none;
+  }
+}

@@ -1,3 +1,4 @@
+import { useAdminPageReady } from '../page-ready'
 import { errorMessage } from '../error-message'
 import { AdminPage } from '../components/admin-page'
 import { withEditorId, withoutEditorId, type EditorIdentity } from '../editor-identity'
@@ -33,6 +34,7 @@ export function SponsorsManagementPage({ api, text }: { api: GooseAdminApi; text
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  useAdminPageReady(loading, error)
   const [dialog, setDialog] = useState<SponsorDialog | null>(null)
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
   const textRef = useRef(text);

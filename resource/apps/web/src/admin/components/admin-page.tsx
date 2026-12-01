@@ -10,7 +10,7 @@ export function AdminPage({
     <main
       data-slot="admin-page"
       className={cn(
-        'flex flex-1 flex-col px-3 py-3 lg:px-4',
+        'flex flex-1 flex-col px-4 py-3',
         spacing === 'relaxed' ? 'gap-4' : 'gap-3',
         className,
       )}

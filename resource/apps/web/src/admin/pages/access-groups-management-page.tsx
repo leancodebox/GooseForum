@@ -1,3 +1,4 @@
+import { useAdminPageReady } from '../page-ready'
 import { avatarInitial } from "@gooseforum/ui/lib/avatar-initial";
 import { errorMessage } from '../error-message'
 import { AdminPage } from '../components/admin-page'
@@ -35,6 +36,7 @@ export function AccessGroupsManagementPage({ api, text, onNavigate }: { api: Goo
   const [query, setQuery] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  useAdminPageReady(loading, error)
   const [groupForm, setGroupForm] = useState<GroupForm | null>(null)
   const [deletingGroup, setDeletingGroup] = useState<AccessGroup | null>(null)
   const [deletingMember, setDeletingMember] = useState<AccessGroupMember | null>(null)

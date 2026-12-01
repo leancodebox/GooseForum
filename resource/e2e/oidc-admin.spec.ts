@@ -10,7 +10,12 @@ test('manages OIDC connections, grants, deletion and key recovery', async ({ pag
   const revoked: unknown[] = []
   let reset = false
   const client = { clientId: 'gf_example', name: 'Example application', public: false, enabled: true, scopes: ['openid', 'profile', 'email', 'offline_access'], grantTypes: ['authorization_code', 'refresh_token'], redirectUris: ['https://example.com/auth/callback'], tokenEndpointAuthMethod: 'client_secret_basic', requirePkce: true }
-  await page.route('**/api/admin/oidc-provider', route => route.fulfill({ json: { code: 0, result: { enabled: true, available, ...(available ? { issuer: 'https://forum.example.com/oauth2' } : { error: 'Unable to decrypt stored signing key' }) } } }))
+  let releaseInitial!: () => void
+  const initial = new Promise<void>(resolve => { releaseInitial = resolve })
+  await page.route('**/api/admin/oidc-provider', async route => {
+    await initial
+    await route.fulfill({ json: { code: 0, result: { enabled: true, available, ...(available ? { issuer: 'https://forum.example.com/oauth2' } : { error: 'Unable to decrypt stored signing key' }) } } })
+  })
   await page.route('**/api/admin/oidc-clients', route => route.fulfill({ json: { code: 0, result: deleted ? [] : [client] } }))
   await page.route('**/api/admin/oidc-clients/grants**', route => {
     const after = new URL(route.request().url()).searchParams.get('after')
@@ -21,6 +26,9 @@ test('manages OIDC connections, grants, deletion and key recovery', async ({ pag
   await page.route('**/api/admin/oidc-provider/reset-signing-key', route => { reset = true; available = true; return route.fulfill({ json: { code: 0, result: { enabled: true, available: true, issuer: 'https://forum.example.com/oauth2' } } }) })
   await page.goto('/admin/settings/oidc-provider?lang=en')
   const endpoints = page.getByRole('button', { name: 'Connection endpoints', exact: true })
+  await expect(page.getByRole('status', { name: '' }).filter({ hasText: 'Loading' }).first()).toBeVisible()
+  await expect(endpoints).toBeHidden()
+  releaseInitial()
   await expect(endpoints).toHaveAttribute('aria-expanded', 'false')
   await expect(page.getByText('https://forum.example.com/oauth2/.well-known/openid-configuration', { exact: true })).toBeHidden()
   await endpoints.click()
@@ -55,9 +63,31 @@ test('manages OIDC connections, grants, deletion and key recovery', async ({ pag
   await page.getByRole('dialog', { name: 'Reset signing key', exact: true }).getByRole('button', { name: 'Confirm' }).click()
   await expect(page.getByText('Running', { exact: true })).toBeVisible()
   expect(reset).toBe(true)
-  await page.route('**/api/admin/oauth-settings', route => route.fulfill({ json: { code: 0, result: { siteUrl: 'https://forum.example.com', providers: [] } } }))
+  let release!: () => void
+  const held = new Promise<void>(resolve => { release = resolve })
+  let unavailable = true
+  await page.route('**/api/admin/oauth-settings', async route => {
+    if (unavailable) {
+      await held
+      await route.fulfill({ status: 503, json: { code: 503 } })
+    } else {
+      await route.fulfill({ json: { code: 0, result: { siteUrl: 'https://forum.example.com', providers: [] } } })
+    }
+  })
   const navigation = page.getByRole('navigation', { name: 'OAuth / OIDC', exact: true })
-  await navigation.getByRole('link', { name: 'OAuth login', exact: true }).click()
+  const oauthLink = navigation.getByRole('link', { name: 'OAuth login', exact: true })
+  const request = page.waitForRequest('**/api/admin/oauth-settings')
+  await oauthLink.click()
+  await request
+  await expect(page.getByRole('progressbar')).toBeVisible()
+  await expect(endpoints).toBeVisible()
+  await expect(page).toHaveURL(/\/admin\/settings\/oidc-provider/)
+  release()
+  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(endpoints).toBeVisible()
+  await expect(page).toHaveURL(/\/admin\/settings\/oidc-provider/)
+  unavailable = false
+  await oauthLink.click()
   await expect(page).toHaveURL(/\/admin\/settings\/oauth/)
   await expect(navigation.getByRole('link', { name: 'OAuth login', exact: true })).toHaveAttribute('aria-current', 'page')
   await navigation.getByRole('link', { name: 'OIDC provider', exact: true }).click()

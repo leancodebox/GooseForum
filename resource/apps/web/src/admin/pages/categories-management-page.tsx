@@ -1,3 +1,4 @@
+import { useAdminPageReady } from '../page-ready'
 import { avatarInitial } from "@gooseforum/ui/lib/avatar-initial";
 import { errorMessage } from '../error-message'
 import { AdminPage } from '../components/admin-page'
@@ -50,6 +51,7 @@ export function CategoriesManagementPage({ api, permissions, text, settingsText,
   const [query, setQuery] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  useAdminPageReady(loading, error)
   const [deleteTarget, setDeleteTarget] = useState<AdminCategory | null>(null)
   const [editor, setEditor] = useState<AdminCategory | null>(null)
   const [moderatorCategory, setModeratorCategory] = useState<AdminCategory | null>(null)

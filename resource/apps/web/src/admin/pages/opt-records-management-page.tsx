@@ -1,3 +1,4 @@
+import { useAdminPageReady } from '../page-ready'
 import { errorMessage } from '../error-message'
 import { AdminPage } from '../components/admin-page'
 import { useCallback, useEffect, useState } from 'react'
@@ -23,6 +24,7 @@ export function OptRecordsManagementPage({ api, text, locale }: { api: GooseAdmi
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  useAdminPageReady(loading, error)
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
 
   const load = useCallback(async () => {

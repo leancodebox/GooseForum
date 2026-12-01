@@ -1,22 +1,25 @@
 import type { GooseAdminApi, PagePayload } from '@gooseforum/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { useAdminPageReady } from './page-ready'
 import { AdminApp } from './AdminApp'
 import { prepareAdminPage } from './page-registry'
 import { prepareAdminListData } from './list-data'
 
 vi.mock('./list-data', () => ({ prepareAdminListData: vi.fn() }))
 
+const sponsorLoadError = vi.fn<() => string | undefined>()
+
 vi.mock('./page-registry', () => ({
   prepareAdminPage: vi.fn(),
-    DashboardPage: () => <p>DashboardPage</p>,
+    DashboardPage: () => { useAdminPageReady(false); return <p>DashboardPage</p> },
     CategoriesManagementPage: () => <p>CategoriesManagementPage</p>,
     AccessGroupsManagementPage: () => <p>AccessGroupsManagementPage</p>,
     RolesManagementPage: () => <p>RolesManagementPage</p>,
     UsersManagementPage: () => <p>UsersManagementPage</p>,
     PostsManagementPage: () => <p>PostsManagementPage</p>,
     LinksManagementPage: () => <p>LinksManagementPage</p>,
-    SponsorsManagementPage: () => <p>SponsorsManagementPage</p>,
+    SponsorsManagementPage: () => { useAdminPageReady(false, sponsorLoadError()); return <p>SponsorsManagementPage</p> },
     BadgesManagementPage: () => <p>BadgesManagementPage</p>,
     FileResourcesManagementPage: () => <p>FileResourcesManagementPage</p>,
     OptRecordsManagementPage: () => <p>OptRecordsManagementPage</p>,
@@ -44,6 +47,19 @@ beforeEach(() => { window.history.replaceState(null, '', '/admin'); prepare.mock
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 describe('prepared admin navigation', () => {
+  it('retries an initial failure without adding a duplicate history entry', async () => {
+    window.history.replaceState(null, '', '/admin/sponsors')
+    sponsorLoadError.mockReturnValue('Sponsors unavailable')
+    mount()
+    expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Sponsors unavailable')
+    const length = window.history.length
+    sponsorLoadError.mockReturnValue(undefined)
+    fireEvent.click(screen.getByRole('button', { name: 'Sponsors' }))
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('progressbar')).toBeNull())
+    expect(screen.getByText('SponsorsManagementPage').closest('[hidden]')).toBeNull()
+    expect(window.history.length).toBe(length)
+  })
   it('keeps the current page until fresh list data is ready and shows navigation progress', async () => {
     const data = deferred()
     vi.mocked(prepareAdminListData).mockImplementation(async () => { await data.promise; return undefined })

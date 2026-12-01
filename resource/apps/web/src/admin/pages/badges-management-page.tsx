@@ -1,3 +1,4 @@
+import { useAdminPageReady } from '../page-ready'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLatestRequest } from '@gooseforum/runtime'
 import type { AdminBadge, GooseAdminApi } from '@gooseforum/client'
@@ -20,6 +21,7 @@ export function BadgesManagementPage({ api, text, canManageRecipients = false }:
   const [items, setItems] = useState<AdminBadge[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  useAdminPageReady(loading, error)
   const [search, setSearch] = useState('')
   const [type, setType] = useState('all')
   const [status, setStatus] = useState('all')

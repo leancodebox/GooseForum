@@ -1,3 +1,4 @@
+import { useAdminPageReady } from '../page-ready'
 import { AdminPage } from '../components/admin-page'
 import { errorMessage } from '../error-message'
 import { useLatestRequest } from '@gooseforum/runtime'
@@ -46,6 +47,7 @@ export function FileResourcesManagementPage({
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  useAdminPageReady(loading, error)
   const [preview, setPreview] = useState<AdminFileResource | null>(null);
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const beginRequest = useLatestRequest();
