@@ -111,10 +111,10 @@ func TestTopicListCacheReadsTopics(t *testing.T) {
 	if n, _ := measureReads(t, "mixed home cached", func() { load("all") }); n != 0 {
 		t.Fatalf("cached mixed page used %d queries", n)
 	}
-	if _, n := measureReads(t, "popular recommendations", func() {
+	if _, n := measureReads(t, "hot list without solution status", func() {
 		GetLatestTopicsSimpleVoPaginatedForAudience(1, "hot", "public", []uint64{3, 4}, true, true, "")
 	}); n != 0 {
-		t.Fatal("recommendations read Q&A tables")
+		t.Fatal("list without solution status read Q&A tables")
 	}
 	for filter, id := range map[string]uint64{"discussion": 10, "solved": 11, "unsolved": 12} {
 		for _, filtered := range []TopicSimpleVoPage{load(filter), GetTopicsByCategorySimpleVo(3, "latest", 1, "public", []uint64{3, 4}, true, false, filter)} {

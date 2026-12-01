@@ -261,6 +261,7 @@ const TopicRow = memo(function TopicRow({
   const isHot = showHot && topic.viewCount > 500;
   const hasMobileLabels =
     (showCategories && topic.categories.length > 0) || isHot;
+  const QuestionIcon = topic.solved ? SquareCheck : Square;
 
   return (
     <div
@@ -306,9 +307,13 @@ const TopicRow = memo(function TopicRow({
                   className="mr-2 inline size-[1em] shrink-0 rotate-45 align-[-0.125em] text-destructive"
                 />
               ) : null}
-              {topic.isQuestion && (topic.solved
-                ? <SquareCheck role="img" aria-label={t("qaSolved")} className="mr-1 inline size-[1em] shrink-0 align-[-0.125em] text-success" />
-                : <Square role="img" aria-label={t(topic.solved === false ? "qaUnsolved" : "qaQuestion")} className="mr-1 inline size-[1em] shrink-0 align-[-0.125em] text-muted-foreground" />)}
+              {topic.isQuestion && (
+                <QuestionIcon
+                  role="img"
+                  aria-label={t(topic.solved ? "qaSolved" : topic.solved === false ? "qaUnsolved" : "qaQuestion")}
+                  className={`mr-1 inline size-[1.125em] shrink-0 align-[-0.15em] ${topic.solved ? "text-success" : "text-muted-foreground"}`}
+                />
+              )}
               <span className="lg:truncate">{topic.title}</span>
             </GooseLink>
             {topic.unseen ? (

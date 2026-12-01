@@ -221,7 +221,7 @@ const compactResponsiveTopic = {
   id: 102,
   isQuestion: true,
   solved: true,
-  title: 'A short mobile topic',
+  title: '构建编译缺了什么？',
   url: '/p/responsive/102',
   categories: [
     { id: 6, name: 'General', url: '/c/General/6', color: '#22c55e' },
@@ -536,24 +536,28 @@ test('uses the compact topic information hierarchy only on mobile', async ({ pag
   await expect(pin).toBeVisible()
   await expect(title.locator("svg")).toHaveCount(1)
   await expect(page.getByAltText('Responsive list badge')).toHaveCount(0)
+  const questionTitle = compactRow.locator('[data-slot="topic-row-title"]')
+  const [questionIconBox, questionTextBox, titleFontSize] = await Promise.all([
+    questionTitle.getByRole('img').boundingBox(),
+    questionTitle.locator('span').boundingBox(),
+    questionTitle.evaluate(element => parseFloat(getComputedStyle(element).fontSize)),
+  ])
+  if (!questionIconBox || !questionTextBox) throw new Error('Missing question title element')
+  expect(questionIconBox.width / titleFontSize).toBeCloseTo(1.125)
+  const questionIconCenter = questionIconBox.y + questionIconBox.height / 2
+  const questionTextCenter = questionTextBox.y + questionTextBox.height / 2
   if ((page.viewportSize()?.width || 0) >= 1024) {
     await expect(mobileAvatar).toBeHidden()
     await expect(page.getByRole('columnheader', { name: 'Replies' })).toBeVisible()
-    const questionTitle = compactRow.locator('[data-slot="topic-row-title"]')
-    const boxes = await Promise.all([
-      questionTitle.locator('svg').boundingBox(),
-      questionTitle.locator('span').boundingBox(),
-      compactRow.locator('[data-slot="topic-category-link"]:visible').boundingBox(),
-    ])
-    const centers = boxes.map(box => {
-      if (!box) throw new Error('Missing question title element')
-      return box.y + box.height / 2
-    })
+    const categoryBox = await compactRow.locator('[data-slot="topic-category-link"]:visible').boundingBox()
+    if (!categoryBox) throw new Error('Missing question category')
+    const centers = [questionIconCenter, questionTextCenter, categoryBox.y + categoryBox.height / 2]
     expect(Math.max(...centers) - Math.min(...centers)).toBeLessThanOrEqual(1)
     expect(errors).toEqual([])
     return
   }
 
+  expect(Math.abs(questionIconCenter - questionTextCenter)).toBeLessThanOrEqual(2)
   await expect(mobileAvatar).toBeVisible()
   await expect(replies).toHaveText('128')
   await expect(metadata).toContainText('Coding')

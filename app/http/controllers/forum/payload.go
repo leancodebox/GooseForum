@@ -1416,7 +1416,7 @@ func buildTopicHotTopics(c *gin.Context, currentTopicID uint64) []TopicPayload {
 		audience,
 		snapshot.ReadableCategoryIDs(),
 		!snapshot.HasGlobalManage(),
-		cacheable, "",
+		cacheable, "all",
 	)
 	filtered := make([]*vo.TopicsSimpleVo, 0, 6)
 	for _, topic := range topicPage.Topics {

@@ -9,7 +9,9 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/models/forum/accessGroups"
+	"github.com/leancodebox/GooseForum/app/models/forum/category"
 	"github.com/leancodebox/GooseForum/app/models/forum/categoryGroupPermissions"
+	"github.com/leancodebox/GooseForum/app/models/forum/solutions"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicCategoryIndex"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
@@ -17,7 +19,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/accesscontrol"
 )
 
-func TestBuildTopicHotTopicsHidesRestrictedTopicsFromGuests(t *testing.T) {
+func TestBuildTopicHotTopicsShowsSolvedStatusForReadableTopics(t *testing.T) {
 	const (
 		publicCategoryID     = uint64(994201)
 		restrictedCategoryID = uint64(994202)
@@ -27,7 +29,7 @@ func TestBuildTopicHotTopicsHidesRestrictedTopicsFromGuests(t *testing.T) {
 	)
 
 	conn := dbconnect.Connect()
-	if err := conn.AutoMigrate(&topics.Entity{}, &topicCategoryIndex.Entity{}, &users.EntityComplete{}); err != nil {
+	if err := conn.AutoMigrate(&topics.Entity{}, &topicCategoryIndex.Entity{}, &users.EntityComplete{}, &solutions.Solution{}); err != nil {
 		t.Fatalf("migrate hot topics tables: %v", err)
 	}
 	ensureForumTestAccessCategory(t, publicCategoryID)
@@ -39,6 +41,7 @@ func TestBuildTopicHotTopicsHidesRestrictedTopicsFromGuests(t *testing.T) {
 	conn.Unscoped().Delete(&topics.Entity{}, []uint64{publicTopicID, restrictedTopicID})
 	conn.Where("topic_id in ?", []uint64{publicTopicID, restrictedTopicID}).Delete(&topicCategoryIndex.Entity{})
 	t.Cleanup(func() {
+		conn.Where("topic_id = ?", publicTopicID).Delete(&solutions.Solution{})
 		conn.Unscoped().Delete(&users.EntityComplete{}, authorID)
 		conn.Unscoped().Delete(&topics.Entity{}, []uint64{publicTopicID, restrictedTopicID})
 		conn.Where("topic_id in ?", []uint64{publicTopicID, restrictedTopicID}).Delete(&topicCategoryIndex.Entity{})
@@ -47,15 +50,21 @@ func TestBuildTopicHotTopicsHidesRestrictedTopicsFromGuests(t *testing.T) {
 	})
 
 	conn.Create(&users.EntityComplete{Id: authorID, Username: "hot-topics-author"})
-	// The reply counts put both topics at the top of the "hot" ordering, restricted first.
 	conn.Create(&topics.Entity{
 		Id: publicTopicID, Title: "public hot topic", CategoryIds: []uint64{publicCategoryID}, MainCategoryId: publicCategoryID,
-		UserId: authorID, Status: 1, ProcessStatus: 0, ReplyCount: 900001, CreatedAt: now, UpdatedAt: now,
+		UserId: authorID, Status: 1, ProcessStatus: 0, CreatedAt: now, UpdatedAt: now,
 	})
 	conn.Create(&topics.Entity{
 		Id: restrictedTopicID, Title: "restricted hot topic", CategoryIds: []uint64{restrictedCategoryID}, MainCategoryId: restrictedCategoryID,
-		UserId: authorID, Status: 1, ProcessStatus: 0, ReplyCount: 900002, CreatedAt: now, UpdatedAt: now,
+		UserId: authorID, Status: 1, ProcessStatus: 0, CreatedAt: now, UpdatedAt: now,
 	})
+	// Keep both fixtures at the top of the hot ranking, with the restricted topic first.
+	if err := topics.SaveRankScore(t.Context(), publicTopicID, 69000); err != nil {
+		t.Fatal(err)
+	}
+	if err := topics.SaveRankScore(t.Context(), restrictedTopicID, 70000); err != nil {
+		t.Fatal(err)
+	}
 	conn.Create(&topicCategoryIndex.Entity{TopicId: publicTopicID, CategoryId: publicCategoryID, Effective: 1})
 	conn.Create(&topicCategoryIndex.Entity{TopicId: restrictedTopicID, CategoryId: restrictedCategoryID, Effective: 1})
 	hotdataserve.ClearTopicListCache()
@@ -75,7 +84,24 @@ func TestBuildTopicHotTopicsHidesRestrictedTopicsFromGuests(t *testing.T) {
 	c.Request = httptest.NewRequest(http.MethodGet, "/t/topic/994210", nil)
 	c.Set(accessSnapshotContextKey, guest)
 
-	hotTopics := buildTopicHotTopics(c, 0)
+	if _, qa := measureReads(t, "ordinary recommendations cold", func() {
+		buildTopicHotTopics(c, 0)
+	}); qa != 0 {
+		t.Fatalf("ordinary recommendations used %d Q&A queries", qa)
+	}
+	if err := conn.Create(&solutions.Solution{TopicID: publicTopicID}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := conn.Model(&category.Entity{}).Where("id = ?", publicCategoryID).
+		Update("category_type", category.Question).Error; err != nil {
+		t.Fatal(err)
+	}
+	hotdataserve.ClearTopicCategoryCache()
+
+	var hotTopics []TopicPayload
+	_, qa := measureReads(t, "question recommendations cold", func() {
+		hotTopics = buildTopicHotTopics(c, 0)
+	})
 
 	sawPublic := false
 	for _, item := range hotTopics {
@@ -84,10 +110,21 @@ func TestBuildTopicHotTopicsHidesRestrictedTopicsFromGuests(t *testing.T) {
 		}
 		if item.ID == publicTopicID {
 			sawPublic = true
+			if !item.IsQuestion || item.Solved == nil || !*item.Solved {
+				t.Fatalf("hot topics did not mark %q as solved: %+v", item.Title, item)
+			}
 		}
 	}
 	if !sawPublic {
 		t.Fatalf("hot topics dropped the readable topic: %#v", hotTopics)
+	}
+	if qa != 1 {
+		t.Fatalf("question recommendations used %d Q&A queries, want 1", qa)
+	}
+	if total, _ := measureReads(t, "question recommendations cached", func() {
+		buildTopicHotTopics(c, 0)
+	}); total != 0 {
+		t.Fatalf("cached recommendations used %d queries", total)
 	}
 }
 
