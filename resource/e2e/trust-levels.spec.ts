@@ -291,11 +291,10 @@ test('promotion notification opens personal permissions and upgrade comparison',
   const single = page.locator('article').filter({ has: promotion })
   const withPreview = page.locator('article').filter({ hasText: 'Thanks for the explanation.' })
   await expect(withPreview.getByText('Thanks for the explanation.')).toBeVisible()
-  // Preserve the row heights before the column and icon alignment changes.
   const timeHeader = page.getByText('Time', { exact: true })
   await expect(timeHeader).toBeVisible({ visible: !isMobile })
-  await expect(single).toHaveCSS('height', isMobile ? '61px' : '53px')
-  await expect(withPreview).toHaveCSS('height', isMobile ? '76px' : '56px')
+  await expect(single).toHaveCSS('height', isMobile ? '53px' : '45px')
+  await expect(withPreview).toHaveCSS('height', isMobile ? '68px' : '48px')
   for (const row of [single, withPreview]) {
     const icon = row.locator(':scope > span').first()
     await expect(icon).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')

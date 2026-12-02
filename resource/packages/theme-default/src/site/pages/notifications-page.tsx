@@ -359,7 +359,7 @@ function NotificationRow({
     <article
       data-read={item.isRead || undefined}
       className={cn(
-        "relative grid grid-cols-[34px_minmax(0,1fr)] items-center gap-3 px-3 py-2.5",
+        "relative grid grid-cols-[34px_minmax(0,1fr)] items-center gap-3 px-3 py-1.5",
         !item.isRead && "grid-cols-[34px_minmax(0,1fr)_2rem]",
         desktopNotificationColumns,
         item.isRead
