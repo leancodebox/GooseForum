@@ -2,114 +2,50 @@ package captchaOpt
 
 import (
 	"log/slog"
+	"math"
 	"strings"
-	"sync"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/closer"
-	paniclog "github.com/leancodebox/GooseForum/app/bundles/recovery"
+	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 	"github.com/mojocn/base64Captcha"
 )
 
-// 验证码存储结构
-type captchaStore struct {
-	sync.Mutex
-	data map[string]captchaInfo
-}
-
-type captchaInfo struct {
-	code      string    // 存储验证码答案
-	expiredAt time.Time // 过期时间
-}
-
-// 实现 base64Captcha.Store 接口
-type customStore struct {
-	*captchaStore
-}
-
-func (s *customStore) Set(id string, value string) error {
-	s.Lock()
-	s.data[id] = captchaInfo{
-		code:      value,
-		expiredAt: time.Now().Add(captchaExpiration),
-	}
-	s.Unlock()
-	return nil
-}
-
-func (s *customStore) Get(id string, clear bool) string {
-	s.Lock()
-	defer s.Unlock()
-	info, exists := s.data[id]
-	if clear {
-		delete(s.data, id)
-	}
-	if !exists || !time.Now().Before(info.expiredAt) {
-		return ""
-	}
-
-	return info.code
-}
-
-func (s *customStore) Verify(id, answer string, clear bool) bool {
-	v := s.Get(id, clear)
-	return v != "" && strings.EqualFold(v, answer)
-}
-
-// 全局验证码存储
-var (
-	store = &captchaStore{
-		data: make(map[string]captchaInfo),
-	}
-	customCaptchaStore = &customStore{store}
-	captchaExpiration  = time.Minute * 3 // 验证码3分钟过期
-	cleanupStopCh      = make(chan struct{})
-	cleanupOnce        sync.Once
-	cleanupWg          sync.WaitGroup
+const (
+	captchaExpiration = 3 * time.Minute
+	captchaNamespace  = "image-captchas"
 )
 
-// StartCleanup starts the expired captcha cleanup worker.
-func StartCleanup() {
-	cleanupOnce.Do(func() {
-		closer.RegisterPriority(closer.PriorityCache, StopCleanup)
-		cleanupWg.Go(func() {
-			defer paniclog.Recover("captcha_cleanup")
-			ticker := time.NewTicker(time.Minute) // 每分钟清理一次
-			defer ticker.Stop()
-			for {
-				select {
-				case <-ticker.C:
-					store.cleanup()
-				case <-cleanupStopCh:
-					return
-				}
-			}
-		})
-	})
+var imageCaptcha = &captchaStore{
+	// Preserve the lifetime of all issued answers in memory until consumption or expiry.
+	answers: &sharedcache.Cache[string]{Name: captchaNamespace, MaxEntries: math.MaxUint64},
 }
 
-// StopCleanup stops the expired captcha cleanup worker.
-func StopCleanup() error {
-	select {
-	case <-cleanupStopCh:
-	default:
-		close(cleanupStopCh)
+type captchaStore struct {
+	answers *sharedcache.Cache[string]
+}
+
+func (s *captchaStore) Set(id, answer string) error {
+	return s.answers.Set(id, answer, captchaExpiration)
+}
+
+func (s *captchaStore) Get(id string, clear bool) string {
+	get := s.answers.Get
+	if clear {
+		get = s.answers.Take
 	}
-	cleanupWg.Wait()
-	return nil
-}
-
-// 清理过期验证码
-func (s *captchaStore) cleanup() {
-	s.Lock()
-	defer s.Unlock()
-
-	now := time.Now()
-	for id, info := range s.data {
-		if now.After(info.expiredAt) {
-			delete(s.data, id)
+	answer, found, err := get(id)
+	if err != nil || !found {
+		if err != nil {
+			slog.Error("read image captcha failed", "error", err)
 		}
+		return ""
 	}
+	return answer
+}
+
+func (s *captchaStore) Verify(id, answer string, clear bool) bool {
+	stored := s.Get(id, clear)
+	return stored != "" && strings.EqualFold(stored, answer)
 }
 
 // GenerateCaptcha 生成验证码
@@ -124,7 +60,7 @@ func GenerateCaptcha() (string, string) {
 	)
 
 	// 生成验证码
-	c := base64Captcha.NewCaptcha(driver, customCaptchaStore)
+	c := base64Captcha.NewCaptcha(driver, imageCaptcha)
 	id, b64s, _, err := c.Generate()
 	if err != nil {
 		slog.Error("generate captcha failed", "error", err)
@@ -139,5 +75,5 @@ func VerifyCaptcha(captchaId, captchaCode string) bool {
 	if captchaId == "" || captchaCode == "" {
 		return false
 	}
-	return customCaptchaStore.Verify(captchaId, captchaCode, true)
+	return imageCaptcha.Verify(captchaId, captchaCode, true)
 }

@@ -3,7 +3,7 @@ package mfaservice
 import "sync"
 
 // Bounded stripes serialize a user's MFA mutations without retaining user IDs.
-// Like the current sharedcache backend, these locks are process-local.
+// These locks serialize MFA account operations within one process.
 var operationLocks [256]sync.Mutex
 
 func lockOperation(userID uint64) func() {

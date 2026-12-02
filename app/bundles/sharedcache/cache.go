@@ -11,11 +11,12 @@ import (
 )
 
 // Cache must not be copied after first use. Name is a stable namespace for a
-// future shared backend. Each memory-backed Cache retains its own entries.
+// shared backend. Each memory-backed Cache retains its own entries.
 type Cache[V any] struct {
 	Name       string
 	MaxEntries uint64
 
+	initMu     sync.Mutex
 	backend    Backend[V]
 	group      singleflight.Group
 	mu         sync.Mutex
@@ -39,8 +40,8 @@ func NewWithBackend[V any](name string, backend Backend[V]) *Cache[V] {
 }
 
 func (c *Cache[V]) init() error {
-	c.mu.Lock()
-	defer c.mu.Unlock()
+	c.initMu.Lock()
+	defer c.initMu.Unlock()
 	if c.backend == nil {
 		backend, err := newBackend[V](c.Name, c.MaxEntries)
 		if err != nil {
@@ -60,6 +61,9 @@ func (c *Cache[V]) GetOrLoad(key string, load func() (V, error), ttl time.Durati
 func (c *Cache[V]) GetOrLoadE(key string, load func() (V, error), ttl time.Duration) (V, error) {
 	if err := c.init(); err != nil {
 		return *new(V), err
+	}
+	if backend, ok := c.backend.(*redisBackend[V]); ok {
+		return backend.getOrLoad(c, key, load, ttl)
 	}
 	c.mu.Lock()
 	value, found, err := c.backend.Get(key)
@@ -132,9 +136,13 @@ func (c *Cache[V]) Set(key string, value V, ttl time.Duration) error {
 // AtomicUpdate serializes a read and optional write within this cache. The
 // callback must be short and must not call this cache. Its TTL must preserve
 // the original deadline when updating an existing security counter.
-// This operation is process-local, like the currently supported memory backend.
+// Redis may call update again if another writer changes the entry concurrently.
 func (c *Cache[V]) AtomicUpdate(key string, update func(V, bool) (V, time.Duration, error)) error {
 	if err := c.init(); err != nil {
+		return err
+	}
+	if backend, ok := c.backend.(*redisBackend[V]); ok {
+		_, err := backend.atomicUpdate(key, update, false)
 		return err
 	}
 	c.mu.Lock()
@@ -157,6 +165,9 @@ func (c *Cache[V]) AtomicUpdate(key string, update func(V, bool) (V, time.Durati
 func (c *Cache[V]) Get(key string) (V, bool, error) {
 	if err := c.init(); err != nil {
 		return *new(V), false, err
+	}
+	if backend, ok := c.backend.(*redisBackend[V]); ok {
+		return backend.Get(key)
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()

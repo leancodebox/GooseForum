@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
+	"github.com/leancodebox/GooseForum/app/cacheconfig"
 )
 
 func TestMemoryIsolationAndInvalidation(t *testing.T) {
@@ -206,21 +207,37 @@ func TestMemoryExpirationCapacityAndUpdate(t *testing.T) {
 	}
 }
 
+func TestLocalCacheUsesDefaultCapacity(t *testing.T) {
+	c := NewLocal[int]("default-capacity", 0)
+	capacity := int(cacheconfig.Current().DefaultLocal)
+	for i := range capacity + 1 {
+		if err := c.Set(strconv.Itoa(i), i, time.Minute); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, found, err := c.Get("0"); found || err != nil {
+		t.Fatalf("oldest entry after reaching default capacity: found=%t err=%v", found, err)
+	}
+	if got, found, err := c.Get(strconv.Itoa(capacity)); got != capacity || !found || err != nil {
+		t.Fatalf("newest entry after reaching default capacity = (%d, %t, %v)", got, found, err)
+	}
+}
+
 func TestConfigurationIsFrozenBeforeLazyCacheInitialization(t *testing.T) {
 	original := preferences.GetString("cache.driver", "memory")
 	defer preferences.Set("cache.driver", original)
 	originalSelection := selection
 	selection = &backendSelection{driver: "memory"}
 	defer func() { selection = originalSelection }()
-	preferences.Set("cache.driver", "redis")
+	preferences.Set("cache.driver", "unsupported")
 	if err := ConfigureFromPreferences(); err == nil {
-		t.Fatal("unimplemented redis driver was accepted")
+		t.Fatal("unknown driver was accepted")
 	}
 	preferences.Set("cache.driver", "memory")
 	if err := ConfigureFromPreferences(); err != nil {
 		t.Fatal(err)
 	}
-	preferences.Set("cache.driver", "redis")
+	preferences.Set("cache.driver", "unsupported")
 	if err := ConfigureFromPreferences(); err != nil {
 		t.Fatalf("running process reread backend configuration: %v", err)
 	}
@@ -234,6 +251,15 @@ func TestConfigurationIsFrozenBeforeLazyCacheInitialization(t *testing.T) {
 	selection = &backendSelection{driver: "memory"}
 	if err := ConfigureFromPreferences(); err == nil {
 		t.Fatal("new startup accepted an unsupported driver")
+	}
+}
+
+func TestGenericCacheRejectsReservedNamespaces(t *testing.T) {
+	for _, name := range []string{sessionCacheNamespace, stateNamespace, stateNamespace + stateImportSuffix + "example"} {
+		c := Cache[int]{Name: name}
+		if err := c.Clear(); err == nil {
+			t.Errorf("generic cache accepted reserved namespace %q", name)
+		}
 	}
 }
 

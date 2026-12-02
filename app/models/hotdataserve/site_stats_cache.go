@@ -3,7 +3,7 @@ package hotdataserve
 import (
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/localcache"
+	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 	"github.com/leancodebox/GooseForum/app/cacheconfig"
 	"github.com/leancodebox/GooseForum/app/http/controllers/vo"
 	"github.com/leancodebox/GooseForum/app/models/forum/dailyStats"
@@ -16,7 +16,7 @@ import (
 
 const siteStatsCacheTTL = 5 * time.Second
 
-var siteStatisticsDataCache = &localcache.Cache[*vo.SiteStats]{MaxEntries: cacheconfig.Current().SiteStatistics}
+var siteStatisticsDataCache = sharedcache.NewLocal[*vo.SiteStats]("site-statistics", cacheconfig.Current().SiteStatistics)
 
 func GetSiteStatisticsData() *vo.SiteStats {
 	return siteStatisticsDataCache.GetOrLoad("", func() (*vo.SiteStats, error) {

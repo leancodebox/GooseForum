@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
-	"github.com/leancodebox/GooseForum/app/service/kvstore"
+	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 )
 
 func TestMain(m *testing.M) {
@@ -16,7 +16,7 @@ func TestMain(m *testing.M) {
 	}
 	preferences.Set("badger.path", dir)
 	code := m.Run()
-	kvstore.Close()
+	sharedcache.CloseState()
 	_ = os.RemoveAll(dir)
 	os.Exit(code)
 }
@@ -85,13 +85,35 @@ func TestMarkVisitedDoesNotMoveBackward(t *testing.T) {
 		t.Fatalf("older MarkVisited() error = %v", err)
 	}
 
-	value, err := kvstore.GetBytes(visitKey(7, 42))
+	key := visitKey(7, 42)
+	values, err := sharedcache.ReadState([]string{key})
 	if err != nil {
-		t.Fatalf("GetBytes() error = %v", err)
+		t.Fatalf("ReadState() error = %v", err)
 	}
-	lastSeenPostID, ok := decodeVisit(value)
+	lastSeenPostID, ok := decodeVisit(values[key])
 	if !ok || lastSeenPostID != 101 {
 		t.Fatalf("lastSeenPostID = %d, want 101", lastSeenPostID)
+	}
+}
+
+func TestMergeTopicStateRetainsLatestProgress(t *testing.T) {
+	now := time.Now().Truncate(time.Millisecond)
+	first := trackingState{LastActiveAt: now, LastSeenAt: now.Add(-time.Hour)}
+	second := trackingState{LastActiveAt: now.Add(-time.Minute), LastSeenAt: now.Add(-10 * time.Minute)}
+	merged, err := MergeTrackingState(encodeTracking(first), encodeTracking(second))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, ok := decodeTracking(merged)
+	if !ok || !got.LastActiveAt.Equal(first.LastActiveAt) || !got.LastSeenAt.Equal(second.LastSeenAt) {
+		t.Fatalf("merged tracking = %+v", got)
+	}
+	merged, err = MergeVisitState(encodeVisit(101), encodeVisit(100))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if post, ok := decodeVisit(merged); !ok || post != 101 {
+		t.Fatalf("merged visit = %d, valid = %v", post, ok)
 	}
 }
 

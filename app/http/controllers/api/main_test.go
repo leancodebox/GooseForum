@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
-	"github.com/leancodebox/GooseForum/app/service/kvstore"
+	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 )
 
 func TestMain(m *testing.M) {
@@ -18,7 +18,7 @@ func TestMain(m *testing.M) {
 	// KV initializes once per process, so isolate it before any test can open it.
 	preferences.Set("badger.path", path)
 	code := m.Run()
-	kvstore.Close()
+	sharedcache.CloseState()
 	if err := os.RemoveAll(path); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		code = 1

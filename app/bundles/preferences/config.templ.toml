@@ -33,8 +33,13 @@ idleTimeoutSeconds = 120
 validTime = 604800
 
 [cache]
-# Business cache backend; local caches are always in memory. Restart after changes.
+# memory uses local caches plus Badger for topic and resend state. Restart after changes.
 driver = "memory"
+
+# Used when cache.driver = "redis" (Redis 7.4+).
+# [cache.redis]
+# url = "redis://127.0.0.1:6379/0"
+# prefix = "gooseforum"
 
 [db]
 migration = "on" # on,off

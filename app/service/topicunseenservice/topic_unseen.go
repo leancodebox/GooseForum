@@ -7,16 +7,18 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/service/kvstore"
+	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 )
 
 const (
-	trackingTTL       = 48 * time.Hour
-	activeVisitWindow = 30 * time.Minute
-	valueVersion      = byte(1)
-	trackingValueSize = 17
-	visitValueSize    = 9
-	keyPrefix         = "topic-unseen:v2:"
+	trackingTTL         = 48 * time.Hour
+	activeVisitWindow   = 30 * time.Minute
+	valueVersion        = byte(1)
+	trackingValueSize   = 17
+	visitValueSize      = 9
+	keyPrefix           = "topic-unseen:v2:"
+	TrackingStatePrefix = keyPrefix + "user:"
+	VisitStatePrefix    = keyPrefix + "visit:"
 )
 
 type TopicActivity struct {
@@ -56,7 +58,7 @@ func Resolve(userID uint64, activities []TopicActivity, now time.Time) (map[uint
 			keys = append(keys, visitKey(userID, activity.TopicID))
 		}
 	}
-	values, err := kvstore.GetManyBytes(keys)
+	values, err := sharedcache.ReadState(keys)
 	if err != nil {
 		return nil, err
 	}
@@ -80,27 +82,27 @@ func MarkVisited(userID, topicID, lastSeenPostID uint64, now time.Time) error {
 		return nil
 	}
 	_, trackingErr := touchTracking(userID, now)
-	visitErr := kvstore.UpdateBytes(visitKey(userID, topicID), trackingTTL, func(current []byte, exists bool) (kvstore.UpdateAction, []byte, error) {
+	visitErr := sharedcache.UpdateState(visitKey(userID, topicID), trackingTTL, func(current []byte, exists bool) (sharedcache.StateAction, []byte, error) {
 		if exists {
 			currentPostID, ok := decodeVisit(current)
 			if ok && lastSeenPostID <= currentPostID {
-				return kvstore.UpdateSet, current, nil
+				return sharedcache.StateSet, current, nil
 			}
 		}
-		return kvstore.UpdateSet, encodeVisit(lastSeenPostID), nil
+		return sharedcache.StateSet, encodeVisit(lastSeenPostID), nil
 	})
 	return errors.Join(trackingErr, visitErr)
 }
 
 func touchTracking(userID uint64, now time.Time) (trackingState, error) {
 	var result trackingState
-	err := kvstore.UpdateBytes(userKey(userID), trackingTTL, func(current []byte, exists bool) (kvstore.UpdateAction, []byte, error) {
+	err := sharedcache.UpdateState(userKey(userID), trackingTTL, func(current []byte, exists bool) (sharedcache.StateAction, []byte, error) {
 		state := trackingState{}
 		if exists {
 			state, _ = decodeTracking(current)
 		}
 		result = nextTracking(state, now)
-		return kvstore.UpdateSet, encodeTracking(result), nil
+		return sharedcache.StateSet, encodeTracking(result), nil
 	})
 	return result, err
 }
@@ -144,11 +146,11 @@ func resolveUnseen(activities []TopicActivity, visited map[uint64]uint64, baseli
 }
 
 func userKey(userID uint64) string {
-	return keyPrefix + "user:" + strconv.FormatUint(userID, 10)
+	return TrackingStatePrefix + strconv.FormatUint(userID, 10)
 }
 
 func visitKey(userID, topicID uint64) string {
-	return fmt.Sprintf("%svisit:%d:%d", keyPrefix, userID, topicID)
+	return fmt.Sprintf("%s%d:%d", VisitStatePrefix, userID, topicID)
 }
 
 func encodeTracking(state trackingState) []byte {

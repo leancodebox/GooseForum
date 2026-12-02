@@ -8,8 +8,6 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
-
-	"github.com/leancodebox/GooseForum/app/bundles/localcache"
 )
 
 func silenceBenchmarkLogs(b *testing.B) {
@@ -21,43 +19,32 @@ func silenceBenchmarkLogs(b *testing.B) {
 
 func BenchmarkCacheParallelHits(b *testing.B) {
 	silenceBenchmarkLogs(b)
-	for _, backend := range []string{"local", "shared"} {
-		b.Run(backend, func(b *testing.B) {
-			keys := make([]string, 1024)
-			local := localcache.Cache[int]{MaxEntries: 1024}
-			shared := Cache[int]{Name: "benchmark-hits", MaxEntries: 1024}
-			var loads atomic.Int64
-			load := func() (int, error) { loads.Add(1); return 1, nil }
-			var get func(string) (int, error)
-			if backend == "local" {
-				get = func(key string) (int, error) { return local.GetOrLoadE(key, load, time.Hour) }
-			} else {
-				get = func(key string) (int, error) { return shared.GetOrLoadE(key, load, time.Hour) }
+	keys := make([]string, 1024)
+	cache := NewLocal[int]("benchmark-hits", 1024)
+	var loads atomic.Int64
+	load := func() (int, error) { loads.Add(1); return 1, nil }
+	for i := range keys {
+		keys[i] = strconv.Itoa(i)
+		if _, err := cache.GetOrLoadE(keys[i], load, time.Hour); err != nil {
+			b.Fatal(err)
+		}
+	}
+	loads.Store(0)
+	b.ReportAllocs()
+	b.ResetTimer()
+	b.RunParallel(func(pb *testing.PB) {
+		i := 0
+		for pb.Next() {
+			value, err := cache.GetOrLoadE(keys[i%len(keys)], load, time.Hour)
+			if err != nil || value != 1 {
+				b.Errorf("hit = %d, %v", value, err)
 			}
-			for i := range keys {
-				keys[i] = strconv.Itoa(i)
-				if _, err := get(keys[i]); err != nil {
-					b.Fatal(err)
-				}
-			}
-			loads.Store(0)
-			b.ReportAllocs()
-			b.ResetTimer()
-			b.RunParallel(func(pb *testing.PB) {
-				i := 0
-				for pb.Next() {
-					value, err := get(keys[i%len(keys)])
-					if err != nil || value != 1 {
-						b.Errorf("hit = %d, %v", value, err)
-					}
-					i++
-				}
-			})
-			b.StopTimer()
-			if loads.Load() != 0 {
-				b.Fatalf("warm hits reloaded %d times", loads.Load())
-			}
-		})
+			i++
+		}
+	})
+	b.StopTimer()
+	if loads.Load() != 0 {
+		b.Fatalf("warm hits reloaded %d times", loads.Load())
 	}
 }
 

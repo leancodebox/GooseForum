@@ -16,16 +16,16 @@ const (
 var categoryCache = &sharedcache.Cache[categorySnapshot]{Name: "category", MaxEntries: cacheconfig.Current().Category}
 
 type categorySnapshot struct {
-	list        []*category.Entity
-	categoryMap map[uint64]*category.Entity
+	List        []*category.Entity
+	CategoryMap map[uint64]*category.Entity
 }
 
 func GetCategory() []*category.Entity {
-	return loadCategorySnapshot().list
+	return loadCategorySnapshot().List
 }
 
 func CategoryMap() map[uint64]*category.Entity {
-	return loadCategorySnapshot().categoryMap
+	return loadCategorySnapshot().CategoryMap
 }
 
 func loadCategorySnapshot() categorySnapshot {
@@ -34,8 +34,8 @@ func loadCategorySnapshot() categorySnapshot {
 		func() (categorySnapshot, error) {
 			list := category.All()
 			return categorySnapshot{
-				list: list,
-				categoryMap: lo.KeyBy(list, func(v *category.Entity) uint64 {
+				List: list,
+				CategoryMap: lo.KeyBy(list, func(v *category.Entity) uint64 {
 					return v.Id
 				}),
 			}, nil

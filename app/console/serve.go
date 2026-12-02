@@ -13,10 +13,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/captchaOpt"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 	paniclog "github.com/leancodebox/GooseForum/app/bundles/recovery"
 	"github.com/leancodebox/GooseForum/app/bundles/setting"
+	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 	"github.com/leancodebox/GooseForum/app/bundles/signalwatch"
 	"github.com/leancodebox/GooseForum/app/console/job"
 	"github.com/leancodebox/GooseForum/app/http/middleware"
@@ -104,6 +104,9 @@ func ginServe() {
 }
 
 func prepareServeRuntime() error {
+	if err := sharedcache.CheckStateMigration(); err != nil {
+		return fmt.Errorf("check state migration: %w", err)
+	}
 	if err := filestorage.ConfigureFromPreferences(); err != nil {
 		return fmt.Errorf("configure file storage: %w", err)
 	}
@@ -179,7 +182,6 @@ func (r *serveRuntime) start() {
 		}
 		oauthservice.InitOAuth()
 		oidcproviderservice.InitOIDC()
-		captchaOpt.StartCleanup()
 		mailservice.StartEmailProcessor()
 		topicrankservice.StartWorker()
 		job.Run()

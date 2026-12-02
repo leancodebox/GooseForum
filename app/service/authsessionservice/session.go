@@ -161,13 +161,9 @@ func Authenticate(c *gin.Context, raw string, fromCookie bool) (Authenticated, e
 	}
 	key := hash(raw)
 	now := time.Now()
-	session, ok := cachedSessions.Get(key, now)
-	if !ok {
-		var err error
-		session, err = loadSession(key, now)
-		if err != nil {
-			return Authenticated{}, err
-		}
+	session, err := loadSession(key, now)
+	if err != nil {
+		return Authenticated{}, err
 	}
 	state, stateErr := users.GetAccountState(session.UserId)
 	if stateErr != nil || state.TokenVersion != session.TokenVersion || state.EffectiveRestriction(now) == users.RestrictionBanned || state.NeedsEmailVerification(hotdataserve.GetSecuritySettingsConfigCache().EnableEmailVerification) {
@@ -185,7 +181,7 @@ func Authenticate(c *gin.Context, raw string, fromCookie bool) (Authenticated, e
 		if updated {
 			result.Renewed = true
 			session.ExpiresAt = newExpiry
-			cachedSessions.UpdateIfPresent(key, session)
+			cachedSessions.UpdateTimes(key, session.Id, session.ExpiresAt, session.LastSeenAt)
 		} else {
 			cachedSessions.InvalidateUser(session.UserId)
 		}
@@ -194,7 +190,7 @@ func Authenticate(c *gin.Context, raw string, fromCookie bool) (Authenticated, e
 		updated, err := authsessions.TouchToken(session.Id, now.Add(-seenInterval), now)
 		if err == nil && updated {
 			session.LastSeenAt = now
-			cachedSessions.UpdateIfPresent(key, session)
+			cachedSessions.UpdateTimes(key, session.Id, session.ExpiresAt, session.LastSeenAt)
 		}
 	}
 	if fromCookie && needsRenewal {
@@ -204,17 +200,13 @@ func Authenticate(c *gin.Context, raw string, fromCookie bool) (Authenticated, e
 }
 
 func loadSession(key string, now time.Time) (authsessions.Token, error) {
-	for range 2 {
-		generation := cachedSessions.Generation()
-		session, err := authsessions.GetValidToken(key, now)
-		if err != nil {
-			return authsessions.Token{}, ErrInvalidSession
-		}
-		if cachedSessions.Store(key, session, now, generation) {
-			return session, nil
-		}
+	session, err := cachedSessions.GetOrLoad(key, now, func() (authsessions.Token, error) {
+		return authsessions.GetValidToken(key, now)
+	})
+	if err != nil {
+		return authsessions.Token{}, ErrInvalidSession
 	}
-	return authsessions.Token{}, ErrInvalidSession
+	return session, nil
 }
 
 func SetCookie(c *gin.Context, raw string, ttl time.Duration) {

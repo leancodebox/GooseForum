@@ -15,13 +15,13 @@ import (
 
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/logincrypto"
+	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/forum/authsessions"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/taskQueue"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
-	"github.com/leancodebox/GooseForum/app/service/kvstore"
 )
 
 func loginPasswordCipher(t *testing.T, password string) string {
@@ -60,10 +60,15 @@ func TestPendingPasswordLoginResendsWithoutIssuingSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	quotaKey := "activation-email:resend:" + strconv.FormatUint(user.Id, 10) + ":" + time.Now().Format("20060102")
-	if err := kvstore.Set(quotaKey, `{"count":0}`, time.Minute); err != nil {
+	setQuota := func(value string, ttl time.Duration) error {
+		return sharedcache.UpdateState(quotaKey, ttl, func([]byte, bool) (sharedcache.StateAction, []byte, error) {
+			return sharedcache.StateSet, []byte(value), nil
+		})
+	}
+	if err := setQuota(`{"count":0}`, time.Minute); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = kvstore.Set(quotaKey, "", time.Nanosecond) })
+	t.Cleanup(func() { _ = setQuota("", time.Nanosecond) })
 	t.Cleanup(func() {
 		db.Where("task_json LIKE ?", "%"+user.Email+"%").Delete(&taskQueue.Entity{})
 		db.Where("user_id = ?", user.Id).Delete(&authsessions.Token{})

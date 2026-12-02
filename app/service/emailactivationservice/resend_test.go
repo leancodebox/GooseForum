@@ -1,19 +1,36 @@
 package emailactivationservice
 
 import (
+	"encoding/json"
 	"errors"
 	"testing"
 	"time"
 
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
-	"github.com/leancodebox/GooseForum/app/service/kvstore"
+	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 )
 
 func useTempKV(t *testing.T) {
 	t.Helper()
-	kvstore.Close()
+	sharedcache.CloseState()
 	preferences.Set("badger.path", t.TempDir())
-	t.Cleanup(kvstore.Close)
+	t.Cleanup(sharedcache.CloseState)
+}
+
+func TestMergeResendStateKeepsUsedQuotaAndLatestSend(t *testing.T) {
+	older := []byte(`{"count":2,"lastSentAt":200}`)
+	newer := []byte(`{"count":2,"lastSentAt":220}`)
+	merged, err := MergeResendState(newer, older)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got resendState
+	if err := json.Unmarshal(merged, &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Count != resendDailyLimit || got.LastSentAt != 220 {
+		t.Fatalf("merged resend state = %+v", got)
+	}
 }
 
 func TestReserveCooldownAndDailyLimit(t *testing.T) {

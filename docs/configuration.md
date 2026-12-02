@@ -55,7 +55,7 @@ validTime = 604800 # Sliding session lifetime in seconds
 ```
 
 - `validTime`: Session lifetime; defaults to 604800 seconds (7 days). Active sessions renew when less than one day remains. Existing `jwtopt.validTime` values remain supported for older configurations.
-- Authentication results are cached in the server process for up to 15 seconds. API logout, revocation, and password changes invalidate that cache. Password changes made by the separate `set-user-password` CLI process may take up to 15 seconds to invalidate active sessions. Do not run multiple server processes with this local cache.
+- Authentication results are cached for up to 15 seconds. Logout, revocation and password changes invalidate the user's cached sessions. With `cache.driver = "redis"`, instances and CLI commands using the same Redis configuration share invalidations. With `memory`, invalidations are limited to the process that issued them and other processes can retain cached results for up to 15 seconds.
 
 ### [cache] Cache Settings
 
@@ -64,10 +64,24 @@ validTime = 604800 # Sliding session lifetime in seconds
 driver = "memory"
 ```
 
-Only `memory` is currently supported and is also the default. The backend is validated
-and frozen at startup; restart after changes. This setting controls `sharedcache`
-business caches, including pending ALTCHA challenges. Image CAPTCHAs and login sessions use their own stores.
-Redis is not implemented; setting `redis` prevents startup. See [cache design](cache-design.md).
+`memory` is the default. To share business caches across GooseForum instances, use the same
+Redis 7.4 or newer endpoint and prefix on every instance.
+
+```toml
+[cache]
+driver = "redis"
+
+[cache.redis]
+url = "redis://127.0.0.1:6379/0"
+prefix = "gooseforum"
+```
+
+The example URL and prefix are the defaults. Use a distinct prefix per forum or environment.
+The URL accepts authentication and `rediss://` for TLS. The app checks the selected backend
+at startup. Changing it requires a restart. The selected backend applies to business
+caches, login sessions, unseen-topic state, and activation email resend quotas.
+The `memory` mode keeps unseen-topic state and resend quotas on disk in Badger.
+For existing Badger data, complete the [migration](cache-design.md#从-badger-切到-redis) before starting the Redis-backed instances.
 
 ### [db] Database Settings
 

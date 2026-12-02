@@ -4,10 +4,12 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+
+	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 )
 
 func TestImageAnswerConsumedOnce(t *testing.T) {
-	store := customStore{&captchaStore{data: make(map[string]captchaInfo)}}
+	store := captchaStore{answers: sharedcache.NewLocal[string]("image-captcha-test", 0)}
 	if err := store.Set("challenge", "123456"); err != nil {
 		t.Fatal(err)
 	}

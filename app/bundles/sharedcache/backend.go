@@ -1,5 +1,4 @@
-// Package sharedcache owns business caches whose backend can be replaced.
-// The memory backend is process-local; it does not provide cluster coherence.
+// Package sharedcache owns process-local and shared business caches.
 package sharedcache
 
 import (
@@ -8,8 +7,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/localcache"
+	"github.com/leancodebox/GooseForum/app/bundles/closer"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
+	"github.com/redis/go-redis/v9"
 )
 
 // Backend operates within one cache namespace. Clear and DeletePrefix must not
@@ -34,6 +34,8 @@ type backendSelection struct {
 	mu         sync.RWMutex
 	driver     string
 	configured bool
+	redis      *redis.Client
+	prefix     string
 }
 
 var selection = &backendSelection{driver: "memory"}
@@ -50,62 +52,55 @@ func (s *backendSelection) configure(driver string) error {
 	if s.configured {
 		return nil
 	}
-	if driver != "memory" {
-		return fmt.Errorf("unsupported cache.driver %q (available: memory)", driver)
+	switch driver {
+	case "memory":
+	case "redis":
+		prefix := strings.TrimSpace(preferences.GetString("cache.redis.prefix", "gooseforum"))
+		if prefix == "" {
+			return fmt.Errorf("cache.redis.prefix must not be empty")
+		}
+		client, err := connectRedis(preferences.GetString("cache.redis.url", defaultRedisURL), prefix)
+		if err != nil {
+			return err
+		}
+		closer.BindPriority(closer.PriorityCache, client)
+		s.redis, s.prefix = client, prefix
+	default:
+		return fmt.Errorf("unsupported cache.driver %q (available: memory, redis)", driver)
 	}
 	s.driver, s.configured = driver, true
 	return nil
+}
+
+func selectedRedis(name string) (*redis.Client, string) {
+	selection.mu.RLock()
+	defer selection.mu.RUnlock()
+	if selection.redis == nil {
+		return nil, ""
+	}
+	return selection.redis, redisNamespace(selection.prefix, name)
 }
 
 func newBackend[V any](name string, maxEntries uint64) (Backend[V], error) {
 	if strings.TrimSpace(name) == "" {
 		return nil, fmt.Errorf("sharedcache: cache name is required")
 	}
+	if name == sessionCacheNamespace || name == stateNamespace || strings.HasPrefix(name, stateNamespace+stateImportSuffix) {
+		return nil, fmt.Errorf("sharedcache: cache namespace %q is reserved", name)
+	}
 	selection.mu.RLock()
-	driver := selection.driver
-	selection.mu.RUnlock()
-	switch driver {
+	defer selection.mu.RUnlock()
+	switch selection.driver {
 	case "memory":
-		return &memoryBackend[V]{cache: localcache.Cache[V]{MaxEntries: maxEntries}}, nil
+		return &memoryBackend[V]{maxEntries: maxEntries}, nil
+	case "redis":
+		return newRedisBackend[V](selection.redis, selection.prefix, name), nil
 	default:
-		return nil, fmt.Errorf("unsupported cache driver %q", driver)
+		return nil, fmt.Errorf("unsupported cache driver %q", selection.driver)
 	}
 }
 
-type memoryBackend[V any] struct {
-	cache localcache.Cache[V]
-}
-
-func (b *memoryBackend[V]) Get(key string) (V, bool, error) {
-	value, found := b.cache.Get(key)
-	return value, found, nil
-}
-
-func (b *memoryBackend[V]) Take(key string) (V, bool, error) {
-	value, found := b.cache.Take(key)
-	return value, found, nil
-}
-
-func (b *memoryBackend[V]) Set(key string, value V, ttl time.Duration) error {
-	b.cache.Set(key, value, ttl)
-	return nil
-}
-
-func (b *memoryBackend[V]) Delete(key string) error {
-	b.cache.Delete(key)
-	return nil
-}
-
-func (b *memoryBackend[V]) DeletePrefix(prefix string) error {
-	b.cache.DeletePrefix(prefix)
-	return nil
-}
-
-func (b *memoryBackend[V]) Clear() error {
-	b.cache.Clear()
-	return nil
-}
-
-func (b *memoryBackend[V]) UpdateIfPresent(key string, update func(V) V, ttl time.Duration) (bool, error) {
-	return b.cache.UpdateIfPresent(key, update, ttl), nil
+// NewLocal builds a cache that always uses process-local memory.
+func NewLocal[V any](name string, maxEntries uint64) *Cache[V] {
+	return NewWithBackend(name, &memoryBackend[V]{maxEntries: maxEntries})
 }

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/localcache"
+	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 	"github.com/leancodebox/GooseForum/app/cacheconfig"
 	"github.com/leancodebox/GooseForum/app/models/defaultconfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
@@ -47,7 +47,7 @@ func (colors RuntimeThemeColors) Payload() map[string]string {
 	return payload
 }
 
-var runtimeCache = &localcache.Cache[RuntimeTheme]{MaxEntries: cacheconfig.Current().RuntimeTheme}
+var runtimeCache = sharedcache.NewLocal[RuntimeTheme]("site-theme-runtime", cacheconfig.Current().RuntimeTheme)
 
 func Defaults() pageConfig.SiteThemeConfig {
 	return NormalizeConfig(defaultconfig.GetDefaultSiteThemeConfig())

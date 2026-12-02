@@ -10,7 +10,7 @@ import (
 	"text/template"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/localcache"
+	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 	"github.com/leancodebox/GooseForum/app/cacheconfig"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
@@ -33,7 +33,7 @@ var sitemapTpl string
 const seoXMLCacheTTL = 10 * time.Second
 const defaultFaviconPath = "/static/pic/icon.webp"
 
-var seoXMLCache = localcache.Cache[string]{MaxEntries: cacheconfig.Current().SEOXML}
+var seoXMLCache = sharedcache.NewLocal[string]("seo-xml", cacheconfig.Current().SEOXML)
 
 // RenderFavicon keeps the conventional favicon URL stable while allowing the
 // image itself to be managed through the site settings.

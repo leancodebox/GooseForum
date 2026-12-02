@@ -409,9 +409,9 @@ func NewResolver(
 ) *Resolver {
 	return &Resolver{
 		store:                store,
-		membershipCache:      &sharedcache.Cache[[]uint64]{Name: "access-group-members", MaxEntries: cacheconfig.Current().AccessGroupMembers},
-		grantCache:           &sharedcache.Cache[[]CategoryGrant]{Name: "access-group-grants", MaxEntries: cacheconfig.Current().AccessGroupGrants},
-		systemCache:          &sharedcache.Cache[map[string]uint64]{Name: "access-system-groups", MaxEntries: 1},
+		membershipCache:      sharedcache.NewLocal[[]uint64]("access-group-members", cacheconfig.Current().AccessGroupMembers),
+		grantCache:           sharedcache.NewLocal[[]CategoryGrant]("access-group-grants", cacheconfig.Current().AccessGroupGrants),
+		systemCache:          sharedcache.NewLocal[map[string]uint64]("access-system-groups", 1),
 		globalContentManager: globalContentManager,
 		moderationScope:      moderationScope,
 	}
@@ -642,10 +642,16 @@ func defaultBatchContentManagers(userIDs []uint64) []uint64 {
 }
 
 func newDefaultResolver() *Resolver {
-	resolver := NewResolver(modelStore{}, defaultGlobalContentManager, moderationservice.ScopeForUser)
-	resolver.batchContentManagers = defaultBatchContentManagers
-	resolver.batchModerators = moderationservice.FilterUserIDsForCategory
-	return resolver
+	return &Resolver{
+		store:                modelStore{},
+		membershipCache:      &sharedcache.Cache[[]uint64]{Name: "access-group-members", MaxEntries: cacheconfig.Current().AccessGroupMembers},
+		grantCache:           &sharedcache.Cache[[]CategoryGrant]{Name: "access-group-grants", MaxEntries: cacheconfig.Current().AccessGroupGrants},
+		systemCache:          &sharedcache.Cache[map[string]uint64]{Name: "access-system-groups", MaxEntries: 1},
+		globalContentManager: defaultGlobalContentManager,
+		moderationScope:      moderationservice.ScopeForUser,
+		batchContentManagers: defaultBatchContentManagers,
+		batchModerators:      moderationservice.FilterUserIDsForCategory,
+	}
 }
 
 var Default = newDefaultResolver()

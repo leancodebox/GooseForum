@@ -37,6 +37,9 @@ import (
 
 func GetCaptcha(req component.BetterRequest[component.Null]) component.Response {
 	captchaId, captchaImg := captchaOpt.GenerateCaptcha()
+	if captchaId == "" {
+		return component.FailResponseCode(component.MessageOperationFailed, nil)
+	}
 	return component.SuccessResponse(map[string]any{
 		"captchaId":  captchaId,
 		"captchaImg": captchaImg,
