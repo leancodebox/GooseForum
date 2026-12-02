@@ -36,7 +36,6 @@ export const siteApiRoutes = {
   notificationsList: ['GET', '/api/forum/notifications'],
   notificationsMarkRead: ['POST', '/api/forum/notification/mark-read'],
   notificationsMarkAllRead: ['POST', '/api/forum/notification/mark-all-read'],
-  notificationsUnread: ['GET', '/api/forum/unread-status'],
   userCard: ['GET', '/api/user-card'],
   mentionUsers: ['GET', '/api/mention-users'],
   userFollow: ['POST', '/api/forum/follow-user'],

@@ -263,7 +263,6 @@ export interface GooseSiteApi {
     list(filter: NotificationFilter, cursor?: number, limit?: number): Promise<NotificationListResponse>
     markRead(notificationId: number): Promise<boolean>
     markAllRead(): Promise<boolean>
-    unread(): Promise<UnreadStatusPayload>
   }
   users: {
 	trustLevel(): Promise<import('../trust.js').TrustProgress>

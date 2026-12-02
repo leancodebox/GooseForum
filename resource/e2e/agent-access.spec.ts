@@ -141,11 +141,6 @@ test("creates and revokes a fallback token without retaining its secret", async 
       },
     }),
   );
-  await page.route("**/api/forum/unread-status", (route) =>
-    route.fulfill({
-      json: { code: 0, result: { notifications: false, messages: false } },
-    }),
-  );
   let entry: Record<string, unknown> | undefined;
   let request: Record<string, unknown> | undefined;
   await page.route("**/api/agent-tokens", (route) =>

@@ -410,11 +410,17 @@ func TestTrustHTTPContract(t *testing.T) {
 		if unified["deploymentId"] == "" || unified["deploymentId"] == nil {
 			t.Fatal("missing deployment")
 		}
-		legacy := request(t, "GET", "/api/forum/unread-status", memberToken, nil, 200, "")["result"]
-		left, _ := json.Marshal(unified["unread"])
-		right, _ := json.Marshal(legacy)
-		if string(left) != string(right) {
-			t.Fatalf("unread mismatch: %s / %s", left, right)
+		unread, ok := unified["unread"].(map[string]any)
+		if !ok {
+			t.Fatal("missing unread status")
+		}
+		for _, field := range []string{"notifications", "messages", "moderationReports"} {
+			if _, ok := unread[field].(bool); !ok {
+				t.Fatalf("invalid %s: %v", field, unread[field])
+			}
+		}
+		if _, ok := unread["latestNotificationType"].(string); !ok {
+			t.Fatalf("invalid latestNotificationType: %v", unread)
 		}
 	})
 	t.Run("profile-cover-permission", func(t *testing.T) {

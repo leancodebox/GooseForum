@@ -86,7 +86,7 @@ func NoUpdateUserActivity(c *gin.Context) {
 
 func reviewTrust(c *gin.Context, id uint64) {
 	path := c.Request.URL.Path
-	if strings.HasPrefix(path, "/p/post/") || strings.HasPrefix(path, "/file/") || strings.HasPrefix(path, "/api/forum/unread-status") || strings.HasPrefix(path, "/api/forum/notifications") || strings.HasPrefix(path, "/api/forum/posts/window") || strings.HasPrefix(path, "/api/forum/chat/") {
+	if strings.HasPrefix(path, "/p/post/") || strings.HasPrefix(path, "/file/") || strings.HasPrefix(path, "/api/forum/notifications") || strings.HasPrefix(path, "/api/forum/posts/window") || strings.HasPrefix(path, "/api/forum/chat/") {
 		return
 	}
 	if c.GetBool("trustReviewed") || strings.Contains(c.Request.URL.Path, "/admin/") || c.Request.Method == "HEAD" || strings.Contains(c.GetHeader("Purpose"), "prefetch") || strings.Contains(c.GetHeader("Sec-Purpose"), "prefetch") {

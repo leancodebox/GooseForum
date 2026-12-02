@@ -154,7 +154,6 @@ func apiRoute(ginApp *gin.Engine) {
 	forumApi.GET("posts/revision", middleware.SessionAuth, middleware.NoUpdateUserActivity, UpQueryReq(api.GetPostRevision))
 
 	forumLoginApi := forumApi.Use(middleware.SessionAuthCheck)
-	forumLoginApi.GET("unread-status", middleware.NoUpdateUserActivity, UpButterReq(api.GetUnreadStatus))
 	forumLoginApi.GET("notifications", middleware.NoUpdateUserActivity, UpQueryReq(api.NotificationList))
 	forumLoginApi.POST("notification/mark-read", middleware.CheckWritableAccount, UpButterReq(api.MarkAsRead))
 	forumLoginApi.POST("notification/mark-all-read", middleware.CheckWritableAccount, UpButterReq(api.MarkAllAsRead))

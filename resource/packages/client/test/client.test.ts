@@ -571,6 +571,6 @@ describe('API client', () => {
   it('rejects malformed API envelopes', async () => {
     const client = createGooseClient({ fetch: async () => jsonResponse(null) })
 
-    await expect(client.api.notifications.unread()).rejects.toBeInstanceOf(GooseProtocolError)
+    await expect(client.api.status()).rejects.toBeInstanceOf(GooseProtocolError)
   })
 })

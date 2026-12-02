@@ -5,27 +5,9 @@ import (
 	forumcontroller "github.com/leancodebox/GooseForum/app/http/controllers/forum"
 	"github.com/leancodebox/GooseForum/app/models/forum/eventNotification"
 	"github.com/leancodebox/GooseForum/app/service/accesscontrol"
-	"github.com/leancodebox/GooseForum/app/service/moderationservice"
 	"github.com/leancodebox/GooseForum/app/service/notificationservice"
 	"github.com/leancodebox/GooseForum/app/service/unreadservice"
 )
-
-// GetUnreadCountReq 获取未读数量请求
-type GetUnreadCountReq struct{}
-
-func GetUnreadStatus(req component.BetterRequest[GetUnreadCountReq]) component.Response {
-	snapshot, err := accesscontrol.Resolve(req.UserId)
-	if err != nil {
-		return component.FailResponse()
-	}
-	status := unreadservice.GetStatusForAudience(req.UserId, snapshot.ReadableCategoryIDs(), !snapshot.HasGlobalManage())
-	return component.SuccessResponse(component.DataMap{
-		"notifications":          status.Notifications,
-		"messages":               status.Messages,
-		"moderationReports":      moderationservice.HasOpenReportsForScope(snapshot.HasGlobalManage(), snapshot.ManageableCategoryIDs()),
-		"latestNotificationType": status.LatestNotificationType,
-	})
-}
 
 type NotificationListReq struct {
 	Filter string `form:"filter"`

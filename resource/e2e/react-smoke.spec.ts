@@ -4123,8 +4123,6 @@ test('slow site navigation preserves the page and clears progress after success 
 
 test('unified site status prompts guests after deployment and offers resource recovery', async ({ page }, testInfo) => {
   let deployment = 'old'
-  let legacyRequests = 0
-  await page.route('**/api/forum/unread-status', route => { legacyRequests++; return route.fulfill({ json: { code: 0, result: {} } }) })
   await page.route('**/api/forum/status', route => route.fulfill({ json: { code: 0, result: { deploymentId: deployment } } }))
   await page.goto('/?lang=en')
   await expect(page.locator('main').first()).toBeVisible()
@@ -4146,7 +4144,6 @@ test('unified site status prompts guests after deployment and offers resource re
   await expect(notice).toHaveCount(0)
   await page.evaluate(() => window.dispatchEvent(new Event('vite:preloadError')))
   await expect(notice).toContainText('resources failed to load')
-  expect(legacyRequests).toBe(0)
 })
 
 test('site update refresh respects an unfinished reply', async ({ page }) => {

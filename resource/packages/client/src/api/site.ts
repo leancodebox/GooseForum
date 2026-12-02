@@ -66,7 +66,6 @@ export function createSiteApi(http: GooseHttpClient): GooseSiteApi {
       list: (filter, cursor = 0, limit = 20) => http.request(route('notificationsList'), { query: { filter, cursor, limit } }),
       markRead: (notificationId) => post(http, route('notificationsMarkRead'), { notificationId }, { keepalive: true }),
       markAllRead: () => post(http, route('notificationsMarkAllRead')),
-      unread: () => http.request(route('notificationsUnread')),
     },
     users: {
 		trustLevel: () => http.request('/api/trust-level'),

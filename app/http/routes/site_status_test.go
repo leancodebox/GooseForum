@@ -9,7 +9,7 @@ import (
 	"github.com/leancodebox/GooseForum/resource"
 )
 
-func TestPublicSiteStatusAndLegacyUnreadAuth(t *testing.T) {
+func TestPublicSiteStatus(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
 	apiRoute(router)
@@ -32,10 +32,5 @@ func TestPublicSiteStatusAndLegacyUnreadAuth(t *testing.T) {
 	}
 	if _, ok := body.Result["unread"]; ok {
 		t.Fatal("guest must not receive personal status")
-	}
-	recorder = httptest.NewRecorder()
-	router.ServeHTTP(recorder, httptest.NewRequest("GET", "/api/forum/unread-status", nil))
-	if recorder.Code != 401 {
-		t.Fatalf("legacy unread auth=%d", recorder.Code)
 	}
 }
