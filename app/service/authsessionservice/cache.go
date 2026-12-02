@@ -13,7 +13,7 @@ const sessionCacheTTL = 15 * time.Second
 const sessionCacheName = "session-snapshots"
 
 // Each service instance opens the same namespace when Redis is configured.
-var cachedSessions = sharedcache.New[authsessions.Token](sessionCacheName, 10000)
+var cachedSessions = sharedcache.NewFenced[authsessions.Token](sessionCacheName, 10000)
 
 func updateCachedTimes(ctx context.Context, session authsessions.Token) error {
 	return cachedSessions.Update(ctx, session.TokenHash, func(old authsessions.Token, found bool) (sharedcache.Change[authsessions.Token], error) {

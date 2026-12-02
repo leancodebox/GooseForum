@@ -11,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/internal/cachecore"
 	"github.com/leancodebox/GooseForum/app/bundles/localcache"
 )
 
@@ -72,7 +71,7 @@ func BenchmarkCacheParallelInvalidation(b *testing.B) {
 			if i%100 == 0 {
 				c.Delete(b.Context(), key)
 			}
-			if value, err := c.GetOrLoad(b.Context(), key, time.Hour, load); !errors.Is(err, cachecore.ErrLoadChanged) && (value != 1 || err != nil) {
+			if value, err := c.GetOrLoad(b.Context(), key, time.Hour, load); !errors.Is(err, errLoadChanged) && (value != 1 || err != nil) {
 				b.Errorf("load = %d, %v", value, err)
 			}
 			i++
@@ -129,7 +128,7 @@ func BenchmarkCacheParallelPrefixWorkload(b *testing.B) {
 					value, err := c.GetOrLoad(b.Context(), keys[index], time.Hour, load)
 					elapsed := uint64(time.Since(started).Nanoseconds())
 					latency[bits.Len64(elapsed)].Add(1)
-					if !errors.Is(err, cachecore.ErrLoadChanged) && (value != 1 || err != nil) {
+					if !errors.Is(err, errLoadChanged) && (value != 1 || err != nil) {
 						b.Errorf("prefix workload load = %d, %v", value, err)
 					}
 					i++

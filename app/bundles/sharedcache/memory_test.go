@@ -1,4 +1,4 @@
-package cachecore
+package sharedcache
 
 import (
 	"context"
@@ -10,12 +10,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jellydator/ttlcache/v3"
 	"github.com/leancodebox/GooseForum/app/cacheconfig"
 )
 
 func TestMemoryIsolationAndInvalidation(t *testing.T) {
-	a := newMemoryCache[int]("first", 3)
-	b := newMemoryCache[int]("second", 3)
+	a := memoryForTest[int](3)
+	b := memoryForTest[int](3)
 	a.Set(t.Context(), "user:1:audience:a", 1, time.Minute)
 	a.Set(t.Context(), "user:1:audience:b", 2, time.Minute)
 	a.Set(t.Context(), "user:10:audience:a", 10, time.Minute)
@@ -41,10 +42,10 @@ func TestMemoryIsolationAndInvalidation(t *testing.T) {
 	}
 }
 
-func TestInvalidationDuringLoadPreventsReFill(t *testing.T) {
+func TestFencedInvalidationDuringLoadPreventsRefill(t *testing.T) {
 	for _, operation := range []string{"delete", "prefix", "clear", "set", "missing-update"} {
 		t.Run(operation, func(t *testing.T) {
-			c := newMemoryCache[int](operation, 0)
+			c := bindTestBackend(newFencedMemory[int](0))
 			started, release, done := make(chan struct{}), make(chan struct{}), make(chan struct{})
 			go func() {
 				defer close(done)
@@ -53,7 +54,10 @@ func TestInvalidationDuringLoadPreventsReFill(t *testing.T) {
 					<-release
 					return 1, nil
 				})
-				if !errors.Is(err, ErrLoadChanged) || v != 0 {
+				if operation == "set" && err == nil && v == 3 {
+					return
+				}
+				if !errors.Is(err, errLoadChanged) || v != 0 {
 					t.Errorf("stale load returned %d, %v", v, err)
 				}
 			}()
@@ -83,8 +87,55 @@ func TestInvalidationDuringLoadPreventsReFill(t *testing.T) {
 	}
 }
 
+func TestFencedConcurrentLoadFailure(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		ttl     time.Duration
+		wantErr error
+	}{
+		{"live reservation", time.Minute, nil},
+		{"expired reservation", time.Nanosecond, errLoadChanged},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			b := &fencedMemory[int]{}
+			// Keep expired entries in storage so eviction timing cannot mask item reuse.
+			b.once.Do(func() { b.cache = ttlcache.New[string, *int]() })
+			failure := errors.New("second load failed")
+			value, err := b.GetOrLoad(t.Context(), "key", tc.ttl, func(ctx context.Context) (int, error) {
+				if tc.ttl == time.Nanosecond {
+					time.Sleep(time.Millisecond)
+				}
+				_, err := b.GetOrLoad(ctx, "key", time.Minute, func(context.Context) (int, error) { return 0, failure })
+				if !errors.Is(err, failure) {
+					t.Fatalf("second load: %v", err)
+				}
+				return 7, nil
+			})
+			if !errors.Is(err, tc.wantErr) || (err == nil && value != 7) {
+				t.Fatalf("first load = %d, %v", value, err)
+			}
+			if _, found, _ := b.Get(t.Context(), "key"); found != (tc.wantErr == nil) {
+				t.Fatalf("cached entry found=%v", found)
+			}
+		})
+	}
+}
+
+func TestOrdinaryMemoryAllowsFillAfterDelete(t *testing.T) {
+	c := memoryForTest[int](1)
+	value, err := c.GetOrLoad(t.Context(), "key", time.Minute, func(ctx context.Context) (int, error) {
+		return 7, c.Delete(ctx, "key")
+	})
+	if err != nil || value != 7 {
+		t.Fatalf("load returned %d, %v", value, err)
+	}
+	if value, found, err := c.Get(t.Context(), "key"); err != nil || !found || value != 7 {
+		t.Fatalf("cached value = %d, found=%t, err=%v", value, found, err)
+	}
+}
+
 func TestConcurrentLoadsAndLoaderError(t *testing.T) {
-	c := newMemoryCache[int]("concurrent", 0)
+	c := memoryForTest[int](0)
 	var loads atomic.Int64
 	var wg sync.WaitGroup
 	for range 16 {
@@ -111,10 +162,10 @@ func TestConcurrentLoadsAndLoaderError(t *testing.T) {
 	}
 }
 
-func TestNewRequestAfterInvalidationDoesNotJoinOldLoad(t *testing.T) {
+func TestFencedRequestAfterInvalidationDoesNotJoinOldLoad(t *testing.T) {
 	for _, operation := range []string{"delete", "prefix", "clear", "set", "missing-update"} {
 		t.Run(operation, func(t *testing.T) {
-			c := newMemoryCache[int]("flight-invalidation", 0)
+			c := bindTestBackend(newFencedMemory[int](0))
 			started, release, done := make(chan struct{}), make(chan struct{}), make(chan struct{})
 			go func() {
 				defer close(done)
@@ -161,7 +212,7 @@ func TestNewRequestAfterInvalidationDoesNotJoinOldLoad(t *testing.T) {
 }
 
 func TestMemoryExpirationCapacityAndUpdate(t *testing.T) {
-	c := newMemoryCache[int]("bounded", 2)
+	c := memoryForTest[int](2)
 	for _, key := range []string{"a", "b", "c"} {
 		c.Set(t.Context(), key, 1, time.Minute)
 	}
@@ -184,7 +235,7 @@ func TestMemoryExpirationCapacityAndUpdate(t *testing.T) {
 }
 
 func TestLocalCacheUsesDefaultCapacity(t *testing.T) {
-	c := newMemoryCache[int]("default-capacity", 0)
+	c := memoryForTest[int](0)
 	capacity := int(cacheconfig.Current().DefaultLocal)
 	for i := range capacity + 1 {
 		if err := c.Set(t.Context(), strconv.Itoa(i), i, time.Minute); err != nil {
@@ -199,146 +250,8 @@ func TestLocalCacheUsesDefaultCapacity(t *testing.T) {
 	}
 }
 
-// Wait for callers to attach to an active flight without timing the loader.
-func waitFlightUsers(t *testing.T, c Cache[int], key string, users int) {
-	t.Helper()
-	backend, _ := c.(*cache[int]).resolve()
-	memory := backend.(*memoryBackend[int])
-	deadline := time.Now().Add(3 * time.Second)
-	for time.Now().Before(deadline) {
-		memory.mu.Lock()
-		pending := memory.flights[key]
-		found := pending != nil && pending.users == users
-		memory.mu.Unlock()
-		if found {
-			return
-		}
-		runtime.Gosched()
-	}
-	t.Fatalf("flight %q did not reach %d callers", key, users)
-}
-
-func TestUnrelatedMutationPreservesFlightAndFill(t *testing.T) {
-	for _, operation := range []string{"set", "delete", "prefix", "update", "missing-update"} {
-		t.Run(operation, func(t *testing.T) {
-			c := newMemoryCache[int]("unrelated", 0)
-			backend, _ := c.(*cache[int]).resolve()
-			memory := backend.(*memoryBackend[int])
-			c.Set(t.Context(), "other", 1, time.Minute)
-			started, release := make(chan struct{}), make(chan struct{})
-			var releaseOnce sync.Once
-			unblock := func() { releaseOnce.Do(func() { close(release) }) }
-			t.Cleanup(unblock)
-			var loads atomic.Int64
-			load := func(context.Context) (int, error) {
-				if loads.Add(1) == 1 {
-					close(started)
-				}
-				<-release
-				return 7, nil
-			}
-			results := make(chan int, 2)
-			go func() {
-				results <- testValue(c.GetOrLoad(t.Context(), "target", time.Minute, load))
-			}()
-			<-started
-			memory.mu.Lock()
-			originalFlight := memory.flights["target"]
-			memory.mu.Unlock()
-			switch operation {
-			case "set":
-				c.Set(t.Context(), "other", 2, time.Minute)
-			case "delete":
-				c.Delete(t.Context(), "other")
-			case "prefix":
-				c.DeletePrefix(t.Context(), "other")
-			case "update":
-				updateExisting(t.Context(), c, "other", func(v int) int { return v + 1 }, time.Minute)
-			case "missing-update":
-				if updateExisting(t.Context(), c, "missing", func(v int) int { return v + 1 }, time.Minute) {
-					t.Fatal("updated a missing entry")
-				}
-			}
-			memory.mu.Lock()
-			unchanged := memory.flights["target"] == originalFlight
-			memory.mu.Unlock()
-			if !unchanged {
-				t.Fatal("unrelated mutation detached active flight")
-			}
-			go func() {
-				results <- testValue(c.GetOrLoad(t.Context(), "target", time.Minute, load))
-			}()
-			waitFlightUsers(t, c, "target", 2)
-			unblock()
-			for range 2 {
-				if value := <-results; value != 7 {
-					t.Fatalf("load returned %d", value)
-				}
-			}
-			if value := testValue(c.GetOrLoad(t.Context(), "target", time.Minute, load)); value != 7 || loads.Load() != 1 {
-				t.Fatalf("flight/fill lost: value=%d, loads=%d", value, loads.Load())
-			}
-			memory.mu.Lock()
-			remaining := len(memory.flights)
-			memory.mu.Unlock()
-			if remaining != 0 {
-				t.Fatalf("retained %d completed flight records", remaining)
-			}
-		})
-	}
-}
-
-func TestOldCompletionPreservesReplacementFlight(t *testing.T) {
-	c := newMemoryCache[int]("replacement", 0)
-	oldStarted, oldRelease, oldDone := make(chan struct{}), make(chan struct{}), make(chan struct{})
-	newStarted, newRelease := make(chan struct{}), make(chan struct{})
-	var oldOnce, newOnce sync.Once
-	unblockOld := func() { oldOnce.Do(func() { close(oldRelease) }) }
-	unblockNew := func() { newOnce.Do(func() { close(newRelease) }) }
-	t.Cleanup(unblockOld)
-	t.Cleanup(unblockNew)
-	go func() {
-		defer close(oldDone)
-		testValue(c.GetOrLoad(t.Context(), "key", time.Minute, func(context.Context) (int, error) {
-			close(oldStarted)
-			<-oldRelease
-			return 1, nil
-		}))
-	}()
-	<-oldStarted
-	c.Delete(t.Context(), "key")
-	var loads atomic.Int64
-	load := func(context.Context) (int, error) {
-		if loads.Add(1) == 1 {
-			close(newStarted)
-		}
-		<-newRelease
-		return 2, nil
-	}
-	results := make(chan int, 2)
-	go func() {
-		results <- testValue(c.GetOrLoad(t.Context(), "key", time.Minute, load))
-	}()
-	<-newStarted
-	unblockOld()
-	<-oldDone
-	go func() {
-		results <- testValue(c.GetOrLoad(t.Context(), "key", time.Minute, load))
-	}()
-	waitFlightUsers(t, c, "key", 2)
-	unblockNew()
-	for range 2 {
-		if value := <-results; value != 2 {
-			t.Fatalf("replacement returned %d", value)
-		}
-	}
-	if value := testValue(c.GetOrLoad(t.Context(), "key", time.Minute, load)); value != 2 || loads.Load() != 1 {
-		t.Fatalf("replacement flight lost: value=%d, loads=%d", value, loads.Load())
-	}
-}
-
 func TestNilInterfaceValueCanBeCached(t *testing.T) {
-	c := newMemoryCache[any]("nil-value", 0)
+	c := memoryForTest[any](0)
 	loads := 0
 	for range 2 {
 		value, err := c.GetOrLoad(t.Context(), "key", time.Minute, func(context.Context) (any, error) { loads++; return nil, nil })
@@ -352,7 +265,7 @@ func TestNilInterfaceValueCanBeCached(t *testing.T) {
 }
 
 func TestDifferentKeysLoadConcurrently(t *testing.T) {
-	c := newMemoryCache[int]("different-keys", 0)
+	c := memoryForTest[int](0)
 	started, release, done := make(chan string, 2), make(chan struct{}), make(chan struct{}, 2)
 	var releaseOnce sync.Once
 	unblock := func() { releaseOnce.Do(func() { close(release) }) }
@@ -381,9 +294,7 @@ func TestDifferentKeysLoadConcurrently(t *testing.T) {
 }
 
 func TestLoaderPanicDoesNotPoisonFlight(t *testing.T) {
-	c := newMemoryCache[int]("panic-retry", 0)
-	backend, _ := c.(*cache[int]).resolve()
-	memory := backend.(*memoryBackend[int])
+	c := memoryForTest[int](0)
 	func() {
 		defer func() {
 			if recover() == nil {
@@ -392,22 +303,14 @@ func TestLoaderPanicDoesNotPoisonFlight(t *testing.T) {
 		}()
 		testValue(c.GetOrLoad(t.Context(), "key", time.Minute, func(context.Context) (int, error) { panic("loader panic") }))
 	}()
-	memory.mu.Lock()
-	remaining := len(memory.flights)
-	memory.mu.Unlock()
-	if remaining != 0 {
-		t.Fatalf("panic retained %d flight records", remaining)
-	}
 	if got := testValue(c.GetOrLoad(t.Context(), "key", time.Minute, func(context.Context) (int, error) { return 8, nil })); got != 8 {
 		t.Fatalf("load after panic returned %d", got)
 	}
 }
 
-func TestConcurrentReadsAndInvalidationsConverge(t *testing.T) {
+func TestFencedReadsAndInvalidationsConverge(t *testing.T) {
 	const keyCount = 64
-	c := newMemoryCache[uint64]("invalidation-stress", keyCount)
-	backend, _ := c.(*cache[uint64]).resolve()
-	memory := backend.(*memoryBackend[uint64])
+	c := bindTestBackend(newFencedMemory[uint64](keyCount))
 	var source [keyCount]atomic.Uint64
 	keys := make([]string, keyCount)
 	for i := range keys {
@@ -427,7 +330,7 @@ func TestConcurrentReadsAndInvalidationsConverge(t *testing.T) {
 					runtime.Gosched()
 					return value, nil
 				})
-				if errors.Is(err, ErrLoadChanged) {
+				if errors.Is(err, errLoadChanged) {
 					continue
 				}
 				if err != nil || value == 0 {
@@ -465,18 +368,12 @@ func TestConcurrentReadsAndInvalidationsConverge(t *testing.T) {
 			t.Fatalf("stale refill after writes settled for %q: got %d, want %d, err %v", key, value, source[i].Load(), err)
 		}
 	}
-	memory.mu.Lock()
-	remaining := len(memory.flights)
-	memory.mu.Unlock()
-	if remaining != 0 {
-		t.Fatalf("stress run retained %d flight records", remaining)
-	}
 }
 
 func TestTakeAcrossClients(t *testing.T) {
 	backend := &memoryBackend[int]{}
-	first := withBackend(backend)
-	second := withBackend(backend)
+	first := bindTestBackend(backend)
+	second := bindTestBackend(backend)
 	if err := first.Set(t.Context(), "ticket", 42, time.Minute); err != nil {
 		t.Fatal(err)
 	}
@@ -516,30 +413,18 @@ func TestTakeAcrossClients(t *testing.T) {
 
 // testValue is for value-only assertions; other tests check operation errors.
 func testValue[V any](value V, err error) V { return value }
-func updateExisting[V any](ctx context.Context, c Cache[V], key string, fn func(V) V, ttl time.Duration) bool {
-	var found bool
-	err := c.Update(ctx, key, func(v V, exists bool) (Change[V], error) {
-		found = exists
-		if !exists {
-			return Keep[V](), nil
-		}
-		return SetTTL(fn(v), ttl), nil
-	})
-	return found && err == nil
+
+func memoryForTest[V any](size uint64) Cache[V] {
+	return bindTestBackend[V](&memoryBackend[V]{maxEntries: size})
 }
 
-func withBackend[V any](b Backend[V]) *cache[V] {
-	return &cache[V]{resolve: func() (Backend[V], error) { return b, nil }}
-}
-
-func newMemoryCache[V any](name string, size uint64) Cache[V] {
-	b := NewMemory[V](size)
-	return New(name, b)
+func bindTestBackend[V any](b Cache[V]) *cache[V] {
+	return &cache[V]{resolve: func() (Cache[V], error) { return b, nil }}
 }
 
 func TestReplaceKeepsMemoryDeadline(t *testing.T) {
 	b := &memoryBackend[int]{}
-	c := withBackend(b)
+	c := bindTestBackend(b)
 	if err := c.Set(t.Context(), "x", 1, time.Hour); err != nil {
 		t.Fatal(err)
 	}

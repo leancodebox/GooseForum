@@ -15,7 +15,7 @@ import (
 	"github.com/samber/lo"
 )
 
-var rolePermissionCache = sharedcache.New[[]Enum]("role-permission", cacheconfig.Current().RolePermission)
+var rolePermissionCache = sharedcache.NewFenced[[]Enum]("role-permission", cacheconfig.Current().RolePermission)
 
 type Enum int
 

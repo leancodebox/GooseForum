@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/leancodebox/GooseForum/app/bundles/internal/cachecore"
 	"github.com/leancodebox/GooseForum/app/bundles/localcache"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 	"github.com/leancodebox/GooseForum/app/internal/redistest"
@@ -161,7 +160,7 @@ func TestRedisInvalidationFencesLoadsAcrossClients(t *testing.T) {
 					<-release
 					return 1, nil
 				})
-				if (operation == "unrelated-prefix" && err != nil) || (operation != "unrelated-prefix" && !errors.Is(err, cachecore.ErrLoadChanged)) {
+				if (operation == "unrelated-prefix" && err != nil) || (operation != "unrelated-prefix" && !errors.Is(err, errLoadChanged)) {
 					t.Errorf("unexpected load outcome: %v", err)
 				}
 			}()
@@ -329,5 +328,5 @@ type testRedisCache[V any] struct {
 }
 
 func withBackend[V any](b *redisBackend[V]) *testRedisCache[V] {
-	return &testRedisCache[V]{cachecore.New("test", b), b}
+	return &testRedisCache[V]{bindTestBackend[V](b), b}
 }

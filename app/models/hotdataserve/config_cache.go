@@ -75,7 +75,7 @@ func GetAnnouncementConfigCache() pageConfig.AnnouncementConfig {
 	})
 }
 
-var securitySettingsConfigCache = sharedcache.New[pageConfig.SecurityAndRegistration]("security-settings-config", cacheconfig.Current().PageConfig)
+var securitySettingsConfigCache = sharedcache.NewFenced[pageConfig.SecurityAndRegistration]("security-settings-config", cacheconfig.Current().PageConfig)
 
 func GetSecuritySettingsConfigCache() pageConfig.SecurityAndRegistration {
 	value, err := LoadSecuritySettings()
@@ -110,7 +110,7 @@ func GetHttpNotifyConfigCache() pageConfig.HttpNotifyConfig {
 	})
 }
 
-var oauthSettingsConfigCache = sharedcache.New[pageConfig.OAuthSettingsConfig]("oauth-settings-config", cacheconfig.Current().PageConfig)
+var oauthSettingsConfigCache = sharedcache.NewFenced[pageConfig.OAuthSettingsConfig]("oauth-settings-config", cacheconfig.Current().PageConfig)
 
 func GetOAuthSettingsConfigCache() pageConfig.OAuthSettingsConfig {
 	return cachedConfig(oauthSettingsConfigCache, configFastCacheTTL, func(context.Context) (pageConfig.OAuthSettingsConfig, error) {

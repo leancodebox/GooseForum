@@ -39,7 +39,7 @@ func TestRedisSessionAuthenticationAfterLogout(t *testing.T) {
 	if err := sharedcache.ConfigureFromPreferences(); err != nil {
 		t.Fatal(err)
 	}
-	first, second := cachedSessions, sharedcache.New[authsessions.Token](sessionCacheName, 10000)
+	first, second := cachedSessions, sharedcache.NewFenced[authsessions.Token](sessionCacheName, 10000)
 	t.Cleanup(func() { _ = first.Clear(context.Background()) })
 	db := dbconnect.Connect()
 	if err := db.AutoMigrate(&pageConfig.Entity{}, &users.EntityComplete{}, &authsessions.Token{}, &authsessions.Log{}); err != nil {

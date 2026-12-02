@@ -13,7 +13,7 @@ import (
 
 const conversationAccessTTL = 2 * time.Minute
 
-var conversationAccessCache = sharedcache.New[bool]("conversation-access", cacheconfig.Current().ConversationAccess)
+var conversationAccessCache = sharedcache.NewFenced[bool]("conversation-access", cacheconfig.Current().ConversationAccess)
 
 func create(entity *Entity) int64 {
 	result := builder().Create(entity)

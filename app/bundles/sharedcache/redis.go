@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/leancodebox/GooseForum/app/bundles/internal/cachecore"
 	"github.com/redis/go-redis/v9"
 	"github.com/ugorji/go/codec"
 )
@@ -54,6 +53,7 @@ func connectRedis(rawURL, prefix string) (*redis.Client, error) {
 }
 
 type redisBackend[V any] struct {
+	loads     loadGroup[V]
 	client    *redis.Client
 	namespace string
 }
@@ -260,12 +260,12 @@ func (b *redisBackend[V]) Update(ctx context.Context, key string, update UpdateF
 		if err != nil {
 			return err
 		}
-		if err = cachecore.Validate(change, found); err != nil {
+		if err = change.validate(found); err != nil {
 			return err
 		}
 		var raw string
-		kind, value, ttl := cachecore.Parts(change)
-		if kind == cachecore.NewDeadline || kind == cachecore.PreserveDeadline {
+		kind, value, ttl := change.kind, change.value, change.ttl
+		if kind == newDeadline || kind == preserveDeadline {
 			raw, err = encodeRedisValue(value)
 			if err != nil {
 				return err
@@ -287,7 +287,7 @@ func (b *redisBackend[V]) Update(ctx context.Context, key string, update UpdateF
 	return errors.New("Redis cache entry changed during update")
 }
 
-func (b *redisBackend[V]) BeginLoad(ctx context.Context, key string) (V, bool, string, error) {
+func (b *redisBackend[V]) beginLoad(ctx context.Context, key string) (V, bool, string, error) {
 	ctx, cancel := redisContext(ctx)
 	defer cancel()
 	fields, err := redisBeginLoad.Run(ctx, b.client, []string{b.namespace}, redisEntry+key, redisLoad+key, uuid.NewString(), redisTTL(redisLoadTTL)).StringSlice()
@@ -298,7 +298,7 @@ func (b *redisBackend[V]) BeginLoad(ctx context.Context, key string) (V, bool, s
 	return value, found, fields[1], err
 }
 
-func (b *redisBackend[V]) Fill(ctx context.Context, key string, value V, ttl time.Duration, token string) (V, error) {
+func (b *redisBackend[V]) fill(ctx context.Context, key string, value V, ttl time.Duration, token string) (V, error) {
 	raw, err := encodeRedisSnapshot(token, value)
 	if err != nil {
 		return *new(V), err
@@ -307,7 +307,7 @@ func (b *redisBackend[V]) Fill(ctx context.Context, key string, value V, ttl tim
 	defer cancel()
 	result, err := redisFill.Run(ctx, b.client, []string{b.namespace}, redisEntry+key, redisLoad+key, token, raw, redisTTL(ttl)).Text()
 	if errors.Is(err, redis.Nil) {
-		return *new(V), cachecore.ErrLoadChanged
+		return *new(V), errLoadChanged
 	}
 	if err != nil {
 		return *new(V), err
@@ -319,5 +319,22 @@ func (b *redisBackend[V]) Fill(ctx context.Context, key string, value V, ttl tim
 	return winner, err
 }
 
-// Redis load markers expire even if the loading process exits.
-func (b *redisBackend[V]) ReleaseLoad(key, token string) {}
+func (b *redisBackend[V]) GetOrLoad(ctx context.Context, key string, ttl time.Duration, load func(context.Context) (V, error)) (V, error) {
+	value, found, token, err := b.beginLoad(ctx, key)
+	if err != nil || found {
+		return value, err
+	}
+	return b.loads.Do(ctx, token, func() (V, error) {
+		if value, found, err := b.Get(ctx, key); err != nil || found {
+			return value, err
+		}
+		value, err := load(ctx)
+		if err != nil {
+			return *new(V), err
+		}
+		if err := ctx.Err(); err != nil {
+			return *new(V), err
+		}
+		return b.fill(ctx, key, value, ttl, token)
+	})
+}

@@ -10,7 +10,6 @@ import (
 
 	"github.com/dgraph-io/badger/v4"
 	"github.com/leancodebox/GooseForum/app/bundles/closer"
-	"github.com/leancodebox/GooseForum/app/bundles/internal/cachecore"
 )
 
 var (
@@ -180,15 +179,15 @@ func (s *badgerStore) Update(ctx context.Context, key string, updater UpdateFunc
 			if err != nil {
 				return err
 			}
-			if err = cachecore.Validate(change, exists); err != nil {
+			if err = change.validate(exists); err != nil {
 				return err
 			}
 			if err = ctx.Err(); err != nil {
 				return err
 			}
-			kind, value, ttl := cachecore.Parts(change)
+			kind, value, ttl := change.kind, change.value, change.ttl
 			switch kind {
-			case cachecore.PreserveDeadline:
+			case preserveDeadline:
 				if item.ExpiresAt() == 0 {
 					return ErrInvalidTTL
 				}
@@ -198,9 +197,9 @@ func (s *badgerStore) Update(ctx context.Context, key string, updater UpdateFunc
 				entry := badger.NewEntry([]byte(key), value)
 				entry.ExpiresAt = item.ExpiresAt()
 				return txn.SetEntry(entry)
-			case cachecore.NewDeadline:
+			case newDeadline:
 				return txn.SetEntry(badger.NewEntry([]byte(key), value).WithTTL(ttl))
-			case cachecore.DeleteEntry:
+			case deleteEntry:
 				return txn.Delete([]byte(key))
 			default:
 				return nil

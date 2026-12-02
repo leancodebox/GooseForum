@@ -9,7 +9,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 )
 
-var agentSettingsCache = sharedcache.New[pageConfig.AgentSettingsConfig]("agent-settings-config", cacheconfig.Current().PageConfig)
+var agentSettingsCache = sharedcache.NewFenced[pageConfig.AgentSettingsConfig]("agent-settings-config", cacheconfig.Current().PageConfig)
 
 func GetAgentSettingsConfigCache() pageConfig.AgentSettingsConfig {
 	value, err := agentSettingsCache.GetOrLoad(context.Background(), "", configFastCacheTTL, func(context.Context) (pageConfig.AgentSettingsConfig, error) { return pageConfig.GetAgentSettings() })

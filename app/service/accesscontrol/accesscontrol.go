@@ -644,9 +644,9 @@ func defaultBatchContentManagers(userIDs []uint64) []uint64 {
 func newDefaultResolver() *Resolver {
 	return &Resolver{
 		store:                modelStore{},
-		membershipCache:      sharedcache.New[[]uint64]("access-group-members", cacheconfig.Current().AccessGroupMembers),
-		grantCache:           sharedcache.New[[]CategoryGrant]("access-group-grants", cacheconfig.Current().AccessGroupGrants),
-		systemCache:          sharedcache.New[map[string]uint64]("access-system-groups", 1),
+		membershipCache:      sharedcache.NewFenced[[]uint64]("access-group-members", cacheconfig.Current().AccessGroupMembers),
+		grantCache:           sharedcache.NewFenced[[]CategoryGrant]("access-group-grants", cacheconfig.Current().AccessGroupGrants),
+		systemCache:          sharedcache.NewFenced[map[string]uint64]("access-system-groups", 1),
 		globalContentManager: defaultGlobalContentManager,
 		moderationScope:      moderationservice.ScopeForUser,
 		batchContentManagers: defaultBatchContentManagers,

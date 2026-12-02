@@ -1,5 +1,7 @@
 # 缓存边界
 
+`localcache` 和 `sharedcache` 各自直接使用 `ttlcache` 实现内存存储。部署配置、Redis 和 Badger 的选择由 `sharedcache` 管理。
+
 ## 固定本地缓存
 
 `localcache.New` 为站点主题样式、站点统计和 SEO XML 创建固定的进程内缓存，
@@ -33,7 +35,7 @@ driver = "memory"
 
 业务通过 `Cache[V]` 访问条目。每次写入都要提供正 TTL。`Take` 原子取走一个条目，供验证码和 ALTCHA 一次性消费。图片验证码即使答案错误也会消耗，有效期为三分钟。
 
-`GetOrLoad(ctx, key, ttl, load)` 在命中时直接读取，在未命中时最多调用一次本次加载函数。同一进程可合并同一 key 的并发读取。失效、覆盖或成功更新会解除受影响 key 的加载标记，后来的请求可以独立发起新加载。旧加载回填时发现标记失效就丢弃结果并返回错误。前缀删除和清空仅影响本命名空间。
+`GetOrLoad(ctx, key, ttl, load)` 在命中时直接读取，在未命中时最多调用一次本次加载函数。普通内存缓存直接使用 ttlcache 存取条目，singleflight 合并同一个 key 的并发回源并传递加载错误。删除或清空期间已经开始的回源仍可写回，其结果按条目 TTL 过期。前缀删除和清空仅影响本命名空间。直接用于鉴权的角色权限、用户角色信息、访问组、私聊访问权、账号安全设置、Agent API 和 OAuth 登录开关使用 `NewFenced` 保留失效后的回填检查。
 
 `Update` 原子更新一个 key。回调可能因并发写入而重算，应将输入视作只读，业务副作用留到成功返回之后。`Keep` 保留值与截止时间，`Replace` 修改已有值并保留原截止时间，`SetTTL` 写入并设置新的正 TTL，`Remove` 删除。替换缺失条目返回 `ErrNotFound`。回调返回错误时放弃这次更新。
 
@@ -49,9 +51,9 @@ driver = "memory"
 
 ## 登录会话缓存
 
-登录会话以数据库为准。`authsessionservice` 用普通的 `Cache[authsessions.Token]` 按 token hash 缓存 15 秒，每次认证检查会话自身的过期时间和用户当前的账号状态。续期与最近活跃时间只向前更新，沿用原缓存截止时间。
+登录会话以数据库为准。`authsessionservice` 用 `sharedcache.NewFenced[authsessions.Token]` 按 token hash 缓存 15 秒，每次认证检查会话自身的过期时间和用户当前的账号状态。续期与最近活跃时间只向前更新，沿用原缓存截止时间。
 
-撤销单个会话后删除对应 hash。撤销其他会话时，在数据库事务里选取目标并更新，提交后按所选 hash 逐个删除，保留当前会话。提交后的删除独立于请求取消，整批共用两秒超时。缓存删除同时使对应的在途加载失效。Redis 失效失败时撤销操作返回错误，此前的缓存可能保留到过期。
+撤销单个会话后删除对应 hash。撤销其他会话时，在数据库事务里选取目标并更新，提交后按所选 hash 逐个删除，保留当前会话。提交后的删除独立于请求取消，整批共用两秒超时。内存模式在加载前占用一个有 TTL 的条目，写回时核对是否还是同一条目；Redis 模式原子核对加载标记。删除后开始的新请求可以重新读数据库。Redis 失效失败时撤销操作返回错误，此前的缓存可能保留到过期。
 
 密码或 MFA 变更会推进用户的 token version。认证时核对数据库里的当前版本，所以无需枚举用户的会话来清缓存。
 
@@ -78,15 +80,15 @@ go test -race ./app/bundles/sharedcache ./app/service/authsessionservice ./app/b
 
 ## 内存后端验证
 
-可重复运行的基准与并发回归测试位于 `app/bundles/sharedcache`：
+可重复运行的基准与并发回归测试位于 `app/bundles/sharedcache` 和 `app/bundles/localcache`：
 
 ```sh
-go test -race ./app/bundles/sharedcache -count=30
+go test -race ./app/bundles/sharedcache ./app/bundles/localcache -count=30
 go test ./app/bundles/sharedcache -run '^$' -bench '^BenchmarkCache' -benchmem -cpu=1,8
 ```
 
 并发压力用例同时运行 32 个读协程（合计 16,000 次读取）与 1,000 次 key 删除、
-前缀删除和清空，检查写入结束后的最终值与加载记录清理。API 回归测试覆盖已预热
+前缀删除和清空，检查启用回填保护的内存缓存在写入结束后的最终值。API 回归测试覆盖已预热
 角色权限的撤销/删除、配置保存后刷新，以及配置写入失败时不清缓存且返回失败。
 主题保存、主题发布和 OIDC 设置的写入失败分支也覆盖在 API 测试中。
 

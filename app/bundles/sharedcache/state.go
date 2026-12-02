@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 
-	"github.com/leancodebox/GooseForum/app/bundles/internal/cachecore"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 )
 
@@ -72,14 +71,8 @@ func (s stateStore) Update(ctx context.Context, key string, update UpdateFunc[[]
 	return b.Update(ctx, key, func(current []byte, found bool) (Change[[]byte], error) {
 		change, err := update(current, found)
 		// Badger returns an empty slice for a present, zero-length value.
-		kind, value, ttl := cachecore.Parts(change)
-		if value == nil {
-			switch kind {
-			case cachecore.PreserveDeadline:
-				change = Replace([]byte{})
-			case cachecore.NewDeadline:
-				change = SetTTL([]byte{}, ttl)
-			}
+		if change.value == nil && (change.kind == preserveDeadline || change.kind == newDeadline) {
+			change.value = []byte{}
 		}
 		return change, err
 	})

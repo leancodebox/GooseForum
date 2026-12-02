@@ -90,7 +90,7 @@ type UserPublicProfile struct {
 }
 
 var (
-	userInfoCache          = sharedcache.New[UserInfo]("user-info", cacheconfig.Current().UserInfo)
+	userInfoCache          = sharedcache.NewFenced[UserInfo]("user-info", cacheconfig.Current().UserInfo)
 	userPublicProfileCache = sharedcache.New[UserPublicProfile]("user-public-profile", cacheconfig.Current().UserPublicProfile)
 )
 

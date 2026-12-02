@@ -1,8 +1,7 @@
-package cachecore
+package sharedcache
 
 import (
 	"context"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -14,8 +13,7 @@ import (
 
 type memoryBackend[V any] struct {
 	mu         sync.Mutex
-	flights    map[string]*flight
-	sequence   uint64
+	loads      loadGroup[V]
 	maxEntries uint64
 	once       sync.Once
 	cache      *ttlcache.Cache[string, *V]
@@ -39,57 +37,30 @@ func (b *memoryBackend[V]) init() {
 	})
 }
 
-type flight struct {
-	token string
-	users int
-}
-
-func (b *memoryBackend[V]) BeginLoad(_ context.Context, key string) (V, bool, string, error) {
-	b.init()
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	if item := b.cache.Get(key); item != nil {
-		return *item.Value(), true, "", nil
+func (b *memoryBackend[V]) GetOrLoad(ctx context.Context, key string, ttl time.Duration, load func(context.Context) (V, error)) (V, error) {
+	if value, found, err := b.Get(ctx, key); found || err != nil {
+		return value, err
 	}
-	if b.flights == nil {
-		b.flights = make(map[string]*flight)
-	}
-	f := b.flights[key]
-	if f == nil {
-		b.sequence++
-		f = &flight{token: strconv.FormatUint(b.sequence, 10)}
-		b.flights[key] = f
-	}
-	f.users++
-	return *new(V), false, f.token, nil
-}
-
-func (b *memoryBackend[V]) ReleaseLoad(key, token string) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	if f := b.flights[key]; f != nil && f.token == token {
-		f.users--
-		if f.users == 0 {
-			delete(b.flights, key)
+	return b.loads.Do(ctx, key, func() (V, error) {
+		if value, found, err := b.Get(ctx, key); found || err != nil {
+			return value, err
 		}
-	}
-}
-
-func (b *memoryBackend[V]) Fill(_ context.Context, key string, v V, ttl time.Duration, token string) (V, error) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	if f := b.flights[key]; f == nil || f.token != token {
-		return *new(V), ErrLoadChanged
-	}
-	b.cache.Set(key, &v, ttl)
-	return v, nil
+		value, err := load(ctx)
+		if err != nil {
+			return *new(V), err
+		}
+		if err := ctx.Err(); err != nil {
+			return *new(V), err
+		}
+		return value, b.Set(ctx, key, value, ttl)
+	})
 }
 
 func (b *memoryBackend[V]) Get(_ context.Context, key string) (V, bool, error) {
 	b.init()
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if item := b.cache.Get(key); item != nil {
+	if item := b.cache.Get(key); item != nil && item.Value() != nil {
 		return *item.Value(), true, nil
 	}
 	return *new(V), false, nil
@@ -99,7 +70,6 @@ func (b *memoryBackend[V]) Set(_ context.Context, key string, v V, ttl time.Dura
 	b.init()
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	delete(b.flights, key)
 	b.cache.Set(key, &v, ttl)
 	return nil
 }
@@ -108,8 +78,7 @@ func (b *memoryBackend[V]) Take(_ context.Context, key string) (V, bool, error) 
 	b.init()
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	delete(b.flights, key)
-	if item, ok := b.cache.GetAndDelete(key); ok {
+	if item, ok := b.cache.GetAndDelete(key); ok && item.Value() != nil {
 		return *item.Value(), true, nil
 	}
 	return *new(V), false, nil
@@ -124,7 +93,6 @@ func (b *memoryBackend[V]) Clear(_ context.Context) error {
 	b.init()
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	clear(b.flights)
 	b.cache.DeleteAll()
 	return nil
 }
@@ -133,11 +101,6 @@ func (b *memoryBackend[V]) DeletePrefix(_ context.Context, prefix string) error 
 	b.init()
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	for k := range b.flights {
-		if strings.HasPrefix(k, prefix) {
-			delete(b.flights, k)
-		}
-	}
 	for _, k := range b.cache.Keys() {
 		if strings.HasPrefix(k, prefix) {
 			b.cache.Delete(k)
@@ -151,32 +114,36 @@ func (b *memoryBackend[V]) Update(ctx context.Context, key string, fn UpdateFunc
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	item := b.cache.Get(key)
+	found := item != nil && item.Value() != nil
 	var v V
-	if item != nil {
+	if found {
 		v = *item.Value()
 	}
-	change, err := fn(v, item != nil)
+	change, err := fn(v, found)
 	if err != nil {
 		return err
 	}
-	if err = Validate(change, item != nil); err != nil {
+	if err = change.validate(found); err != nil {
 		return err
 	}
 	if err = ctx.Err(); err != nil {
 		return err
 	}
 	switch change.kind {
-	case PreserveDeadline:
+	case preserveDeadline:
 		if item.IsExpired() {
 			return ErrNotFound
 		}
 		// Update the value in place to retain the exact eviction deadline.
 		*item.Value() = change.value
-	case NewDeadline:
+	case newDeadline:
 		b.cache.Set(key, &change.value, change.ttl)
-	case DeleteEntry:
+	case deleteEntry:
 		b.cache.Delete(key)
+	default:
+		if !found && item != nil {
+			b.cache.Delete(key)
+		}
 	}
-	delete(b.flights, key)
 	return nil
 }
