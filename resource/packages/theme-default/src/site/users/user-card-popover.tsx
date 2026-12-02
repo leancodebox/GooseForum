@@ -1,3 +1,4 @@
+import { useUserActivity } from "./use-user-activity";
 import { trustLevelLabel } from "@gooseforum/i18n";
 import { useRef, useState, type MouseEvent, type ReactElement } from "react";
 import type {
@@ -82,6 +83,7 @@ export function UserCardPopover({
       .finally(() => setLoading(false));
   }
 
+  const { hasActivity, recentlyActive } = useUserActivity(open && card?.isOnline, card?.lastActiveTime);
   const cover = safeCoverUrl(card?.profileCoverUrl);
   const profileUrl = `/u/${card?.userId || user.id}`;
   const username = card?.username || user.username;
@@ -130,12 +132,12 @@ export function UserCardPopover({
               </div>
               <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
                 <span className="truncate">@{username}</span>
-                {card?.isOnline ? (
+                {recentlyActive ? (
                   <span className="inline-flex items-center gap-1 text-success">
                     <Radio className="size-3" />
                     {t("online")}
                   </span>
-                ) : card?.lastActiveTime ? (
+                ) : hasActivity && card?.lastActiveTime ? (
                   <span>
                     {t("activeAt", {
                       time: relativeTime(card.lastActiveTime, locale),

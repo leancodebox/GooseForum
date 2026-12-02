@@ -31,3 +31,23 @@ it('bounds the card cache and keeps recently used cards', async () => {
   invalidateUserCard(1)
   invalidateUserCard(129)
 })
+
+it('refreshes activity on reopening an expired card', async () => {
+  vi.useFakeTimers()
+  const userId = 765432
+  const card = vi.fn()
+    .mockResolvedValueOnce({ userId, isOnline: false })
+    .mockResolvedValueOnce({ userId, isOnline: true })
+  const api = { users: { card } } as unknown as GooseSiteApi
+  try {
+    expect((await loadUserCard(api, userId)).isOnline).toBe(false)
+    vi.advanceTimersByTime(59_999)
+    expect(getCachedUserCard(userId)?.isOnline).toBe(false)
+    vi.advanceTimersByTime(1)
+    expect((await loadUserCard(api, userId)).isOnline).toBe(true)
+    expect(card).toHaveBeenCalledTimes(2)
+  } finally {
+    invalidateUserCard(userId)
+    vi.useRealTimers()
+  }
+})

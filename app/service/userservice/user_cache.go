@@ -23,7 +23,7 @@ import (
 const (
 	userInfoTTL          = 2 * time.Minute
 	userPublicProfileTTL = 2 * time.Minute
-	userOnlineWindow     = 120 * time.Second
+	userOnlineWindow     = 5 * time.Minute
 )
 
 var errUserNotFound = errors.New("user not found")
@@ -185,27 +185,14 @@ func ClearUserPublicProfileCache() {
 	userPublicProfileCache.Clear(context.Background())
 }
 
-func touchUserPublicProfileActivity(userID uint64, lastActiveTime time.Time) {
-	if userID == 0 || lastActiveTime.IsZero() {
-		return
-	}
-	userPublicProfileCache.Update(context.Background(), userPublicProfileKey(userID), func(profile UserPublicProfile, found bool) (sharedcache.Change[UserPublicProfile], error) {
-		if !found {
+func touchUserPublicProfileActivity(ctx context.Context, key string, lastActiveTime time.Time) error {
+	return userPublicProfileCache.Update(ctx, key, func(profile UserPublicProfile, found bool) (sharedcache.Change[UserPublicProfile], error) {
+		if !found || !lastActiveTime.After(profile.Stats.LastActiveTime) {
 			return sharedcache.Keep[UserPublicProfile](), nil
 		}
-		if lastActiveTime.After(profile.Stats.LastActiveTime) {
-			profile.Stats.LastActiveTime = lastActiveTime
-		}
-		return sharedcache.SetTTL(profile, userPublicProfileTTL), nil
+		profile.Stats.LastActiveTime = lastActiveTime
+		return sharedcache.Replace(profile), nil
 	})
-}
-
-func effectiveLastActiveTime(userID uint64, stored time.Time) time.Time {
-	recent, ok := recentUserActivity(userID)
-	if ok && recent.After(stored) {
-		return recent
-	}
-	return stored
 }
 
 func refreshUserInfo(user users.EntityComplete) {
@@ -318,7 +305,7 @@ func (user UserPublicInfo) webAvatarURL() string {
 func buildUserCard(profile UserPublicProfile) vo.UserCard {
 	user := profile.User
 	stats := profile.Stats
-	lastActiveTime := effectiveLastActiveTime(user.Id, stats.LastActiveTime)
+	lastActiveTime := stats.LastActiveTime
 	return vo.UserCard{
 		TrustLevel:        int16(user.TrustLevel),
 		UserId:            user.Id,

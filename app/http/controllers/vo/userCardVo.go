@@ -28,7 +28,7 @@ type UserCard struct {
 	FollowerCount     uint   `json:"followerCount"`
 	FollowingCount    uint   `json:"followingCount"`
 	CollectionCount   uint   `json:"collectionCount"`
-	IsOnline          bool   `json:"isOnline"`
+	IsOnline          bool   `json:"isOnline"` // Activity recorded within the last five minutes.
 	// IsFollowing and IsSelf are viewer-specific and filled by the controller.
 	IsFollowing    bool                      `json:"isFollowing"`
 	ExternalInfo   users.ExternalInformation `json:"externalInformation"`

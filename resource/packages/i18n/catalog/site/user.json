@@ -176,14 +176,14 @@
     }
   },
   "lastActive": {
-    "source": "最后活跃 {time}",
+    "source": "上次活跃：{time}",
     "translations": {
-      "en": {"text":"Last active {time}","sourceRevision":"b680904dd6c4e67b2708004cf5dd7dbf7290ae082a1fdf2f243362805dcabe90","reviewed":true},
-      "ja": {"text":"最終アクティブ {time}","sourceRevision":"b680904dd6c4e67b2708004cf5dd7dbf7290ae082a1fdf2f243362805dcabe90","reviewed":true},
-      "it": {"text":"Ultima attività {time}","sourceRevision":"b680904dd6c4e67b2708004cf5dd7dbf7290ae082a1fdf2f243362805dcabe90","reviewed":true},
-      "ru": {"text":"Был в сети {time}","sourceRevision":"b680904dd6c4e67b2708004cf5dd7dbf7290ae082a1fdf2f243362805dcabe90","reviewed":true},
-      "ko": {"text":"마지막 활동 {time}","sourceRevision":"b680904dd6c4e67b2708004cf5dd7dbf7290ae082a1fdf2f243362805dcabe90","reviewed":true},
-      "fr": {"text":"Dernière activité {time}","sourceRevision":"b680904dd6c4e67b2708004cf5dd7dbf7290ae082a1fdf2f243362805dcabe90","reviewed":true}
+      "en": {"text":"Last active {time}","sourceRevision":"aee45c6813224f0fd41e20e9d1d108b6f4fec4a1d2e63340556a0f55ac9ca587","reviewed":true},
+      "ja": {"text":"最終アクティブ：{time}","sourceRevision":"aee45c6813224f0fd41e20e9d1d108b6f4fec4a1d2e63340556a0f55ac9ca587","reviewed":true},
+      "it": {"text":"Ultima attività: {time}","sourceRevision":"aee45c6813224f0fd41e20e9d1d108b6f4fec4a1d2e63340556a0f55ac9ca587","reviewed":true},
+      "ru": {"text":"Последняя активность: {time}","sourceRevision":"aee45c6813224f0fd41e20e9d1d108b6f4fec4a1d2e63340556a0f55ac9ca587","reviewed":true},
+      "ko": {"text":"마지막 활동: {time}","sourceRevision":"aee45c6813224f0fd41e20e9d1d108b6f4fec4a1d2e63340556a0f55ac9ca587","reviewed":true},
+      "fr": {"text":"Dernière activité : {time}","sourceRevision":"aee45c6813224f0fd41e20e9d1d108b6f4fec4a1d2e63340556a0f55ac9ca587","reviewed":true}
     }
   },
   "loadFailed": {
@@ -231,14 +231,14 @@
     }
   },
   "online": {
-    "source": "在线",
+    "source": "最近活跃",
     "translations": {
-      "en": {"text":"Online","sourceRevision":"6c7e098144a8eecf696a9d349d18f595fe03214b3665f1ec24c52567ac573184","reviewed":true},
-      "ja": {"text":"オンライン","sourceRevision":"6c7e098144a8eecf696a9d349d18f595fe03214b3665f1ec24c52567ac573184","reviewed":true},
-      "it": {"text":"Online","sourceRevision":"6c7e098144a8eecf696a9d349d18f595fe03214b3665f1ec24c52567ac573184","reviewed":true},
-      "ru": {"text":"В сети","sourceRevision":"6c7e098144a8eecf696a9d349d18f595fe03214b3665f1ec24c52567ac573184","reviewed":true},
-      "ko": {"text":"- 한국어","sourceRevision":"6c7e098144a8eecf696a9d349d18f595fe03214b3665f1ec24c52567ac573184","reviewed":true},
-      "fr": {"text":"En ligne","sourceRevision":"6c7e098144a8eecf696a9d349d18f595fe03214b3665f1ec24c52567ac573184","reviewed":true}
+      "en": {"text":"Recently active","sourceRevision":"68d86d2f8501b2c4092eac22bd9088d924c3fb44b8391ceb1e9b0918ac85e0b5","reviewed":true},
+      "ja": {"text":"最近アクティブ","sourceRevision":"68d86d2f8501b2c4092eac22bd9088d924c3fb44b8391ceb1e9b0918ac85e0b5","reviewed":true},
+      "it": {"text":"Attivo di recente","sourceRevision":"68d86d2f8501b2c4092eac22bd9088d924c3fb44b8391ceb1e9b0918ac85e0b5","reviewed":true},
+      "ru": {"text":"Недавно в сети","sourceRevision":"68d86d2f8501b2c4092eac22bd9088d924c3fb44b8391ceb1e9b0918ac85e0b5","reviewed":true},
+      "ko": {"text":"최근 활동","sourceRevision":"68d86d2f8501b2c4092eac22bd9088d924c3fb44b8391ceb1e9b0918ac85e0b5","reviewed":true},
+      "fr": {"text":"Activité récente","sourceRevision":"68d86d2f8501b2c4092eac22bd9088d924c3fb44b8391ceb1e9b0918ac85e0b5","reviewed":true}
     }
   },
   "profileNavigation": {

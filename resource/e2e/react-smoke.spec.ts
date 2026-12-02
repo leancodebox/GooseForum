@@ -397,7 +397,7 @@ test.beforeEach(async ({ page }) => {
             isFollowing: false,
             isSelf: false,
             badges: [],
-            lastActiveTime: '2026-09-17T00:00:00Z',
+            lastActiveTime: new Date().toISOString(),
             createdAt: '2026-01-01T00:00:00Z',
           },
         },
@@ -617,6 +617,7 @@ test('uses the compact topic information hierarchy only on mobile', async ({ pag
 
   await mobileAvatar.getByRole('link').click()
   await expect(page.getByLabel('Responsive Author')).toBeVisible()
+  await expect(page.getByText('Recently active', { exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
 
   const deepTitle = rows.last().locator('[data-slot="topic-row-title"]')
@@ -731,7 +732,7 @@ test('shows topic category icons and link feedback after waterfall loading', asy
 
 test('keeps recent profile topic dates on one line and highlights the hovered category', async ({ page, isMobile }) => {
   await page.setViewportSize(isMobile ? { width: 320, height: 760 } : { width: 1024, height: 850 })
-  await page.clock.setFixedTime(new Date('2026-11-29T08:00:00Z'))
+  await page.clock.install({ time: new Date('2026-11-29T08:00:00Z') })
   const olderDate = '2026-11-14T08:00:00Z'
   await page.route('**/__goose_page/u/7?*', route => route.fulfill({ json: {
     ...homePage,
@@ -740,6 +741,7 @@ test('keeps recent profile topic dates on one line and highlights the hovered ca
     props: {
       user: {
         userId: 7, username: 'alice', nickname: 'Alice', avatarUrl: '', bio: '', createdAt: olderDate,
+        isOnline: true, lastActiveTime: '2026-11-29T08:00:00Z',
         topicCount: 2, replyCount: 0, likeReceivedCount: 0, likeGivenCount: 0, followerCount: 0,
         followingCount: 0, collectionCount: 0, prestige: 0,
       },
@@ -761,6 +763,7 @@ test('keeps recent profile topic dates on one line and highlights the hovered ca
   } }))
   await page.goto('/u/7?lang=zh')
 
+  await expect(page.getByText('最近活跃', { exact: true })).toBeVisible()
   const row = page.getByRole('link', { name: /Earlier discussion/ })
   const date = row.locator('time')
   await expect(date).toBeVisible()
@@ -782,6 +785,9 @@ test('keeps recent profile topic dates on one line and highlights the hovered ca
     await expect(tag).not.toHaveCSS('border-color', tagBorder)
     await expect(row).toHaveCSS('background-color', rowBackground)
   }
+  await page.clock.fastForward(300_000)
+  await expect(page.getByText('最近活跃', { exact: true })).toHaveCount(0)
+  await expect(page.getByText(/上次活跃：5\s*分钟前/)).toBeVisible()
 })
 
 test('keeps localized desktop topic headers on one line', async ({ page }) => {

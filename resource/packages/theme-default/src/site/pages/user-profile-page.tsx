@@ -1,3 +1,4 @@
+import { useUserActivity } from "../users/use-user-activity";
 import { runtimeText, trustLevelLabel } from "@gooseforum/i18n";
 import type { TFunction } from "i18next";
 import { useState, type ReactNode } from "react";
@@ -64,6 +65,7 @@ export function UserProfilePageView({ page }: { page: UserProfileProps }) {
   const [followLoading, setFollowLoading] = useState(false);
   const [followError, setFollowError] = useState("");
   const displayName = page.user.nickname?.trim() || page.user.username;
+  const { hasActivity, recentlyActive } = useUserActivity(page.user.isOnline, page.user.lastActiveTime);
   const cover = safeUrl(page.user.profileCoverUrl, true);
 
   async function toggleFollow() {
@@ -116,7 +118,7 @@ export function UserProfilePageView({ page }: { page: UserProfileProps }) {
                         Admin
                       </Badge>
                     ) : null}
-                    {page.user.isOnline ? (
+                    {recentlyActive ? (
                       <Badge variant="secondary" className="text-success">
                         <Radio data-icon="inline-start" />
                         {t("online")}
@@ -173,7 +175,7 @@ export function UserProfilePageView({ page }: { page: UserProfileProps }) {
                   date: formatDate(page.user.createdAt, runtime.locale),
                 })}
               </span>
-              {page.user.lastActiveTime ? (
+              {hasActivity && !recentlyActive ? (
                 <span>
                   {t("lastActive", {
                     time: relativeTime(

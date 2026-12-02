@@ -554,8 +554,8 @@ describe("AppShell and static pages", () => {
     ).toBeTruthy();
     expect(screen.getByText("@alice")).toBeTruthy();
     expect(screen.getByText("Admin")).toBeTruthy();
-    expect(screen.getByText("在线")).toBeTruthy();
-    expect(screen.getByText("最后活跃 刚刚")).toBeTruthy();
+    expect(screen.getByText("最近活跃")).toBeTruthy();
+    expect(screen.queryByText(/上次活跃/)).toBeNull();
     const cover = document.querySelector('[data-slot="profile-cover"]');
     expect(cover?.getAttribute("style")).toContain('url("/cover.webp")');
     const bio = screen
@@ -592,7 +592,7 @@ describe("AppShell and static pages", () => {
     const identityRow = heading.parentElement!;
     expect(identityRow.contains(editLink)).toBe(true);
     expect(within(identityRow).getByText("Admin")).toBeTruthy();
-    expect(within(identityRow).getByText("在线")).toBeTruthy();
+    expect(within(identityRow).getByText("最近活跃")).toBeTruthy();
     expect(editLink.getAttribute("href")).toBe(props.settingsUrl);
     expect(editLink.getAttribute("data-slot")).toBe("badge");
   });

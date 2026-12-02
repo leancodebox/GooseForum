@@ -1,6 +1,7 @@
 package userStatistics
 
 import (
+	"context"
 	"time"
 
 	"github.com/leancodebox/GooseForum/app/bundles/queryopt"
@@ -103,9 +104,9 @@ func CancelCollection(userId uint64) int64 {
 }
 
 // UpdateUserActivity 更新活跃时间
-func UpdateUserActivity(userId uint64, lastActiveTime time.Time) int64 {
-	result := builder().Updates(Entity{UserId: userId, LastActiveTime: lastActiveTime})
-	return result.RowsAffected
+func UpdateUserActivity(ctx context.Context, userId uint64, lastActiveTime time.Time) error {
+	return builder().WithContext(ctx).Where("user_id = ? AND (last_active_time IS NULL OR last_active_time < ?)", userId, lastActiveTime).
+		Update("last_active_time", lastActiveTime).Error
 }
 
 func GetByUserIds(userIds []uint64) (entities []*Entity) {

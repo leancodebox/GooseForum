@@ -1,191 +1,58 @@
 package userservice
 
 import (
-	"maps"
-	"sync"
+	"context"
 	"testing"
 	"time"
 
-	"github.com/jellydator/ttlcache/v3"
+	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
+	"github.com/leancodebox/GooseForum/app/models/forum/userStatistics"
 )
 
-func TestUserActivityStoreKeepsNewestTime(t *testing.T) {
-	store := newTestActivityStore(t)
-	userID := uint64(7)
-	newer := time.Now()
-	older := newer.Add(-time.Minute)
-
-	store.remember(userID, newer)
-	store.remember(userID, older)
-
-	got, ok := store.get(userID)
-	if !ok {
-		t.Fatal("activity store did not remember user activity")
+func TestActivityPublishesFirstSampleAndThrottlesLaterRequests(t *testing.T) {
+	db := dbconnect.Connect()
+	if err := db.AutoMigrate(&userStatistics.Entity{}); err != nil {
+		t.Fatal(err)
 	}
-	if !got.Equal(newer) {
-		t.Fatalf("activity time = %v, want newest %v", got, newer)
+	row := userStatistics.Entity{UserId: 777001}
+	if err := db.Create(&row).Error; err != nil {
+		t.Fatal(err)
 	}
-}
-
-func TestUserActivityStoreFlushesOnExpiration(t *testing.T) {
-	store := newTestActivityStore(t)
-	userID := uint64(8)
-	activeTime := time.Now()
-
-	flushed := waitForFlush(t, store, func() {
-		store.cache.Set(userID, userActivity{LastActiveAt: activeTime, LastFlushedAt: activeTime, Dirty: true}, 10*time.Millisecond)
-		time.Sleep(30 * time.Millisecond)
-		store.cache.DeleteExpired()
-	})
-
-	if flushed[userID] != activeTime {
-		t.Fatalf("flushed activity = %v, want %v", flushed[userID], activeTime)
-	}
-}
-
-func TestUserActivityStoreFlushesOnClose(t *testing.T) {
-	store := newTestActivityStore(t)
-	userID := uint64(9)
-	activeTime := time.Now()
-
-	flushed := waitForFlush(t, store, func() {
-		store.remember(userID, activeTime)
-		store.close()
-	})
-
-	if flushed[userID] != activeTime {
-		t.Fatalf("flushed activity = %v, want %v", flushed[userID], activeTime)
-	}
-}
-
-func TestUserActivityStoreFlushesWhenActivePastWindow(t *testing.T) {
-	store := newTestActivityStore(t)
-	userID := uint64(11)
-	first := time.Now()
-	soon := first.Add(userOnlineWindow - time.Second)
-	later := first.Add(userOnlineWindow + time.Second)
-
-	flushed := waitForFlush(t, store, func() {
-		store.remember(userID, first)
-		store.remember(userID, soon)
-		store.remember(userID, later)
-	})
-
-	if flushed[userID] != later {
-		t.Fatalf("flushed activity = %v, want %v", flushed[userID], later)
-	}
-
-	item := store.cache.Get(userID)
-	if item == nil {
-		t.Fatal("activity item missing after threshold flush")
-	}
-	if !item.Value().LastFlushedAt.Equal(later) {
-		t.Fatalf("last flushed at = %v, want %v", item.Value().LastFlushedAt, later)
-	}
-}
-
-func TestUserActivityStoreDoesNotFlushCleanActivityOnClose(t *testing.T) {
-	store := newTestActivityStore(t)
-	userID := uint64(12)
-	first := time.Now()
-	later := first.Add(userOnlineWindow + time.Second)
-
-	flushCount := 0
-	store.flushFn = func(uint64, time.Time) {
-		flushCount++
-	}
-	store.remember(userID, first)
-	store.remember(userID, later)
-	store.close()
-
-	if flushCount != 1 {
-		t.Fatalf("flush count = %d, want 1", flushCount)
-	}
-}
-
-func TestUserActivityStoreIgnoresActivityAfterClose(t *testing.T) {
-	store := newTestActivityStore(t)
-	store.close()
-
-	store.remember(13, time.Now())
-	if _, ok := store.get(13); ok {
-		t.Fatal("activity store should ignore activity after close")
-	}
-}
-
-func TestUserActivityStoreCloseDoesNotBlockReentrantRemember(t *testing.T) {
-	store := newTestActivityStore(t)
-	store.remember(14, time.Now())
-	store.flushFn = func(uint64, time.Time) {
-		store.remember(15, time.Now())
-	}
-
-	done := make(chan struct{})
-	go func() {
-		store.close()
-		close(done)
-	}()
-
-	select {
-	case <-done:
-	case <-time.After(time.Second):
-		t.Fatal("activity store close blocked on reentrant remember")
-	}
-}
-
-func newTestActivityStore(t *testing.T) *userActivityStore {
-	t.Helper()
-	store := &userActivityStore{}
-	store.flushFn = func(uint64, time.Time) {}
-	store.init()
+	ctx := context.Background()
+	key := userPublicProfileKey(row.UserId)
 	t.Cleanup(func() {
-		store.cache.Stop()
+		syncedActivity.Delete(ctx, key)
+		userPublicProfileCache.Delete(ctx, key)
+		db.Delete(&row)
 	})
-	return store
-}
-
-func waitForFlush(t *testing.T, store *userActivityStore, run func()) map[uint64]time.Time {
-	t.Helper()
-	var mu sync.Mutex
-	flushed := map[uint64]time.Time{}
-	done := make(chan struct{}, 1)
-	store.flushFn = func(userID uint64, activeTime time.Time) {
-		mu.Lock()
-		flushed[userID] = activeTime
-		mu.Unlock()
-		select {
-		case done <- struct{}{}:
-		default:
+	if err := userPublicProfileCache.Set(ctx, key, UserPublicProfile{}, userPublicProfileTTL); err != nil {
+		t.Fatal(err)
+	}
+	first := time.Now().UTC().Truncate(time.Second)
+	check := func(at, want time.Time) {
+		t.Helper()
+		if err := UpdateUserActivityAt(ctx, row.UserId, at); err != nil {
+			t.Fatal(err)
+		}
+		profile, found, err := userPublicProfileCache.Get(ctx, key)
+		if err != nil || !found || !profile.Stats.LastActiveTime.Equal(want) {
+			t.Fatalf("profile timestamp %v, found %t, error %v; want %v", profile.Stats.LastActiveTime, found, err, want)
+		}
+		if stored := userStatistics.Get(row.UserId).LastActiveTime; !stored.Equal(want) {
+			t.Fatalf("database timestamp %v, want %v", stored, want)
 		}
 	}
-
-	run()
-
-	select {
-	case <-done:
-	case <-time.After(time.Second):
-		t.Fatal("timed out waiting for activity flush")
+	canceled, cancel := context.WithCancel(ctx)
+	cancel()
+	if err := UpdateUserActivityAt(canceled, row.UserId, first); err != context.Canceled {
+		t.Fatalf("canceled activity returned %v", err)
 	}
-
-	mu.Lock()
-	defer mu.Unlock()
-	result := make(map[uint64]time.Time, len(flushed))
-	maps.Copy(result, flushed)
-	return result
-}
-
-func TestUserActivityStoreIgnoresDeletedEviction(t *testing.T) {
-	store := newTestActivityStore(t)
-	flushed := make(chan struct{}, 1)
-	store.flushFn = func(uint64, time.Time) {
-		flushed <- struct{}{}
-	}
-	now := time.Now()
-	store.cache.Set(10, userActivity{LastActiveAt: now, LastFlushedAt: now, Dirty: true}, ttlcache.DefaultTTL)
-	store.cache.Delete(10)
-	select {
-	case <-flushed:
-		t.Fatal("deleted eviction should not flush activity")
-	case <-time.After(30 * time.Millisecond):
-	}
+	check(first, first)
+	check(first.Add(time.Second), first)
+	// A fresh process has its own throttle. Delayed samples cannot move time backwards.
+	syncedActivity.Delete(ctx, key)
+	check(first.Add(-time.Minute), first)
+	syncedActivity.Delete(ctx, key)
+	next := first.Add(userActivitySyncInterval)
+	check(next, next)
 }

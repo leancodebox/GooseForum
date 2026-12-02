@@ -45,31 +45,15 @@ func TestUserInfoLookupCachesOnlyExistingUsers(t *testing.T) {
 	}
 }
 
-func TestBuildUserCardUsesRecentActivityCache(t *testing.T) {
-	userID := uint64(777001)
-	oldStore := activityStore
-	testStore := newTestActivityStore(t)
-	activityStore = testStore
-	defer func() {
-		activityStore = oldStore
-	}()
-
-	stored := time.Now().Add(-10 * time.Minute)
-	recent := time.Now()
-	rememberUserActivity(userID, recent)
-
-	card := buildUserCard(UserPublicProfile{
-		User: UserPublicInfo{Id: userID, Username: "activity-user"},
-		Stats: userStatistics.Entity{
-			UserId:         userID,
-			LastActiveTime: stored,
-		},
-	})
-
-	if !card.IsOnline {
-		t.Fatal("buildUserCard() did not mark recent activity user online")
-	}
-	if !card.LastActiveTime.Equal(recent) {
-		t.Fatalf("LastActiveTime = %v, want recent %v", card.LastActiveTime, recent)
+func TestBuildUserCardRecentActivityWindow(t *testing.T) {
+	for _, tc := range []struct {
+		age  time.Duration
+		want bool
+	}{{4 * time.Minute, true}, {5 * time.Minute, false}} {
+		stored := time.Now().Add(-tc.age)
+		card := buildUserCard(UserPublicProfile{Stats: userStatistics.Entity{LastActiveTime: stored}})
+		if card.IsOnline != tc.want || !card.LastActiveTime.Equal(stored) {
+			t.Fatalf("age %v: got online=%v, time=%v", tc.age, card.IsOnline, card.LastActiveTime)
+		}
 	}
 }
