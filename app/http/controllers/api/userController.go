@@ -116,7 +116,6 @@ func EditUserEmail(req component.BetterRequest[EditUserEmailReq]) component.Resp
 		return component.FailResponseCode(component.MessageUserFetchFailed, nil)
 	}
 	userservice.RefreshUserCaches(&userEntity)
-	authsessionservice.InvalidateUser(userEntity.Id)
 	authsessionservice.LogSecurityEvent(req.GinContext, userEntity.Id, "email_change")
 	authsessionservice.ClearCookie(req.GinContext)
 

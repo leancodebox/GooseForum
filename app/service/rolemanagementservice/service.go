@@ -11,7 +11,6 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/rolePermissionRs"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/service/adminpolicyservice"
-	"github.com/leancodebox/GooseForum/app/service/authsessionservice"
 	"github.com/leancodebox/GooseForum/app/service/permission"
 	"github.com/leancodebox/GooseForum/app/service/userservice"
 )
@@ -35,7 +34,6 @@ func change(actorID uint64, change Change) error {
 	id, members, err := apply(actorID, change, time.Now())
 	permission.InvalidateRole(id)
 	for _, member := range members {
-		authsessionservice.InvalidateUser(member)
 		userservice.InvalidateUserCaches(member)
 	}
 	return err

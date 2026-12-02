@@ -81,7 +81,6 @@ func runUserSetAdmin(_ *cobra.Command, args []string) error {
 	if err := users.AssignOperatorRole(user.Id, roleEntity.Id); err != nil {
 		return fmt.Errorf("save user role: %w", err)
 	}
-	authsessionservice.InvalidateUser(user.Id)
 	authsessionservice.LogSecurityEvent(nil, user.Id, "role_change")
 	if current, err := users.Get(user.Id); err == nil {
 		userservice.RefreshUserCaches(&current)

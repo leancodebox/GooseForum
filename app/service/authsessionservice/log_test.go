@@ -7,13 +7,14 @@ import (
 
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/models/forum/authsessions"
+	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"gorm.io/gorm"
 )
 
 func TestAuditFailureDoesNotRejectCreatedSession(t *testing.T) {
 	db := dbconnect.Connect()
-	if err := db.AutoMigrate(&users.EntityComplete{}, &authsessions.Token{}, &authsessions.Log{}); err != nil {
+	if err := db.AutoMigrate(&pageConfig.Entity{}, &users.EntityComplete{}, &authsessions.Token{}, &authsessions.Log{}); err != nil {
 		t.Fatal(err)
 	}
 	user := users.EntityComplete{Username: "audit-test-" + time.Now().Format("150405.000000000"), TokenVersion: 1}

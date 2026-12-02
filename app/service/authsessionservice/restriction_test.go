@@ -8,13 +8,14 @@ import (
 
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/models/forum/authsessions"
+	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"gorm.io/gorm"
 )
 
 func TestCachedSessionSeesRestrictionsAndExpiredBanDoesNotReviveToken(t *testing.T) {
 	db := dbconnect.Connect()
-	if err := db.AutoMigrate(&users.EntityComplete{}, &authsessions.Token{}, &authsessions.Log{}); err != nil {
+	if err := db.AutoMigrate(&pageConfig.Entity{}, &users.EntityComplete{}, &authsessions.Token{}, &authsessions.Log{}); err != nil {
 		t.Fatal(err)
 	}
 	user := users.EntityComplete{Username: "restriction-session", TokenVersion: 5}
@@ -22,7 +23,6 @@ func TestCachedSessionSeesRestrictionsAndExpiredBanDoesNotReviveToken(t *testing
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		InvalidateUser(user.Id)
 		db.Where("user_id = ?", user.Id).Delete(&authsessions.Token{})
 		db.Where("user_id = ?", user.Id).Delete(&authsessions.Log{})
 		db.Unscoped().Delete(&user)
@@ -72,7 +72,7 @@ func TestCachedSessionSeesRestrictionsAndExpiredBanDoesNotReviveToken(t *testing
 
 func TestUnverifiedIdentityRejectsCachedSessionsAndSessionIssuance(t *testing.T) {
 	db := dbconnect.Connect()
-	if err := db.AutoMigrate(&users.EntityComplete{}, &authsessions.Token{}, &authsessions.Log{}); err != nil {
+	if err := db.AutoMigrate(&pageConfig.Entity{}, &users.EntityComplete{}, &authsessions.Token{}, &authsessions.Log{}); err != nil {
 		t.Fatal(err)
 	}
 	user := users.EntityComplete{Username: fmt.Sprintf("pending-session-%d", time.Now().UnixNano()), IsActivated: users.ActivationSuccess, RequiresEmailVerification: true}
@@ -80,7 +80,6 @@ func TestUnverifiedIdentityRejectsCachedSessionsAndSessionIssuance(t *testing.T)
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		InvalidateUser(user.Id)
 		db.Where("user_id = ?", user.Id).Delete(&authsessions.Token{})
 		db.Where("user_id = ?", user.Id).Delete(&authsessions.Log{})
 		db.Unscoped().Delete(&user)

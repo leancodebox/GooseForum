@@ -1,13 +1,15 @@
 package themeservice
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"log/slog"
 	"net/url"
 	"strings"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
+	"github.com/leancodebox/GooseForum/app/bundles/localcache"
 	"github.com/leancodebox/GooseForum/app/cacheconfig"
 	"github.com/leancodebox/GooseForum/app/models/defaultconfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
@@ -47,7 +49,7 @@ func (colors RuntimeThemeColors) Payload() map[string]string {
 	return payload
 }
 
-var runtimeCache = sharedcache.NewLocal[RuntimeTheme]("site-theme-runtime", cacheconfig.Current().RuntimeTheme)
+var runtimeCache = localcache.New[RuntimeTheme]("site-theme-runtime", cacheconfig.Current().RuntimeTheme)
 
 func Defaults() pageConfig.SiteThemeConfig {
 	return NormalizeConfig(defaultconfig.GetDefaultSiteThemeConfig())
@@ -58,14 +60,18 @@ func LoadConfig() pageConfig.SiteThemeConfig {
 }
 
 func Runtime() RuntimeTheme {
-	return runtimeCache.GetOrLoad("", func() (RuntimeTheme, error) {
+	value, err := runtimeCache.GetOrLoad(context.Background(), "", runtimeCacheTTL, func(context.Context) (RuntimeTheme, error) {
 		return BuildRuntime(hotdataserve.GetSiteThemeConfigCache()), nil
-	}, runtimeCacheTTL)
+	})
+	if err != nil {
+		slog.Error("cache load failed", "cache", "runtimeCache", "err", err)
+	}
+	return value
 }
 
 func ClearCaches() {
 	hotdataserve.ClearSiteThemeConfigCache()
-	runtimeCache.Clear()
+	runtimeCache.Clear(context.Background())
 }
 
 func BuildRuntime(rawConfig pageConfig.SiteThemeConfig) RuntimeTheme {

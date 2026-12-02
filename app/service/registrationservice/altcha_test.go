@@ -78,7 +78,7 @@ func TestAltchaExpired(t *testing.T) {
 	if err != nil || solution == nil {
 		t.Fatalf("solve: %v", err)
 	}
-	if err := altchaPending.Set(challenge.Parameters.Nonce, true, time.Minute); err != nil {
+	if err := altchaPending.Set(t.Context(), challenge.Parameters.Nonce, true, time.Minute); err != nil {
 		t.Fatal(err)
 	}
 	if VerifyAltcha(encodeAltchaProof(t, challenge, *solution), "register") {
@@ -137,7 +137,7 @@ func TestAltchaRequiresSiteKeyAndPendingTicket(t *testing.T) {
 		t.Fatal("accepted a ticket signed with a different key")
 	}
 	preferences.Set("app.secretKey", "site A")
-	if pending, found, err := altchaPending.Take(challenge.Parameters.Nonce); err != nil || !found || !pending {
+	if pending, found, err := altchaPending.Take(t.Context(), challenge.Parameters.Nonce); err != nil || !found || !pending {
 		t.Fatal("invalid signature consumed the pending ticket")
 	}
 	if VerifyAltcha(token, "register") {

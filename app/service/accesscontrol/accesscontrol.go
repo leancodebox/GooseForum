@@ -1,6 +1,7 @@
 package accesscontrol
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"slices"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/leancodebox/GooseForum/app/bundles/trustlevel"
 
+	"github.com/leancodebox/GooseForum/app/bundles/localcache"
 	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 	"github.com/leancodebox/GooseForum/app/cacheconfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/accessGroupMembers"
@@ -249,12 +251,18 @@ func (snapshot Snapshot) categoryIDsAtLeast(required Capability) []uint64 {
 	return categoryIDs
 }
 
+type resolverCache[V any] interface {
+	GetOrLoad(context.Context, string, time.Duration, func(context.Context) (V, error)) (V, error)
+	Delete(context.Context, string) error
+	Clear(context.Context) error
+}
+
 type Resolver struct {
 	store Store
 
-	membershipCache *sharedcache.Cache[[]uint64]
-	grantCache      *sharedcache.Cache[[]CategoryGrant]
-	systemCache     *sharedcache.Cache[map[string]uint64]
+	membershipCache resolverCache[[]uint64]
+	grantCache      resolverCache[[]CategoryGrant]
+	systemCache     resolverCache[map[string]uint64]
 
 	globalContentManager func(userID uint64) bool
 	moderationScope      func(userID uint64) (global bool, categoryIDs []uint64)
@@ -383,7 +391,7 @@ func (resolver *Resolver) filterReadableUserIDsIndividually(userIDs []uint64, ca
 }
 
 func (resolver *Resolver) loadSystemGroupIDs() (map[string]uint64, error) {
-	groupIDs, err := resolver.systemCache.GetOrLoadE("system", resolver.store.SystemGroupIDs, metadataTTL)
+	groupIDs, err := resolver.systemCache.GetOrLoad(context.Background(), "system", metadataTTL, func(context.Context) (map[string]uint64, error) { return resolver.store.SystemGroupIDs() })
 	if err != nil {
 		return nil, fmt.Errorf("load system access groups: %w", err)
 	}
@@ -391,11 +399,7 @@ func (resolver *Resolver) loadSystemGroupIDs() (map[string]uint64, error) {
 }
 
 func (resolver *Resolver) loadGroupGrants(groupID uint64) ([]CategoryGrant, error) {
-	grants, err := resolver.grantCache.GetOrLoadE(
-		strconv.FormatUint(groupID, 10),
-		func() ([]CategoryGrant, error) { return resolver.store.EnabledCategoryGrants(groupID) },
-		metadataTTL,
-	)
+	grants, err := resolver.grantCache.GetOrLoad(context.Background(), strconv.FormatUint(groupID, 10), metadataTTL, func(context.Context) ([]CategoryGrant, error) { return resolver.store.EnabledCategoryGrants(groupID) })
 	if err != nil {
 		return nil, fmt.Errorf("load category grants for group %d: %w", groupID, err)
 	}
@@ -409,9 +413,9 @@ func NewResolver(
 ) *Resolver {
 	return &Resolver{
 		store:                store,
-		membershipCache:      sharedcache.NewLocal[[]uint64]("access-group-members", cacheconfig.Current().AccessGroupMembers),
-		grantCache:           sharedcache.NewLocal[[]CategoryGrant]("access-group-grants", cacheconfig.Current().AccessGroupGrants),
-		systemCache:          sharedcache.NewLocal[map[string]uint64]("access-system-groups", 1),
+		membershipCache:      localcache.New[[]uint64]("access-group-members", cacheconfig.Current().AccessGroupMembers),
+		grantCache:           localcache.New[[]CategoryGrant]("access-group-grants", cacheconfig.Current().AccessGroupGrants),
+		systemCache:          localcache.New[map[string]uint64]("access-system-groups", 1),
 		globalContentManager: globalContentManager,
 		moderationScope:      moderationScope,
 	}
@@ -453,11 +457,7 @@ func (resolver *Resolver) Resolve(userID uint64) (Snapshot, error) {
 				}
 			}
 		}
-		customGroupIDs, err := resolver.membershipCache.GetOrLoadE(
-			strconv.FormatUint(userID, 10),
-			func() ([]uint64, error) { return resolver.store.ActiveCustomGroupIDs(userID) },
-			metadataTTL,
-		)
+		customGroupIDs, err := resolver.membershipCache.GetOrLoad(context.Background(), strconv.FormatUint(userID, 10), metadataTTL, func(context.Context) ([]uint64, error) { return resolver.store.ActiveCustomGroupIDs(userID) })
 		if err != nil {
 			return Snapshot{}, fmt.Errorf("load access group memberships: %w", err)
 		}
@@ -513,19 +513,19 @@ func (resolver *Resolver) Resolve(userID uint64) (Snapshot, error) {
 
 func (resolver *Resolver) InvalidateUser(userID uint64) {
 	if resolver != nil && userID != 0 {
-		resolver.membershipCache.Delete(strconv.FormatUint(userID, 10))
+		resolver.membershipCache.Delete(context.Background(), strconv.FormatUint(userID, 10))
 	}
 }
 
 func (resolver *Resolver) InvalidateGroup(groupID uint64) {
 	if resolver != nil && groupID != 0 {
-		resolver.grantCache.Delete(strconv.FormatUint(groupID, 10))
+		resolver.grantCache.Delete(context.Background(), strconv.FormatUint(groupID, 10))
 	}
 }
 
 func (resolver *Resolver) InvalidateSystemGroups() {
 	if resolver != nil {
-		resolver.systemCache.Clear()
+		resolver.systemCache.Clear(context.Background())
 	}
 }
 
@@ -644,9 +644,9 @@ func defaultBatchContentManagers(userIDs []uint64) []uint64 {
 func newDefaultResolver() *Resolver {
 	return &Resolver{
 		store:                modelStore{},
-		membershipCache:      &sharedcache.Cache[[]uint64]{Name: "access-group-members", MaxEntries: cacheconfig.Current().AccessGroupMembers},
-		grantCache:           &sharedcache.Cache[[]CategoryGrant]{Name: "access-group-grants", MaxEntries: cacheconfig.Current().AccessGroupGrants},
-		systemCache:          &sharedcache.Cache[map[string]uint64]{Name: "access-system-groups", MaxEntries: 1},
+		membershipCache:      sharedcache.New[[]uint64]("access-group-members", cacheconfig.Current().AccessGroupMembers),
+		grantCache:           sharedcache.New[[]CategoryGrant]("access-group-grants", cacheconfig.Current().AccessGroupGrants),
+		systemCache:          sharedcache.New[map[string]uint64]("access-system-groups", 1),
 		globalContentManager: defaultGlobalContentManager,
 		moderationScope:      moderationservice.ScopeForUser,
 		batchContentManagers: defaultBatchContentManagers,

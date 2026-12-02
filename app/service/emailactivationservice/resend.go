@@ -1,6 +1,7 @@
 package emailactivationservice
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -12,10 +13,12 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 )
 
+var resendStore = sharedcache.NewState()
+
 const (
 	resendDailyLimit  = 3
 	resendInterval    = time.Minute
-	ResendStatePrefix = "activation-email:resend:"
+	resendStatePrefix = "activation-email:resend:"
 )
 
 var (
@@ -65,7 +68,7 @@ func Resend(userEntity users.EntityComplete) (ResendResult, error) {
 func consumeQuota(userID uint64, now time.Time) (ResendResult, error) {
 	result := ResendResult{DailyLimit: resendDailyLimit}
 	key, ttl := resendKey(userID, now)
-	err := sharedcache.UpdateState(key, ttl, func(current []byte, exists bool) (sharedcache.StateAction, []byte, error) {
+	err := resendStore.Update(context.Background(), key, func(current []byte, exists bool) (sharedcache.Change[[]byte], error) {
 		state := resendState{}
 		if exists && len(current) > 0 {
 			if err := json.Unmarshal(current, &state); err != nil {
@@ -77,11 +80,11 @@ func consumeQuota(userID uint64, now time.Time) (ResendResult, error) {
 			nextAllowedAt := time.Unix(state.LastSentAt, 0).Add(resendInterval)
 			if now.Before(nextAllowedAt) {
 				result.RetryAfterSeconds = max(int64(nextAllowedAt.Sub(now).Seconds()), 1)
-				return sharedcache.StateKeep, nil, ErrCooldown
+				return sharedcache.Keep[[]byte](), ErrCooldown
 			}
 		}
 		if state.Count >= resendDailyLimit {
-			return sharedcache.StateKeep, nil, ErrDailyLimit
+			return sharedcache.Keep[[]byte](), ErrDailyLimit
 		}
 
 		state.Count++
@@ -90,7 +93,7 @@ func consumeQuota(userID uint64, now time.Time) (ResendResult, error) {
 		if err == nil {
 			result.RemainingToday = max(resendDailyLimit-state.Count, 0)
 		}
-		return sharedcache.StateSet, data, err
+		return sharedcache.SetTTL(data, ttl), err
 	})
 	return result, err
 }
@@ -99,27 +102,5 @@ func resendKey(userID uint64, now time.Time) (string, time.Duration) {
 	day := now.Format("20060102")
 	tomorrow := time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, now.Location())
 	ttl := max(time.Until(tomorrow)+time.Hour, time.Hour)
-	return ResendStatePrefix + strconv.FormatUint(userID, 10) + ":" + day, ttl
-}
-
-// MergeResendState combines quota consumed by independent Badger writers.
-func MergeResendState(previous, incoming []byte) ([]byte, error) {
-	var left, right resendState
-	if previous != nil {
-		if err := json.Unmarshal(previous, &left); err != nil {
-			return nil, err
-		}
-	}
-	if err := json.Unmarshal(incoming, &right); err != nil {
-		return nil, err
-	}
-	for _, state := range []resendState{left, right} {
-		if state.Count < 0 || state.Count > resendDailyLimit || state.LastSentAt < 0 {
-			return nil, errors.New("invalid activation email resend state")
-		}
-	}
-	return json.Marshal(resendState{
-		Count:      min(resendDailyLimit, left.Count+right.Count),
-		LastSentAt: max(left.LastSentAt, right.LastSentAt),
-	})
+	return resendStatePrefix + strconv.FormatUint(userID, 10) + ":" + day, ttl
 }

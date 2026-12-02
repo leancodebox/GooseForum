@@ -12,7 +12,6 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/role"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/service/adminpolicyservice"
-	"github.com/leancodebox/GooseForum/app/service/authsessionservice"
 	"github.com/leancodebox/GooseForum/app/service/permission"
 	"github.com/leancodebox/GooseForum/app/service/userservice"
 )
@@ -33,7 +32,6 @@ type Change struct {
 
 func Edit(actorID uint64, change Change) error {
 	err := edit(actorID, change, time.Now())
-	authsessionservice.InvalidateUser(change.UserId)
 	if user, err := users.Get(change.UserId); err == nil {
 		userservice.RefreshUserCaches(&user)
 	}

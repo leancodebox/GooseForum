@@ -5,11 +5,11 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
+	"github.com/leancodebox/GooseForum/app/bundles/localcache"
 )
 
 func TestImageAnswerConsumedOnce(t *testing.T) {
-	store := captchaStore{answers: sharedcache.NewLocal[string]("image-captcha-test", 0)}
+	store := captchaStore{answers: localcache.New[string]("image-captcha-test", 0)}
 	if err := store.Set("challenge", "123456"); err != nil {
 		t.Fatal(err)
 	}

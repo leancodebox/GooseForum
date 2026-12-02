@@ -1,6 +1,7 @@
 package hotdataserve
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -145,23 +146,23 @@ func TestCategoryCacheReadsCleanCategories(t *testing.T) {
 }
 
 func TestTopicWriteCacheInvalidationKeepsCategorySnapshotWhenCountsDoNotChange(t *testing.T) {
-	categoryCache.Clear()
-	topicSimpleVoCache.Clear()
-	categoryCache.Set("categorySnapshot", categorySnapshot{}, time.Minute)
-	topicSimpleVoCache.Set("topic-page", TopicSimpleVoPage{}, time.Minute)
+	categoryCache.Clear(t.Context())
+	topicSimpleVoCache.Clear(t.Context())
+	categoryCache.Set(t.Context(), "categorySnapshot", categorySnapshot{}, time.Minute)
+	topicSimpleVoCache.Set(t.Context(), "topic-page", TopicSimpleVoPage{}, time.Minute)
 
 	ClearTopicWriteCaches(false)
 
 	categoryLoads := 0
-	categoryCache.GetOrLoad("categorySnapshot", func() (categorySnapshot, error) {
+	categoryCache.GetOrLoad(t.Context(), "categorySnapshot", time.Minute, func(context.Context) (categorySnapshot, error) {
 		categoryLoads++
 		return categorySnapshot{}, nil
-	}, time.Minute)
+	})
 	topicLoads := 0
-	topicSimpleVoCache.GetOrLoad("topic-page", func() (TopicSimpleVoPage, error) {
+	topicSimpleVoCache.GetOrLoad(t.Context(), "topic-page", time.Minute, func(context.Context) (TopicSimpleVoPage, error) {
 		topicLoads++
 		return TopicSimpleVoPage{}, nil
-	}, time.Minute)
+	})
 	if categoryLoads != 0 || topicLoads != 1 {
 		t.Fatalf("loads after topic-only invalidation: category=%d topic=%d", categoryLoads, topicLoads)
 	}
@@ -175,7 +176,7 @@ func TestSiteStatsReadsTopicPostMaxIds(t *testing.T) {
 	conn.Unscoped().Delete(&topics.Entity{}, 990010)
 	conn.Unscoped().Delete(&posts.Entity{}, 990020)
 	conn.Unscoped().Delete(&users.EntityComplete{}, 990001)
-	siteStatisticsDataCache.Clear()
+	siteStatisticsDataCache.Clear(t.Context())
 
 	now := time.Date(2026, 7, 7, 12, 0, 0, 0, time.UTC)
 	conn.Create(&users.EntityComplete{Id: 990001, Username: "stat-user"})

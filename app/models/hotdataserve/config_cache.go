@@ -1,6 +1,8 @@
 package hotdataserve
 
 import (
+	"context"
+	"log/slog"
 	"time"
 
 	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
@@ -15,142 +17,155 @@ const (
 	configRareCacheTTL = time.Hour
 )
 
-var sponsorsConfigCache = &sharedcache.Cache[pageConfig.SponsorsConfig]{Name: "sponsors-config", MaxEntries: cacheconfig.Current().PageConfig}
+func cachedConfig[V any](cache sharedcache.Cache[V], ttl time.Duration, load func(context.Context) (V, error)) V {
+	value, err := cache.GetOrLoad(context.Background(), "", ttl, load)
+	if err != nil {
+		slog.Error("load page configuration", "err", err)
+	}
+	return value
+}
+
+var sponsorsConfigCache = sharedcache.New[pageConfig.SponsorsConfig]("sponsors-config", cacheconfig.Current().PageConfig)
 
 func SponsorsConfigCache() pageConfig.SponsorsConfig {
-	return sponsorsConfigCache.GetOrLoad("", func() (pageConfig.SponsorsConfig, error) {
+	return cachedConfig(sponsorsConfigCache, configSlowCacheTTL, func(context.Context) (pageConfig.SponsorsConfig, error) {
 		return pageConfig.GetConfigByPageType(pageConfig.SponsorsPage, defaultconfig.GetDefaultSponsorsConfig()), nil
-	}, configSlowCacheTTL)
+	})
 }
 
-var siteSettingsConfigCache = &sharedcache.Cache[pageConfig.SiteSettingsConfig]{Name: "site-settings-config", MaxEntries: cacheconfig.Current().PageConfig}
+var siteSettingsConfigCache = sharedcache.New[pageConfig.SiteSettingsConfig]("site-settings-config", cacheconfig.Current().PageConfig)
 
 func GetSiteSettingsConfigCache() pageConfig.SiteSettingsConfig {
-	return siteSettingsConfigCache.GetOrLoad("", func() (pageConfig.SiteSettingsConfig, error) {
+	return cachedConfig(siteSettingsConfigCache, configFastCacheTTL, func(context.Context) (pageConfig.SiteSettingsConfig, error) {
 		return pageConfig.GetConfigByPageType(pageConfig.SiteSettings, defaultconfig.GetDefaultSiteSettingsConfig()), nil
-	}, configFastCacheTTL)
+	})
 }
 
-var siteThemeConfigCache = &sharedcache.Cache[pageConfig.SiteThemeConfig]{Name: "site-theme-config", MaxEntries: cacheconfig.Current().PageConfig}
+var siteThemeConfigCache = sharedcache.New[pageConfig.SiteThemeConfig]("site-theme-config", cacheconfig.Current().PageConfig)
 
 func GetSiteThemeConfigCache() pageConfig.SiteThemeConfig {
-	return siteThemeConfigCache.GetOrLoad("", func() (pageConfig.SiteThemeConfig, error) {
+	return cachedConfig(siteThemeConfigCache, configFastCacheTTL, func(context.Context) (pageConfig.SiteThemeConfig, error) {
 		return pageConfig.GetConfigByPageType(pageConfig.SiteTheme, defaultconfig.GetDefaultSiteThemeConfig()), nil
-	}, configFastCacheTTL)
+	})
 }
 
-var siteChromeConfigCache = &sharedcache.Cache[pageConfig.SiteChromeConfig]{Name: "site-chrome-config", MaxEntries: cacheconfig.Current().PageConfig}
+var siteChromeConfigCache = sharedcache.New[pageConfig.SiteChromeConfig]("site-chrome-config", cacheconfig.Current().PageConfig)
 
 func GetSiteChromeConfigCache() pageConfig.SiteChromeConfig {
-	return siteChromeConfigCache.GetOrLoad("", func() (pageConfig.SiteChromeConfig, error) {
+	return cachedConfig(siteChromeConfigCache, configFastCacheTTL, func(context.Context) (pageConfig.SiteChromeConfig, error) {
 		return pageConfig.GetConfigByPageType(pageConfig.SiteChrome, defaultconfig.GetDefaultSiteChromeConfig()), nil
-	}, configFastCacheTTL)
+	})
 }
 
-var mailSettingsConfigCache = &sharedcache.Cache[pageConfig.MailSettingsConfig]{Name: "mail-settings-config", MaxEntries: cacheconfig.Current().PageConfig}
+var mailSettingsConfigCache = sharedcache.New[pageConfig.MailSettingsConfig]("mail-settings-config", cacheconfig.Current().PageConfig)
 
 func GetMailSettingsConfigCache() pageConfig.MailSettingsConfig {
-	return mailSettingsConfigCache.GetOrLoad("", func() (pageConfig.MailSettingsConfig, error) {
+	return cachedConfig(mailSettingsConfigCache, configFastCacheTTL, func(context.Context) (pageConfig.MailSettingsConfig, error) {
 		return pageConfig.GetConfigByPageType(pageConfig.EmailSettings, defaultconfig.GetDefaultEmailSettingsConfig()), nil
-	}, configFastCacheTTL)
+	})
 }
 
-var announcementConfigCache = &sharedcache.Cache[pageConfig.AnnouncementConfig]{Name: "announcement-config", MaxEntries: cacheconfig.Current().PageConfig}
+var announcementConfigCache = sharedcache.New[pageConfig.AnnouncementConfig]("announcement-config", cacheconfig.Current().PageConfig)
 
 func GetAnnouncementConfigCache() pageConfig.AnnouncementConfig {
-	return announcementConfigCache.GetOrLoad("", func() (pageConfig.AnnouncementConfig, error) {
+	return cachedConfig(announcementConfigCache, configFastCacheTTL, func(context.Context) (pageConfig.AnnouncementConfig, error) {
 		config := pageConfig.GetConfigByPageType(pageConfig.Announcement, defaultconfig.GetDefaultAnnouncementConfig())
 		config.PrepareHTML()
 		return config, nil
-	}, configFastCacheTTL)
+	})
 }
 
-var securitySettingsConfigCache = &sharedcache.Cache[pageConfig.SecurityAndRegistration]{Name: "security-settings-config", MaxEntries: cacheconfig.Current().PageConfig}
+var securitySettingsConfigCache = sharedcache.New[pageConfig.SecurityAndRegistration]("security-settings-config", cacheconfig.Current().PageConfig)
 
 func GetSecuritySettingsConfigCache() pageConfig.SecurityAndRegistration {
-	return securitySettingsConfigCache.GetOrLoad("", loadSecuritySettings, configFastCacheTTL)
+	value, err := LoadSecuritySettings()
+	if err != nil {
+		slog.Error("load security settings", "err", err)
+		return pageConfig.SecurityAndRegistration{EnableEmailVerification: true}
+	}
+	return value
 }
 
 func LoadSecuritySettings() (pageConfig.SecurityAndRegistration, error) {
-	return securitySettingsConfigCache.GetOrLoadE("", loadSecuritySettings, configFastCacheTTL)
+	return securitySettingsConfigCache.GetOrLoad(context.Background(), "", configFastCacheTTL, func(context.Context) (pageConfig.SecurityAndRegistration, error) { return loadSecuritySettings() })
 }
 
 func loadSecuritySettings() (pageConfig.SecurityAndRegistration, error) {
 	return pageConfig.SecuritySettingsForPolicy(defaultconfig.GetDefaultSecuritySettingsConfig())
 }
 
-var postingSettingsConfigCache = &sharedcache.Cache[pageConfig.PostingContent]{Name: "posting-settings-config", MaxEntries: cacheconfig.Current().PageConfig}
+var postingSettingsConfigCache = sharedcache.New[pageConfig.PostingContent]("posting-settings-config", cacheconfig.Current().PageConfig)
 
 func GetPostingSettingsConfigCache() pageConfig.PostingContent {
-	return postingSettingsConfigCache.GetOrLoad("", func() (pageConfig.PostingContent, error) {
+	return cachedConfig(postingSettingsConfigCache, configFastCacheTTL, func(context.Context) (pageConfig.PostingContent, error) {
 		return pageConfig.GetPostingSettingsConfig(defaultconfig.GetDefaultPostingSettingsConfig()), nil
-	}, configFastCacheTTL)
+	})
 }
 
-var httpNotifyConfigCache = &sharedcache.Cache[pageConfig.HttpNotifyConfig]{Name: "http-notify-config", MaxEntries: cacheconfig.Current().PageConfig}
+var httpNotifyConfigCache = sharedcache.New[pageConfig.HttpNotifyConfig]("http-notify-config", cacheconfig.Current().PageConfig)
 
 func GetHttpNotifyConfigCache() pageConfig.HttpNotifyConfig {
-	return httpNotifyConfigCache.GetOrLoad("", func() (pageConfig.HttpNotifyConfig, error) {
+	return cachedConfig(httpNotifyConfigCache, configRareCacheTTL, func(context.Context) (pageConfig.HttpNotifyConfig, error) {
 		return pageConfig.GetConfigByPageType(pageConfig.HttpNotify, defaultconfig.GetDefaultHttpNotifyConfig()), nil
-	}, configRareCacheTTL)
+	})
 }
 
-var oauthSettingsConfigCache = &sharedcache.Cache[pageConfig.OAuthSettingsConfig]{Name: "oauth-settings-config", MaxEntries: cacheconfig.Current().PageConfig}
+var oauthSettingsConfigCache = sharedcache.New[pageConfig.OAuthSettingsConfig]("oauth-settings-config", cacheconfig.Current().PageConfig)
 
 func GetOAuthSettingsConfigCache() pageConfig.OAuthSettingsConfig {
-	return oauthSettingsConfigCache.GetOrLoad("", func() (pageConfig.OAuthSettingsConfig, error) {
+	return cachedConfig(oauthSettingsConfigCache, configFastCacheTTL, func(context.Context) (pageConfig.OAuthSettingsConfig, error) {
 		return pageConfig.GetConfigByPageType(pageConfig.OAuthSettings, defaultconfig.GetDefaultOAuthSettingsConfig()), nil
-	}, configFastCacheTTL)
+	})
 }
 
 func ClearSecuritySettingsConfigCache() {
-	securitySettingsConfigCache.Clear()
+	securitySettingsConfigCache.Clear(context.Background())
 }
 
 func ClearPostingSettingsConfigCache() {
-	postingSettingsConfigCache.Clear()
+	postingSettingsConfigCache.Clear(context.Background())
 }
 
 func ClearHttpNotifyConfigCache() {
-	httpNotifyConfigCache.Clear()
+	httpNotifyConfigCache.Clear(context.Background())
 }
 
 func ClearOAuthSettingsConfigCache() {
-	oauthSettingsConfigCache.Clear()
+	oauthSettingsConfigCache.Clear(context.Background())
 }
 
 func ClearSiteSettingsConfigCache() {
-	siteSettingsConfigCache.Clear()
+	siteSettingsConfigCache.Clear(context.Background())
 }
 
 func ClearSiteThemeConfigCache() {
-	siteThemeConfigCache.Clear()
+	siteThemeConfigCache.Clear(context.Background())
 }
 
 func ClearSiteChromeConfigCache() {
-	siteChromeConfigCache.Clear()
+	siteChromeConfigCache.Clear(context.Background())
 }
 
 func ClearMailSettingsConfigCache() {
-	mailSettingsConfigCache.Clear()
+	mailSettingsConfigCache.Clear(context.Background())
 }
 
 func ClearAnnouncementConfigCache() {
-	announcementConfigCache.Clear()
+	announcementConfigCache.Clear(context.Background())
 }
 
 func ClearSponsorsConfigCache() {
-	sponsorsConfigCache.Clear()
+	sponsorsConfigCache.Clear(context.Background())
 }
 
-var friendLinksConfigCache = &sharedcache.Cache[[]pageConfig.FriendLinksGroup]{Name: "friend-links-config", MaxEntries: cacheconfig.Current().PageConfig}
+var friendLinksConfigCache = sharedcache.New[[]pageConfig.FriendLinksGroup]("friend-links-config", cacheconfig.Current().PageConfig)
 
 func GetFriendLinksConfigCache() []pageConfig.FriendLinksGroup {
-	return friendLinksConfigCache.GetOrLoad("", func() ([]pageConfig.FriendLinksGroup, error) {
+	return cachedConfig(friendLinksConfigCache, configSlowCacheTTL, func(context.Context) ([]pageConfig.FriendLinksGroup, error) {
 		return pageConfig.GetConfigByPageType(pageConfig.FriendShipLinks, defaultconfig.GetDefaultFriendLinksConfig()), nil
-	}, configSlowCacheTTL)
+	})
 }
 
 func ClearFriendLinksConfigCache() {
-	friendLinksConfigCache.Clear()
+	friendLinksConfigCache.Clear(context.Background())
 }

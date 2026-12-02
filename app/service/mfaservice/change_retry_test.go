@@ -58,6 +58,25 @@ func TestEnableRetriesAfterFactorWriteFailure(t *testing.T) {
 	}
 }
 
+func TestRecoveryCodesIndependentOfSessionLookup(t *testing.T) {
+	user, codes := enabledUser(t)
+	c, _ := testContext(nil)
+	queries := dbconnect.Connect().Callback().Query()
+	const name = "test:unavailable_session_lookup"
+	if err := queries.Before("gorm:query").Register(name, func(tx *gorm.DB) {
+		if tx.Statement.Table == "user_auth_tokens" {
+			tx.AddError(errors.New("session lookup unavailable"))
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { queries.Remove(name) })
+	replacement, err := Change(c, user.Id, "password123", codes[0], "regenerate")
+	if err != nil || len(replacement) != 10 {
+		t.Fatalf("regenerate: got %d recovery codes, err=%v", len(replacement), err)
+	}
+}
+
 func TestRegenerateFailurePreservesOldCodes(t *testing.T) {
 	for _, operation := range []string{"create", "delete"} {
 		t.Run(operation, func(t *testing.T) {

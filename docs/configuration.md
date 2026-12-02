@@ -55,7 +55,7 @@ validTime = 604800 # Sliding session lifetime in seconds
 ```
 
 - `validTime`: Session lifetime; defaults to 604800 seconds (7 days). Active sessions renew when less than one day remains. Existing `jwtopt.validTime` values remain supported for older configurations.
-- Authentication results are cached for up to 15 seconds. Logout, revocation and password changes invalidate the user's cached sessions. With `cache.driver = "redis"`, instances and CLI commands using the same Redis configuration share invalidations. With `memory`, invalidations are limited to the process that issued them and other processes can retain cached results for up to 15 seconds.
+- Authentication results are cached for up to 15 seconds. Logout and revocation invalidate the affected snapshots. Password changes advance the account version, which every authentication checks. With `cache.driver = "redis"`, instances and CLI commands using the same Redis configuration share invalidations. Memory mode supports a single serving instance. When upgrading from the dedicated session cache, stop all old instances before serving requests with the new version so that revocations reach all readers.
 
 ### [cache] Cache Settings
 
@@ -81,7 +81,7 @@ The URL accepts authentication and `rediss://` for TLS. The app checks the selec
 at startup. Changing it requires a restart. The selected backend applies to business
 caches, login sessions, unseen-topic state, and activation email resend quotas.
 The `memory` mode keeps unseen-topic state and resend quotas on disk in Badger.
-For existing Badger data, complete the [migration](cache-design.md#从-badger-切到-redis) before starting the Redis-backed instances.
+After switching to Redis and restarting, the app uses the reading progress and resend quotas already in Redis. An empty Redis starts with fresh progress and quotas.
 
 ### [db] Database Settings
 

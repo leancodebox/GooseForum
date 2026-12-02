@@ -14,7 +14,6 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/authsessionservice"
 	"github.com/leancodebox/GooseForum/app/service/eventhandlers"
 	"github.com/leancodebox/GooseForum/app/service/trustlevelservice"
-	"github.com/leancodebox/GooseForum/app/service/userservice"
 )
 
 const SkipUpdateUserActivity = "SkipUpdateUserActivity"
@@ -68,10 +67,6 @@ func SessionAuthGetUserId(c *gin.Context) uint64 {
 	}
 	auth, err := authsessionservice.Authenticate(c, token, fromCookie)
 	if err != nil {
-		return 0
-	}
-	_, ok := userservice.GetUserInfo(auth.Session.UserId)
-	if !ok {
 		return 0
 	}
 	c.Set("sessionId", auth.Session.Id)

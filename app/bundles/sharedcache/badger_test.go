@@ -2,6 +2,7 @@ package sharedcache
 
 import (
 	"bytes"
+	"context"
 	"encoding/binary"
 	"errors"
 	"sync"
@@ -9,25 +10,28 @@ import (
 	"time"
 
 	"github.com/dgraph-io/badger/v4"
-	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 )
 
-func useTempBadger(t *testing.T) {
+type testBadgerState struct {
+	stateStore
+	local *badgerStore
+}
+
+func useTempBadger(t testing.TB, path string) testBadgerState {
 	t.Helper()
-	resetBadgerForTest()
-	preferences.Set("badger.path", t.TempDir())
-	t.Cleanup(CloseState)
+	store, err := openBadger(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := store.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	return testBadgerState{stateStore{backend: func() (State, error) { return store, nil }}, store}
 }
-
-func resetBadgerForTest() {
-	CloseState()
-	activeBadger = nil
-	openBadgerOnce = sync.OnceValues(openBadger)
-}
-
 func TestReadStateOpensExistingBadgerData(t *testing.T) {
-	useTempBadger(t)
-	path := preferences.GetString("badger.path")
+	path := t.TempDir()
 	previous, err := badger.Open(badger.DefaultOptions(path).WithLogger(nil))
 	if err != nil {
 		t.Fatal(err)
@@ -53,20 +57,17 @@ func TestReadStateOpensExistingBadgerData(t *testing.T) {
 	if err := errors.Join(err, previous.Close()); err != nil {
 		t.Fatal(err)
 	}
-	values, err := ReadState([]string{visitKey, quotaKey, expiredKey})
+	store := useTempBadger(t, path)
+	values, err := store.ReadMany(t.Context(), []string{visitKey, quotaKey, expiredKey})
 	if err != nil || len(values) != 2 || !bytes.Equal(values[visitKey], visit) || !bytes.Equal(values[quotaKey], quota) {
 		t.Fatalf("ReadState() = %v, %v", values, err)
 	}
-	if err := UpdateState(quotaKey, time.Hour, func([]byte, bool) (StateAction, []byte, error) {
-		return StateKeep, nil, nil
+	if err := store.Update(t.Context(), quotaKey, func([]byte, bool) (Change[[]byte], error) {
+		return Keep[[]byte](), nil
 	}); err != nil {
 		t.Fatal(err)
 	}
-	store, err := openBadgerOnce()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := store.db.View(func(txn *badger.Txn) error {
+	if err := store.local.db.View(func(txn *badger.Txn) error {
 		for _, key := range []string{visitKey, quotaKey} {
 			item, err := txn.Get([]byte(key))
 			if err != nil {
@@ -83,15 +84,15 @@ func TestReadStateOpensExistingBadgerData(t *testing.T) {
 }
 
 func TestStateCopiesBytes(t *testing.T) {
-	useTempBadger(t)
+	store := useTempBadger(t, t.TempDir())
 
 	input := []byte("one")
-	if err := writeBadgerState("copy", input, 0); err != nil {
+	if err := writeBadgerState(store, "copy", input, time.Hour); err != nil {
 		t.Fatalf("writeBadgerState() error = %v", err)
 	}
 	input[0] = 'x'
 
-	values, err := ReadState([]string{"copy"})
+	values, err := store.ReadMany(t.Context(), []string{"copy"})
 	if err != nil {
 		t.Fatalf("ReadState() error = %v", err)
 	}
@@ -101,7 +102,7 @@ func TestStateCopiesBytes(t *testing.T) {
 	}
 
 	got[0] = 'x'
-	values, err = ReadState([]string{"copy"})
+	values, err = store.ReadMany(t.Context(), []string{"copy"})
 	if err != nil {
 		t.Fatalf("Get() error = %v", err)
 	}
@@ -111,16 +112,16 @@ func TestStateCopiesBytes(t *testing.T) {
 }
 
 func TestReadStateReturnsExistingKeysAndCopiesValues(t *testing.T) {
-	useTempBadger(t)
+	store := useTempBadger(t, t.TempDir())
 
-	if err := writeBadgerState("one", []byte("first"), 0); err != nil {
+	if err := writeBadgerState(store, "one", []byte("first"), time.Hour); err != nil {
 		t.Fatalf("writeBadgerState(one) error = %v", err)
 	}
-	if err := writeBadgerState("two", []byte("second"), 0); err != nil {
+	if err := writeBadgerState(store, "two", []byte("second"), time.Hour); err != nil {
 		t.Fatalf("writeBadgerState(two) error = %v", err)
 	}
 
-	got, err := ReadState([]string{"one", "missing", "two", "one"})
+	got, err := store.ReadMany(t.Context(), []string{"one", "missing", "two", "one"})
 	if err != nil {
 		t.Fatalf("ReadState() error = %v", err)
 	}
@@ -129,7 +130,7 @@ func TestReadStateReturnsExistingKeysAndCopiesValues(t *testing.T) {
 	}
 
 	got["one"][0] = 'x'
-	values, err := ReadState([]string{"one"})
+	values, err := store.ReadMany(t.Context(), []string{"one"})
 	if err != nil {
 		t.Fatalf("Get(one) error = %v", err)
 	}
@@ -139,35 +140,35 @@ func TestReadStateReturnsExistingKeysAndCopiesValues(t *testing.T) {
 }
 
 func TestReadStateRejectsInvalidKeys(t *testing.T) {
-	useTempBadger(t)
+	store := useTempBadger(t, t.TempDir())
 
-	_, err := ReadState([]string{"valid", ""})
+	_, err := store.ReadMany(t.Context(), []string{"valid", ""})
 	if !errors.Is(err, errInvalidStateKey) {
 		t.Fatalf("ReadState() error = %v, want errInvalidStateKey", err)
 	}
 }
 
 func TestUpdateStateSetKeepAndCopiesCurrent(t *testing.T) {
-	useTempBadger(t)
+	store := useTempBadger(t, t.TempDir())
 
-	err := UpdateState("mutate", 0, func(current []byte, exists bool) (StateAction, []byte, error) {
+	err := store.Update(t.Context(), "mutate", func(current []byte, exists bool) (Change[[]byte], error) {
 		if exists {
 			t.Fatal("updater exists = true before first write")
 		}
-		return StateSet, []byte("created"), nil
+		return SetTTL([]byte("created"), time.Hour), nil
 	})
 	if err != nil {
 		t.Fatalf("UpdateState() set error = %v", err)
 	}
 
 	var seen []byte
-	err = UpdateState("mutate", 0, func(current []byte, exists bool) (StateAction, []byte, error) {
+	err = store.Update(t.Context(), "mutate", func(current []byte, exists bool) (Change[[]byte], error) {
 		if !exists || !bytes.Equal(current, []byte("created")) {
 			t.Fatalf("updater current = %q exists = %v, want created/true", current, exists)
 		}
 		seen = append([]byte{}, current...)
 		current[0] = 'x'
-		return StateKeep, nil, nil
+		return Keep[[]byte](), nil
 	})
 	if err != nil {
 		t.Fatalf("UpdateState() keep error = %v", err)
@@ -176,11 +177,11 @@ func TestUpdateStateSetKeepAndCopiesCurrent(t *testing.T) {
 		t.Fatalf("updater saw current = %q, want created", seen)
 	}
 
-	err = UpdateState("mutate", 0, func(current []byte, exists bool) (StateAction, []byte, error) {
+	err = store.Update(t.Context(), "mutate", func(current []byte, exists bool) (Change[[]byte], error) {
 		if !exists || !bytes.Equal(current, []byte("created")) {
 			t.Fatalf("updater current after caller change = %q exists = %v, want created/true", current, exists)
 		}
-		return StateKeep, nil, nil
+		return Keep[[]byte](), nil
 	})
 	if err != nil {
 		t.Fatalf("UpdateState() second keep error = %v", err)
@@ -188,14 +189,14 @@ func TestUpdateStateSetKeepAndCopiesCurrent(t *testing.T) {
 }
 
 func TestUpdateStateTTLExpiry(t *testing.T) {
-	useTempBadger(t)
+	store := useTempBadger(t, t.TempDir())
 
 	ttl := 1100 * time.Millisecond
-	if err := UpdateState("ttl", ttl, func(current []byte, exists bool) (StateAction, []byte, error) {
+	if err := store.Update(t.Context(), "ttl", func(current []byte, exists bool) (Change[[]byte], error) {
 		if exists {
 			t.Fatal("updater exists = true before first write")
 		}
-		return StateSet, []byte("value"), nil
+		return SetTTL([]byte("value"), ttl), nil
 	}); err != nil {
 		t.Fatalf("UpdateState() set ttl error = %v", err)
 	}
@@ -203,9 +204,9 @@ func TestUpdateStateTTLExpiry(t *testing.T) {
 	deadline := time.Now().Add(3 * time.Second)
 	for time.Now().Before(deadline) {
 		expired := false
-		err := UpdateState("ttl", 0, func(current []byte, exists bool) (StateAction, []byte, error) {
+		err := store.Update(t.Context(), "ttl", func(current []byte, exists bool) (Change[[]byte], error) {
 			expired = !exists
-			return StateKeep, nil, nil
+			return Keep[[]byte](), nil
 		})
 		if err != nil {
 			t.Fatalf("UpdateState() ttl read error = %v", err)
@@ -218,35 +219,24 @@ func TestUpdateStateTTLExpiry(t *testing.T) {
 	t.Fatal("UpdateState() did not observe ttl expiry")
 }
 
-func TestCloseStatePreventsReconnect(t *testing.T) {
-	useTempBadger(t)
+func TestClosedLocalStateRejectsWrites(t *testing.T) {
+	store := useTempBadger(t, t.TempDir())
 
-	if err := UpdateState("persist", 0, func(current []byte, exists bool) (StateAction, []byte, error) {
-		return StateSet, []byte("value"), nil
+	if err := store.Update(t.Context(), "persist", func(current []byte, exists bool) (Change[[]byte], error) {
+		return SetTTL([]byte("value"), time.Hour), nil
 	}); err != nil {
 		t.Fatalf("UpdateState() error = %v", err)
 	}
-	CloseState()
-	if err := writeBadgerState("after-close", []byte("value"), 0); !errors.Is(err, errStateClosed) {
+	if err := store.local.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeBadgerState(store, "after-close", []byte("value"), time.Hour); !errors.Is(err, errStateClosed) {
 		t.Fatalf("UpdateState() after CloseState() error = %v, want errStateClosed", err)
 	}
 }
 
-func TestCloseStateBeforeConnectDoesNotOpenStore(t *testing.T) {
-	resetBadgerForTest()
-	preferences.Set("badger.path", t.TempDir())
-
-	CloseState()
-	badgerMu.RLock()
-	got := activeBadger
-	badgerMu.RUnlock()
-	if got != nil {
-		t.Fatal("CloseState() before Connect opened store")
-	}
-}
-
 func TestConcurrentUpdateState(t *testing.T) {
-	useTempBadger(t)
+	store := useTempBadger(t, t.TempDir())
 
 	const workers = 16
 	const increments = 50
@@ -256,7 +246,7 @@ func TestConcurrentUpdateState(t *testing.T) {
 	for range workers {
 		wg.Go(func() {
 			for range increments {
-				err := UpdateState("concurrent", 0, func(current []byte, exists bool) (StateAction, []byte, error) {
+				err := store.Update(t.Context(), "concurrent", func(current []byte, exists bool) (Change[[]byte], error) {
 					var value uint64
 					if exists && len(current) >= 8 {
 						value = binary.BigEndian.Uint64(current)
@@ -264,7 +254,7 @@ func TestConcurrentUpdateState(t *testing.T) {
 					value++
 					next := make([]byte, 8)
 					binary.BigEndian.PutUint64(next, value)
-					return StateSet, next, nil
+					return SetTTL(next, time.Hour), nil
 				})
 				if err != nil {
 					errs <- err
@@ -283,11 +273,11 @@ func TestConcurrentUpdateState(t *testing.T) {
 	}
 
 	var got uint64
-	err := UpdateState("concurrent", 0, func(current []byte, exists bool) (StateAction, []byte, error) {
+	err := store.Update(t.Context(), "concurrent", func(current []byte, exists bool) (Change[[]byte], error) {
 		if exists && len(current) >= 8 {
 			got = binary.BigEndian.Uint64(current)
 		}
-		return StateKeep, nil, nil
+		return Keep[[]byte](), nil
 	})
 	if err != nil {
 		t.Fatalf("UpdateState() final read error = %v", err)
@@ -299,18 +289,61 @@ func TestConcurrentUpdateState(t *testing.T) {
 }
 
 func TestInvalidStateKey(t *testing.T) {
-	useTempBadger(t)
+	store := useTempBadger(t, t.TempDir())
 
-	err := UpdateState("", 0, func(current []byte, exists bool) (StateAction, []byte, error) {
-		return StateSet, []byte("value"), nil
+	err := store.Update(t.Context(), "", func(current []byte, exists bool) (Change[[]byte], error) {
+		return SetTTL([]byte("value"), time.Hour), nil
 	})
 	if !errors.Is(err, errInvalidStateKey) {
 		t.Fatalf("UpdateState() error = %v, want errInvalidStateKey", err)
 	}
 }
 
-func writeBadgerState(key string, value []byte, ttl time.Duration) error {
-	return UpdateState(key, ttl, func([]byte, bool) (StateAction, []byte, error) {
-		return StateSet, value, nil
+func writeBadgerState(store State, key string, value []byte, ttl time.Duration) error {
+	return store.Update(context.Background(), key, func([]byte, bool) (Change[[]byte], error) {
+		return SetTTL(value, ttl), nil
 	})
+}
+
+func TestBadgerReplacePreservesDeadlineAndRemove(t *testing.T) {
+	store := useTempBadger(t, t.TempDir())
+
+	change := func(next Change[[]byte]) error {
+		return store.Update(t.Context(), "x", func([]byte, bool) (Change[[]byte], error) { return next, nil })
+	}
+	if err := change(SetTTL([]byte("first"), time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	b := store.local
+	deadline := func() uint64 {
+		var expires uint64
+		err := b.db.View(func(tx *badger.Txn) error {
+			item, err := tx.Get([]byte("x"))
+			if err == nil {
+				expires = item.ExpiresAt()
+			}
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return expires
+	}
+	before := deadline()
+	if err := change(Replace([]byte("second"))); err != nil || deadline() != before {
+		t.Fatalf("replace deadline: %v", err)
+	}
+	if err := change(SetTTL([]byte("corrupt"), 0)); !errors.Is(err, ErrInvalidTTL) {
+		t.Fatalf("invalid TTL: %v", err)
+	}
+	values, err := store.ReadMany(t.Context(), []string{"x"})
+	if err != nil || string(values["x"]) != "second" {
+		t.Fatalf("replace: %v %v", values, err)
+	}
+	if err := change(Remove[[]byte]()); err != nil {
+		t.Fatal(err)
+	}
+	if err := change(Replace([]byte("third"))); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("replace removed entry: %v", err)
+	}
 }

@@ -1,6 +1,7 @@
 package topicunseenservice
 
 import (
+	"context"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -10,6 +11,8 @@ import (
 	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 )
 
+var trackingStore = sharedcache.NewState()
+
 const (
 	trackingTTL         = 48 * time.Hour
 	activeVisitWindow   = 30 * time.Minute
@@ -17,8 +20,8 @@ const (
 	trackingValueSize   = 17
 	visitValueSize      = 9
 	keyPrefix           = "topic-unseen:v2:"
-	TrackingStatePrefix = keyPrefix + "user:"
-	VisitStatePrefix    = keyPrefix + "visit:"
+	trackingStatePrefix = keyPrefix + "user:"
+	visitStatePrefix    = keyPrefix + "visit:"
 )
 
 type TopicActivity struct {
@@ -58,7 +61,7 @@ func Resolve(userID uint64, activities []TopicActivity, now time.Time) (map[uint
 			keys = append(keys, visitKey(userID, activity.TopicID))
 		}
 	}
-	values, err := sharedcache.ReadState(keys)
+	values, err := trackingStore.ReadMany(context.Background(), keys)
 	if err != nil {
 		return nil, err
 	}
@@ -82,27 +85,27 @@ func MarkVisited(userID, topicID, lastSeenPostID uint64, now time.Time) error {
 		return nil
 	}
 	_, trackingErr := touchTracking(userID, now)
-	visitErr := sharedcache.UpdateState(visitKey(userID, topicID), trackingTTL, func(current []byte, exists bool) (sharedcache.StateAction, []byte, error) {
+	visitErr := trackingStore.Update(context.Background(), visitKey(userID, topicID), func(current []byte, exists bool) (sharedcache.Change[[]byte], error) {
 		if exists {
 			currentPostID, ok := decodeVisit(current)
 			if ok && lastSeenPostID <= currentPostID {
-				return sharedcache.StateSet, current, nil
+				return sharedcache.SetTTL(current, trackingTTL), nil
 			}
 		}
-		return sharedcache.StateSet, encodeVisit(lastSeenPostID), nil
+		return sharedcache.SetTTL(encodeVisit(lastSeenPostID), trackingTTL), nil
 	})
 	return errors.Join(trackingErr, visitErr)
 }
 
 func touchTracking(userID uint64, now time.Time) (trackingState, error) {
 	var result trackingState
-	err := sharedcache.UpdateState(userKey(userID), trackingTTL, func(current []byte, exists bool) (sharedcache.StateAction, []byte, error) {
+	err := trackingStore.Update(context.Background(), userKey(userID), func(current []byte, exists bool) (sharedcache.Change[[]byte], error) {
 		state := trackingState{}
 		if exists {
 			state, _ = decodeTracking(current)
 		}
 		result = nextTracking(state, now)
-		return sharedcache.StateSet, encodeTracking(result), nil
+		return sharedcache.SetTTL(encodeTracking(result), trackingTTL), nil
 	})
 	return result, err
 }
@@ -146,11 +149,11 @@ func resolveUnseen(activities []TopicActivity, visited map[uint64]uint64, baseli
 }
 
 func userKey(userID uint64) string {
-	return TrackingStatePrefix + strconv.FormatUint(userID, 10)
+	return trackingStatePrefix + strconv.FormatUint(userID, 10)
 }
 
 func visitKey(userID, topicID uint64) string {
-	return fmt.Sprintf("%s%d:%d", VisitStatePrefix, userID, topicID)
+	return fmt.Sprintf("%s%d:%d", visitStatePrefix, userID, topicID)
 }
 
 func encodeTracking(state trackingState) []byte {

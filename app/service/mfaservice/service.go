@@ -1,6 +1,7 @@
 package mfaservice
 
 import (
+	"context"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/hkdf"
@@ -49,22 +50,19 @@ type pending struct {
 	Version uint64
 	Expires time.Time
 }
-type budget struct {
-	Attempts int
-	Expires  time.Time
-}
+type budget struct{ Attempts int }
 
-var challenges = &sharedcache.Cache[challenge]{Name: "mfa.challenges", MaxEntries: 10000}
-var bindings = &sharedcache.Cache[pending]{Name: "mfa.pending", MaxEntries: 10000}
-var budgets = &sharedcache.Cache[budget]{Name: "mfa.budgets", MaxEntries: 10000}
+var challenges = sharedcache.New[challenge]("mfa.challenges", 10000)
+var bindings = sharedcache.New[pending]("mfa.pending", 10000)
+var budgets = sharedcache.New[budget]("mfa.budgets", 10000)
 
 func userStateKey(userID uint64) string { return fmt.Sprintf("%d:", userID) }
 
 func clearUserState(userID uint64) error {
-	if err := bindings.Delete(userStateKey(userID)); err != nil {
+	if err := bindings.Delete(context.Background(), userStateKey(userID)); err != nil {
 		return err
 	}
-	return challenges.DeletePrefix(userStateKey(userID))
+	return challenges.DeletePrefix(context.Background(), userStateKey(userID))
 }
 
 func encryption() (cipher.AEAD, error) {
@@ -127,23 +125,23 @@ func random() (string, error) {
 	defer clear(b)
 	return base64.RawURLEncoding.EncodeToString(b), nil
 }
-func allow(userID uint64, ip string) bool {
-	now := time.Now()
+func allow(ctx context.Context, userID uint64, ip string) bool {
 	keys := []string{fmt.Sprintf("user:%d", userID), "ip:" + ip}
 	for index, k := range keys {
 		limit := 10
 		if index == 1 {
 			limit = 100
 		}
-		err := budgets.AtomicUpdate(k, func(v budget, found bool) (budget, time.Duration, error) {
-			if !found || !v.Expires.After(now) {
-				v = budget{Expires: now.Add(5 * time.Minute)}
-			}
+		err := budgets.Update(ctx, k, func(v budget, found bool) (sharedcache.Change[budget], error) {
+
 			if v.Attempts >= limit {
-				return v, 0, ErrVerification
+				return sharedcache.Keep[budget](), ErrVerification
 			}
 			v.Attempts++
-			return v, time.Until(v.Expires), nil
+			if !found {
+				return sharedcache.SetTTL(v, 5*time.Minute), nil
+			}
+			return sharedcache.Replace(v), nil
 		})
 		if err != nil {
 			return false
@@ -189,7 +187,7 @@ func CompleteFirstFactor(c *gin.Context, userID, version uint64, details authses
 		redirect = "/"
 	}
 	raw = userStateKey(userID) + raw
-	if err := challenges.Set(raw, challenge{UserID: userID, Version: version, IP: c.ClientIP(), UA: c.Request.UserAgent(), Details: details, Redirect: redirect, Expires: time.Now().Add(5 * time.Minute)}, 5*time.Minute); err != nil {
+	if err := challenges.Set(c.Request.Context(), raw, challenge{UserID: userID, Version: version, IP: c.ClientIP(), UA: c.Request.UserAgent(), Details: details, Redirect: redirect, Expires: time.Now().Add(5 * time.Minute)}, 5*time.Minute); err != nil {
 		return false, err
 	}
 	authsessionservice.ClearCookie(c)
@@ -202,14 +200,14 @@ func CompleteFirstFactor(c *gin.Context, userID, version uint64, details authses
 func Login(c *gin.Context, code string) (string, error) {
 	raw, _ := c.Cookie(challengeCookie)
 	var item challenge
-	err := challenges.AtomicUpdate(raw, func(current challenge, found bool) (challenge, time.Duration, error) {
+	err := challenges.Update(c.Request.Context(), raw, func(current challenge, found bool) (sharedcache.Change[challenge], error) {
 		if !found || !current.Expires.After(time.Now()) || current.IP != c.ClientIP() || current.UA != c.Request.UserAgent() || current.Busy || current.Attempts >= 5 {
-			return current, 0, ErrVerification
+			return sharedcache.Keep[challenge](), ErrVerification
 		}
 		current.Attempts++
 		current.Busy = true
 		item = current
-		return current, time.Until(current.Expires), nil
+		return sharedcache.Replace(current), nil
 	})
 	if err != nil {
 		loginlogservice.Failure(c, "mfa", "", "challenge_invalid")
@@ -218,11 +216,11 @@ func Login(c *gin.Context, code string) (string, error) {
 	unlock := lockOperation(item.UserID)
 	defer unlock()
 	if !item.Expires.After(time.Now()) {
-		_ = challenges.Delete(raw)
+		_ = challenges.Delete(c.Request.Context(), raw)
 		return "", ErrVerification
 	}
-	if !allow(item.UserID, c.ClientIP()) {
-		_ = challenges.Delete(raw)
+	if !allow(c.Request.Context(), item.UserID, c.ClientIP()) {
+		_ = challenges.Delete(c.Request.Context(), raw)
 		return "", ErrVerification
 	}
 	err = authsessionservice.IssueVerified(c, item.UserID, item.Version, item.Details, func() error {
@@ -232,17 +230,17 @@ func Login(c *gin.Context, code string) (string, error) {
 		return consume(item.UserID, code)
 	})
 	if err != nil {
-		_ = challenges.AtomicUpdate(raw, func(current challenge, found bool) (challenge, time.Duration, error) {
+		_ = challenges.Update(c.Request.Context(), raw, func(current challenge, found bool) (sharedcache.Change[challenge], error) {
 			if !found {
-				return current, 0, nil
+				return sharedcache.Keep[challenge](), nil
 			}
 			current.Busy = false
-			return current, time.Until(current.Expires), nil
+			return sharedcache.Replace(current), nil
 		})
 		loginlogservice.Record(c, loginlogservice.Event{Action: "challenge_failure", Method: "mfa", Provider: item.Details.Provider, Result: "failure", Reason: "code_rejected"})
 		return "", err
 	}
-	_ = challenges.Delete(raw)
+	_ = challenges.Delete(c.Request.Context(), raw)
 	c.SetCookie(challengeCookie, "", -1, "/api/mfa/login", "", !setting.IsLocal(), true)
 	return item.Redirect, nil
 }
@@ -337,7 +335,7 @@ func VerifySecondFactor(c *gin.Context, userID uint64, code string) (err error) 
 	if !enabled {
 		return nil
 	}
-	allowed := allow(userID, c.ClientIP())
+	allowed := allow(c.Request.Context(), userID, c.ClientIP())
 	if !allowed || len(code) > 128 {
 		return ErrVerification
 	}
@@ -346,7 +344,7 @@ func VerifySecondFactor(c *gin.Context, userID uint64, code string) (err error) 
 func Begin(c *gin.Context, userID uint64, password string) (map[string]any, error) {
 	unlock := lockOperation(userID)
 	defer unlock()
-	allowed := allow(userID, c.ClientIP())
+	allowed := allow(c.Request.Context(), userID, c.ClientIP())
 	if !allowed {
 		return nil, ErrVerification
 	}
@@ -372,7 +370,7 @@ func Begin(c *gin.Context, userID uint64, password string) (map[string]any, erro
 	if err != nil {
 		return nil, err
 	}
-	if err := bindings.Set(userStateKey(userID), pending{Secret: secret, Version: user.TokenVersion, Expires: time.Now().Add(10 * time.Minute)}, 10*time.Minute); err != nil {
+	if err := bindings.Set(c.Request.Context(), userStateKey(userID), pending{Secret: secret, Version: user.TokenVersion, Expires: time.Now().Add(10 * time.Minute)}, 10*time.Minute); err != nil {
 		return nil, err
 	}
 	return map[string]any{"secret": key.Secret(), "uri": key.URL()}, nil
@@ -395,8 +393,8 @@ func recoveryCodes(userID uint64) ([]string, []usermfa.RecoveryCode, error) {
 func Change(c *gin.Context, userID uint64, password, code, action string) ([]string, error) {
 	unlock := lockOperation(userID)
 	defer unlock()
-	allowed := allow(userID, c.ClientIP())
-	item, ok, cacheErr := bindings.Get(userStateKey(userID))
+	allowed := allow(c.Request.Context(), userID, c.ClientIP())
+	item, ok, cacheErr := bindings.Get(c.Request.Context(), userStateKey(userID))
 	if cacheErr != nil {
 		return nil, cacheErr
 	}
@@ -454,7 +452,6 @@ func Change(c *gin.Context, userID uint64, password, code, action string) ([]str
 		return nil, ErrVerification
 	}
 	defer func() {
-		authsessionservice.InvalidateUser(userID)
 		if current, err := users.Get(userID); err == nil {
 			userservice.RefreshUserCaches(&current)
 		}
@@ -462,7 +459,7 @@ func Change(c *gin.Context, userID uint64, password, code, action string) ([]str
 	// Preserve a pending binding for retry after the session version changes.
 	if action == "enable" {
 		item.Version = user.TokenVersion + 1
-		if err := bindings.Set(userStateKey(userID), item, time.Until(item.Expires)); err != nil {
+		if err := bindings.Set(c.Request.Context(), userStateKey(userID), item, time.Until(item.Expires)); err != nil {
 			return nil, err
 		}
 	}

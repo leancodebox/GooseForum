@@ -1,6 +1,7 @@
 package sharedcache
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -9,19 +10,22 @@ import (
 
 	"github.com/dgraph-io/badger/v4"
 	"github.com/leancodebox/GooseForum/app/bundles/closer"
+	"github.com/leancodebox/GooseForum/app/bundles/internal/cachecore"
 )
 
 var (
-	badgerMu       sync.RWMutex
-	activeBadger   *badgerStore
-	openBadgerOnce = sync.OnceValues(openBadger)
-
+	openBadgerOnce = sync.OnceValues(func() (*badgerStore, error) {
+		store, err := openBadger(badgerPath())
+		if err == nil {
+			closer.BindPriority(closer.PriorityDatabase, store)
+		}
+		return store, err
+	})
 	errStateClosed = errors.New("kvstore: closed")
 )
 
 const maxWriteConflictRetries = 32
 
-// badgerStore opens once per process, on the first state read or update.
 type badgerStore struct {
 	db      *badger.DB
 	stopGC  chan struct{}
@@ -30,8 +34,7 @@ type badgerStore struct {
 	closed  bool
 }
 
-func openBadger() (*badgerStore, error) {
-	path := badgerPath()
+func openBadger(path string) (*badgerStore, error) {
 	opts := badger.DefaultOptions(path).WithLogger(nil)
 	database, err := badger.Open(opts)
 	if err != nil {
@@ -46,18 +49,10 @@ func openBadger() (*badgerStore, error) {
 	instance.gcWg.Add(1)
 	go instance.runGC()
 
-	badgerMu.Lock()
-	activeBadger = instance
-	badgerMu.Unlock()
-
-	closer.RegisterPriority(closer.PriorityDatabase, func() error {
-		instance.close()
-		return nil
-	})
 	return instance, nil
 }
 
-func (s *badgerStore) update(fn func(database *badger.DB) error) error {
+func (s *badgerStore) update(ctx context.Context, fn func(database *badger.DB) error) error {
 	var err error
 	for attempt := 0; attempt <= maxWriteConflictRetries; attempt++ {
 		err = s.withDB(fn)
@@ -65,7 +60,11 @@ func (s *badgerStore) update(fn func(database *badger.DB) error) error {
 			return err
 		}
 		// Badger 的读改写事务在并发更新同一 key 时可能冲突，基础层统一短重试。
-		time.Sleep(time.Duration(attempt+1) * time.Millisecond)
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(time.Duration(attempt+1) * time.Millisecond):
+		}
 	}
 	return fmt.Errorf("kvstore: write conflict after %d retries: %w", maxWriteConflictRetries, err)
 }
@@ -77,14 +76,6 @@ func (s *badgerStore) withDB(fn func(database *badger.DB) error) error {
 		return errStateClosed
 	}
 	return fn(s.db)
-}
-
-func newBadgerEntry(key string, value []byte, ttl time.Duration) *badger.Entry {
-	entry := badger.NewEntry([]byte(key), append([]byte{}, value...))
-	if ttl > 0 {
-		entry.WithTTL(ttl)
-	}
-	return entry
 }
 
 func copyItemValue(item *badger.Item) ([]byte, error) {
@@ -122,48 +113,28 @@ func (s *badgerStore) runGC() {
 	}
 }
 
-// CloseState closes the state store if it has been opened.
-func CloseState() {
-	badgerMu.RLock()
-	instance := activeBadger
-	badgerMu.RUnlock()
-	if instance == nil {
-		return
-	}
-	instance.close()
-}
-
-func (s *badgerStore) close() {
+func (s *badgerStore) Close() error {
 	s.closeMu.Lock()
 	if s.closed {
 		s.closeMu.Unlock()
-		return
+		return nil
 	}
 	s.closed = true
 	close(s.stopGC)
 	s.closeMu.Unlock()
 
 	s.gcWg.Wait()
-	if err := s.db.Close(); err != nil {
-		slog.Error("kvstore: failed to close database", "error", err)
-	}
-
-	badgerMu.Lock()
-	if activeBadger == s {
-		activeBadger = nil
-	}
-	badgerMu.Unlock()
+	return s.db.Close()
 }
 
-func readBadgerState(keys []string) (map[string][]byte, error) {
+func (s *badgerStore) ReadMany(ctx context.Context, keys []string) (map[string][]byte, error) {
 	result := make(map[string][]byte, len(keys))
-	instance, err := openBadgerOnce()
-	if err != nil {
-		return nil, err
-	}
-	err = instance.withDB(func(database *badger.DB) error {
+	err := s.withDB(func(database *badger.DB) error {
 		return database.View(func(txn *badger.Txn) error {
 			for _, key := range keys {
+				if err := ctx.Err(); err != nil {
+					return err
+				}
 				if _, exists := result[key]; exists {
 					continue
 				}
@@ -186,12 +157,8 @@ func readBadgerState(keys []string) (map[string][]byte, error) {
 	return result, err
 }
 
-func updateBadgerState(key string, ttl time.Duration, updater stateUpdater) error {
-	instance, err := openBadgerOnce()
-	if err != nil {
-		return err
-	}
-	return instance.update(func(database *badger.DB) error {
+func (s *badgerStore) Update(ctx context.Context, key string, updater UpdateFunc[[]byte]) error {
+	return s.update(ctx, func(database *badger.DB) error {
 		return database.Update(func(txn *badger.Txn) error {
 			var current []byte
 			exists := true
@@ -206,17 +173,37 @@ func updateBadgerState(key string, ttl time.Duration, updater stateUpdater) erro
 				return err
 			}
 
-			action, next, err := updater(current, exists)
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			change, err := updater(current, exists)
 			if err != nil {
 				return err
 			}
-			switch action {
-			case StateKeep:
-				return nil
-			case StateSet:
-				return txn.SetEntry(newBadgerEntry(key, next, ttl))
+			if err = cachecore.Validate(change, exists); err != nil {
+				return err
+			}
+			if err = ctx.Err(); err != nil {
+				return err
+			}
+			kind, value, ttl := cachecore.Parts(change)
+			switch kind {
+			case cachecore.PreserveDeadline:
+				if item.ExpiresAt() == 0 {
+					return ErrInvalidTTL
+				}
+				if item.IsDeletedOrExpired() {
+					return ErrNotFound
+				}
+				entry := badger.NewEntry([]byte(key), value)
+				entry.ExpiresAt = item.ExpiresAt()
+				return txn.SetEntry(entry)
+			case cachecore.NewDeadline:
+				return txn.SetEntry(badger.NewEntry([]byte(key), value).WithTTL(ttl))
+			case cachecore.DeleteEntry:
+				return txn.Delete([]byte(key))
 			default:
-				return fmt.Errorf("kvstore: unknown update action %d", action)
+				return nil
 			}
 		})
 	})

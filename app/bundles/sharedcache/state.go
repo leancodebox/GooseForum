@@ -1,47 +1,48 @@
 package sharedcache
 
 import (
+	"context"
 	"errors"
-	"fmt"
-	"time"
 
+	"github.com/leancodebox/GooseForum/app/bundles/internal/cachecore"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 )
 
 const stateNamespace = "persistent-state"
 
-var (
-	errInvalidStateKey = errors.New("sharedcache: invalid state key")
-	errKeepState       = errors.New("sharedcache: keep state")
-)
+var errInvalidStateKey = errors.New("sharedcache: invalid state key")
 
-// StateAction selects how UpdateState handles a key.
-type StateAction int
+// State stores expiring business records in Badger (local) or Redis (shared).
+type State interface {
+	ReadMany(ctx context.Context, keys []string) (map[string][]byte, error)
+	Update(ctx context.Context, key string, fn UpdateFunc[[]byte]) error
+}
 
-const (
-	// StateKeep leaves the value and its expiration as they are.
-	StateKeep StateAction = iota
-	// StateSet stores the returned value with the supplied TTL. A non-positive
-	// TTL makes the value persistent.
-	StateSet
-)
+type stateStore struct{ backend func() (State, error) }
 
-type stateUpdater = func(current []byte, exists bool) (StateAction, []byte, error)
+func NewState() State { return stateStore{backend: configuredState} }
+
+func configuredState() (State, error) {
+	if err := ConfigureFromPreferences(); err != nil {
+		return nil, err
+	}
+	if selection.state != nil {
+		return selection.state, nil
+	}
+	return openBadgerOnce()
+}
+
+type redisStateStore struct{ *redisBackend[[]byte] }
 
 func badgerPath() string {
 	return preferences.GetString("badger.path", "./storage/badger")
 }
 
-func redisState() *redisBackend[[]byte] {
-	client, namespace := selectedRedis(stateNamespace)
-	if client == nil {
-		return nil
+// ReadMany returns the existing values for the given keys in one snapshot.
+func (s stateStore) ReadMany(ctx context.Context, keys []string) (map[string][]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
-	return &redisBackend[[]byte]{client: client, namespace: namespace}
-}
-
-// ReadState returns the existing values for the given keys in one snapshot.
-func ReadState(keys []string) (map[string][]byte, error) {
 	if len(keys) == 0 {
 		return map[string][]byte{}, nil
 	}
@@ -50,50 +51,46 @@ func ReadState(keys []string) (map[string][]byte, error) {
 			return nil, errInvalidStateKey
 		}
 	}
-	if backend := redisState(); backend != nil {
-		return readRedisState(backend, keys)
+	backend, err := s.backend()
+	if err != nil {
+		return nil, err
 	}
-	return readBadgerState(keys)
+	return backend.ReadMany(ctx, keys)
 }
 
-// UpdateState atomically reads and updates one key. The updater may be retried
-// after a conflict and must be free of side effects. A callback error leaves
-// the value and its expiration as they are.
-func UpdateState(key string, ttl time.Duration, update stateUpdater) error {
+func (s stateStore) Update(ctx context.Context, key string, update UpdateFunc[[]byte]) error {
 	if key == "" {
 		return errInvalidStateKey
 	}
-	if backend := redisState(); backend != nil {
-		err := backend.mutate(key, func(current []byte, exists bool) (string, time.Duration, error) {
-			action, next, err := update(current, exists)
-			if err != nil {
-				return "", 0, err
-			}
-			switch action {
-			case StateKeep:
-				return "", 0, errKeepState
-			case StateSet:
-				// Badger returns a copy, including a non-nil empty slice.
-				raw, err := encodeRedisValue(append([]byte{}, next...))
-				return raw, ttl, err
-			default:
-				return "", 0, fmt.Errorf("sharedcache: unknown state action %d", action)
-			}
-		})
-		if errors.Is(err, errKeepState) {
-			return nil
-		}
+	if err := ctx.Err(); err != nil {
 		return err
 	}
-	return updateBadgerState(key, ttl, update)
+	b, err := s.backend()
+	if err != nil {
+		return err
+	}
+	return b.Update(ctx, key, func(current []byte, found bool) (Change[[]byte], error) {
+		change, err := update(current, found)
+		// Badger returns an empty slice for a present, zero-length value.
+		kind, value, ttl := cachecore.Parts(change)
+		if value == nil {
+			switch kind {
+			case cachecore.PreserveDeadline:
+				change = Replace([]byte{})
+			case cachecore.NewDeadline:
+				change = SetTTL([]byte{}, ttl)
+			}
+		}
+		return change, err
+	})
 }
 
-func readRedisState(backend *redisBackend[[]byte], keys []string) (map[string][]byte, error) {
+func (backend redisStateStore) ReadMany(ctx context.Context, keys []string) (map[string][]byte, error) {
 	fields := make([]string, len(keys))
 	for i, key := range keys {
 		fields[i] = redisEntry + key
 	}
-	ctx, cancel := redisContext()
+	ctx, cancel := redisContext(ctx)
 	defer cancel()
 	values, err := backend.client.HMGet(ctx, backend.namespace, fields...).Result()
 	if err != nil {

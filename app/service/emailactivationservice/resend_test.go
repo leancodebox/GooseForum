@@ -1,42 +1,21 @@
 package emailactivationservice
 
 import (
-	"encoding/json"
 	"errors"
+	"os"
+	"sync/atomic"
 	"testing"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/preferences"
-	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
+	"github.com/leancodebox/GooseForum/app/internal/statetest"
 )
 
-func useTempKV(t *testing.T) {
-	t.Helper()
-	sharedcache.CloseState()
-	preferences.Set("badger.path", t.TempDir())
-	t.Cleanup(sharedcache.CloseState)
-}
+func TestMain(m *testing.M) { os.Exit(statetest.Run(m)) }
 
-func TestMergeResendStateKeepsUsedQuotaAndLatestSend(t *testing.T) {
-	older := []byte(`{"count":2,"lastSentAt":200}`)
-	newer := []byte(`{"count":2,"lastSentAt":220}`)
-	merged, err := MergeResendState(newer, older)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var got resendState
-	if err := json.Unmarshal(merged, &got); err != nil {
-		t.Fatal(err)
-	}
-	if got.Count != resendDailyLimit || got.LastSentAt != 220 {
-		t.Fatalf("merged resend state = %+v", got)
-	}
-}
+var nextTestUserID atomic.Uint64
 
 func TestReserveCooldownAndDailyLimit(t *testing.T) {
-	useTempKV(t)
-
-	userID := uint64(1001)
+	userID := nextTestUserID.Add(1)
 	now := time.Date(2026, 6, 2, 10, 0, 0, 0, time.Local)
 	first, err := consumeQuota(userID, now)
 	if err != nil {

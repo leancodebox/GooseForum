@@ -1,6 +1,7 @@
 package registrationservice
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
@@ -19,7 +20,7 @@ import (
 var ErrInvalidAltchaAction = errors.New("invalid challenge action")
 
 var altchaIssueLimits = limiter{entries: make(map[string]counter)}
-var altchaPending = sharedcache.Cache[bool]{Name: "altcha-pending"}
+var altchaPending = sharedcache.New[bool]("altcha-pending", 0)
 
 const altchaLifetime = 3 * time.Minute
 
@@ -89,7 +90,7 @@ func NewAltchaChallenge(action, ip, difficulty string) (altcha.Challenge, error)
 	if ttl <= 0 {
 		return altcha.Challenge{}, errors.New("ALTCHA challenge expired during issuance")
 	}
-	if err := altchaPending.Set(challenge.Parameters.Nonce, true, ttl); err != nil {
+	if err := altchaPending.Set(context.Background(), challenge.Parameters.Nonce, true, ttl); err != nil {
 		return altcha.Challenge{}, err
 	}
 	return challenge, nil
@@ -119,6 +120,6 @@ func VerifyAltcha(token, action string) bool {
 	if err != nil || !result.Verified {
 		return false
 	}
-	_, found, err := altchaPending.Take(params.Nonce)
+	_, found, err := altchaPending.Take(context.Background(), params.Nonce)
 	return err == nil && found
 }

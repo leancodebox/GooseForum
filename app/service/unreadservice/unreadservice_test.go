@@ -19,7 +19,7 @@ func TestAudienceStatusCacheSeparatesReadableCategorySets(t *testing.T) {
 	const otherCategoryID uint64 = 976004
 	conn.Where("user_id = ?", userID).Delete(&eventNotification.Entity{})
 	conn.Unscoped().Delete(&topics.Entity{}, topicID)
-	statusCache.Clear()
+	statusCache.Clear(t.Context())
 	if err := conn.Create(&topics.Entity{Id: topicID, Title: "Audience notification", Status: 1, MainCategoryId: readableCategoryID, CategoryIds: []uint64{readableCategoryID}}).Error; err != nil {
 		t.Fatalf("create notification topic: %v", err)
 	}

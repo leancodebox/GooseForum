@@ -1,6 +1,8 @@
 package hotdataserve
 
 import (
+	"context"
+	"log/slog"
 	"time"
 
 	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
@@ -13,7 +15,7 @@ const (
 	categoryCacheTTL = time.Minute
 )
 
-var categoryCache = &sharedcache.Cache[categorySnapshot]{Name: "category", MaxEntries: cacheconfig.Current().Category}
+var categoryCache = sharedcache.New[categorySnapshot]("category", cacheconfig.Current().Category)
 
 type categorySnapshot struct {
 	List        []*category.Entity
@@ -29,19 +31,19 @@ func CategoryMap() map[uint64]*category.Entity {
 }
 
 func loadCategorySnapshot() categorySnapshot {
-	return categoryCache.GetOrLoad(
-		"categorySnapshot",
-		func() (categorySnapshot, error) {
-			list := category.All()
-			return categorySnapshot{
-				List: list,
-				CategoryMap: lo.KeyBy(list, func(v *category.Entity) uint64 {
-					return v.Id
-				}),
-			}, nil
-		},
-		categoryCacheTTL,
-	)
+	value, err := categoryCache.GetOrLoad(context.Background(), "categorySnapshot", categoryCacheTTL, func(context.Context) (categorySnapshot, error) {
+		list := category.All()
+		return categorySnapshot{
+			List: list,
+			CategoryMap: lo.KeyBy(list, func(v *category.Entity) uint64 {
+				return v.Id
+			}),
+		}, nil
+	})
+	if err != nil {
+		slog.Error("cache load failed", "cache", "categoryCache", "err", err)
+	}
+	return value
 }
 
 func GetCleanCategoryById(id uint64) *category.Entity {
@@ -49,7 +51,7 @@ func GetCleanCategoryById(id uint64) *category.Entity {
 }
 
 func ClearCategoryCache() {
-	categoryCache.Clear()
+	categoryCache.Clear(context.Background())
 	ClearTopicListCache()
 }
 
@@ -58,7 +60,7 @@ func ClearCategoryCache() {
 func ClearTopicWriteCaches(categoryCountsChanged bool) {
 	ClearTopicListCache()
 	if categoryCountsChanged {
-		categoryCache.Clear()
+		categoryCache.Clear(context.Background())
 	}
 }
 

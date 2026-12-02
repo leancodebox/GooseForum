@@ -1,6 +1,8 @@
 package moderationservice
 
 import (
+	"context"
+	"log/slog"
 	"strconv"
 	"time"
 
@@ -13,7 +15,7 @@ import (
 
 const statusTTL = 5 * time.Minute
 
-var statusCache = sharedcache.Cache[bool]{Name: "moderation-status", MaxEntries: cacheconfig.Current().ModerationStatus}
+var statusCache = sharedcache.New[bool]("moderation-status", cacheconfig.Current().ModerationStatus)
 
 func HasOpenReports(userID uint64) bool {
 	if userID == 0 {
@@ -41,19 +43,23 @@ func HasOpenReportsForScope(global bool, categoryIDs []uint64) bool {
 func InvalidateTopic(topicID uint64) {
 	topic := topics.GetSimple(topicID)
 	for _, categoryID := range topic.CategoryIds {
-		statusCache.Delete(cacheKeyCategory(categoryID))
+		statusCache.Delete(context.Background(), cacheKeyCategory(categoryID))
 	}
 }
 
 func hasOpenReport(key string, categoryIDs []uint64) bool {
-	return statusCache.GetOrLoad(key, func() (bool, error) {
+	value, err := statusCache.GetOrLoad(context.Background(), key, statusTTL, func(context.Context) (bool, error) {
 		rows := reports.CursorPage(reports.CursorPageQuery{
 			Status:           reports.StatusOpen,
 			ScopeCategoryIDs: categoryIDs,
 			PageSize:         1,
 		})
 		return len(rows) > 0, nil
-	}, statusTTL)
+	})
+	if err != nil {
+		slog.Error("cache load failed", "cache", "statusCache", "err", err)
+	}
+	return value
 }
 
 func cacheKeyCategory(categoryID uint64) string {

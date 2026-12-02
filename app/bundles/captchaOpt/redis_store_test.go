@@ -1,6 +1,7 @@
 package captchaOpt
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -36,12 +37,13 @@ func TestRedisImageCaptchaAcrossCaches(t *testing.T) {
 	if err := sharedcache.ConfigureFromPreferences(); err != nil {
 		t.Fatal(err)
 	}
+	answers := sharedcache.New[string](captchaNamespace, 0)
 	t.Cleanup(func() {
-		if err := imageCaptcha.answers.Clear(); err != nil {
+		if err := answers.Clear(context.Background()); err != nil {
 			t.Error(err)
 		}
 	})
-	other := &captchaStore{answers: &sharedcache.Cache[string]{Name: captchaNamespace}}
+	other := &captchaStore{answers: answers}
 	id, image := GenerateCaptcha()
 	if id == "" || image == "" {
 		t.Fatal("captcha generation failed")

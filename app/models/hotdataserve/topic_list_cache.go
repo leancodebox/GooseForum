@@ -1,6 +1,7 @@
 package hotdataserve
 
 import (
+	"context"
 	"log/slog"
 	"strconv"
 	"time"
@@ -24,7 +25,7 @@ type TopicSimpleVoPage struct {
 	HasNext bool
 }
 
-var topicSimpleVoCache = &sharedcache.Cache[TopicSimpleVoPage]{Name: "topic-simple-vo", MaxEntries: cacheconfig.Current().TopicList}
+var topicSimpleVoCache = sharedcache.New[TopicSimpleVoPage]("topic-simple-vo", cacheconfig.Current().TopicList)
 
 func GetLatestTopicsSimpleVoPaginatedForAudience(
 	page int,
@@ -69,9 +70,13 @@ func getCachedTopicPage(cacheable bool, audience string, page int, key string, l
 	if !cacheable || audience == "" || !shouldCacheTopicPage(page) {
 		return load()
 	}
-	return topicSimpleVoCache.GetOrLoad(key, func() (TopicSimpleVoPage, error) {
+	value, err := topicSimpleVoCache.GetOrLoad(context.Background(), key, topicListCacheTTL, func(context.Context) (TopicSimpleVoPage, error) {
 		return load(), nil
-	}, topicListCacheTTL)
+	})
+	if err != nil {
+		slog.Error("cache load failed", "cache", "topicSimpleVoCache", "err", err)
+	}
+	return value
 }
 
 func normalizeTopicPage(page int) int {
@@ -130,7 +135,7 @@ func topicEntitiesToPointers(data []topics.Entity) []*topics.Entity {
 }
 
 func ClearTopicListCache() {
-	topicSimpleVoCache.Clear()
+	topicSimpleVoCache.Clear(context.Background())
 	ClearPublicTopicMaxCache()
 }
 

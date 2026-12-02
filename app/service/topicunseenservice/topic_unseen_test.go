@@ -2,24 +2,16 @@ package topicunseenservice
 
 import (
 	"os"
+	"sync/atomic"
 	"testing"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/preferences"
-	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
+	"github.com/leancodebox/GooseForum/app/internal/statetest"
 )
 
-func TestMain(m *testing.M) {
-	dir, err := os.MkdirTemp("", "topic-unseen-test-")
-	if err != nil {
-		panic(err)
-	}
-	preferences.Set("badger.path", dir)
-	code := m.Run()
-	sharedcache.CloseState()
-	_ = os.RemoveAll(dir)
-	os.Exit(code)
-}
+func TestMain(m *testing.M) { os.Exit(statetest.Run(m)) }
+
+var nextTestUserID atomic.Uint64
 
 func TestNextTrackingKeepsLastSeenDuringActiveVisit(t *testing.T) {
 	start := time.Date(2026, 7, 17, 8, 0, 0, 0, time.UTC)
@@ -35,10 +27,11 @@ func TestNextTrackingKeepsLastSeenDuringActiveVisit(t *testing.T) {
 }
 
 func TestBadgerTrackingFlow(t *testing.T) {
+	userID := nextTestUserID.Add(1)
 	start := time.Date(2026, 7, 17, 8, 0, 0, 0, time.UTC)
 	activity := TopicActivity{TopicID: 42, LastPostID: 100, LastPostedAt: start.Add(-time.Hour)}
 
-	first, err := Resolve(7, []TopicActivity{activity}, start)
+	first, err := Resolve(userID, []TopicActivity{activity}, start)
 	if err != nil {
 		t.Fatalf("first Resolve() error = %v", err)
 	}
@@ -46,7 +39,7 @@ func TestBadgerTrackingFlow(t *testing.T) {
 		t.Fatal("first Resolve() unseen = false, want true")
 	}
 
-	refreshed, err := Resolve(7, []TopicActivity{activity}, start.Add(5*time.Minute))
+	refreshed, err := Resolve(userID, []TopicActivity{activity}, start.Add(5*time.Minute))
 	if err != nil {
 		t.Fatalf("refreshed Resolve() error = %v", err)
 	}
@@ -54,10 +47,10 @@ func TestBadgerTrackingFlow(t *testing.T) {
 		t.Fatal("refreshed Resolve() cleared unseen during active visit")
 	}
 
-	if err := MarkVisited(7, 42, 100, start.Add(6*time.Minute)); err != nil {
+	if err := MarkVisited(userID, 42, 100, start.Add(6*time.Minute)); err != nil {
 		t.Fatalf("MarkVisited() error = %v", err)
 	}
-	visited, err := Resolve(7, []TopicActivity{activity}, start.Add(7*time.Minute))
+	visited, err := Resolve(userID, []TopicActivity{activity}, start.Add(7*time.Minute))
 	if err != nil {
 		t.Fatalf("visited Resolve() error = %v", err)
 	}
@@ -67,7 +60,7 @@ func TestBadgerTrackingFlow(t *testing.T) {
 
 	activity.LastPostID = 101
 	activity.LastPostedAt = start.Add(8 * time.Minute)
-	updated, err := Resolve(7, []TopicActivity{activity}, start.Add(9*time.Minute))
+	updated, err := Resolve(userID, []TopicActivity{activity}, start.Add(9*time.Minute))
 	if err != nil {
 		t.Fatalf("updated Resolve() error = %v", err)
 	}
@@ -77,43 +70,23 @@ func TestBadgerTrackingFlow(t *testing.T) {
 }
 
 func TestMarkVisitedDoesNotMoveBackward(t *testing.T) {
+	userID := nextTestUserID.Add(1)
 	now := time.Date(2026, 7, 17, 9, 0, 0, 0, time.UTC)
-	if err := MarkVisited(7, 42, 101, now); err != nil {
+	if err := MarkVisited(userID, 42, 101, now); err != nil {
 		t.Fatalf("latest MarkVisited() error = %v", err)
 	}
-	if err := MarkVisited(7, 42, 100, now.Add(time.Minute)); err != nil {
+	if err := MarkVisited(userID, 42, 100, now.Add(time.Minute)); err != nil {
 		t.Fatalf("older MarkVisited() error = %v", err)
 	}
 
-	key := visitKey(7, 42)
-	values, err := sharedcache.ReadState([]string{key})
+	key := visitKey(userID, 42)
+	values, err := trackingStore.ReadMany(t.Context(), []string{key})
 	if err != nil {
 		t.Fatalf("ReadState() error = %v", err)
 	}
 	lastSeenPostID, ok := decodeVisit(values[key])
 	if !ok || lastSeenPostID != 101 {
 		t.Fatalf("lastSeenPostID = %d, want 101", lastSeenPostID)
-	}
-}
-
-func TestMergeTopicStateRetainsLatestProgress(t *testing.T) {
-	now := time.Now().Truncate(time.Millisecond)
-	first := trackingState{LastActiveAt: now, LastSeenAt: now.Add(-time.Hour)}
-	second := trackingState{LastActiveAt: now.Add(-time.Minute), LastSeenAt: now.Add(-10 * time.Minute)}
-	merged, err := MergeTrackingState(encodeTracking(first), encodeTracking(second))
-	if err != nil {
-		t.Fatal(err)
-	}
-	got, ok := decodeTracking(merged)
-	if !ok || !got.LastActiveAt.Equal(first.LastActiveAt) || !got.LastSeenAt.Equal(second.LastSeenAt) {
-		t.Fatalf("merged tracking = %+v", got)
-	}
-	merged, err = MergeVisitState(encodeVisit(101), encodeVisit(100))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if post, ok := decodeVisit(merged); !ok || post != 101 {
-		t.Fatalf("merged visit = %d, valid = %v", post, ok)
 	}
 }
 

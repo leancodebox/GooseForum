@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
@@ -61,14 +62,16 @@ func TestPendingPasswordLoginResendsWithoutIssuingSession(t *testing.T) {
 	}
 	quotaKey := "activation-email:resend:" + strconv.FormatUint(user.Id, 10) + ":" + time.Now().Format("20060102")
 	setQuota := func(value string, ttl time.Duration) error {
-		return sharedcache.UpdateState(quotaKey, ttl, func([]byte, bool) (sharedcache.StateAction, []byte, error) {
-			return sharedcache.StateSet, []byte(value), nil
+		return sharedcache.NewState().Update(t.Context(), quotaKey, func([]byte, bool) (sharedcache.Change[[]byte], error) {
+			return sharedcache.SetTTL([]byte(value), ttl), nil
 		})
 	}
 	if err := setQuota(`{"count":0}`, time.Minute); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = setQuota("", time.Nanosecond) })
+	t.Cleanup(func() {
+		_ = sharedcache.NewState().Update(context.Background(), quotaKey, func([]byte, bool) (sharedcache.Change[[]byte], error) { return sharedcache.Remove[[]byte](), nil })
+	})
 	t.Cleanup(func() {
 		db.Where("task_json LIKE ?", "%"+user.Email+"%").Delete(&taskQueue.Entity{})
 		db.Where("user_id = ?", user.Id).Delete(&authsessions.Token{})

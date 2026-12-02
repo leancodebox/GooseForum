@@ -1,6 +1,8 @@
 package badgeservice
 
 import (
+	"context"
+	"log/slog"
 	"sort"
 	"time"
 
@@ -14,7 +16,7 @@ import (
 
 const definitionsTTL = 10 * time.Minute
 
-var adminBadgesCache = sharedcache.Cache[[]AdminBadge]{Name: "admin-badges", MaxEntries: cacheconfig.Current().BadgeDefinitions}
+var adminBadgesCache = sharedcache.New[[]AdminBadge]("admin-badges", cacheconfig.Current().BadgeDefinitions)
 
 type Badge struct {
 	Code        string `json:"code"`
@@ -48,14 +50,17 @@ type UserBadge struct {
 }
 
 func AllForAdmin() []AdminBadge {
-	items := adminBadgesCache.GetOrLoad("adminBadges", func() ([]AdminBadge, error) {
+	items, err := adminBadgesCache.GetOrLoad(context.Background(), "adminBadges", definitionsTTL, func(context.Context) ([]AdminBadge, error) {
 		return buildAllForAdmin(), nil
-	}, definitionsTTL)
+	})
+	if err != nil {
+		slog.Error("cache load failed", "cache", "adminBadgesCache", "err", err)
+	}
 	return cloneAdminBadges(items)
 }
 
 func InvalidateDefinitions() {
-	adminBadgesCache.Clear()
+	adminBadgesCache.Clear(context.Background())
 }
 
 func buildAllForAdmin() []AdminBadge {

@@ -1,9 +1,11 @@
 package hotdataserve
 
 import (
+	"context"
+	"log/slog"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
+	"github.com/leancodebox/GooseForum/app/bundles/localcache"
 	"github.com/leancodebox/GooseForum/app/cacheconfig"
 	"github.com/leancodebox/GooseForum/app/http/controllers/vo"
 	"github.com/leancodebox/GooseForum/app/models/forum/dailyStats"
@@ -16,10 +18,10 @@ import (
 
 const siteStatsCacheTTL = 5 * time.Second
 
-var siteStatisticsDataCache = sharedcache.NewLocal[*vo.SiteStats]("site-statistics", cacheconfig.Current().SiteStatistics)
+var siteStatisticsDataCache = localcache.New[*vo.SiteStats]("site-statistics", cacheconfig.Current().SiteStatistics)
 
 func GetSiteStatisticsData() *vo.SiteStats {
-	return siteStatisticsDataCache.GetOrLoad("", func() (*vo.SiteStats, error) {
+	value, err := siteStatisticsDataCache.GetOrLoad(context.Background(), "", siteStatsCacheTTL, func(context.Context) (*vo.SiteStats, error) {
 		res := GetFriendLinksConfigCache()
 		linksCount := lo.SumBy(res, func(group pageConfig.FriendLinksGroup) int {
 			return len(group.Links)
@@ -32,5 +34,9 @@ func GetSiteStatisticsData() *vo.SiteStats {
 			PostMaxID:       posts.GetMaxId(),
 			LinksCount:      linksCount,
 		}, nil
-	}, siteStatsCacheTTL)
+	})
+	if err != nil {
+		slog.Error("cache load failed", "cache", "siteStatisticsDataCache", "err", err)
+	}
+	return value
 }

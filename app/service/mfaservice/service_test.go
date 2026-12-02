@@ -40,7 +40,7 @@ func testUser(t *testing.T) users.EntityComplete {
 		db.Where("user_id = ?", user.Id).Delete(&authsessions.Log{})
 		db.Unscoped().Delete(user)
 	})
-	if err := budgets.Clear(); err != nil {
+	if err := budgets.Clear(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	return *user

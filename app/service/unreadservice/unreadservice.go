@@ -1,6 +1,8 @@
 package unreadservice
 
 import (
+	"context"
+	"log/slog"
 	"slices"
 	"strconv"
 	"strings"
@@ -14,7 +16,7 @@ import (
 
 const statusTTL = 2 * time.Minute
 
-var statusCache = sharedcache.Cache[Status]{Name: "unread-status", MaxEntries: cacheconfig.Current().UnreadStatus}
+var statusCache = sharedcache.New[Status]("unread-status", cacheconfig.Current().UnreadStatus)
 
 type Status struct {
 	Notifications          bool   `json:"notifications"`
@@ -26,26 +28,34 @@ func GetStatus(userID uint64) Status {
 	if userID == 0 {
 		return Status{}
 	}
-	return statusCache.GetOrLoad(cacheKey(userID), func() (Status, error) {
+	value, err := statusCache.GetOrLoad(context.Background(), cacheKey(userID), statusTTL, func(context.Context) (Status, error) {
 		return loadStatus(userID), nil
-	}, statusTTL)
+	})
+	if err != nil {
+		slog.Error("cache load failed", "cache", "statusCache", "err", err)
+	}
+	return value
 }
 
 func GetStatusForAudience(userID uint64, readableCategoryIDs []uint64, filterAudience bool) Status {
 	if userID == 0 {
 		return Status{}
 	}
-	return statusCache.GetOrLoad(audienceCacheKey(userID, readableCategoryIDs, filterAudience), func() (Status, error) {
+	value, err := statusCache.GetOrLoad(context.Background(), audienceCacheKey(userID, readableCategoryIDs, filterAudience), statusTTL, func(context.Context) (Status, error) {
 		return loadStatusForAudience(userID, readableCategoryIDs, filterAudience), nil
-	}, statusTTL)
+	})
+	if err != nil {
+		slog.Error("cache load failed", "cache", "statusCache", "err", err)
+	}
+	return value
 }
 
 func Invalidate(userID uint64) {
 	if userID == 0 {
 		return
 	}
-	statusCache.Delete(cacheKey(userID))
-	statusCache.DeletePrefix(cacheKey(userID) + ":audience:")
+	statusCache.Delete(context.Background(), cacheKey(userID))
+	statusCache.DeletePrefix(context.Background(), cacheKey(userID)+":audience:")
 }
 
 func loadStatus(userID uint64) Status {

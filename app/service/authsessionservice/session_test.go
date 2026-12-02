@@ -1,6 +1,7 @@
 package authsessionservice
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -12,6 +13,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/models/forum/authsessions"
+	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"gorm.io/gorm"
 )
@@ -25,7 +27,7 @@ func testContext() (*gin.Context, *httptest.ResponseRecorder) {
 
 func TestSessionLifecycle(t *testing.T) {
 	db := dbconnect.Connect()
-	if err := db.AutoMigrate(&users.EntityComplete{}, &authsessions.Token{}, &authsessions.Log{}); err != nil {
+	if err := db.AutoMigrate(&pageConfig.Entity{}, &users.EntityComplete{}, &authsessions.Token{}, &authsessions.Log{}); err != nil {
 		t.Fatal(err)
 	}
 	user := users.EntityComplete{Username: "session-test-" + time.Now().Format("150405.000000000"), TokenVersion: 1}
@@ -66,10 +68,14 @@ func TestSessionLifecycle(t *testing.T) {
 		t.Fatalf("authenticate: %+v, %v", auth, err)
 	}
 
+	checkRevokeDuringLoad(t, user.Id, session.Id, cachedSessions)
+
 	if err := db.Model(&session).Update("expires_at", time.Now().Add(30*time.Minute)).Error; err != nil {
 		t.Fatal(err)
 	}
-	cachedSessions.InvalidateUser(user.Id)
+	if err := cachedSessions.Delete(t.Context(), session.TokenHash); err != nil {
+		t.Fatal(err)
+	}
 	bearer, bearerRecorder := testContext()
 	if _, err := Authenticate(bearer, raw, false); err != nil {
 		t.Fatal(err)
@@ -83,7 +89,9 @@ func TestSessionLifecycle(t *testing.T) {
 	if err := db.Model(&session).Update("expires_at", time.Now().Add(30*time.Minute)).Error; err != nil {
 		t.Fatal(err)
 	}
-	cachedSessions.InvalidateUser(user.Id)
+	if err := cachedSessions.Delete(t.Context(), session.TokenHash); err != nil {
+		t.Fatal(err)
+	}
 	cookieContext, cookieRecorder := testContext()
 	if _, err := Authenticate(cookieContext, raw, true); err != nil {
 		t.Fatal(err)
@@ -102,11 +110,37 @@ func TestSessionLifecycle(t *testing.T) {
 	if err := db.Callback().Update().Remove(callback); err != nil {
 		t.Fatal(err)
 	}
-	if err := RevokeRaw(c, raw); err != nil {
+	logout, _ := testContext()
+	ctx, cancel := context.WithCancel(logout.Request.Context())
+	defer cancel()
+	logout.Request = logout.Request.WithContext(ctx)
+	const disconnect = "test:disconnect_after_revoke"
+	if err := db.Callback().Update().After("gorm:commit_or_rollback_transaction").Register(disconnect, func(tx *gorm.DB) {
+		if tx.Statement.Table == session.TableName() && tx.Error == nil {
+			cancel()
+		}
+	}); err != nil {
 		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Callback().Update().Remove(disconnect) })
+	if err := RevokeRaw(logout, raw); err != nil || ctx.Err() == nil {
+		t.Fatalf("revoke on disconnect: revoke=%v request=%v", err, ctx.Err())
+	}
+	if _, found, err := cachedSessions.Get(t.Context(), session.TokenHash); err != nil || found {
+		t.Fatalf("cached session after disconnect: found=%v err=%v", found, err)
 	}
 	if _, err := Authenticate(c, raw, true); err == nil {
 		t.Fatal("revoked session authenticated")
+	}
+
+	// An in-flight request can hold a near-expiry snapshot when revocation commits.
+	session.ExpiresAt = time.Now().Add(30 * time.Minute)
+	if err := cachedSessions.Set(t.Context(), session.TokenHash, session, sessionCacheTTL); err != nil {
+		t.Fatal(err)
+	}
+	stale, response := testContext()
+	if _, err := Authenticate(stale, raw, true); !errors.Is(err, ErrInvalidSession) || response.Header().Get("New-Token") != "" {
+		t.Fatalf("rejected renewal: err=%v issuedCookie=%v", err, response.Header().Get("New-Token") != "")
 	}
 
 	second, secondRecorder := testContext()
@@ -133,7 +167,6 @@ func TestSessionLifecycle(t *testing.T) {
 	if _, err := Authenticate(second, secondRaw, true); !errors.Is(err, ErrInvalidSession) {
 		t.Fatalf("external password change must invalidate even a cached session: %v", err)
 	}
-	// In-process invalidation remains useful to release cached session data.
 	LogPasswordChange(second, user.Id)
 	if _, err := Authenticate(second, secondRaw, true); err == nil {
 		t.Fatal("session survived password change")

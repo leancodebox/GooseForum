@@ -1,6 +1,7 @@
 package captchaOpt
 
 import (
+	"context"
 	"log/slog"
 	"math"
 	"strings"
@@ -17,15 +18,19 @@ const (
 
 var imageCaptcha = &captchaStore{
 	// Preserve the lifetime of all issued answers in memory until consumption or expiry.
-	answers: &sharedcache.Cache[string]{Name: captchaNamespace, MaxEntries: math.MaxUint64},
+	answers: sharedcache.New[string](captchaNamespace, math.MaxUint64),
 }
 
 type captchaStore struct {
-	answers *sharedcache.Cache[string]
+	answers interface {
+		Set(context.Context, string, string, time.Duration) error
+		Get(context.Context, string) (string, bool, error)
+		Take(context.Context, string) (string, bool, error)
+	}
 }
 
 func (s *captchaStore) Set(id, answer string) error {
-	return s.answers.Set(id, answer, captchaExpiration)
+	return s.answers.Set(context.Background(), id, answer, captchaExpiration)
 }
 
 func (s *captchaStore) Get(id string, clear bool) string {
@@ -33,7 +38,7 @@ func (s *captchaStore) Get(id string, clear bool) string {
 	if clear {
 		get = s.answers.Take
 	}
-	answer, found, err := get(id)
+	answer, found, err := get(context.Background(), id)
 	if err != nil || !found {
 		if err != nil {
 			slog.Error("read image captcha failed", "error", err)

@@ -1,6 +1,7 @@
 package userservice
 
 import (
+	"context"
 	"errors"
 	"strconv"
 	"time"
@@ -89,8 +90,8 @@ type UserPublicProfile struct {
 }
 
 var (
-	userInfoCache          = sharedcache.Cache[UserInfo]{Name: "user-info", MaxEntries: cacheconfig.Current().UserInfo}
-	userPublicProfileCache = sharedcache.Cache[UserPublicProfile]{Name: "user-public-profile", MaxEntries: cacheconfig.Current().UserPublicProfile}
+	userInfoCache          = sharedcache.New[UserInfo]("user-info", cacheconfig.Current().UserInfo)
+	userPublicProfileCache = sharedcache.New[UserPublicProfile]("user-public-profile", cacheconfig.Current().UserPublicProfile)
 )
 
 func GetUserInfo(userID uint64) (UserInfo, bool) {
@@ -103,13 +104,13 @@ func GetUserInfoWithError(userID uint64) (UserInfo, error) {
 	if userID == 0 {
 		return UserInfo{}, gorm.ErrRecordNotFound
 	}
-	return userInfoCache.GetOrLoadE(userInfoKey(userID), func() (UserInfo, error) {
+	return userInfoCache.GetOrLoad(context.Background(), userInfoKey(userID), userInfoTTL, func(context.Context) (UserInfo, error) {
 		entity, err := users.Get(userID)
 		if err != nil {
 			return UserInfo{}, err
 		}
 		return userInfoFromEntity(entity), nil
-	}, userInfoTTL)
+	})
 }
 
 func GetUserRoleId(userID uint64) (uint64, bool) {
@@ -144,7 +145,7 @@ func GetUserPublicProfile(userID uint64) (UserPublicProfile, bool) {
 	if userID == 0 {
 		return UserPublicProfile{}, false
 	}
-	profile, err := userPublicProfileCache.GetOrLoadE(userPublicProfileKey(userID), func() (UserPublicProfile, error) {
+	profile, err := userPublicProfileCache.GetOrLoad(context.Background(), userPublicProfileKey(userID), userPublicProfileTTL, func(context.Context) (UserPublicProfile, error) {
 		user, ok := GetUserInfo(userID)
 		if !ok {
 			return UserPublicProfile{}, errUserNotFound
@@ -156,7 +157,7 @@ func GetUserPublicProfile(userID uint64) (UserPublicProfile, bool) {
 			Badges:    badges,
 			WornBadge: badgeservice.WornBadgeFromList(badges, user.WornBadgeCode),
 		}, nil
-	}, userPublicProfileTTL)
+	})
 	if err != nil {
 		return UserPublicProfile{}, false
 	}
@@ -169,31 +170,34 @@ func InvalidateUserPublicProfileCache(userID uint64) {
 	if userID == 0 {
 		return
 	}
-	userPublicProfileCache.Delete(userPublicProfileKey(userID))
+	userPublicProfileCache.Delete(context.Background(), userPublicProfileKey(userID))
 }
 
 func InvalidateUserCaches(userID uint64) {
 	if userID == 0 {
 		return
 	}
-	userInfoCache.Delete(userInfoKey(userID))
+	userInfoCache.Delete(context.Background(), userInfoKey(userID))
 	InvalidateUserPublicProfileCache(userID)
 }
 
 func ClearUserPublicProfileCache() {
-	userPublicProfileCache.Clear()
+	userPublicProfileCache.Clear(context.Background())
 }
 
 func touchUserPublicProfileActivity(userID uint64, lastActiveTime time.Time) {
 	if userID == 0 || lastActiveTime.IsZero() {
 		return
 	}
-	userPublicProfileCache.UpdateIfPresent(userPublicProfileKey(userID), func(profile UserPublicProfile) UserPublicProfile {
+	userPublicProfileCache.Update(context.Background(), userPublicProfileKey(userID), func(profile UserPublicProfile, found bool) (sharedcache.Change[UserPublicProfile], error) {
+		if !found {
+			return sharedcache.Keep[UserPublicProfile](), nil
+		}
 		if lastActiveTime.After(profile.Stats.LastActiveTime) {
 			profile.Stats.LastActiveTime = lastActiveTime
 		}
-		return profile
-	}, userPublicProfileTTL)
+		return sharedcache.SetTTL(profile, userPublicProfileTTL), nil
+	})
 }
 
 func effectiveLastActiveTime(userID uint64, stored time.Time) time.Time {
@@ -209,7 +213,7 @@ func refreshUserInfo(user users.EntityComplete) {
 		return
 	}
 	info := userInfoFromEntity(user)
-	userInfoCache.Set(userInfoKey(user.Id), info, userInfoTTL)
+	userInfoCache.Set(context.Background(), userInfoKey(user.Id), info, userInfoTTL)
 	InvalidateUserPublicProfileCache(user.Id)
 }
 
@@ -367,10 +371,13 @@ func SetWornBadge(userID uint64, badgeCode string) bool {
 	if err := users.UpdateWornBadgeCode(userID, badgeCode); err != nil {
 		return false
 	}
-	userInfoCache.UpdateIfPresent(userInfoKey(userID), func(user UserInfo) UserInfo {
+	userInfoCache.Update(context.Background(), userInfoKey(userID), func(user UserInfo, found bool) (sharedcache.Change[UserInfo], error) {
+		if !found {
+			return sharedcache.Keep[UserInfo](), nil
+		}
 		user.WornBadgeCode = badgeCode
-		return user
-	}, userInfoTTL)
+		return sharedcache.SetTTL(user, userInfoTTL), nil
+	})
 	InvalidateUserPublicProfileCache(userID)
 	hotdataserve.ClearTopicListCache()
 	return true

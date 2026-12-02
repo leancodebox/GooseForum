@@ -40,6 +40,7 @@ func TestReplyAnalysisLoadsAccountOnce(t *testing.T) {
 	if err := db.Create(&u).Error; err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { db.Unscoped().Delete(&u) })
 	var reads atomic.Int32
 	name := "reply-policy-budget"
 	if err := db.Callback().Query().Before("gorm:query").Register(name, func(tx *gorm.DB) {

@@ -1,6 +1,8 @@
 package authsessions
 
 import (
+	"context"
+	"slices"
 	"time"
 
 	"gorm.io/gorm"
@@ -24,9 +26,9 @@ func TouchToken(id uint64, threshold, now time.Time) (bool, error) {
 	return result.RowsAffected > 0, result.Error
 }
 
-func GetValidToken(hash string, now time.Time) (Token, error) {
+func GetValidToken(ctx context.Context, hash string, now time.Time) (Token, error) {
 	var token Token
-	err := builder().Model(&Token{}).
+	err := builder().WithContext(ctx).Model(&Token{}).
 		Joins("JOIN users ON users.id = user_auth_tokens.user_id AND users.deleted_at IS NULL AND users.token_version = user_auth_tokens.token_version").
 		Where("user_auth_tokens.token_hash = ? AND user_auth_tokens.revoked_at IS NULL AND user_auth_tokens.expires_at > ?", hash, now).
 		First(&token).Error
@@ -41,7 +43,7 @@ func GetTokenByHash(hash string) (Token, error) {
 
 func GetUserToken(userID, id uint64) (Token, error) {
 	var token Token
-	err := builder().Where("id = ? AND user_id = ? AND revoked_at IS NULL", id, userID).First(&token).Error
+	err := builder().Where("id = ? AND user_id = ?", id, userID).First(&token).Error
 	return token, err
 }
 
@@ -50,8 +52,31 @@ func RevokeToken(userID, id uint64, now time.Time) (bool, error) {
 	return result.RowsAffected == 1, result.Error
 }
 
-func RevokeOtherTokens(userID, currentID uint64, now time.Time) error {
-	return builder().Model(&Token{}).Where("user_id = ? AND id <> ? AND revoked_at IS NULL", userID, currentID).Update("revoked_at", now).Error
+// Include previously revoked live tokens so retrying a failed cache deletion is safe.
+func RevokeOtherTokens(ctx context.Context, userID, currentID uint64, now time.Time) ([]string, error) {
+	var hashes []string
+	err := builder().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		type revokedToken struct {
+			Id        uint64
+			TokenHash string
+		}
+		var rows []revokedToken
+		if err := tx.Model(&Token{}).Where("user_id = ? AND id <> ? AND (revoked_at IS NULL OR expires_at > ?)", userID, currentID, now).Find(&rows).Error; err != nil {
+			return err
+		}
+		for batch := range slices.Chunk(rows, 500) {
+			ids := make([]uint64, 0, len(batch))
+			for _, row := range batch {
+				ids = append(ids, row.Id)
+				hashes = append(hashes, row.TokenHash)
+			}
+			if err := tx.Model(&Token{}).Where("id IN ? AND revoked_at IS NULL", ids).Update("revoked_at", now).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	return hashes, err
 }
 
 func ListUserTokens(userID, version uint64, now time.Time) ([]Token, error) {

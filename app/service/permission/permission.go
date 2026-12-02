@@ -1,7 +1,9 @@
 package permission
 
 import (
+	"context"
 	"fmt"
+	"log/slog"
 	"slices"
 	"time"
 
@@ -13,7 +15,7 @@ import (
 	"github.com/samber/lo"
 )
 
-var rolePermissionCache = sharedcache.Cache[[]Enum]{Name: "role-permission", MaxEntries: cacheconfig.Current().RolePermission}
+var rolePermissionCache = sharedcache.New[[]Enum]("role-permission", cacheconfig.Current().RolePermission)
 
 type Enum int
 
@@ -81,17 +83,21 @@ func All() []Enum {
 // GetPermissionByRoleId 获取单个角色的权限（带缓存）
 func GetPermissionByRoleId(roleId uint64) []Enum {
 	key := fmt.Sprintf("role_permission:%d", roleId)
-	return rolePermissionCache.GetOrLoad(key, func() ([]Enum, error) {
+	value, err := rolePermissionCache.GetOrLoad(context.Background(), key, 10*time.Minute, func(context.Context) ([]Enum, error) {
 		// 从数据库加载
 		pIds := rolePermissionRs.GetPermissionIdsByRoleIds([]uint64{roleId})
 		return lo.Map(pIds, func(t uint64, _ int) Enum {
 			return Enum(t)
 		}), nil
-	}, 10*time.Minute) // 缓存 10 分钟
+	})
+	if err != nil {
+		slog.Error("cache load failed", "cache", "rolePermissionCache", "err", err)
+	}
+	return value // 缓存 10 分钟
 }
 
 func InvalidateRole(roleId uint64) {
-	rolePermissionCache.Delete(fmt.Sprintf("role_permission:%d", roleId))
+	rolePermissionCache.Delete(context.Background(), fmt.Sprintf("role_permission:%d", roleId))
 }
 
 // CheckRole 检查某人是否有某权限

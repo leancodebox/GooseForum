@@ -5,7 +5,6 @@ import (
 	"github.com/leancodebox/GooseForum/app/bundles/eventbus"
 	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 	"github.com/leancodebox/GooseForum/app/console/cmd"
-	"github.com/leancodebox/GooseForum/app/service/authsessionservice"
 	"github.com/leancodebox/GooseForum/app/service/eventhandlers"
 	"github.com/spf13/cobra"
 )
@@ -19,7 +18,6 @@ var rootCmd = &cobra.Command{
 		if err := sharedcache.ConfigureFromPreferences(); err != nil {
 			return err
 		}
-		authsessionservice.ConfigureCache()
 		// Initialize the event bus for commands that publish domain events.
 		eventbus.Start(eventhandlers.Handlers()...)
 		return nil

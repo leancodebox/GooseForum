@@ -1,6 +1,8 @@
 package sharedcache
 
 import (
+	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"math/bits"
@@ -8,6 +10,9 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/leancodebox/GooseForum/app/bundles/internal/cachecore"
+	"github.com/leancodebox/GooseForum/app/bundles/localcache"
 )
 
 func silenceBenchmarkLogs(b *testing.B) {
@@ -20,12 +25,12 @@ func silenceBenchmarkLogs(b *testing.B) {
 func BenchmarkCacheParallelHits(b *testing.B) {
 	silenceBenchmarkLogs(b)
 	keys := make([]string, 1024)
-	cache := NewLocal[int]("benchmark-hits", 1024)
+	cache := localcache.New[int]("benchmark-hits", 1024)
 	var loads atomic.Int64
-	load := func() (int, error) { loads.Add(1); return 1, nil }
+	load := func(context.Context) (int, error) { loads.Add(1); return 1, nil }
 	for i := range keys {
 		keys[i] = strconv.Itoa(i)
-		if _, err := cache.GetOrLoadE(keys[i], load, time.Hour); err != nil {
+		if _, err := cache.GetOrLoad(b.Context(), keys[i], time.Hour, load); err != nil {
 			b.Fatal(err)
 		}
 	}
@@ -35,7 +40,7 @@ func BenchmarkCacheParallelHits(b *testing.B) {
 	b.RunParallel(func(pb *testing.PB) {
 		i := 0
 		for pb.Next() {
-			value, err := cache.GetOrLoadE(keys[i%len(keys)], load, time.Hour)
+			value, err := cache.GetOrLoad(b.Context(), keys[i%len(keys)], time.Hour, load)
 			if err != nil || value != 1 {
 				b.Errorf("hit = %d, %v", value, err)
 			}
@@ -50,13 +55,13 @@ func BenchmarkCacheParallelHits(b *testing.B) {
 
 func BenchmarkCacheParallelInvalidation(b *testing.B) {
 	silenceBenchmarkLogs(b)
-	c := Cache[int]{Name: "benchmark-invalidation", MaxEntries: 1024}
+	c := New[int]("benchmark-invalidation", 1024)
 	keys := make([]string, 1024)
 	var loads atomic.Int64
-	load := func() (int, error) { loads.Add(1); return 1, nil }
+	load := func(context.Context) (int, error) { loads.Add(1); return 1, nil }
 	for i := range keys {
 		keys[i] = "user:" + strconv.Itoa(i) + ":audience:all"
-		c.Set(keys[i], 1, time.Hour)
+		c.Set(b.Context(), keys[i], 1, time.Hour)
 	}
 	b.ReportAllocs()
 	b.ResetTimer()
@@ -65,9 +70,9 @@ func BenchmarkCacheParallelInvalidation(b *testing.B) {
 		for pb.Next() {
 			key := keys[i%len(keys)]
 			if i%100 == 0 {
-				c.Delete(key)
+				c.Delete(b.Context(), key)
 			}
-			if value, err := c.GetOrLoadE(key, load, time.Hour); value != 1 || err != nil {
+			if value, err := c.GetOrLoad(b.Context(), key, time.Hour, load); !errors.Is(err, cachecore.ErrLoadChanged) && (value != 1 || err != nil) {
 				b.Errorf("load = %d, %v", value, err)
 			}
 			i++
@@ -79,15 +84,15 @@ func BenchmarkCacheParallelInvalidation(b *testing.B) {
 
 func BenchmarkCachePrefixInvalidation(b *testing.B) {
 	silenceBenchmarkLogs(b)
-	c := Cache[int]{Name: "benchmark-prefix", MaxEntries: 2048}
+	c := New[int]("benchmark-prefix", 2048)
 	for i := range 2048 {
-		c.Set("user:"+strconv.Itoa(i)+":audience:all", 1, time.Hour)
+		c.Set(b.Context(), "user:"+strconv.Itoa(i)+":audience:all", 1, time.Hour)
 	}
 	b.ReportAllocs()
 	b.ResetTimer()
 	for range b.N {
 		// A nonmatching prefix measures scanning a full cache on every operation.
-		c.DeletePrefix("user:missing:")
+		c.DeletePrefix(b.Context(), "user:missing:")
 	}
 }
 
@@ -99,16 +104,16 @@ func BenchmarkCacheParallelPrefixWorkload(b *testing.B) {
 			name = "prefix-1-percent"
 		}
 		b.Run(name, func(b *testing.B) {
-			c := Cache[int]{Name: "benchmark-prefix-workload", MaxEntries: 2048}
+			c := New[int]("benchmark-prefix-workload", 2048)
 			keys, prefixes := make([]string, 2048), make([]string, 2048)
 			for i := range keys {
 				prefixes[i] = "user:" + strconv.Itoa(i) + ":"
 				keys[i] = prefixes[i] + "audience:all"
-				c.Set(keys[i], 1, time.Hour)
+				c.Set(b.Context(), keys[i], 1, time.Hour)
 			}
 			var loads atomic.Int64
 			var latency [64]atomic.Uint64
-			load := func() (int, error) { loads.Add(1); return 1, nil }
+			load := func(context.Context) (int, error) { loads.Add(1); return 1, nil }
 			b.ReportAllocs()
 			b.ResetTimer()
 			b.RunParallel(func(pb *testing.PB) {
@@ -116,15 +121,15 @@ func BenchmarkCacheParallelPrefixWorkload(b *testing.B) {
 				for pb.Next() {
 					index := i % len(keys)
 					if invalidate && i%100 == 0 {
-						if err := c.DeletePrefix(prefixes[index]); err != nil {
+						if err := c.DeletePrefix(b.Context(), prefixes[index]); err != nil {
 							b.Error(err)
 						}
 					}
 					started := time.Now()
-					value, err := c.GetOrLoadE(keys[index], load, time.Hour)
+					value, err := c.GetOrLoad(b.Context(), keys[index], time.Hour, load)
 					elapsed := uint64(time.Since(started).Nanoseconds())
 					latency[bits.Len64(elapsed)].Add(1)
-					if value != 1 || err != nil {
+					if !errors.Is(err, cachecore.ErrLoadChanged) && (value != 1 || err != nil) {
 						b.Errorf("prefix workload load = %d, %v", value, err)
 					}
 					i++

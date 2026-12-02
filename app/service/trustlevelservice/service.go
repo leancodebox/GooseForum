@@ -1,6 +1,7 @@
 package trustlevelservice
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"math"
@@ -23,17 +24,28 @@ import (
 var ErrConflict = errors.New("trust level changed; reload and retry")
 var ErrInvalid = errors.New("invalid trust level adjustment; levels cannot be lowered")
 
-var reviewCache = &sharedcache.Cache[bool]{Name: "trust-review", MaxEntries: 4096}
+var reviewCache = sharedcache.New[bool]("trust-review", 4096)
 
-func ClearReviewCache() { reviewCache.Clear() }
+func ClearReviewCache() { reviewCache.Clear(context.Background()) }
 
-// Only no-progress reviews are throttled; topic visits always evaluate current policy.
+// Throttle authentication reviews. Topic visits always evaluate current policy.
 func ReviewAuthenticated(state users.AccountState, now time.Time) error {
 	if state.TrustLevelLocked || state.TrustLevel >= trustlevel.Regular {
 		return nil
 	}
-	_, err := reviewCache.GetOrLoadE(strconv.FormatUint(state.Id, 10), func() (bool, error) { return true, ReviewWithState(state, 0, now) }, time.Minute)
-	return err
+	ctx := context.Background()
+	key := strconv.FormatUint(state.Id, 10)
+	if _, found, err := reviewCache.Get(ctx, key); err == nil && found {
+		return nil
+	}
+	// Set before reviewing: a policy change can clear the mark during a review.
+	// Concurrent misses are harmless; UpdateTrust checks the database version.
+	_ = reviewCache.Set(ctx, key, true, time.Minute)
+	if err := ReviewWithState(state, 0, now); err != nil {
+		_ = reviewCache.Delete(ctx, key)
+		return err
+	}
+	return nil
 }
 
 func Next(s users.TrustState, c pageConfig.TrustConfig, now time.Time, topicID uint64) users.TrustState {
@@ -165,7 +177,7 @@ func SetLevel(actor, userID uint64, level trustlevel.Level, locked bool, version
 		return ErrConflict
 	}
 	userservice.InvalidateUserCaches(userID)
-	reviewCache.Delete(strconv.FormatUint(userID, 10))
+	reviewCache.Delete(context.Background(), strconv.FormatUint(userID, 10))
 	notifyPromotion(s, n)
 	if err := record(s, n, "admin", actor, strings.TrimSpace(reason)); err != nil {
 		return errors.New("等级已更新，但历史记录写入失败")

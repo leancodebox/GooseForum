@@ -1,12 +1,14 @@
 package trustlevelservice
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"testing"
 	"time"
 
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
+	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 	"github.com/leancodebox/GooseForum/app/bundles/trustlevel"
 	"github.com/leancodebox/GooseForum/app/models/forum/eventNotification"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
@@ -16,6 +18,12 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 )
+
+type failingThrottle struct{ sharedcache.Cache[bool] }
+
+func (failingThrottle) Set(context.Context, string, bool, time.Duration) error {
+	return errors.New("throttle unavailable")
+}
 
 func TestReviewManualLockAndContentLimits(t *testing.T) {
 	db := dbconnect.Connect()
@@ -41,6 +49,11 @@ func TestReviewManualLockAndContentLimits(t *testing.T) {
 	if err := db.Create(&u).Error; err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		db.Unscoped().Where("user_id = ?", u.Id).Delete(&posts.Entity{})
+		db.Unscoped().Where("user_id = ?", u.Id).Delete(&topics.Entity{})
+		db.Unscoped().Delete(&u)
+	})
 	if err := ValidateNewTopic(u.Id); err != nil {
 		t.Fatal(err)
 	}
@@ -89,7 +102,14 @@ func TestReviewManualLockAndContentLimits(t *testing.T) {
 	if err := ValidateContent(u.Id, "![a](/a.png) ![b](/b.png)", 0); err == nil {
 		t.Fatal("image limit bypass")
 	}
-	if err := Review(u.Id, 0, time.Now()); err != nil {
+	account, err := users.GetAccountState(u.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	previousCache := reviewCache
+	reviewCache = failingThrottle{previousCache}
+	t.Cleanup(func() { reviewCache = previousCache })
+	if err := ReviewAuthenticated(account, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	p, err := GetProgress(u.Id)
@@ -113,6 +133,7 @@ func TestReviewManualLockAndContentLimits(t *testing.T) {
 	if err := db.Create(&blocked).Error; err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { db.Unscoped().Delete(&blocked) })
 	if err := Review(blocked.Id, 0, time.Now()); err != nil {
 		t.Fatal(err)
 	}

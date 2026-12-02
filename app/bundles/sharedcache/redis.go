@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/leancodebox/GooseForum/app/bundles/internal/cachecore"
 	"github.com/redis/go-redis/v9"
 	"github.com/ugorji/go/codec"
 )
@@ -30,6 +31,10 @@ func redisOptions(rawURL string) (*redis.Options, error) {
 	options.ContextTimeoutEnabled = true
 	// A lost response to a successful Take or update must not replay the write.
 	options.MaxRetries = -1
+	options.DialerRetries = 1
+	options.DialTimeout = redisTimeout
+	options.ReadTimeout = redisTimeout
+	options.WriteTimeout = redisTimeout
 	return options, nil
 }
 
@@ -39,7 +44,7 @@ func connectRedis(rawURL, prefix string) (*redis.Client, error) {
 		return nil, err
 	}
 	client := redis.NewClient(options)
-	ctx, cancel := redisContext()
+	ctx, cancel := redisContext(context.Background())
 	defer cancel()
 	if err := client.HPTTL(ctx, redisNamespace(prefix, "startup-check"), redisEntry).Err(); err != nil {
 		_ = client.Close()
@@ -62,8 +67,8 @@ func redisNamespace(prefix, name string) string {
 	return "gooseforum:cache:v1:" + strconv.Itoa(len(prefix)) + ":" + prefix + ":" + name
 }
 
-func redisContext() (context.Context, context.CancelFunc) {
-	return context.WithTimeout(context.Background(), redisTimeout)
+func redisContext(parent context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(parent, redisTimeout)
 }
 
 // Each namespace is a hash with Redis-managed per-field TTLs. Mutations of
@@ -116,20 +121,32 @@ end
 return {'', token}
 `)
 
+// A concurrent fill with the same load token may already have won. Return
+// that snapshot. An explicit write uses a different token and rejects this fill.
 var redisFill = redis.NewScript(redisWriteField + `
 if redis.call('HGET', KEYS[1], ARGV[2]) ~= ARGV[3] then
-	return 0
+	local current = redis.call('HGET', KEYS[1], ARGV[1])
+	if current and string.sub(current, 1, #ARGV[3]) == ARGV[3] then return current end
+	return false
 end
 write(ARGV[1], ARGV[4], ARGV[5])
 redis.call('HDEL', KEYS[1], ARGV[2])
-return 1
+return 'OK'
 `)
 
 var redisCompareAndSwap = redis.NewScript(redisWriteField + `
 if (redis.call('HGET', KEYS[1], ARGV[1]) or '') ~= ARGV[3] then
 	return 0
 end
-write(ARGV[1], ARGV[4], ARGV[5])
+local action = ARGV[6]
+if action == 'replace' then
+	local expiry = redis.call('HPEXPIRETIME', KEYS[1], 'FIELDS', 1, ARGV[1])[1]
+	if expiry <= 0 then return -1 end
+	redis.call('HSET', KEYS[1], ARGV[1], ARGV[4])
+	redis.call('HPEXPIREAT', KEYS[1], expiry, 'FIELDS', 1, ARGV[1])
+elseif action ~= '' then
+	write(ARGV[1], ARGV[4], ARGV[5])
+end
 redis.call('HDEL', KEYS[1], ARGV[2])
 return 1
 `)
@@ -141,12 +158,15 @@ var redisCodec = &codec.MsgpackHandle{
 }
 
 func encodeRedisValue[V any](value V) (string, error) {
+	return encodeRedisSnapshot(uuid.NewString(), value)
+}
+func encodeRedisSnapshot[V any](token string, value V) (string, error) {
 	var data []byte
 	// A unique token prevents an old CAS from matching an identical re-created value.
 	if err := codec.NewEncoderBytes(&data, redisCodec).Encode(value); err != nil {
 		return "", fmt.Errorf("encode Redis cache value: %w", err)
 	}
-	return uuid.NewString() + string(data), nil
+	return token + string(data), nil
 }
 
 func decodeRedisValue[V any](raw string) (V, bool, error) {
@@ -170,8 +190,8 @@ func redisTTL(ttl time.Duration) int64 {
 	return max(1, ttl.Milliseconds())
 }
 
-func (b *redisBackend[V]) Get(key string) (V, bool, error) {
-	ctx, cancel := redisContext()
+func (b *redisBackend[V]) Get(ctx context.Context, key string) (V, bool, error) {
+	ctx, cancel := redisContext(ctx)
 	defer cancel()
 	raw, err := b.client.HGet(ctx, b.namespace, redisEntry+key).Result()
 	if err != nil && !errors.Is(err, redis.Nil) {
@@ -180,8 +200,8 @@ func (b *redisBackend[V]) Get(key string) (V, bool, error) {
 	return decodeRedisValue[V](raw)
 }
 
-func (b *redisBackend[V]) Take(key string) (V, bool, error) {
-	ctx, cancel := redisContext()
+func (b *redisBackend[V]) Take(ctx context.Context, key string) (V, bool, error) {
+	ctx, cancel := redisContext(ctx)
 	defer cancel()
 	raw, err := redisTake.Run(ctx, b.client, []string{b.namespace}, redisEntry+key, redisLoad+key).Text()
 	if err != nil && !errors.Is(err, redis.Nil) {
@@ -190,88 +210,72 @@ func (b *redisBackend[V]) Take(key string) (V, bool, error) {
 	return decodeRedisValue[V](raw)
 }
 
-func (b *redisBackend[V]) Set(key string, value V, ttl time.Duration) error {
+func (b *redisBackend[V]) Set(ctx context.Context, key string, value V, ttl time.Duration) error {
 	raw, err := encodeRedisValue(value)
 	if err != nil {
 		return err
 	}
-	return b.store(key, raw, ttl)
+	return b.store(ctx, key, raw, ttl)
 }
 
-func (b *redisBackend[V]) store(key, raw string, ttl time.Duration) error {
-	ctx, cancel := redisContext()
+func (b *redisBackend[V]) store(ctx context.Context, key, raw string, ttl time.Duration) error {
+	ctx, cancel := redisContext(ctx)
 	defer cancel()
 	return redisStore.Run(ctx, b.client, []string{b.namespace}, redisEntry+key, redisLoad+key, raw, redisTTL(ttl)).Err()
 }
 
-func (b *redisBackend[V]) Delete(key string) error {
-	return b.store(key, "", 0)
+func (b *redisBackend[V]) Delete(ctx context.Context, key string) error {
+	return b.store(ctx, key, "", 0)
 }
 
-func (b *redisBackend[V]) DeletePrefix(prefix string) error {
+func (b *redisBackend[V]) DeletePrefix(ctx context.Context, prefix string) error {
 	if prefix == "" {
-		return b.Clear()
+		return b.Clear(ctx)
 	}
-	ctx, cancel := redisContext()
+	ctx, cancel := redisContext(ctx)
 	defer cancel()
 	return redisDeletePrefix.Run(ctx, b.client, []string{b.namespace}, redisEntry+prefix, redisLoad+prefix).Err()
 }
 
-func (b *redisBackend[V]) Clear() error {
-	ctx, cancel := redisContext()
+func (b *redisBackend[V]) Clear(ctx context.Context) error {
+	ctx, cancel := redisContext(ctx)
 	defer cancel()
 	return b.client.Unlink(ctx, b.namespace).Err()
 }
 
-func (b *redisBackend[V]) UpdateIfPresent(key string, update func(V) V, ttl time.Duration) (bool, error) {
-	return b.atomicUpdate(key, func(value V, _ bool) (V, time.Duration, error) {
-		return update(value), ttl, nil
-	}, true)
-}
-
-func (b *redisBackend[V]) atomicUpdate(key string, update func(V, bool) (V, time.Duration, error), onlyIfPresent bool) (bool, error) {
-	updated := false
-	err := b.mutate(key, func(value V, found bool) (string, time.Duration, error) {
-		updated = !onlyIfPresent || found
-		if !updated {
-			// Also invalidate a pending fill when the value is missing.
-			return "", 0, nil
-		}
-		value, ttl, err := update(value, found)
-		if err != nil {
-			return "", 0, err
-		}
-		// UpdateIfPresent accepts a non-expiring value. AtomicUpdate uses
-		// a non-positive TTL to delete the entry.
-		if ttl <= 0 && !onlyIfPresent {
-			return "", 0, nil
-		}
-		raw, err := encodeRedisValue(value)
-		return raw, ttl, err
-	})
-	return updated && err == nil, err
-}
-
-func (b *redisBackend[V]) mutate(key string, update func(V, bool) (string, time.Duration, error)) error {
-	ctx, cancel := redisContext()
+func (b *redisBackend[V]) Update(ctx context.Context, key string, update UpdateFunc[V]) error {
+	ctx, cancel := redisContext(ctx)
 	defer cancel()
-	keys := []string{b.namespace}
 	field := redisEntry + key
 	for range 16 {
 		old, err := b.client.HGet(ctx, b.namespace, field).Result()
 		if err != nil && !errors.Is(err, redis.Nil) {
 			return err
 		}
-		value, found, err := decodeRedisValue[V](old)
+		v, found, err := decodeRedisValue[V](old)
 		if err != nil {
 			return err
 		}
-		next, ttl, err := update(value, found)
+		change, err := update(v, found)
 		if err != nil {
 			return err
 		}
-		changed, err := redisCompareAndSwap.Run(ctx, b.client, keys, field, redisLoad+key, old, next, redisTTL(ttl)).Int()
-		if err != nil || changed == 1 {
+		if err = cachecore.Validate(change, found); err != nil {
+			return err
+		}
+		var raw string
+		kind, value, ttl := cachecore.Parts(change)
+		if kind == cachecore.NewDeadline || kind == cachecore.PreserveDeadline {
+			raw, err = encodeRedisValue(value)
+			if err != nil {
+				return err
+			}
+		}
+		ok, err := redisCompareAndSwap.Run(ctx, b.client, []string{b.namespace}, field, redisLoad+key, old, raw, redisTTL(ttl), string(kind)).Int()
+		if ok == -1 {
+			return ErrInvalidTTL
+		}
+		if err != nil || ok == 1 {
 			return err
 		}
 		select {
@@ -283,8 +287,8 @@ func (b *redisBackend[V]) mutate(key string, update func(V, bool) (string, time.
 	return errors.New("Redis cache entry changed during update")
 }
 
-func (b *redisBackend[V]) beginLoad(key string) (V, bool, string, error) {
-	ctx, cancel := redisContext()
+func (b *redisBackend[V]) BeginLoad(ctx context.Context, key string) (V, bool, string, error) {
+	ctx, cancel := redisContext(ctx)
 	defer cancel()
 	fields, err := redisBeginLoad.Run(ctx, b.client, []string{b.namespace}, redisEntry+key, redisLoad+key, uuid.NewString(), redisTTL(redisLoadTTL)).StringSlice()
 	if err != nil {
@@ -294,51 +298,26 @@ func (b *redisBackend[V]) beginLoad(key string) (V, bool, string, error) {
 	return value, found, fields[1], err
 }
 
-func (b *redisBackend[V]) getOrLoad(c *Cache[V], key string, load func() (V, error), ttl time.Duration) (V, error) {
-	value, found, err := b.Get(key)
-	var token string
-	if err == nil && !found {
-		value, found, token, err = b.beginLoad(key)
-	}
-	if err != nil {
-		c.logError("redis read", err)
-		value, err = load()
-		if err != nil {
-			return *new(V), err
-		}
-		return value, nil
-	}
-	if found {
-		return value, nil
-	}
-	// Invalidation removes this key's token. Later callers start a new flight.
-	result, err, _ := c.group.Do(token, func() (any, error) {
-		value, found, err := b.Get(key)
-		if err != nil {
-			c.logError("redis read", err)
-		}
-		if found {
-			return loadResult[V]{value}, nil
-		}
-		value, err = load()
-		if err != nil {
-			return nil, err
-		}
-		c.logError("redis fill", b.fill(key, value, ttl, token))
-		return loadResult[V]{value}, nil
-	})
+func (b *redisBackend[V]) Fill(ctx context.Context, key string, value V, ttl time.Duration, token string) (V, error) {
+	raw, err := encodeRedisSnapshot(token, value)
 	if err != nil {
 		return *new(V), err
 	}
-	return result.(loadResult[V]).value, nil
+	ctx, cancel := redisContext(ctx)
+	defer cancel()
+	result, err := redisFill.Run(ctx, b.client, []string{b.namespace}, redisEntry+key, redisLoad+key, token, raw, redisTTL(ttl)).Text()
+	if errors.Is(err, redis.Nil) {
+		return *new(V), cachecore.ErrLoadChanged
+	}
+	if err != nil {
+		return *new(V), err
+	}
+	if result == "OK" {
+		return value, nil
+	}
+	winner, _, err := decodeRedisValue[V](result)
+	return winner, err
 }
 
-func (b *redisBackend[V]) fill(key string, value V, ttl time.Duration, token string) error {
-	raw, err := encodeRedisValue(value)
-	if err != nil {
-		return err
-	}
-	ctx, cancel := redisContext()
-	defer cancel()
-	return redisFill.Run(ctx, b.client, []string{b.namespace}, redisEntry+key, redisLoad+key, token, raw, redisTTL(ttl)).Err()
-}
+// Redis load markers expire even if the loading process exits.
+func (b *redisBackend[V]) ReleaseLoad(key, token string) {}

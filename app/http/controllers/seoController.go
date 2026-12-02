@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"bytes"
+	"context"
 	_ "embed"
 	"fmt"
 	"net/http"
@@ -10,7 +11,7 @@ import (
 	"text/template"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
+	"github.com/leancodebox/GooseForum/app/bundles/localcache"
 	"github.com/leancodebox/GooseForum/app/cacheconfig"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
@@ -33,7 +34,7 @@ var sitemapTpl string
 const seoXMLCacheTTL = 10 * time.Second
 const defaultFaviconPath = "/static/pic/icon.webp"
 
-var seoXMLCache = sharedcache.NewLocal[string]("seo-xml", cacheconfig.Current().SEOXML)
+var seoXMLCache = localcache.New[string]("seo-xml", cacheconfig.Current().SEOXML)
 
 // RenderFavicon keeps the conventional favicon URL stable while allowing the
 // image itself to be managed through the site settings.
@@ -77,9 +78,9 @@ func RenderSitemapXml(c *gin.Context) {
 		c.String(http.StatusOK, xml)
 		return
 	}
-	xml, err := seoXMLCache.GetOrLoadE("sitemap:"+host, func() (string, error) {
+	xml, err := seoXMLCache.GetOrLoad(c.Request.Context(), "sitemap:"+host, seoXMLCacheTTL, func(context.Context) (string, error) {
 		return buildSitemapXML(host)
-	}, seoXMLCacheTTL)
+	})
 	if err != nil {
 		c.String(http.StatusInternalServerError, "Sitemap build error")
 		return
@@ -176,9 +177,9 @@ func RenderRss(c *gin.Context) {
 		c.String(http.StatusOK, rssString)
 		return
 	}
-	rssString, err := seoXMLCache.GetOrLoadE("rss:"+host, func() (string, error) {
+	rssString, err := seoXMLCache.GetOrLoad(c.Request.Context(), "rss:"+host, seoXMLCacheTTL, func(context.Context) (string, error) {
 		return buildRSSXML(host)
-	}, seoXMLCacheTTL)
+	})
 	if err != nil {
 		c.String(http.StatusInternalServerError, "Error generating RSS feed")
 		return
