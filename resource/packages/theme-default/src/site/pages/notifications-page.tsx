@@ -37,6 +37,8 @@ import { SiteListPanel } from "../layout/site-panel";
 import { UserCardPopover } from "../users/user-card-popover";
 import { useIntersectionSentinel } from "../use-intersection-sentinel";
 
+const desktopNotificationColumns = "lg:grid-cols-[34px_minmax(0,1fr)_12rem_2rem]";
+
 type ListState = {
   items: NotificationPayload[];
   nextCursor: number;
@@ -277,7 +279,7 @@ export function NotificationsPageView({
             </ListFilter>
           </div>
         </Tabs>
-        <div className="hidden grid-cols-[34px_minmax(0,1fr)_116px] gap-3 border-b bg-muted/50 px-3 py-2 text-[11px] font-bold uppercase text-muted-foreground lg:grid">
+        <div className={cn("hidden gap-3 border-b bg-muted/50 px-3 py-2 text-[11px] font-bold uppercase text-muted-foreground lg:grid", desktopNotificationColumns)}>
           <span />
           <span>{t("notification")}</span>
           <span className="text-right">{t("time")}</span>
@@ -352,17 +354,20 @@ function NotificationRow({
   const actor = actorName(item, t, sharedText);
   const actorUrl = item.actor.id ? `/u/${item.actor.id}` : "";
   const target = targetUrl(item, actorUrl);
+  const timestamp = formatDate(item.createdAt, locale);
   return (
     <article
       data-read={item.isRead || undefined}
       className={cn(
-        "relative grid grid-cols-[34px_minmax(0,1fr)] gap-3 px-3 py-2.5 lg:grid-cols-[34px_minmax(0,1fr)_116px_40px]",
+        "relative grid grid-cols-[34px_minmax(0,1fr)] items-center gap-3 px-3 py-2.5",
+        !item.isRead && "grid-cols-[34px_minmax(0,1fr)_2rem]",
+        desktopNotificationColumns,
         item.isRead
           ? "hover:bg-muted/40"
           : "bg-primary/5 before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-primary hover:bg-primary/10",
       )}
     >
-      <span className="flex size-8 items-center justify-center rounded-md bg-muted text-muted-foreground">
+      <span aria-hidden="true" className="flex size-8 items-center justify-center text-muted-foreground">
         <Icon className="size-4" />
       </span>
       <div className="min-w-0">
@@ -415,19 +420,18 @@ function NotificationRow({
             {item.content}
           </p>
         ) : null}
-        <time className="mt-1 block text-xs text-muted-foreground lg:hidden">
-          {formatDate(item.createdAt, locale)}
+        <time dateTime={item.createdAt} className="mt-1 block text-xs text-muted-foreground lg:hidden">
+          {timestamp}
         </time>
       </div>
-      <time className="hidden text-right text-xs text-muted-foreground lg:block">
-        {formatDate(item.createdAt, locale)}
+      <time dateTime={item.createdAt} className="hidden whitespace-nowrap text-right text-xs tabular-nums text-muted-foreground lg:block">
+        {timestamp}
       </time>
       {!item.isRead ? (
         <Button
           type="button"
           variant="ghost"
           size="icon-sm"
-          className="absolute right-2 top-2 lg:static"
           title={t("markRead")}
           aria-label={t("markRead")}
           onClick={onRead}

@@ -260,7 +260,7 @@ test('administrator promotes and locks a user with history', async ({ page }, in
   expect(errors).toEqual([])
 })
 
-test('promotion notification opens personal permissions and upgrade comparison', async ({ page }, info) => {
+test('promotion notification opens personal permissions and upgrade comparison', async ({ page, isMobile }, info) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   await page.routeWebSocket(/ws:\/\/127\.0\.0\.1:3011\//, socket => socket.send(JSON.stringify({ type: 'connected' })))
@@ -276,8 +276,9 @@ test('promotion notification opens personal permissions and upgrade comparison',
     },
   }
   const notifications = { component: 'notifications.index', layout: siteLayout, meta: { title: 'Notifications' }, url: '/notifications?lang=en', version: '1.0', props: {
-    total: 1, unreadCount: 1, pagination: { page: 1, nextPage: 2, hasNext: false, nextUrl: '' },
-    notifications: [{ id: 11, eventType: 'system', isRead: false, createdAt: '2026-10-20T00:00:00Z', title: '', content: '', actor: { id: 0, username: '' }, payload: { actorId: 0, templateKey: 'notifications.templates.trustPromotion', templateParams: { trustLevel: 100 } } }],
+    total: 2, unreadCount: 1, pagination: { page: 1, nextPage: 2, hasNext: false, nextUrl: '' },
+    notifications: [{ id: 11, eventType: 'system', isRead: false, createdAt: '2026-10-20T00:00:00Z', title: '', content: '', actor: { id: 0, username: '' }, payload: { actorId: 0, templateKey: 'notifications.templates.trustPromotion', templateParams: { trustLevel: 100 } } },
+      { id: 10, eventType: 'comment', isRead: true, createdAt: '2026-10-19T14:27:00Z', title: '', content: 'Thanks for the explanation.', actor: { id: 8, username: 'bob' }, topic: { title: 'Build question', url: '/t/8' }, payload: {} }],
   } }
   await page.route('**/__goose_page/**', route => route.fulfill({ json: route.request().url().includes('/settings') ? settings : notifications }))
   let marked = 0
@@ -287,6 +288,28 @@ test('promotion notification opens personal permissions and upgrade comparison',
   await page.goto('/notifications?lang=en')
   const promotion = page.getByRole('link', { name: 'Promoted to Member. View your permissions and limits' })
   await expect(promotion).toHaveAttribute('href', '/settings?tab=account')
+  const single = page.locator('article').filter({ has: promotion })
+  const withPreview = page.locator('article').filter({ hasText: 'Thanks for the explanation.' })
+  await expect(withPreview.getByText('Thanks for the explanation.')).toBeVisible()
+  // Preserve the row heights before the column and icon alignment changes.
+  const timeHeader = page.getByText('Time', { exact: true })
+  await expect(timeHeader).toBeVisible({ visible: !isMobile })
+  await expect(single).toHaveCSS('height', isMobile ? '61px' : '53px')
+  await expect(withPreview).toHaveCSS('height', isMobile ? '76px' : '56px')
+  for (const row of [single, withPreview]) {
+    const icon = row.locator(':scope > span').first()
+    await expect(icon).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    const time = row.locator('time:visible')
+    await expect(time).toBeVisible()
+    if (!isMobile) {
+      const header = await timeHeader.boundingBox()
+      const box = await time.boundingBox()
+      expect(Math.abs(header!.x + header!.width - box!.x - box!.width)).toBeLessThan(1)
+      await expect(time).toHaveCSS('white-space', 'nowrap')
+      const body = await row.locator(':scope > div').boundingBox()
+      expect(Math.abs(body!.y + body!.height / 2 - box!.y - box!.height / 2)).toBeLessThan(1)
+    }
+  }
   await promotion.click()
   await expect(page).toHaveURL(/\/settings\?tab=account/)
   await expect.poll(() => marked).toBe(11)
