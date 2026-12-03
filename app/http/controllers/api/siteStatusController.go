@@ -1,10 +1,12 @@
 package api
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/clientbroadcast"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
@@ -44,7 +46,7 @@ type notificationDot struct {
 func GetSiteStatus(req component.BetterRequest[struct{}]) component.Response {
 	req.GinContext.Header("Cache-Control", "private, no-store")
 	result := publicSiteStatus()
-	if unread := siteUnreadStatus(req.UserId); unread != nil {
+	if unread := siteUnreadStatus(req.GinContext.Request.Context(), req.UserId); unread != nil {
 		result["unread"] = unread
 	}
 	return component.SuccessResponse(result)
@@ -57,30 +59,42 @@ type SiteEventsController struct {
 var errEventsStopping = errors.New("site event stream stopping")
 
 // Keep the non-event status fields on the same poll during the transition.
-func (stream SiteEventsController) GetSiteEvents(req component.BetterRequest[SiteEventsQuery]) component.Response {
-	req.GinContext.Header("Cache-Control", "private, no-store")
-	known := req.Params.Notifications
-	if req.Params.PublicMax != nil || (req.UserId != 0 && (known != nil || req.Params.Reports != nil)) {
-		event, err := stream.waitForSiteEvent(req)
+func (stream SiteEventsController) GetSiteEvents(c *gin.Context) {
+	c.Header("Cache-Control", "private, no-store")
+	var q SiteEventsQuery
+	if err := c.ShouldBindQuery(&q); err != nil {
+		c.Status(http.StatusBadRequest)
+		return
+	}
+	ctx := c.Request.Context()
+	userID := c.GetUint64("userId")
+	if q.PublicMax != nil || (userID != 0 && (q.Notifications != nil || q.Reports != nil)) {
+		event, err := stream.waitForSiteEvent(ctx, userID, q)
+		if ctx.Err() != nil {
+			return
+		}
 		if errors.Is(err, errEventsStopping) {
-			return component.BuildResponse(http.StatusServiceUnavailable, component.FailData())
+			c.Status(http.StatusServiceUnavailable)
+			return
 		}
 		if err != nil {
-			return component.FailResponse()
+			c.Status(http.StatusInternalServerError)
+			return
 		}
 		if event != nil {
-			return component.SuccessResponse(component.DataMap{"deploymentId": resource.DeploymentID(), "event": event})
+			c.JSON(http.StatusOK, []any{event})
+			return
 		}
 	}
 
 	result := publicSiteStatus()
-	if unread := siteUnreadStatus(req.UserId); unread != nil {
+	if unread := siteUnreadStatus(ctx, userID); unread != nil {
 		result["unread"] = unread.otherUnreadState
-		if known == nil {
-			result["event"] = notificationMessage(unread.Notifications)
+		if q.Notifications == nil {
+			result["unread"] = unread
 		}
 	}
-	return component.SuccessResponse(result)
+	c.JSON(http.StatusOK, []clientMessage[component.DataMap]{{Channel: "site", Type: "status.snapshot", Data: result}})
 }
 
 func notificationMessage(value bool) clientMessage[notificationDot] {
@@ -88,23 +102,22 @@ func notificationMessage(value bool) clientMessage[notificationDot] {
 }
 
 // Timeout falls through to the normal snapshot to reconcile missed broadcasts.
-func (stream SiteEventsController) waitForSiteEvent(req component.BetterRequest[SiteEventsQuery]) (any, error) {
+func (stream SiteEventsController) waitForSiteEvent(ctx context.Context, userID uint64, q SiteEventsQuery) (any, error) {
 	select {
 	case <-stream.Stopping:
 		return nil, errEventsStopping
 	default:
 	}
-	q := req.Params
 	var scopes []clientbroadcast.Scope
 	if q.PublicMax != nil {
 		scopes = append(scopes, clientbroadcast.Site())
 	}
-	if req.UserId != 0 {
+	if userID != 0 {
 		if q.Notifications != nil {
-			scopes = append(scopes, clientbroadcast.User(req.UserId))
+			scopes = append(scopes, clientbroadcast.User(userID))
 		}
 		if q.Reports != nil {
-			snapshot, err := accesscontrol.Resolve(req.UserId)
+			snapshot, err := accesscontrol.ResolveForSiteStatus(ctx, userID)
 			if err != nil {
 				return nil, err
 			}
@@ -121,7 +134,6 @@ func (stream SiteEventsController) waitForSiteEvent(req component.BetterRequest[
 	defer unsubscribe()
 	deadline := time.NewTimer(25 * time.Second)
 	defer deadline.Stop()
-	ctx := req.GinContext.Request.Context()
 	for {
 		if q.PublicMax != nil {
 			id, err := hotdataserve.PublicTopicMaxID()
@@ -132,14 +144,14 @@ func (stream SiteEventsController) waitForSiteEvent(req component.BetterRequest[
 				return clientMessage[component.DataMap]{"site", "topics.publicMaxChanged", component.DataMap{"publicMaxTopicId": id}}, nil
 			}
 		}
-		if req.UserId != 0 {
+		if userID != 0 {
 			// Current permissions decide delivery even if permissions changed while waiting.
-			snapshot, err := accesscontrol.Resolve(req.UserId)
+			snapshot, err := accesscontrol.ResolveForSiteStatus(ctx, userID)
 			if err != nil {
 				return nil, err
 			}
 			if q.Notifications != nil {
-				dot, err := unreadservice.NotificationDot(ctx, req.UserId, snapshot.ReadableCategoryIDs(), !snapshot.HasGlobalManage())
+				dot, err := unreadservice.NotificationDot(ctx, userID, snapshot.ReadableCategoryIDs(), !snapshot.HasGlobalManage())
 				if err != nil {
 					return nil, err
 				}
@@ -160,12 +172,12 @@ func (stream SiteEventsController) waitForSiteEvent(req component.BetterRequest[
 		case <-ctx.Done():
 			return nil, ctx.Err()
 		case <-deadline.C:
-			if req.UserId != 0 && q.Notifications != nil {
-				current, err := accesscontrol.Resolve(req.UserId)
+			if userID != 0 && q.Notifications != nil {
+				current, err := accesscontrol.ResolveForSiteStatus(ctx, userID)
 				if err != nil {
 					return nil, err
 				}
-				changed, err := unreadservice.ReconcileNotificationDot(req.UserId, current.ReadableCategoryIDs(), !current.HasGlobalManage(), *q.Notifications)
+				changed, err := unreadservice.ReconcileNotificationDot(userID, current.ReadableCategoryIDs(), !current.HasGlobalManage(), *q.Notifications)
 				if err != nil {
 					return nil, err
 				}
@@ -187,11 +199,11 @@ func publicSiteStatus() component.DataMap {
 	return result
 }
 
-func siteUnreadStatus(userID uint64) *siteUnreadState {
+func siteUnreadStatus(ctx context.Context, userID uint64) *siteUnreadState {
 	if userID == 0 {
 		return nil
 	}
-	snapshot, err := accesscontrol.Resolve(userID)
+	snapshot, err := accesscontrol.ResolveForSiteStatus(ctx, userID)
 	if err != nil {
 		return nil
 	}

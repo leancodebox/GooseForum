@@ -1,13 +1,16 @@
-import { test as base, expect } from '@playwright/test'
+import { test as base, expect, type Route } from '@playwright/test'
 import { fileURLToPath } from 'node:url'
 import { renderMarkdown } from '../packages/markdown/src/index'
+
+export function fulfillSiteSnapshot(route: Route, snapshot: object) {
+  const events = new URL(route.request().url()).pathname === '/api/forum/events'
+  return route.fulfill({ json: events ? [{ channel: 'site', type: 'status.snapshot', data: snapshot }] : { code: 0, result: snapshot } })
+}
 
 // These UI tests run Vite without Go. Individual tests override routes as needed.
 export const test = base.extend({
   page: async ({ page }, use) => {
-    await page.route(/\/api\/forum\/(?:status|events)(?:\?.*)?$/, route => route.fulfill({
-      json: { code: 0, result: { deploymentId: 'e2e', unread: { notifications: false, messages: false } } },
-    }))
+    await page.route(/\/api\/forum\/(?:status|events)(?:\?.*)?$/, route => fulfillSiteSnapshot(route, { deploymentId: 'e2e', unread: { notifications: false, messages: false } }))
     await page.route('**/file/attachments/policy', route => route.fulfill({
       json: { code: 0, result: { enabled: true, maxFileSizeKb: 5120, maxFilesPerPost: 5, extensions: ['.txt', '.pdf', '.zip'] } },
     }))

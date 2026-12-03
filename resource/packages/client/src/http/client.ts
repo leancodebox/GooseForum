@@ -43,7 +43,7 @@ function defaultFetch(input: string | URL | Request, init?: RequestInit) {
   return globalThis.fetch(input, init)
 }
 
-function appendQuery(url: string, query: GooseRequestInit['query']) {
+export function appendQuery(url: string, query: GooseRequestInit['query']) {
   if (!query) return url
   const absolute = /^https?:\/\//i.test(url)
   const target = absolute ? new URL(url) : new URL(url, 'http://gooseforum.local')

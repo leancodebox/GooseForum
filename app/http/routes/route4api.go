@@ -148,7 +148,7 @@ func apiRoute(ginApp *gin.Engine, stopEventPolls <-chan struct{}) {
 
 	forumApi := baseApi.Group("forum")
 	forumApi.GET("status", middleware.SessionAuth, middleware.NoUpdateUserActivity, UpButterReq(api.GetSiteStatus))
-	forumApi.GET("events", middleware.SessionAuth, middleware.NoUpdateUserActivity, UpQueryReq(api.SiteEventsController{Stopping: stopEventPolls}.GetSiteEvents))
+	forumApi.GET("events", middleware.SessionAuth, middleware.NoUpdateUserActivity, api.SiteEventsController{Stopping: stopEventPolls}.GetSiteEvents)
 	forumApi.GET("get-site-statistics", middleware.SessionAuthCheck, middleware.CheckPermission(permission.Admin), ginUpNP(api.GetSiteStatistics))
 	forumApi.GET("posts/window", middleware.SessionAuth, middleware.NoUpdateUserActivity, UpQueryReq(forum.PostWindow))
 	forumApi.GET("posts/revisions", middleware.SessionAuth, middleware.NoUpdateUserActivity, UpQueryReq(api.ListPostRevisions))

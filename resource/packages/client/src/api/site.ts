@@ -1,5 +1,5 @@
-import { GooseClientError } from '../http/error.js'
-import type { GooseHttpClient } from '../http/client.js'
+import { GooseClientError, GooseProtocolError } from '../http/error.js'
+import { appendQuery, type GooseHttpClient } from '../http/client.js'
 import type { GooseSiteApi, OIDCConsentDetails, OIDCConsentResult } from './types.js'
 import { uploadImage } from './image-upload.js'
 import { siteApiRoutes } from './routes.js'
@@ -16,7 +16,16 @@ const postWithMeta = <T>(http: GooseHttpClient, path: string, json?: unknown) =>
 
 export function createSiteApi(http: GooseHttpClient): GooseSiteApi {
   return {
-    events: (notifications, signal, known) => http.request(route('siteEvents'), { query: { notifications, ...known }, signal, cache: 'no-store' }),
+    async events(notifications, signal, known) {
+      const url = appendQuery(route('siteEvents'), { notifications, ...known })
+      const response = await http.fetch(url, { signal, cache: 'no-store', headers: { Accept: 'application/json' } })
+      if (!response.ok) throw new GooseClientError(`Site events returned HTTP ${response.status}`, { status: response.status })
+      const payload = await response.json()
+      if (!Array.isArray(payload)) {
+        throw new GooseProtocolError('Expected an array of site events', { status: response.status })
+      }
+      return payload
+    },
     status: (signal) => http.request(route('siteStatus'), { signal, cache: 'no-store' }),
     attachments: {
       policy: () => http.request('/file/attachments/policy'),

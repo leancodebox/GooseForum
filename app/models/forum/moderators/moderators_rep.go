@@ -1,6 +1,10 @@
 package moderators
 
-import "github.com/leancodebox/GooseForum/app/bundles/queryopt"
+import (
+	"context"
+
+	"github.com/leancodebox/GooseForum/app/bundles/queryopt"
+)
 
 func Save(entity *Entity) error {
 	return builder().Save(entity).Error
@@ -50,6 +54,30 @@ func GetByScope(scopeType string, scopeId uint64) (entities []*Entity) {
 		Order("id ASC").
 		Find(&entities)
 	return
+}
+
+// EnabledScope returns the user's current moderator grants from the shared database.
+func EnabledScope(ctx context.Context, userID uint64) (bool, []uint64, error) {
+	var rows []struct {
+		ScopeType string
+		ScopeId   uint64
+	}
+	err := builder().WithContext(ctx).Model(&Entity{}).
+		Where(queryopt.Eq(fieldUserId, userID)).
+		Where(queryopt.Eq(fieldStatus, StatusEnabled)).Find(&rows).Error
+	if err != nil {
+		return false, nil, err
+	}
+	var categoryIDs []uint64
+	for _, row := range rows {
+		switch row.ScopeType {
+		case ScopeGlobal:
+			return true, nil, nil
+		case ScopeCategory:
+			categoryIDs = append(categoryIDs, row.ScopeId)
+		}
+	}
+	return false, categoryIDs, nil
 }
 
 func AllEnabled() (entities []*Entity) {

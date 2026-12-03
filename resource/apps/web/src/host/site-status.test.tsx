@@ -9,14 +9,15 @@ beforeEach(() => {
   Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
 })
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks() })
-const apiFor = (status: (signal?: AbortSignal) => unknown, events = vi.fn().mockResolvedValue({ deploymentId: 'old' })) => ({ status, events }) as unknown as GooseSiteApi
+const snapshot = (data: object) => [{ channel: 'site', type: 'status.snapshot', data }]
+const apiFor = (status: (signal?: AbortSignal) => unknown, events = vi.fn().mockResolvedValue(snapshot({ deploymentId: 'old' }))) => ({ status, events }) as unknown as GooseSiteApi
 const flush = async () => { await act(async () => { await Promise.resolve() }) }
 
 it('uses initial HTML baseline, emits unread, and suppresses the same dismissed version', async () => {
   const status = vi.fn().mockResolvedValue({ deploymentId: 'new', unread: { notifications: true } })
   const unread = vi.fn()
   window.addEventListener('goose:unread-status', unread)
-  const events = vi.fn().mockResolvedValue({ deploymentId: 'new' })
+  const events = vi.fn().mockResolvedValue(snapshot({ deploymentId: 'new' }))
   render(<SiteStatusNotice api={apiFor(status, events)} initialDeployment="old" />)
   await flush()
   expect(screen.getByRole('status').textContent).toContain('site has been updated')
@@ -24,7 +25,7 @@ it('uses initial HTML baseline, emits unread, and suppresses the same dismissed 
   fireEvent.click(screen.getByText('Later'))
   await act(async () => { await vi.advanceTimersByTimeAsync(30_000) })
   expect(screen.queryByRole('status')).toBeNull()
-  events.mockResolvedValue({ deploymentId: 'newer' })
+  events.mockResolvedValue(snapshot({ deploymentId: 'newer' }))
   await act(async () => { await vi.advanceTimersByTimeAsync(30_000) })
   expect(screen.getByRole('status')).toBeTruthy()
   window.removeEventListener('goose:unread-status', unread)
@@ -33,7 +34,7 @@ it('uses initial HTML baseline, emits unread, and suppresses the same dismissed 
 it('pauses hidden tabs, checks on return, and never overlaps requests', async () => {
   let resolve!: (value: unknown) => void
   const status = vi.fn((_signal?: AbortSignal) => new Promise(r => { resolve = r }))
-  const events = vi.fn().mockResolvedValue({ deploymentId: 'old' })
+  const events = vi.fn().mockResolvedValue(snapshot({ deploymentId: 'old' }))
   const { unmount } = render(<SiteStatusNotice api={apiFor(status, events)} initialDeployment="old" />)
   await flush()
   fireEvent(document, new Event('visibilitychange'))
@@ -79,11 +80,9 @@ it('does not overwrite a newer read action with an old poll response', async () 
 
 it('initializes once and applies notification on and off events using the last displayed value', async () => {
   const status = vi.fn().mockResolvedValue({ deploymentId: 'a', unread: { notifications: false } })
-  const events = vi.fn().mockResolvedValueOnce({ deploymentId: 'a', unread: {} })
+  const events = vi.fn().mockResolvedValueOnce(snapshot({ deploymentId: 'a', unread: {} }))
   for (const value of [true, false]) {
-    events.mockResolvedValueOnce({
-      deploymentId: 'a', event: { channel: 'me', type: 'notifications.changed', data: { notifications: value } },
-    })
+    events.mockResolvedValueOnce([{ channel: 'me', type: 'notifications.changed', data: { notifications: value } }])
   }
   const unread = vi.fn()
   window.addEventListener('goose:unread-status', unread)
@@ -107,14 +106,15 @@ it('initializes once and applies notification on and off events using the last d
 it('carries the updated moderator flag into the next poll alongside the public maximum', async () => {
   const status = vi.fn().mockResolvedValue({ publicMaxTopicId: 10, unread: { moderationReports: false } })
   const events = vi.fn()
-    .mockResolvedValueOnce({ publicMaxTopicId: 10, unread: { moderationReports: false } })
-    .mockResolvedValueOnce({ event: { channel: 'me', type: 'moderation.changed', data: { moderationReports: true } } })
+    .mockResolvedValueOnce(snapshot({ publicMaxTopicId: 10, unread: { moderationReports: false } }))
+    .mockResolvedValueOnce([{ channel: 'site', type: 'topics.publicMaxChanged', data: { publicMaxTopicId: 11 } },
+      { channel: 'me', type: 'moderation.changed', data: { moderationReports: true } }])
     .mockImplementation(() => new Promise(() => {}))
   render(<SiteStatusNotice api={apiFor(status, events)} />)
   await flush()
   await act(async () => { await vi.advanceTimersByTimeAsync(200) })
   expect(events).toHaveBeenNthCalledWith(2, undefined, expect.any(AbortSignal), { publicMaxTopicId: 10, moderationReports: false })
-  expect(events).toHaveBeenNthCalledWith(3, undefined, expect.any(AbortSignal), { publicMaxTopicId: 10, moderationReports: true })
+  expect(events).toHaveBeenNthCalledWith(3, undefined, expect.any(AbortSignal), { publicMaxTopicId: 11, moderationReports: true })
 })
 
 it('backs off consecutive failures and resets the retry window after a successful response', async () => {

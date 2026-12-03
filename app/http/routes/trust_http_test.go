@@ -476,9 +476,12 @@ func TestTrustHTTPContract(t *testing.T) {
 					return
 				}
 				defer res.Body.Close()
-				var body struct{ Result map[string]any }
-				json.NewDecoder(res.Body).Decode(&body)
-				done <- body.Result
+				var messages []map[string]any
+				if err := json.NewDecoder(res.Body).Decode(&messages); err != nil || len(messages) != 1 {
+					done <- nil
+					return
+				}
+				done <- messages[0]
 			}()
 			return done
 		}
@@ -495,10 +498,9 @@ func TestTrustHTTPContract(t *testing.T) {
 		defer db.Delete(&report)
 		moderationservice.InvalidateTopic(topic.Id)
 		select {
-		case result := <-authorized:
-			event, ok := result["event"].(map[string]any)
-			if !ok || event["type"] != "moderation.changed" || event["data"].(map[string]any)["moderationReports"] != true {
-				t.Fatalf("wrong report event: %v", result)
+		case event := <-authorized:
+			if event["type"] != "moderation.changed" || event["data"].(map[string]any)["moderationReports"] != true {
+				t.Fatalf("wrong report event: %v", event)
 			}
 		case <-time.After(3 * time.Second):
 			t.Fatal("missing category moderator event")
@@ -515,32 +517,48 @@ func TestTrustHTTPContract(t *testing.T) {
 			t.Fatalf("unexpected change before revocation: %v", result)
 		case <-time.After(100 * time.Millisecond):
 		}
+		// Simulate a revocation committed on another instance while this
+		// instance still has the prior moderator snapshot.
+		if !moderationservice.CanModerateAnyCategory(member.Id, []uint64{cat.Id}) {
+			t.Fatal("expected a warm moderator grant on the receiving instance")
+		}
 		if err := moderators.Delete(&grant); err != nil {
 			t.Fatal(err)
 		}
-		moderationservice.Invalidate()
+		if !moderationservice.CanModerateAnyCategory(member.Id, []uint64{cat.Id}) {
+			t.Fatal("test did not retain the receiving instance's stale grant")
+		}
 		moderationservice.InvalidateTopic(topic.Id)
 		select {
-		case result := <-recheck:
-			event, ok := result["event"].(map[string]any)
-			if !ok || event["type"] != "moderation.changed" || event["data"].(map[string]any)["moderationReports"] != false {
-				t.Fatalf("red dot remained after revocation: %v", result)
+		case event := <-recheck:
+			if event["type"] != "moderation.changed" || event["data"].(map[string]any)["moderationReports"] != false {
+				t.Fatalf("red dot remained after revocation: %v", event)
 			}
 		case <-time.After(3 * time.Second):
 			t.Fatal("revoked moderator did not reconcile on wake")
 		}
-
+		status := request(t, "GET", "/api/forum/status", memberToken, nil, 200, "")["result"].(map[string]any)
+		if status["unread"].(map[string]any)["moderationReports"] != false {
+			t.Fatal("initial snapshot exposed a report after revocation")
+		}
 	})
 	t.Run("notification-dot-events", func(t *testing.T) {
 		recipient, recipientToken := makeUser("event-recipient", trustlevel.Member, 0, true)
 		read := func(auth, known string) map[string]any {
-			return request(t, "GET", "/api/forum/events?notifications="+known, auth, nil, 200, "")["result"].(map[string]any)
+			req := httptest.NewRequest("GET", "/api/forum/events?notifications="+known, nil)
+			req.Header.Set("Authorization", "Bearer "+auth)
+			w := httptest.NewRecorder()
+			router.ServeHTTP(w, req)
+			var messages []map[string]any
+			if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &messages) != nil || len(messages) != 1 || messages[0]["type"] != "status.snapshot" {
+				t.Fatalf("invalid event response: %d %s", w.Code, w.Body.String())
+			}
+			return messages[0]["data"].(map[string]any)
 		}
-		checkDot := func(result map[string]any, want bool) {
+		checkDot := func(event map[string]any, want bool) {
 			t.Helper()
-			event, ok := result["event"].(map[string]any)
-			if !ok || event["channel"] != "me" || event["type"] != "notifications.changed" {
-				t.Fatalf("unexpected event: %v", result)
+			if event["channel"] != "me" || event["type"] != "notifications.changed" {
+				t.Fatalf("unexpected event: %v", event)
 			}
 			data := event["data"].(map[string]any)
 			if len(data) != 1 || data["notifications"] != want {
@@ -581,11 +599,11 @@ func TestTrustHTTPContract(t *testing.T) {
 			select {
 			case res := <-response:
 				defer res.Body.Close()
-				var body struct{ Result map[string]any }
-				if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
-					t.Fatal(err)
+				var messages []map[string]any
+				if err := json.NewDecoder(res.Body).Decode(&messages); err != nil || len(messages) != 1 {
+					t.Fatalf("messages=%v err=%v", messages, err)
 				}
-				checkDot(body.Result, !known)
+				checkDot(messages[0], !known)
 			case err := <-failed:
 				t.Fatal(err)
 			}

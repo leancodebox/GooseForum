@@ -223,15 +223,13 @@ export interface ImageUploadInitResult {
 
 export interface SiteStatusPayload { publicMaxTopicId?: number; deploymentId: string; unread?: UnreadStatusPayload }
 
-export interface SiteEventsPayload {
-  deploymentId: string
-  publicMaxTopicId?: number
-  unread?: Omit<UnreadStatusPayload, 'notifications'>
-  event?:
-    | { channel: 'me'; type: 'notifications.changed'; data: { notifications: boolean } }
-    | { channel: 'me'; type: 'moderation.changed'; data: { moderationReports: boolean } }
-    | { channel: 'site'; type: 'topics.publicMaxChanged'; data: { publicMaxTopicId: number } }
-}
+export type SiteEvent =
+  | { channel: 'site'; type: 'status.snapshot'; data: Omit<SiteStatusPayload, 'unread'> & { unread?: Partial<UnreadStatusPayload> } }
+  | { channel: 'me'; type: 'notifications.changed'; data: { notifications: boolean } }
+  | { channel: 'me'; type: 'moderation.changed'; data: { moderationReports: boolean } }
+  | { channel: 'site'; type: 'topics.publicMaxChanged'; data: { publicMaxTopicId: number } }
+
+export type SiteEventsPayload = SiteEvent[]
 
 export interface GooseSiteApi {
   events(notifications?: boolean, signal?: AbortSignal, known?: { publicMaxTopicId?: number; moderationReports?: boolean }): Promise<SiteEventsPayload>

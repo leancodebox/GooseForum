@@ -574,3 +574,13 @@ describe('API client', () => {
     await expect(client.api.status()).rejects.toBeInstanceOf(GooseProtocolError)
   })
 })
+
+it('reads the events response directly and handles an empty HTTP 503', async () => {
+  const event = [{ channel: 'me', type: 'notifications.changed', data: { notifications: true } }]
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(jsonResponse(event))
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+  const client = createGooseClient({ fetch })
+  await expect(client.api.events(false)).resolves.toEqual(event)
+  await expect(client.api.events(true)).rejects.toMatchObject({ status: 503 })
+})

@@ -1,7 +1,7 @@
 import { Button } from "@gooseforum/ui/components/button"
 import { RefreshCw } from "lucide-react"
 import { useEffect, useState } from 'react'
-import type { GooseSiteApi } from '@gooseforum/client'
+import type { GooseSiteApi, UnreadStatusPayload } from '@gooseforum/client'
 import { announceUnreadStatus, unreadStatusEvent, announcePublicTopicMax } from '@gooseforum/runtime'
 
 export function SiteStatusNotice({ api, initialDeployment, admin = false }: {
@@ -52,30 +52,41 @@ export function SiteStatusNotice({ api, initialDeployment, admin = false }: {
       const timeout = window.setTimeout(() => controller.abort(), initializing ? 10_000 : 35_000)
       try {
         const calibrate = Date.now() >= nextSnapshot
-        const status = initialized
-          ? await api.events(calibrate ? undefined : notifications, controller.signal, calibrate ? undefined : { publicMaxTopicId, moderationReports })
-          : await api.status(controller.signal)
+        const events = initializing
+          ? [{ type: 'status.snapshot' as const, data: await api.status(controller.signal) }]
+          : await api.events(calibrate ? undefined : notifications, controller.signal, calibrate ? undefined : { publicMaxTopicId, moderationReports })
         if (stopped || controller.signal.aborted) return
-        if (!initializing && (calibrate || !('event' in status))) nextSnapshot = Date.now() + 25_000
-        retryWindow = 3_000
         initialized = true
-        const event = 'event' in status ? status.event : undefined
-        const maximum = event?.type === 'topics.publicMaxChanged' ? event.data.publicMaxTopicId : status.publicMaxTopicId
-        if (typeof maximum === 'number') {
-          publicMaxTopicId = maximum
-          announcePublicTopicMax(maximum)
-        }
-        delay = initializing ? 0 : (status.unread || event || publicMaxTopicId !== undefined) ? 100 : 30_000
-        if (generation === unreadGeneration) {
-          const update = { ...status.unread }
-          if (event?.type === 'notifications.changed' || event?.type === 'moderation.changed') {
-            Object.assign(update, event.data)
+        retryWindow = 3_000
+        let receivedUpdate = false
+        const unread: Partial<UnreadStatusPayload> = {}
+        for (const event of events) {
+          switch (event.type) {
+            case 'status.snapshot': {
+              const { deploymentId, publicMaxTopicId: maximum } = event.data
+              if (!initializing) nextSnapshot = Date.now() + 25_000
+              if (deploymentId) {
+                baseline ??= deploymentId
+                if (deploymentId !== baseline) setAvailable(deploymentId)
+              }
+              if (typeof maximum === 'number') publicMaxTopicId = maximum
+              Object.assign(unread, event.data.unread)
+              receivedUpdate ||= Boolean(event.data.unread)
+              break
+            }
+            case 'topics.publicMaxChanged':
+              publicMaxTopicId = event.data.publicMaxTopicId
+              break
+            case 'notifications.changed':
+            case 'moderation.changed':
+              Object.assign(unread, event.data)
+              receivedUpdate = true
+              break
           }
-          if (Object.keys(update).length) announceUnreadStatus(update)
         }
-        if (typeof status.deploymentId !== 'string' || !status.deploymentId) return
-        baseline ??= status.deploymentId
-        if (status.deploymentId !== baseline) setAvailable(status.deploymentId)
+        if (publicMaxTopicId !== undefined) announcePublicTopicMax(publicMaxTopicId)
+        if (generation === unreadGeneration && Object.keys(unread).length) announceUnreadStatus(unread)
+        delay = initializing ? 0 : (receivedUpdate || publicMaxTopicId !== undefined) ? 100 : 30_000
       } catch {
         if (!stopped && !isHidden()) {
           delay = retryWindow * (0.5 + Math.random() * 0.5)

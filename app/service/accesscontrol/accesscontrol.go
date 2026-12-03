@@ -16,6 +16,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/accessGroupMembers"
 	"github.com/leancodebox/GooseForum/app/models/forum/accessGroups"
 	"github.com/leancodebox/GooseForum/app/models/forum/categoryGroupPermissions"
+	"github.com/leancodebox/GooseForum/app/models/forum/moderators"
 	"github.com/leancodebox/GooseForum/app/models/forum/rolePermissionRs"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
@@ -422,6 +423,29 @@ func NewResolver(
 }
 
 func (resolver *Resolver) Resolve(userID uint64) (Snapshot, error) {
+	snapshot, err := resolver.resolveBase(userID)
+	if err == nil && userID != 0 && !snapshot.globalManage && resolver.moderationScope != nil {
+		snapshot.applyModeratorScope(resolver.moderationScope(userID))
+	}
+	return snapshot, err
+}
+
+// ResolveForSiteStatus rechecks moderator grants at delivery, even if the
+// writer was another instance and the local moderator snapshot is still warm.
+func ResolveForSiteStatus(ctx context.Context, userID uint64) (Snapshot, error) {
+	snapshot, err := Default.resolveBase(userID)
+	if err != nil || userID == 0 || snapshot.globalManage {
+		return snapshot, err
+	}
+	global, ids, err := moderators.EnabledScope(ctx, userID)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	snapshot.applyModeratorScope(global, ids)
+	return snapshot, nil
+}
+
+func (resolver *Resolver) resolveBase(userID uint64) (Snapshot, error) {
 	if resolver == nil || resolver.store == nil {
 		return Snapshot{}, errors.New("access control resolver is not configured")
 	}
@@ -486,29 +510,25 @@ func (resolver *Resolver) Resolve(userID uint64) (Snapshot, error) {
 		listCacheAudience: listCacheAudience,
 		listCacheable:     listCacheable,
 	}
-	if userID == 0 {
-		return snapshot, nil
-	}
-	if resolver.globalContentManager != nil && resolver.globalContentManager(userID) {
+	if userID != 0 && resolver.globalContentManager != nil && resolver.globalContentManager(userID) {
 		snapshot.globalManage = true
 		snapshot.listCacheable = false
-		return snapshot, nil
-	}
-	if resolver.moderationScope != nil {
-		global, categoryIDs := resolver.moderationScope(userID)
-		if global {
-			snapshot.globalManage = true
-			snapshot.listCacheable = false
-			return snapshot, nil
-		}
-		for _, categoryID := range categoryIDs {
-			if categoryID > 0 {
-				snapshot.levels[categoryID] = CapabilityManage
-				snapshot.listCacheable = false
-			}
-		}
 	}
 	return snapshot, nil
+}
+
+func (snapshot *Snapshot) applyModeratorScope(global bool, categoryIDs []uint64) {
+	if global {
+		snapshot.globalManage = true
+		snapshot.listCacheable = false
+		return
+	}
+	for _, categoryID := range categoryIDs {
+		if categoryID > 0 {
+			snapshot.levels[categoryID] = CapabilityManage
+			snapshot.listCacheable = false
+		}
+	}
 }
 
 func (resolver *Resolver) InvalidateUser(userID uint64) {

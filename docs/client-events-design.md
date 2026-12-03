@@ -24,7 +24,7 @@ GooseForum 沿用“服务端决定受众”的做法。分类举报写入后按
 当前长轮询协议详见[统一站点状态检测](site-status.md)。
 
 1. 页面启动时调用一次 `GET /api/forum/status`，初始化公开主题最大 ID 和当前用户的未读状态。游客只初始化公开状态。
-2. 事件通道首次连接成功时返回 `deploymentId`，空事件响应也携带该值。前端与本页 HTML 中的版本比较，有差异就提示刷新，由用户决定刷新时机。
+2. 事件通道首次连接成功时返回 `deploymentId`，空闲校准快照也携带该值。前端与本页 HTML 中的版本比较，有差异就提示刷新，由用户决定刷新时机。
 3. 后续主题和未读状态变化通过同一事件通道更新页面。切换到该流程后移除原有的 `/status` 定时器。
 
 ## 消息结构与代码接入
@@ -48,7 +48,7 @@ type Message struct {
 例如，一条公开消息独立编码为：
 
 ```json
-{"channel":"site","type":"topics.publicMaxChanged","data":{"publicMaxTopicId":120}}
+[{"channel":"site","type":"topics.publicMaxChanged","data":{"publicMaxTopicId":120}}]
 ```
 
 频道表示投递范围，服务端根据当前身份决定可接收的消息。`me` 在接收端代表当前用户。业务代码以具名载荷构造消息，编码层负责序列化，宿主层按类型分派。后续可以注册新类型及其处理函数；旧客户端可跳过未知类型。
