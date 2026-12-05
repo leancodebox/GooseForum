@@ -10,6 +10,8 @@ func RegisterByGin(ginApp *gin.Engine) {
 	// 基础中间件
 	ginApp.Use(middleware.Recovery())
 	ginApp.Use(middleware.SiteMaintenance)
+	// 预加载中间件
+    ginApp.Use(middleware.PreloadMiddleware)
 	ginApp.Use(middleware.SiteInfo)
 	// 访问日志中间件
 	ginApp.Use(middleware.AccessLog)
