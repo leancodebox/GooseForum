@@ -20,6 +20,7 @@ func SecurityHeader(c *gin.Context) {
 		csp := "default-src 'self'; " +
 			"script-src 'self' 'unsafe-inline' " + domains + "; " +
 			"style-src 'self' 'unsafe-inline'; " + domains + "; " +
+			"worker-src 'self' blob:; " +
 			"img-src * data: blob:; " +
 			"font-src 'self' data: " + domains + "; " +
 			"connect-src 'self' " + domains + "; " +
