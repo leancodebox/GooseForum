@@ -8,11 +8,11 @@ import (
 
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 )
-// PreloadDomain 预加载域名列表
+// PreloadDomain is a list of domains for preloading specified domains.
 var PreloadDomain = preferences.GetStringSlice("app.preconnect_urls")
-// PreloadMiddleware 预加载中间件
+// PreloadMiddleware sets the Link header for preloading specified domains.
 func PreloadMiddleware(c *gin.Context) {
-	if len(PreloadDomain) == 0 {
+	if len(PreloadDomain) == 0 || c.Request.Method != "GET" {
 		return
 	}
 

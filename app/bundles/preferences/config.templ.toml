@@ -35,6 +35,9 @@ idleTimeoutSeconds = 120
 [authsession]
 validTime = 604800
 
+[security]
+csp_domains = [""]
+
 [cache]
 # memory uses local caches plus Badger for topic and resend state. Restart after changes.
 driver = "memory"
