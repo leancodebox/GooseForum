@@ -27,6 +27,7 @@ type Config struct {
 	MaxIdleConnections int
 	MaxOpenConnections int
 	MaxLifeSeconds     int
+	PrepareStmt        bool
 }
 
 type Connect struct {
@@ -58,6 +59,7 @@ func GetConnectByPreferences(preferences preferences.ExclusivePreferences) Conne
 		MaxIdleConnections: preferences.GetInt(`maxIdleConnections`, 2),
 		MaxOpenConnections: preferences.GetInt(`maxOpenConnections`, 2),
 		MaxLifeSeconds:     preferences.GetInt(`maxLifeSeconds`, 60),
+		PrepareStmt:        preferences.GetBool(`PrepareStmt`, true),
 	}
 	return GetConnect(c)
 }
@@ -69,16 +71,16 @@ func GetConnect(config Config) Connect {
 	switch strings.ToLower(strings.TrimSpace(config.Connection)) {
 	case "sqlite":
 		slog.Info("use sqlite")
-		dbIns, err = connectSqlLiteDB(config.DbPath)
+		dbIns, err = connectSqlLiteDB(config.DbPath, config.PrepareStmt)
 	case "mysql":
 		slog.Info("use mysql")
-		dbIns, err = connectMysqlDB(config.DbUrl)
+		dbIns, err = connectMysqlDB(config.DbUrl, config.PrepareStmt)
 	case "postgres", "postgresql":
 		slog.Info("use postgresql")
-		dbIns, err = connectPostgresDB(config.DbUrl)
+		dbIns, err = connectPostgresDB(config.DbUrl, config.PrepareStmt)
 	default:
 		slog.Info("use sqlite because unselect db")
-		dbIns, err = connectSqlLiteDB(config.DbPath)
+		dbIns, err = connectSqlLiteDB(config.DbPath, config.PrepareStmt)
 	}
 
 	if err != nil {
@@ -106,7 +108,7 @@ func GetConnect(config Config) Connect {
 	return Connect{Config: config, Connect: dbIns, Error: err}
 }
 
-func connectMysqlDB(dbUrl string) (*gorm.DB, error) {
+func connectMysqlDB(dbUrl string, PrepareStmt bool) (*gorm.DB, error) {
 	// 初始化 MySQL 连接信息
 	gormConfig := mysql.New(mysql.Config{
 		DSN: dbUrl,
@@ -115,13 +117,16 @@ func connectMysqlDB(dbUrl string) (*gorm.DB, error) {
 	// 准备数据库连接池
 	db, err := gorm.Open(gormConfig, &gorm.Config{
 		Logger: logging.NewGormLoggerWithDefault(),
+		PrepareStmt: PrepareStmt,
 	})
 	return db, err
 }
 
-func connectPostgresDB(dbUrl string) (*gorm.DB, error) {
+func connectPostgresDB(dbUrl string, PrepareStmt bool) (*gorm.DB, error) {
 	return gorm.Open(postgresDialector(dbUrl), &gorm.Config{
 		Logger: logging.NewGormLoggerWithDefault(),
+		//If using PgBouncer, please turn it off
+		PrepareStmt: PrepareStmt,
 	})
 }
 
@@ -129,7 +134,7 @@ func postgresDialector(dbUrl string) gorm.Dialector {
 	return postgres.Open(dbUrl)
 }
 
-func connectSqlLiteDB(dbPath string) (*gorm.DB, error) {
+func connectSqlLiteDB(dbPath string, PrepareStmt bool) (*gorm.DB, error) {
 	if dbPath == "" {
 		dbPath = ":memory:"
 	} else if dbPath == ":memory:" {
@@ -151,6 +156,7 @@ func connectSqlLiteDB(dbPath string) (*gorm.DB, error) {
 
 	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{
 		Logger: logging.NewGormLoggerWithDefault(),
+		PrepareStmt: PrepareStmt,
 	})
 
 	return db, err

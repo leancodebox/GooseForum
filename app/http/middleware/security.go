@@ -18,7 +18,7 @@ func SecurityHeader(c *gin.Context) {
 		domains := strings.Join(SecurityCSP, " ")
 
 		csp := "default-src 'self'; " +
-			"script-src 'unsafe-inline' " + domains + "; " +
+			"script-src 'self' 'unsafe-inline' " + domains + "; " +
 			"style-src 'self' 'unsafe-inline'; " +
 			"img-src * data: blob:; " +
 			"font-src 'self' data: " + domains + "; " +

@@ -36,6 +36,8 @@ idleTimeoutSeconds = 120
 validTime = 604800
 
 [security]
+# CSP安全头设置
+# 比如["https://example.com", "https://github.com"]
 csp_domains = [""]
 
 [cache]
@@ -62,6 +64,8 @@ path = "./storage/database/sqlite.db"# :memory:|./storage/database/sqlite.db
 maxIdleConnections = 3
 maxOpenConnections = 5
 maxLifeSeconds = 300
+# SQL语句预编译
+PrepareStmt = true
 
 [db.file]
 connection = "sqlite" # sqlite | mysql | postgres
@@ -98,6 +102,10 @@ pathStyle = false
 # service to be reachable before the application starts serving requests.
 url = ""
 masterkey = ""
+maxIdleConns = 10
+maxIdleConnsPerHost = 100
+connMaxLifetime = 30 
+retries = 3
 
 [log]
 type = "file"# LOG_TYPE stdout,file
