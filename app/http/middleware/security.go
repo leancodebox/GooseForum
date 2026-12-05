@@ -12,14 +12,14 @@ var SecurityCSP = preferences.GetStringSlice("security.csp_domains")
 
 // SecurityHeader sets the default browser security headers.
 func SecurityHeader(c *gin.Context) {
-	// If the CSP configuration is not empty or the request method is GET, set the Content-Security-Policy header.
-	if len(SecurityCSP) > 0 || c.Request.Method == "GET" {
+	// Set Content Security Policy (CSP) header if configured and the request is a GET request for HTML content.
+	if len(SecurityCSP) > 0 && c.Request.Method == "GET" && strings.Contains(c.GetHeader("Accept"), "text/html") {
 		// Join the list of domains into a single string for the CSP header.
 		domains := strings.Join(SecurityCSP, " ")
 
 		csp := "default-src 'self'; " +
 			"script-src 'self' 'unsafe-inline' " + domains + "; " +
-			"style-src 'self' 'unsafe-inline'; " +
+			"style-src 'self' 'unsafe-inline'; " + domains + "; " +
 			"img-src * data: blob:; " +
 			"font-src 'self' data: " + domains + "; " +
 			"connect-src 'self' " + domains + "; " +
