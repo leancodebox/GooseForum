@@ -14,6 +14,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/http/middleware"
 	"github.com/leancodebox/GooseForum/app/service/permission"
 	"github.com/leancodebox/GooseForum/resource"
+	"github.com/leancodebox/GooseForum/app/service/wsservice"
 )
 
 func gzipEnabled() bool {
@@ -97,6 +98,18 @@ func siteInfoRoute(ginApp *gin.Engine) {
 	ginApp.GET("/rss.xml", controllers.RenderRss)
 }
 
+func websocketRoute(ginApp *gin.Engine) {
+	ginApp.GET("/ws", func(c *gin.Context) {
+		if c.IsWebsocket() {
+		  forum.HandleWS(wsservice.WSHub, c, func(ctx *gin.Context) uint64 {
+			    userId := middleware.SessionAuthGetUserId(ctx)
+		    	return userId
+		   })	
+        } else {
+			c.Redirect(http.StatusFound, "/")
+		}
+	})
+}	
 func apiRoute(ginApp *gin.Engine) {
 	baseApi := ginApp.Group("api")
 

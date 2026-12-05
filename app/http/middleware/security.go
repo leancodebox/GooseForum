@@ -17,16 +17,16 @@ func SecurityHeader(c *gin.Context) {
 		// Join the list of domains into a single string for the CSP header.
 		domains := strings.Join(SecurityCSP, " ")
 
-		csp := "default-src 'self'; " +
-			"script-src 'self' 'unsafe-inline' " + domains + "; " +
-			"style-src 'self' 'unsafe-inline'; " + domains + "; " +
-			"worker-src 'self' blob:; " +
-			"img-src * data: blob:; " +
-			"font-src 'self' data: " + domains + "; " +
-			"connect-src 'self' " + domains + "; " +
-			"frame-src 'self'; " +
-			"object-src 'none'; " +
-			"base-uri 'self'"
+    csp := "default-src 'self'; " +
+        "script-src 'self' 'unsafe-inline' " + domains + "; " +
+        "style-src 'self' 'unsafe-inline' " + domains + "; " +
+        "worker-src 'self' blob:; " +
+        "img-src * data: blob:; " +
+        "font-src 'self' data: " + domains + "; " +
+        "connect-src 'self' " + domains + "; " +
+        "frame-src 'self'; " +
+        "object-src 'none'; " +
+        "base-uri 'self'"
 
 		c.Header("Content-Security-Policy", csp)
 	}

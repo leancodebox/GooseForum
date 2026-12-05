@@ -43,5 +43,8 @@ func Handlers() []cqrs.EventHandler {
 		cqrs.NewEventHandler("HttpNotifyCommentCreatedHandler", handleHttpNotifyCommentCreated),
 		cqrs.NewEventHandler("HttpNotifyUserSignUpHandler", handleHttpNotifyUserSignUp),
 		cqrs.NewEventHandler("HttpNotifyReportCreatedHandler", handleHttpNotifyReportCreated),
+
+	    // WebSocket 实时通知
+        cqrs.NewEventHandler("WebSocketCommentCreatedHandler", handleWebSocketCommentCreated),
 	}
 }

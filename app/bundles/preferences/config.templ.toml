@@ -117,4 +117,9 @@ maxBackUps = 30 # 最大保留文件数量
 slowSQL = true
 slowSQLThreshold = "200ms"
 
+[websocket]
+# 允许的Origins
+# 比如["github.com", "127.0.0.1:*"]
+allowed_origins = []
+
 # end #
