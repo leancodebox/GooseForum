@@ -36,7 +36,7 @@ import { prepareAdminListData, type AdminListData } from './list-data'
 import { errorMessage } from './error-message'
 import { AdminPermission, hasAdminPermission } from './access'
 
-import { DashboardPage, CategoriesManagementPage, AccessGroupsManagementPage, RolesManagementPage, UsersManagementPage, RegistrationInvitationsPage, PostsManagementPage, LinksManagementPage, SponsorsManagementPage, BadgesManagementPage, FileResourcesManagementPage, OptRecordsManagementPage, SiteInfoManagementPage, SiteChromeManagementPage, MailSettingsPage, SecuritySettingsPage, PostingSettingsPage, AnnouncementSettingsPage, HttpNotifySettingsPage, SensitiveWordsSettingsPage, OAuthSettingsPage, OIDCProviderSettingsPage, prepareAdminPage } from './page-registry'
+import { DashboardPage, CategoriesManagementPage, AccessGroupsManagementPage, RolesManagementPage, UsersManagementPage, RegistrationInvitationsPage, PostsManagementPage, LinksManagementPage, SponsorsManagementPage, BadgesManagementPage, FileResourcesManagementPage, OptRecordsManagementPage, SiteInfoManagementPage, SiteChromeManagementPage, StoragePage, MailSettingsPage, SecuritySettingsPage, PostingSettingsPage, AnnouncementSettingsPage, HttpNotifySettingsPage, SensitiveWordsSettingsPage, OAuthSettingsPage, OIDCProviderSettingsPage, prepareAdminPage } from './page-registry'
 
 const SettingsSectionLayout = lazy(() => import('./components/settings-section-layout').then(module => ({ default: module.SettingsSectionLayout })))
 const Toaster = lazy(() => import('@gooseforum/ui/components/sonner').then(module => ({ default: module.Toaster })))
@@ -301,6 +301,7 @@ export function AdminApp({ page, api, initialListData, navigateArea }: { navigat
           ? <SiteInfoManagementPage api={api} text={settingsText} onDefaultLocaleSaved={setDefaultLocale} />
         : pathname === '/admin/settings/site-chrome'
           ? <SiteChromeManagementPage api={api} text={settingsText} layout={page.layout} />
+        : pathname === '/admin/settings/storage' ? <StoragePage api={api} text={text} />
         : pathname === '/admin/settings/mail'
           ? <MailSettingsPage api={api} text={systemSettingsText} />
         : pathname === '/admin/settings/security'

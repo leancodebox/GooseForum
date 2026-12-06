@@ -41,6 +41,7 @@ export const OptRecordsManagementPage = preparedPage('admin:/admin/opt-records',
 export const AuthLogsPage = preparedPage('admin:/admin/auth-logs', loadAuthLogsPage)
 export const SiteInfoManagementPage = preparedPage('admin:/admin/settings/site-info', loadSiteInfoPage)
 export const SiteChromeManagementPage = preparedPage('admin:/admin/settings/site-chrome', loadSiteChromePage)
+export const StoragePage = preparedPage('admin:/admin/settings/storage', () => import('./pages/storage-page').then(m => ({default: m.StoragePage})))
 export const MailSettingsPage = preparedPage('admin:/admin/settings/mail', loadMailPage)
 export const SecuritySettingsPage = preparedPage('admin:/admin/settings/security', loadSecurityPage)
 export const PostingSettingsPage = preparedPage('admin:/admin/settings/posting', loadPostingPage)

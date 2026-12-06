@@ -1,0 +1,282 @@
+package filestorage
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/leancodebox/GooseForum/app/bundles/preferences"
+	"github.com/leancodebox/GooseForum/app/models/filemodel/filedata"
+	p "github.com/leancodebox/GooseForum/app/models/filemodel/storageprofile"
+)
+
+func setupProfiles(t *testing.T) {
+	t.Helper()
+	setupDatabaseStoreTest(t)
+	db := p.DB()
+	if err := db.AutoMigrate(&p.Connection{}, &p.Settings{}); err != nil {
+		t.Fatal(err)
+	}
+	for _, model := range []any{&p.Connection{}, &p.Settings{}} {
+		if err := db.Where("1=1").Delete(model).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	setStoragePreference(t, "app.secretKey", base64.RawURLEncoding.EncodeToString(make([]byte, 32)))
+}
+func TestImportedS3RemainsReadableAfterSwitch(t *testing.T) {
+	setupProfiles(t)
+	// Serve only the old bucket. Requests sent to the new bucket must fail.
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasPrefix(r.URL.Path, "/old-bucket/") {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "image/png")
+		w.Header().Set("Content-Length", "3")
+		w.Header().Set("Last-Modified", time.Now().UTC().Format(http.TimeFormat))
+		w.Header().Set("ETag", `"1234"`)
+		if r.Method == "GET" {
+			io.WriteString(w, "old")
+		}
+	}))
+	defer server.Close()
+	for k, v := range map[string]any{"driver": "s3", "s3.endpoint": server.URL, "s3.pathStyle": true, "s3.bucket": "old-bucket", "s3.accessKey": "old-access", "s3.secretKey": "sensitive-example", "s3.publicUrl": "https://cdn.example/old", "s3.region": "us-east-1"} {
+		setStoragePreference(t, "storage."+k, v)
+	}
+	ctx := context.Background()
+	if _, err := filedata.CreateFileMetadata(ctx, 1, "old.png", "image/png", 3, S3Driver); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := filedata.MarkFileReady(ctx, "old.png"); err != nil {
+		t.Fatal(err)
+	}
+	if err := Initialize(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := BeginDirectUpload(ctx, DirectUploadRequest{Name: "pending.png", ContentType: "image/png", Size: 3, UserId: 1}); err != nil {
+		t.Fatal(err)
+	}
+	overview, err := StorageOverview(ctx)
+	if err != nil || overview.ImageConnectionID != p.Legacy {
+		t.Fatalf("legacy import failed: %v", err)
+	}
+	raw, _ := json.Marshal(overview)
+	if strings.Contains(string(raw), "sensitive-example") {
+		t.Fatal("credentials in response")
+	}
+	loc := overview.Connections[0].Location
+	loc.Bucket = "new-bucket"
+	loc.PublicURL = "https://cdn.example/new"
+	id, err := SaveConnection(ctx, "", ConnectionInput{Revision: 1, Name: "second", Driver: "s3", Purpose: "image", Location: &loc, Credentials: Credentials{AccessKey: "new-access", SecretKey: "new-secret"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = SelectConnections(ctx, p.Settings{Revision: 1, ImageConnectionID: id, AttachmentConnectionID: p.Database}); !errors.Is(err, ErrConflict) {
+		t.Fatalf("stale selection: %v", err)
+	}
+	if err = SelectConnections(ctx, p.Settings{Revision: 2, ImageConnectionID: id, AttachmentConnectionID: p.Database}); err != nil {
+		t.Fatal(err)
+	}
+	if err = SetArchived(ctx, p.Legacy, 3, true); err != nil {
+		t.Fatal(err)
+	}
+	preferences.Set("storage.driver", "unknown")
+	if err = Initialize(ctx); err != nil {
+		t.Fatalf("re-read legacy settings: %v", err)
+	}
+	m, err := CompleteDirectUpload(ctx, CompleteDirectUploadRequest{Name: "pending.png", UserId: 1})
+	if err != nil || m.StorageConnectionID != p.Legacy {
+		t.Fatalf("complete on old bucket: %v", err)
+	}
+	o, err := Open(ctx, "old.png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := io.ReadAll(o.Body)
+	o.Body.Close()
+	if err != nil || string(data) != "old" || o.Metadata.GetAccessPath() != "https://cdn.example/old/old.png" {
+		t.Fatalf("old image: %q %v", data, err)
+	}
+	next, err := BeginDirectUpload(ctx, DirectUploadRequest{Name: "next.png", ContentType: "image/png", Size: 3, UserId: 1})
+	if err != nil || next.Metadata.StorageConnectionID != id || !strings.Contains(next.Upload.URL, "new-bucket") {
+		t.Fatalf("new image target: %v", err)
+	}
+	page := filedata.FileResourcePage(1, 10)
+	for _, item := range page.List {
+		if !strings.HasPrefix(item.URL, "https://cdn.example/old/") {
+			t.Fatalf("list URL %q", item.URL)
+		}
+	}
+	selection := p.Settings{Revision: 4, ImageConnectionID: p.Legacy, AttachmentConnectionID: p.Database}
+	if err = SelectConnections(ctx, selection); err == nil {
+		t.Fatal("archived connection selected")
+	}
+	if err = SetArchived(ctx, p.Legacy, 3, false); !errors.Is(err, ErrConflict) {
+		t.Fatalf("stale restore: %v", err)
+	}
+	if err = SetArchived(ctx, p.Legacy, 4, false); err != nil {
+		t.Fatal(err)
+	}
+	restored, err := StorageOverview(ctx)
+	if err != nil || restored.ImageConnectionID != id || restored.AttachmentConnectionID != p.Database || restored.Revision != 5 {
+		t.Fatalf("restoring changed write destinations or unexpected revision: %v", err)
+	}
+	selection.Revision = restored.Revision
+	if err = SelectConnections(ctx, selection); err != nil {
+		t.Fatalf("select restored connection: %v", err)
+	}
+}
+func TestOpenListRefreshAndPrivateDownload(t *testing.T) {
+	var calls, puts int
+	var base string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/auth/login":
+			calls++
+			json.NewEncoder(w).Encode(map[string]any{"code": 200, "data": map[string]string{"token": strconv.Itoa(calls)}})
+		case "/api/fs/put":
+			puts++
+			data, _ := io.ReadAll(r.Body)
+			if string(data) != "abc" {
+				t.Error("upload replay lost body")
+			}
+			if puts == 1 {
+				io.WriteString(w, `{"code":401}`)
+			} else {
+				io.WriteString(w, `{"code":200}`)
+			}
+		case "/api/fs/get":
+			json.NewEncoder(w).Encode(map[string]any{"code": 200, "data": map[string]string{"raw_url": base + "/raw"}})
+		case "/raw":
+			if r.Header.Get("Authorization") != "" {
+				t.Error("raw download leaked authorization")
+			}
+			http.NotFound(w, r)
+		case "/api/fs/remove":
+			io.WriteString(w, `{"code":500,"message":"permission denied"}`)
+		}
+	}))
+	defer server.Close()
+	base = server.URL
+	o, err := newOpenList(p.Location{BaseURL: base, Dir: "/attachments"}, Credentials{Username: "test", Password: "private"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if err = o.Put(ctx, WriteRequest{Name: "x", Data: []byte("abc"), Size: 3}); err != nil || calls != 2 || puts != 2 {
+		t.Fatalf("refresh: %d %d %v", calls, puts, err)
+	}
+	if _, err = o.Open(ctx, "x"); err == nil {
+		t.Fatal("raw download returned 404")
+	}
+	if err = o.Delete(ctx, "x"); err == nil {
+		t.Fatal("ignored removal failure")
+	}
+}
+
+func TestMissingLegacySettingsCanBeCompletedOnce(t *testing.T) {
+	setupProfiles(t)
+	ctx := context.Background()
+	for k, v := range map[string]string{"driver": "database", "s3.endpoint": "", "s3.bucket": "", "s3.accessKey": "", "s3.secretKey": ""} {
+		setStoragePreference(t, "storage."+k, v)
+	}
+	if _, err := filedata.CreateFileMetadata(ctx, 1, "old.png", "image/png", 3, "s3"); err != nil {
+		t.Fatal(err)
+	}
+	errs := make(chan error, 2)
+	for range 2 {
+		go func() { errs <- Initialize(ctx) }()
+	}
+	for range 2 {
+		if err := <-errs; err != nil {
+			t.Fatal(err)
+		}
+	}
+	view, err := StorageOverview(ctx)
+	if err != nil || view.Revision != 1 || view.ImageConnectionID != p.Database || len(view.Connections) != 1 || view.Connections[0].Configured["accessKey"] {
+		t.Fatalf("legacy placeholder: %v", err)
+	}
+	in := ConnectionInput{Revision: 1, Location: &p.Location{Endpoint: "https://objects.example", Bucket: "restored"}, Credentials: Credentials{AccessKey: "old", SecretKey: "old-secret", SessionToken: "optional"}}
+	if _, err = SaveConnection(ctx, p.Legacy, in); err != nil {
+		t.Fatal(err)
+	}
+	in.Revision = 2
+	in.Location.Bucket = "different"
+	if _, err = SaveConnection(ctx, p.Legacy, in); err == nil {
+		t.Fatal("legacy location changed")
+	}
+	if _, err = SaveConnection(ctx, p.Legacy, ConnectionInput{Revision: 2, ClearSessionToken: true}); err != nil {
+		t.Fatal(err)
+	}
+	var stored p.Connection
+	if err = p.DB().First(&stored, "id = ?", p.Legacy).Error; err != nil {
+		t.Fatal(err)
+	}
+	secrets, err := decrypt(stored)
+	if err != nil || secrets.SecretKey != "old-secret" || secrets.SessionToken != "" || strings.Contains(stored.Credentials, "old-secret") {
+		t.Fatal("secret retention or encryption failed")
+	}
+}
+
+func TestOpenListCanceledLoginWaiter(t *testing.T) {
+	entered := make(chan struct{})
+	release := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		close(entered)
+		<-release
+		io.WriteString(w, `{"code":200,"data":{"token":"test"}}`)
+	}))
+	defer server.Close()
+	defer close(release)
+	store, err := newOpenList(p.Location{BaseURL: server.URL, Dir: "/private"}, Credentials{Username: "test", Password: "private"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	go store.auth(t.Context(), "")
+	<-entered
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	done := make(chan error, 1)
+	go func() { _, err := store.auth(ctx, ""); done <- err }()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("waiter error = %v", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("canceled waiter blocked by in-flight login")
+	}
+}
+
+func TestPrivateBucketRejectsEquivalentImageEndpoint(t *testing.T) {
+	setupProfiles(t)
+	setStoragePreference(t, "storage.driver", "database")
+	if err := Initialize(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	loc := p.Location{Endpoint: "https://objects.example", Bucket: "shared-bucket"}
+	in := ConnectionInput{Revision: 1, Name: "Images", Purpose: "image", Driver: "s3", Location: &loc, Credentials: Credentials{AccessKey: "test", SecretKey: "secret"}}
+	if _, err := SaveConnection(t.Context(), "", in); err != nil {
+		t.Fatal(err)
+	}
+	loc.Endpoint = "objects.example:443"
+	loc.Secure = true
+	in.Purpose = "attachment"
+	in.Revision = 2
+	if _, err := SaveConnection(t.Context(), "", in); err == nil {
+		t.Fatal("same bucket accepted for private attachments")
+	}
+	loc.Bucket = "private-bucket"
+	if _, err := SaveConnection(t.Context(), "", in); err != nil {
+		t.Fatalf("separate bucket rejected: %v", err)
+	}
+}

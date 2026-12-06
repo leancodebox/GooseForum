@@ -185,6 +185,7 @@ func apiRoute(ginApp *gin.Engine) {
 	chatApi.POST("mark-read", middleware.CheckWritableAccount, UpButterReq(api.MarkChatRead))
 
 	adminApi := baseApi.Group("admin", middleware.SessionAuthCheck, middleware.CheckWritableAccount)
+	api.RegisterStorage(adminApi.Group("storage", middleware.CheckPermission(permission.SiteManager)))
 	trustAdmin := adminApi.Group("", middleware.CheckPermission(permission.Admin))
 	trustAdmin.GET("get-trust-settings", UpButterReq(api.GetTrustSettings))
 	trustAdmin.POST("save-trust-settings", UpJsonReq(api.SaveTrustSettings))

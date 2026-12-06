@@ -93,7 +93,7 @@ func validateS3PublicURL(raw string) error {
 		return nil
 	}
 	parsed, err := url.Parse(raw)
-	if err != nil || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
+	if err != nil || parsed.Host == "" || parsed.User != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") {
 		return errors.New("s3 public URL must be a complete http or https URL")
 	}
 	if parsed.RawQuery != "" || parsed.Fragment != "" {
@@ -115,7 +115,7 @@ func normalizeS3Endpoint(raw string, secure bool) (string, bool, error) {
 		return strings.TrimSuffix(raw, "/"), secure, nil
 	}
 	parsed, err := url.Parse(raw)
-	if err != nil || parsed.Host == "" {
+	if err != nil || parsed.Host == "" || parsed.User != nil {
 		return "", false, errors.New("invalid s3 endpoint")
 	}
 	if parsed.Scheme != "http" && parsed.Scheme != "https" {

@@ -84,9 +84,7 @@ func pprofMux() *http.ServeMux {
 }
 
 func ginServe() {
-	if err := prepareServeRuntime(); err != nil {
-		panic(err)
-	}
+	preferences.OpenConfigChangeEvent()
 	port := preferences.GetString("server.port", 8080)
 	serverRuntime, err := newServeRuntime(port)
 	if err != nil {
@@ -100,14 +98,6 @@ func ginServe() {
 	fmt.Println("if in local you can http://localhost:" + port)
 
 	serverRuntime.wait()
-}
-
-func prepareServeRuntime() error {
-	if err := filestorage.ConfigureFromPreferences(); err != nil {
-		return fmt.Errorf("configure file storage: %w", err)
-	}
-	preferences.OpenConfigChangeEvent()
-	return nil
 }
 
 type serveRuntime struct {
@@ -173,6 +163,11 @@ func (r *serveRuntime) start() {
 	go func() {
 		if err := migration.M(); err != nil {
 			slog.Error("startup migration failed", "err", err)
+			r.requestShutdown()
+			return
+		}
+		if err := filestorage.Initialize(context.Background()); err != nil {
+			slog.Error("initialize file storage", "err", err)
 			r.requestShutdown()
 			return
 		}

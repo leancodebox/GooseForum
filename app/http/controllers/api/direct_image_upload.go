@@ -6,7 +6,10 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
+
+	"github.com/leancodebox/GooseForum/app/service/attachmentservice"
 
 	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
@@ -44,7 +47,12 @@ func initDirectImageUpload(c *gin.Context, adminUpload bool) {
 		c.JSON(http.StatusBadRequest, component.FailDataCode(component.MessageRequestParseFailed, component.MessageParams{"error": err.Error()}))
 		return
 	}
-	if !filestorage.SupportsDirectUpload() {
+	writer, err := filestorage.ImageWriter(c.Request.Context())
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, component.FailDataCode(component.MessageUploadSaveFailed, nil))
+		return
+	}
+	if !writer.SupportsDirectUpload() {
 		c.JSON(http.StatusOK, component.SuccessDataCode(directImageUploadInitResult{Mode: "proxy"}, component.MessageOperationSuccess, nil))
 		return
 	}
@@ -66,7 +74,7 @@ func initDirectImageUpload(c *gin.Context, adminUpload bool) {
 		return
 	}
 	name := filestorage.NewUploadName(request.Filename, time.Now().Format("2006/01/02"))
-	session, err := filestorage.BeginDirectUpload(c.Request.Context(), filestorage.DirectUploadRequest{
+	session, err := writer.BeginDirectUpload(c.Request.Context(), filestorage.DirectUploadRequest{
 		Name: name, ContentType: contentType, Size: request.Size, UserId: userId,
 	})
 	if err != nil {
@@ -88,7 +96,7 @@ func CompleteDirectAdminImageUpload(c *gin.Context) {
 
 func completeDirectImageUpload(c *gin.Context, adminUpload bool) {
 	var request directImageUploadCompleteRequest
-	if err := c.ShouldBindJSON(&request); err != nil || request.Name == "" {
+	if err := c.ShouldBindJSON(&request); err != nil || request.Name == "" || strings.HasPrefix(request.Name, attachmentservice.ObjectPrefix) {
 		c.JSON(http.StatusBadRequest, component.FailDataCode(component.MessageRequestInvalidParams, nil))
 		return
 	}
@@ -135,7 +143,7 @@ func completeDirectImageUpload(c *gin.Context, adminUpload bool) {
 
 func AbortDirectImageUpload(c *gin.Context) {
 	var request directImageUploadCompleteRequest
-	if err := c.ShouldBindJSON(&request); err != nil || request.Name == "" {
+	if err := c.ShouldBindJSON(&request); err != nil || request.Name == "" || strings.HasPrefix(request.Name, attachmentservice.ObjectPrefix) {
 		c.JSON(http.StatusBadRequest, component.FailDataCode(component.MessageRequestInvalidParams, nil))
 		return
 	}

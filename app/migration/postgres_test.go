@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/leancodebox/GooseForum/app/models/filemodel/filedata"
+	"github.com/leancodebox/GooseForum/app/models/filemodel/storageprofile"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -28,7 +29,7 @@ func TestPostgresSchemaMigration(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = sqlDB.Close() })
 
-	models := append(defaultSchemaModels(), &filedata.Entity{})
+	models := append(defaultSchemaModels(), &filedata.Entity{}, &storageprofile.Connection{}, &storageprofile.Settings{})
 	if err := db.AutoMigrate(models...); err != nil {
 		t.Fatalf("migrate PostgreSQL schema: %v", err)
 	}

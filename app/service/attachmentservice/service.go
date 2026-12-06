@@ -27,15 +27,6 @@ import (
 const ObjectPrefix = "attachment-"
 const HardMaxSize = 50 * 1024 * 1024
 
-// Attachments deliberately use the database store, independent of public image S3 settings.
-func store() *filestorage.Service {
-	s, err := filestorage.New(filestorage.NewDatabaseStore())
-	if err != nil {
-		panic(err)
-	}
-	return s
-}
-
 func fail(code string) error {
 	status := 400
 	if code == "permission.denied" {
@@ -141,13 +132,13 @@ func (u *Uploader) Upload(ctx context.Context, name string, body io.Reader) (att
 		return attachments.Info{}, err
 	}
 	objectName := ObjectPrefix + uuid.NewString()
-	_, err = store().Put(ctx, filestorage.PutRequest{Name: objectName, ContentType: "application/octet-stream", Size: int64(len(data)), UserId: userID, Data: data})
+	_, err = filestorage.Attachments().Put(ctx, filestorage.PutRequest{Name: objectName, ContentType: "application/octet-stream", Size: int64(len(data)), UserId: userID, Data: data})
 	if err != nil {
 		return attachments.Info{}, err
 	}
 	e := attachments.Entity{UserID: userID, ObjectName: objectName, Filename: name, Size: int64(len(data))}
 	if err = attachments.Create(&e); err != nil {
-		if cleanupErr := store().Delete(context.WithoutCancel(ctx), objectName); cleanupErr != nil {
+		if cleanupErr := filestorage.Attachments().Delete(context.WithoutCancel(ctx), objectName); cleanupErr != nil {
 			slog.Error("attachment upload cleanup failed", "name", objectName, "error", cleanupErr)
 		}
 		return attachments.Info{}, err
@@ -208,6 +199,9 @@ func Prepare(userID, postID uint64, current []attachments.Info, ids *[]uint64) (
 }
 
 func CanRead(userID uint64, e attachments.Entity) bool {
+	if e.Deleting {
+		return false
+	}
 	if e.PostID == 0 {
 		return userID != 0 && userID == e.UserID
 	}
@@ -244,7 +238,7 @@ func Open(ctx context.Context, userID, id uint64) (attachments.Entity, *filestor
 	if err != nil || !CanRead(userID, e) {
 		return e, nil, attachments.ErrInvalid
 	}
-	obj, err := store().Open(ctx, e.ObjectName)
+	obj, err := filestorage.Attachments().Open(ctx, e.ObjectName)
 	if err == nil && obj.Metadata.UserId != e.UserID {
 		_ = obj.Body.Close()
 		return e, nil, attachments.ErrInvalid
@@ -257,18 +251,18 @@ func Cancel(ctx context.Context, userID, id uint64) error {
 	if err != nil {
 		return err
 	}
-	removed, err := attachments.DeleteUnbound(id, userID)
+	removed, err := attachments.ClaimDeletion(id, userID)
 	if err != nil {
 		return err
 	}
-	if !removed {
+	if !removed && !(e.Deleting && e.PostID == 0 && e.UserID == userID) {
 		return attachments.ErrInvalid
 	}
-	if err := store().Delete(ctx, e.ObjectName); err != nil {
+	if err := filestorage.Attachments().DeleteIfExists(ctx, e.ObjectName); err != nil {
 		slog.Error("attachment object deletion failed", "name", e.ObjectName, "error", err)
 		return err
 	}
-	return nil
+	return attachments.FinishDeletion(id, userID)
 }
 
 func Cleanup(ctx context.Context) error {

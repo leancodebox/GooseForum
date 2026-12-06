@@ -13,7 +13,7 @@
 - `[authsession]` - 登录会话有效期
 - `[cache]` - 可替换业务缓存后端
 - `[db]` - 数据库配置
-- `[storage]` - 文件存储配置
+- 文件存储由后台管理，升级时导入旧 S3 配置。
 - `[log]` - 日志配置
 
 ## 🔧 详细配置说明
@@ -143,31 +143,11 @@ maxLifeSeconds = 3600
 连接名称也可写成 `postgresql`。`url` 支持上面的 PostgreSQL 键值格式，也支持
 `postgres://` URL。
 
-### [storage] 文件存储配置
+### 后台文件存储
 
-`driver` 可设为 `database` 或 `s3`。使用 S3 时，`endpoint` 用于服务端读写和签名，
-`publicUrl` 用于生成页面中的文件访问地址，通常填写绑定到 Bucket 的自定义域名或 CDN：
+在后台「设置 → 文件存储」分别选择图片和帖子附件的写入位置。数据库开箱即用。S3 图片可使用自定义公开域名或带前缀的 CDN，留空则使用论坛图片路由。浏览器直传要求桶的 CORS 允许站点来源的 PUT 和 Content-Type 请求头。附件使用独立私有 S3 桶或 OpenList 目录，由论坛验证下载权限。
 
-```toml
-[storage]
-driver = "s3"
-
-[storage.s3]
-endpoint = "https://s3.example.com"
-publicUrl = "https://files.example.com"
-bucket = "gooseforum"
-accessKey = "your-access-key"
-secretKey = "your-secret-key"
-region = ""
-secure = true
-pathStyle = false
-```
-
-`publicUrl` 可留空；留空时仍通过 GooseForum 的 `/file/img/` 路由访问。它也可以包含路径前缀，
-例如 `https://cdn.example.com/forum-files`。已有数据库存储文件不受 S3 自定义域名影响。
-
-浏览器直传使用预签名 `PUT`。对象存储桶的 CORS 规则需要允许站点来源使用 `PUT`，并允许
-`Content-Type` 请求头；Cloudflare R2 不支持的 HTML 表单预签名 `POST` 不再使用。
+升级时，保留原 TOML 的 `[storage]` 和 `[storage.s3]` 到首次启动完成。文件库会导入旧配置，并将历史 S3 对象定位到 `legacy-s3`。后续在后台新增、测试、切换和归档连接。切换仅影响新文件。多实例应先全部升级，再切换。备份文件库时同时保管部署密钥及远端对象。
 
 ### [log] 日志配置
 

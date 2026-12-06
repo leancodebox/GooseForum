@@ -14,15 +14,16 @@ import (
 )
 
 type FileResource struct {
-	Id            uint64    `json:"id"`
-	Name          string    `json:"name"`
-	Type          string    `json:"type"`
-	Size          int64     `json:"size"`
-	StorageDriver string    `json:"storageDriver"`
-	UserId        uint64    `json:"userId"`
-	CreatedAt     time.Time `json:"createdAt"`
-	URL           string    `json:"url"`
-	Data          []byte    `json:"-"`
+	Id                  uint64    `json:"id"`
+	Name                string    `json:"name"`
+	Type                string    `json:"type"`
+	Size                int64     `json:"size"`
+	StorageConnectionID string    `json:"-"`
+	StorageDriver       string    `json:"storageDriver"`
+	UserId              uint64    `json:"userId"`
+	CreatedAt           time.Time `json:"createdAt"`
+	URL                 string    `json:"url"`
+	Data                []byte    `json:"-"`
 }
 
 type FileResourcePageResult struct {
@@ -108,7 +109,7 @@ func GetPendingFileMetadataByNameContext(ctx context.Context, name string) (*Ent
 func getFileMetadataByNameAndStatus(ctx context.Context, name string, status string) (*Entity, error) {
 	var entity Entity
 	err := builder().WithContext(ctx).
-		Select("id, name, assert_type, CASE WHEN file_size > 0 THEN file_size ELSE LENGTH(content) END AS file_size, storage_driver, storage_status, user_id, created_at, updated_at").
+		Select("id, name, assert_type, CASE WHEN file_size > 0 THEN file_size ELSE LENGTH(content) END AS file_size, storage_driver, storage_connection_id, storage_status, user_id, created_at, updated_at").
 		Where(queryopt.Eq(fieldName, name)).Where("storage_status = ?", status).First(&entity).Error
 	if err != nil {
 		return nil, err
@@ -125,6 +126,9 @@ func DeleteByNameContext(ctx context.Context, name string) error {
 }
 
 func CreateFileMetadata(ctx context.Context, userId uint64, name string, fileType string, size int64, storageDriver string) (*Entity, error) {
+	return CreateConnectionMetadata(ctx, userId, name, fileType, size, storageDriver, "")
+}
+func CreateConnectionMetadata(ctx context.Context, userId uint64, name, fileType string, size int64, storageDriver, connectionID string) (*Entity, error) {
 	var count int64
 	result := builder().WithContext(ctx).Where(queryopt.Eq(fieldName, name)).Count(&count)
 	if result.Error != nil {
@@ -133,7 +137,7 @@ func CreateFileMetadata(ctx context.Context, userId uint64, name string, fileTyp
 	if count > 0 {
 		return nil, fmt.Errorf("file already exists: %s", name)
 	}
-	entity := &Entity{Name: name, Type: fileType, Size: size, StorageDriver: storageDriver, StorageStatus: StorageStatusPending, UserId: userId}
+	entity := &Entity{Name: name, Type: fileType, Size: size, StorageDriver: storageDriver, StorageConnectionID: connectionID, StorageStatus: StorageStatusPending, UserId: userId}
 	result = builder().WithContext(ctx).Create(entity)
 	if result.Error != nil {
 		return nil, result.Error
@@ -175,7 +179,7 @@ func ListPendingFilesBefore(ctx context.Context, before time.Time, limit int) ([
 	}
 	var entities []Entity
 	err := builder().WithContext(ctx).
-		Select("id, name, assert_type, file_size, storage_driver, storage_status, user_id, created_at, updated_at").
+		Select("id, name, assert_type, file_size, storage_driver, storage_connection_id, storage_status, user_id, created_at, updated_at").
 		Where("storage_status = ? AND created_at < ?", StorageStatusPending, before).
 		Order("id ASC").Limit(limit).Find(&entities).Error
 	return entities, err
@@ -193,19 +197,30 @@ func FileResourcePage(page, pageSize int) FileResourcePageResult {
 	var list []FileResource
 	builder().
 		Where("storage_status = ?", StorageStatusReady).
-		Select("id, name, assert_type AS type, CASE WHEN file_size > 0 THEN file_size ELSE LENGTH(content) END AS size, storage_driver, user_id, created_at").
+		Select("id, name, assert_type AS type, CASE WHEN file_size > 0 THEN file_size ELSE LENGTH(content) END AS size, storage_driver, storage_connection_id, user_id, created_at").
 		Order("id DESC").
 		Offset((page - 1) * pageSize).
 		Limit(pageSize).
 		Scan(&list)
+	var ids []string
+	for _, item := range list {
+		if item.StorageDriver == "s3" {
+			id := item.StorageConnectionID
+			if id == "" {
+				id = "legacy-s3"
+			}
+			ids = append(ids, id)
+		}
+	}
+	urls := urlconfig.PublicStorageURLs(ids)
 	for index := range list {
-		list[index].URL = list[index].GetAccessPath()
+		list[index].URL = urlconfig.ConnectionFilePath(list[index].StorageDriver, list[index].StorageConnectionID, list[index].Name, urls)
 	}
 	return FileResourcePageResult{List: list, Page: page, PageSize: pageSize, Total: total}
 }
 
 func (itself FileResource) GetAccessPath() string {
-	return urlconfig.StoredFilePath(itself.StorageDriver, itself.Name)
+	return urlconfig.ConnectionFilePath(itself.StorageDriver, itself.StorageConnectionID, itself.Name, nil)
 }
 
 // CountDailyUploads returns the number of files uploaded by a user today.

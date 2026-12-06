@@ -59,7 +59,7 @@ func (databaseStore) Delete(ctx context.Context, _ string) error {
 type databaseMetadataRepository struct{}
 
 func (databaseMetadataRepository) Create(ctx context.Context, metadata Metadata) (*Metadata, error) {
-	entity, err := filedata.CreateFileMetadata(ctx, metadata.UserId, metadata.Name, metadata.ContentType, metadata.Size, metadata.StorageDriver)
+	entity, err := filedata.CreateConnectionMetadata(ctx, metadata.UserId, metadata.Name, metadata.ContentType, metadata.Size, metadata.StorageDriver, metadata.StorageConnectionID)
 	if err != nil {
 		return nil, err
 	}
@@ -120,14 +120,15 @@ func metadataFromEntity(entity *filedata.Entity) Metadata {
 		storageStatus = filedata.StorageStatusReady
 	}
 	return Metadata{
-		Id:            entity.Id,
-		Name:          entity.Name,
-		ContentType:   entity.Type,
-		Size:          entity.Size,
-		UserId:        entity.UserId,
-		StorageDriver: storageDriver,
-		StorageStatus: storageStatus,
-		CreatedAt:     entity.CreatedAt,
-		UpdatedAt:     entity.UpdatedAt,
+		Id:                  entity.Id,
+		Name:                entity.Name,
+		ContentType:         entity.Type,
+		Size:                entity.Size,
+		UserId:              entity.UserId,
+		StorageDriver:       storageDriver,
+		StorageConnectionID: entity.StorageConnectionID,
+		StorageStatus:       storageStatus,
+		CreatedAt:           entity.CreatedAt,
+		UpdatedAt:           entity.UpdatedAt,
 	}
 }

@@ -13,7 +13,7 @@ The configuration uses TOML and contains these main sections:
 - `[authsession]`: Login session lifetime
 - `[cache]`: Replaceable business cache backend
 - `[db]`: Database settings
-- `[storage]`: File storage settings
+- File storage is managed in the admin console.
 - `[log]`: Logging
 
 ## Configuration Options
@@ -145,34 +145,11 @@ maxLifeSeconds = 3600
 `postgresql` is also accepted as the connection name. The `url` setting may use
 either PostgreSQL keyword/value format (shown above) or a `postgres://` URL.
 
-### [storage] File storage
+### File storage
 
-Set `driver` to `database` or `s3`. With S3, `endpoint` is used for server-side
-I/O and upload signing, while `publicUrl` is the custom bucket domain or CDN used
-in public file URLs:
+Use **Settings → File storage** in the admin console to select separate destinations for new images and attachments. Database storage works out of the box. S3 images can use a public bucket domain or CDN prefix. Leave the public URL empty to serve images through the forum. Browser uploads require a bucket CORS policy allowing the site origin, PUT and the Content-Type header. For attachments, configure a separate private S3 bucket or OpenList directory. Downloads go through the forum's access checks.
 
-```toml
-[storage]
-driver = "s3"
-
-[storage.s3]
-endpoint = "https://s3.example.com"
-publicUrl = "https://files.example.com"
-bucket = "gooseforum"
-accessKey = "your-access-key"
-secretKey = "your-secret-key"
-region = ""
-secure = true
-pathStyle = false
-```
-
-Leave `publicUrl` empty to keep serving files through GooseForum's `/file/img/`
-route. A path prefix such as `https://cdn.example.com/forum-files` is supported.
-Existing database-backed files are unaffected by the S3 custom domain.
-
-Browser uploads use presigned `PUT` requests. The bucket CORS policy must allow
-the site origin to use `PUT` and the `Content-Type` request header. GooseForum no
-longer uses HTML form presigned `POST`, which Cloudflare R2 does not support.
+On upgrade, keep the existing `[storage]` and `[storage.s3]` sections until the first startup completes. The file database imports the connection as `legacy-s3` for existing S3 objects. Manage connections and new upload destinations in the admin console thereafter. Upgrade all instances before switching destinations. Back up the deployment secret and remote objects alongside the file database.
 
 ### [log] Logging
 

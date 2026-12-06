@@ -29,6 +29,7 @@ export const adminNavGroups: { label?: AdminTextKey; items: AdminNavItem[] }[] =
   { label: 'settings', items: [
     { label: 'siteInfo', url: '/admin/settings/site-info', icon: <PanelsTopLeft />, permission: AdminPermission.SiteManager },
     { label: 'siteChrome', url: '/admin/settings/site-chrome', icon: <PanelLeft />, permission: AdminPermission.SiteManager },
+    { label: 'fileStorage', url: '/admin/settings/storage', icon: <Files />, permission: AdminPermission.SiteManager },
     { label: 'mail', url: '/admin/settings/mail', icon: <Mail />, permission: AdminPermission.SiteManager },
     { label: 'oauthOidc', url: '/admin/settings/oauth', icon: <KeyRound />, permission: AdminPermission.SiteManager },
     { label: 'agent', url: '/admin/settings/agent', icon: <Bot />, permission: AdminPermission.SiteManager },

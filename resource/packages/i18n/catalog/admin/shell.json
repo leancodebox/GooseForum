@@ -87,6 +87,17 @@
       "fr": {"text":"Nouvelle catégorie","sourceRevision":"2f5a38375b85df613ac167600290cd7e95d84a4c30fb10160eb3a0965f4776de","reviewed":true}
     }
   },
+  "addConnection": {
+    "source": "新增连接",
+    "translations": {
+      "en": {"text":"Add connection","sourceRevision":"fb0ea75582a9fde7e79ab021b1f792445ce918fc4574c3c97d5849e41c888811","reviewed":true},
+      "ja": {"text":"接続を追加","sourceRevision":"fb0ea75582a9fde7e79ab021b1f792445ce918fc4574c3c97d5849e41c888811","reviewed":true},
+      "it": {"text":"Aggiungi connessione","sourceRevision":"fb0ea75582a9fde7e79ab021b1f792445ce918fc4574c3c97d5849e41c888811","reviewed":true},
+      "ru": {"text":"Добавить подключение","sourceRevision":"fb0ea75582a9fde7e79ab021b1f792445ce918fc4574c3c97d5849e41c888811","reviewed":true},
+      "ko": {"text":"연결 추가","sourceRevision":"fb0ea75582a9fde7e79ab021b1f792445ce918fc4574c3c97d5849e41c888811","reviewed":true},
+      "fr": {"text":"Ajouter une connexion","sourceRevision":"fb0ea75582a9fde7e79ab021b1f792445ce918fc4574c3c97d5849e41c888811","reviewed":true}
+    }
+  },
   "addModerator": {
     "source": "添加版主",
     "translations": {
@@ -118,6 +129,39 @@
       "ru": {"text":"Объявления","sourceRevision":"098137c5b4865624eff8f7f1f1a49a7aabff8cd0e7e8dac1dc24d19c42008874","reviewed":true},
       "ko": {"text":"공지","sourceRevision":"098137c5b4865624eff8f7f1f1a49a7aabff8cd0e7e8dac1dc24d19c42008874","reviewed":true},
       "fr": {"text":"Annonce","sourceRevision":"098137c5b4865624eff8f7f1f1a49a7aabff8cd0e7e8dac1dc24d19c42008874","reviewed":true}
+    }
+  },
+  "archiveConnection": {
+    "source": "归档",
+    "translations": {
+      "en": {"text":"Archive","sourceRevision":"ed5ce927c76f34b19178bab25866863183cff47459ff165b800ed6f2f1c7726b","reviewed":true},
+      "ja": {"text":"アーカイブ","sourceRevision":"ed5ce927c76f34b19178bab25866863183cff47459ff165b800ed6f2f1c7726b","reviewed":true},
+      "it": {"text":"Archivia","sourceRevision":"ed5ce927c76f34b19178bab25866863183cff47459ff165b800ed6f2f1c7726b","reviewed":true},
+      "ru": {"text":"Архивировать","sourceRevision":"ed5ce927c76f34b19178bab25866863183cff47459ff165b800ed6f2f1c7726b","reviewed":true},
+      "ko": {"text":"보관","sourceRevision":"ed5ce927c76f34b19178bab25866863183cff47459ff165b800ed6f2f1c7726b","reviewed":true},
+      "fr": {"text":"Archiver","sourceRevision":"ed5ce927c76f34b19178bab25866863183cff47459ff165b800ed6f2f1c7726b","reviewed":true}
+    }
+  },
+  "archivedConnection": {
+    "source": "已归档",
+    "translations": {
+      "en": {"text":"Archived","sourceRevision":"1a343ded4629788ea10a3e4a83ee39ff536a245ccc0fc728c7419d92c4d502ca","reviewed":true},
+      "ja": {"text":"アーカイブ済み","sourceRevision":"1a343ded4629788ea10a3e4a83ee39ff536a245ccc0fc728c7419d92c4d502ca","reviewed":true},
+      "it": {"text":"Archiviata","sourceRevision":"1a343ded4629788ea10a3e4a83ee39ff536a245ccc0fc728c7419d92c4d502ca","reviewed":true},
+      "ru": {"text":"В архиве","sourceRevision":"1a343ded4629788ea10a3e4a83ee39ff536a245ccc0fc728c7419d92c4d502ca","reviewed":true},
+      "ko": {"text":"보관됨","sourceRevision":"1a343ded4629788ea10a3e4a83ee39ff536a245ccc0fc728c7419d92c4d502ca","reviewed":true},
+      "fr": {"text":"Archivée","sourceRevision":"1a343ded4629788ea10a3e4a83ee39ff536a245ccc0fc728c7419d92c4d502ca","reviewed":true}
+    }
+  },
+  "attachmentTarget": {
+    "source": "附件写入位置",
+    "translations": {
+      "en": {"text":"Attachment storage","sourceRevision":"c245493e4941d2b7a52a97672ce43ae68f60ec23e567c9bf786e7eb6d9e85cb8","reviewed":true},
+      "ja": {"text":"添付ファイルの保存先","sourceRevision":"c245493e4941d2b7a52a97672ce43ae68f60ec23e567c9bf786e7eb6d9e85cb8","reviewed":true},
+      "it": {"text":"Archivio allegati","sourceRevision":"c245493e4941d2b7a52a97672ce43ae68f60ec23e567c9bf786e7eb6d9e85cb8","reviewed":true},
+      "ru": {"text":"Хранилище вложений","sourceRevision":"c245493e4941d2b7a52a97672ce43ae68f60ec23e567c9bf786e7eb6d9e85cb8","reviewed":true},
+      "ko": {"text":"첨부 파일 저장 위치","sourceRevision":"c245493e4941d2b7a52a97672ce43ae68f60ec23e567c9bf786e7eb6d9e85cb8","reviewed":true},
+      "fr": {"text":"Stockage des pièces jointes","sourceRevision":"c245493e4941d2b7a52a97672ce43ae68f60ec23e567c9bf786e7eb6d9e85cb8","reviewed":true}
     }
   },
   "authLogs": {
@@ -241,6 +285,17 @@
       "fr": {"text":"Type de catégorie","sourceRevision":"dd9c08cc6d3491380defb1725f6209b9eef987993ecb8d36131052e9415bcf45","reviewed":true}
     }
   },
+  "clearToken": {
+    "source": "清除会话令牌",
+    "translations": {
+      "en": {"text":"Clear session token","sourceRevision":"fd70412dbfc18bdc0eabb9f20817212a31e693e68cf8552aeea125991cd679a5","reviewed":true},
+      "ja": {"text":"セッショントークンを消去","sourceRevision":"fd70412dbfc18bdc0eabb9f20817212a31e693e68cf8552aeea125991cd679a5","reviewed":true},
+      "it": {"text":"Rimuovi token di sessione","sourceRevision":"fd70412dbfc18bdc0eabb9f20817212a31e693e68cf8552aeea125991cd679a5","reviewed":true},
+      "ru": {"text":"Очистить токен сеанса","sourceRevision":"fd70412dbfc18bdc0eabb9f20817212a31e693e68cf8552aeea125991cd679a5","reviewed":true},
+      "ko": {"text":"세션 토큰 지우기","sourceRevision":"fd70412dbfc18bdc0eabb9f20817212a31e693e68cf8552aeea125991cd679a5","reviewed":true},
+      "fr": {"text":"Effacer le jeton de session","sourceRevision":"fd70412dbfc18bdc0eabb9f20817212a31e693e68cf8552aeea125991cd679a5","reviewed":true}
+    }
+  },
   "close": {
     "source": "关闭",
     "translations": {
@@ -294,6 +349,39 @@
       "ru": {"text":"Удалить этого модератора?","sourceRevision":"e3a45c02c5be6db8467ac1427cdf4758b3e585febbb42662efec643bd84cb230","reviewed":true},
       "ko": {"text":"이 모더레이터를 제거?","sourceRevision":"e3a45c02c5be6db8467ac1427cdf4758b3e585febbb42662efec643bd84cb230","reviewed":true},
       "fr": {"text":"Enlevez ce modérateur ?","sourceRevision":"e3a45c02c5be6db8467ac1427cdf4758b3e585febbb42662efec643bd84cb230","reviewed":true}
+    }
+  },
+  "confirmStorageArchive": {
+    "source": "确认归档",
+    "translations": {
+      "en": {"text":"Confirm archive","sourceRevision":"159fae8b9cf20aca448fae323bfe6d30e4f493a6b876077663b6f5ca25f55108","reviewed":true},
+      "ja": {"text":"アーカイブを確認","sourceRevision":"159fae8b9cf20aca448fae323bfe6d30e4f493a6b876077663b6f5ca25f55108","reviewed":true},
+      "it": {"text":"Conferma archiviazione","sourceRevision":"159fae8b9cf20aca448fae323bfe6d30e4f493a6b876077663b6f5ca25f55108","reviewed":true},
+      "ru": {"text":"Подтвердить архивацию","sourceRevision":"159fae8b9cf20aca448fae323bfe6d30e4f493a6b876077663b6f5ca25f55108","reviewed":true},
+      "ko": {"text":"보관 확인","sourceRevision":"159fae8b9cf20aca448fae323bfe6d30e4f493a6b876077663b6f5ca25f55108","reviewed":true},
+      "fr": {"text":"Confirmer l’archivage","sourceRevision":"159fae8b9cf20aca448fae323bfe6d30e4f493a6b876077663b6f5ca25f55108","reviewed":true}
+    }
+  },
+  "connection": {
+    "source": "存储连接",
+    "translations": {
+      "en": {"text":"Storage connection","sourceRevision":"758bed6d9a7fd9fcfe629d46fd57ff4a58ebd9cd569b2843ae4732fab4277462","reviewed":true},
+      "ja": {"text":"ストレージ接続","sourceRevision":"758bed6d9a7fd9fcfe629d46fd57ff4a58ebd9cd569b2843ae4732fab4277462","reviewed":true},
+      "it": {"text":"Connessione di archiviazione","sourceRevision":"758bed6d9a7fd9fcfe629d46fd57ff4a58ebd9cd569b2843ae4732fab4277462","reviewed":true},
+      "ru": {"text":"Подключение хранилища","sourceRevision":"758bed6d9a7fd9fcfe629d46fd57ff4a58ebd9cd569b2843ae4732fab4277462","reviewed":true},
+      "ko": {"text":"저장소 연결","sourceRevision":"758bed6d9a7fd9fcfe629d46fd57ff4a58ebd9cd569b2843ae4732fab4277462","reviewed":true},
+      "fr": {"text":"Connexion de stockage","sourceRevision":"758bed6d9a7fd9fcfe629d46fd57ff4a58ebd9cd569b2843ae4732fab4277462","reviewed":true}
+    }
+  },
+  "connectionName": {
+    "source": "连接名称",
+    "translations": {
+      "en": {"text":"Connection name","sourceRevision":"3f30982c92beeaac93be64a7be998353ea8b29d5f1ea6d4c15627a23c6e6135b","reviewed":true},
+      "ja": {"text":"接続名","sourceRevision":"3f30982c92beeaac93be64a7be998353ea8b29d5f1ea6d4c15627a23c6e6135b","reviewed":true},
+      "it": {"text":"Nome della connessione","sourceRevision":"3f30982c92beeaac93be64a7be998353ea8b29d5f1ea6d4c15627a23c6e6135b","reviewed":true},
+      "ru": {"text":"Имя подключения","sourceRevision":"3f30982c92beeaac93be64a7be998353ea8b29d5f1ea6d4c15627a23c6e6135b","reviewed":true},
+      "ko": {"text":"연결 이름","sourceRevision":"3f30982c92beeaac93be64a7be998353ea8b29d5f1ea6d4c15627a23c6e6135b","reviewed":true},
+      "fr": {"text":"Nom de la connexion","sourceRevision":"3f30982c92beeaac93be64a7be998353ea8b29d5f1ea6d4c15627a23c6e6135b","reviewed":true}
     }
   },
   "console": {
@@ -406,6 +494,17 @@
       "fr": {"text":"Externe","sourceRevision":"d6a0b4d9b226c7cb252222811bcafcfb3ff96cb39a7924c2b70353a8dcbfa4dd","reviewed":true}
     }
   },
+  "fileStorage": {
+    "source": "文件存储",
+    "translations": {
+      "en": {"text":"File storage","sourceRevision":"ba59cc585fb10093115711f95aa68671096f63774bef3ee393c5033e36d96f1e","reviewed":true},
+      "ja": {"text":"ファイルストレージ","sourceRevision":"ba59cc585fb10093115711f95aa68671096f63774bef3ee393c5033e36d96f1e","reviewed":true},
+      "it": {"text":"Archiviazione file","sourceRevision":"ba59cc585fb10093115711f95aa68671096f63774bef3ee393c5033e36d96f1e","reviewed":true},
+      "ru": {"text":"Хранилище файлов","sourceRevision":"ba59cc585fb10093115711f95aa68671096f63774bef3ee393c5033e36d96f1e","reviewed":true},
+      "ko": {"text":"파일 저장소","sourceRevision":"ba59cc585fb10093115711f95aa68671096f63774bef3ee393c5033e36d96f1e","reviewed":true},
+      "fr": {"text":"Stockage des fichiers","sourceRevision":"ba59cc585fb10093115711f95aa68671096f63774bef3ee393c5033e36d96f1e","reviewed":true}
+    }
+  },
   "globalHint": {
     "source": "全局版主可以管理全部分类。",
     "translations": {
@@ -448,6 +547,17 @@
       "ru": {"text":"Иконка","sourceRevision":"a490405e25c78c7dc931864503d90384635d1c1e9c207a546b69ca070a7699e7","reviewed":true},
       "ko": {"text":"아이콘","sourceRevision":"a490405e25c78c7dc931864503d90384635d1c1e9c207a546b69ca070a7699e7","reviewed":true},
       "fr": {"text":"Icône","sourceRevision":"a490405e25c78c7dc931864503d90384635d1c1e9c207a546b69ca070a7699e7","reviewed":true}
+    }
+  },
+  "imageTarget": {
+    "source": "图片写入位置",
+    "translations": {
+      "en": {"text":"Image storage","sourceRevision":"33ed6f55d6e8114b6d514d274d769351b2c7953f1e3ca8d86a4cc020deeacba9","reviewed":true},
+      "ja": {"text":"画像の保存先","sourceRevision":"33ed6f55d6e8114b6d514d274d769351b2c7953f1e3ca8d86a4cc020deeacba9","reviewed":true},
+      "it": {"text":"Archivio immagini","sourceRevision":"33ed6f55d6e8114b6d514d274d769351b2c7953f1e3ca8d86a4cc020deeacba9","reviewed":true},
+      "ru": {"text":"Хранилище изображений","sourceRevision":"33ed6f55d6e8114b6d514d274d769351b2c7953f1e3ca8d86a4cc020deeacba9","reviewed":true},
+      "ko": {"text":"이미지 저장 위치","sourceRevision":"33ed6f55d6e8114b6d514d274d769351b2c7953f1e3ca8d86a4cc020deeacba9","reviewed":true},
+      "fr": {"text":"Stockage des images","sourceRevision":"33ed6f55d6e8114b6d514d274d769351b2c7953f1e3ca8d86a4cc020deeacba9","reviewed":true}
     }
   },
   "legacyImages": {
@@ -670,6 +780,17 @@
       "fr": {"text":"Fournisseur OIDC","sourceRevision":"0d5ccfb933437a964470ca14f88fd1ae345a7acee10908c2862c9f7378fdc977","reviewed":true}
     }
   },
+  "openListAttachmentOnly": {
+    "source": "OpenList 仅支持附件写入。",
+    "translations": {
+      "en": {"text":"OpenList supports attachment uploads only.","sourceRevision":"9b1ac9b103b205378119996d8ee233e8df1904286ef565632835c6555e49d538","reviewed":true},
+      "ja": {"text":"OpenList は添付ファイルのアップロード専用です。","sourceRevision":"9b1ac9b103b205378119996d8ee233e8df1904286ef565632835c6555e49d538","reviewed":true},
+      "it": {"text":"OpenList supporta solo il caricamento degli allegati.","sourceRevision":"9b1ac9b103b205378119996d8ee233e8df1904286ef565632835c6555e49d538","reviewed":true},
+      "ru": {"text":"OpenList поддерживает загрузку только вложений.","sourceRevision":"9b1ac9b103b205378119996d8ee233e8df1904286ef565632835c6555e49d538","reviewed":true},
+      "ko": {"text":"OpenList는 첨부 파일 업로드만 지원합니다.","sourceRevision":"9b1ac9b103b205378119996d8ee233e8df1904286ef565632835c6555e49d538","reviewed":true},
+      "fr": {"text":"OpenList prend uniquement en charge le téléversement des pièces jointes.","sourceRevision":"9b1ac9b103b205378119996d8ee233e8df1904286ef565632835c6555e49d538","reviewed":true}
+    }
+  },
   "openSite": {
     "source": "打开站点",
     "translations": {
@@ -701,6 +822,17 @@
       "ru": {"text":"Публикации","sourceRevision":"ee7bbc811648710463695e86cd8c7ab43794b6de3306afdafb16c2e2e4551d8c","reviewed":true},
       "ko": {"text":"게시물","sourceRevision":"ee7bbc811648710463695e86cd8c7ab43794b6de3306afdafb16c2e2e4551d8c","reviewed":true},
       "fr": {"text":"Publications","sourceRevision":"ee7bbc811648710463695e86cd8c7ab43794b6de3306afdafb16c2e2e4551d8c","reviewed":true}
+    }
+  },
+  "privateLocation": {
+    "source": "附件请使用禁止匿名访问的独立桶或目录。",
+    "translations": {
+      "en": {"text":"Use a separate bucket or directory with anonymous access disabled for attachments.","sourceRevision":"dc408b231271392b703caa050df77cd64cdf977712095ba656f7d79606f86bb4","reviewed":true},
+      "ja": {"text":"添付ファイルには匿名アクセスを禁止した専用バケットまたはディレクトリを使用してください。","sourceRevision":"dc408b231271392b703caa050df77cd64cdf977712095ba656f7d79606f86bb4","reviewed":true},
+      "it": {"text":"Per gli allegati usa un bucket o una directory separata con accesso anonimo disabilitato.","sourceRevision":"dc408b231271392b703caa050df77cd64cdf977712095ba656f7d79606f86bb4","reviewed":true},
+      "ru": {"text":"Для вложений используйте отдельный бакет или каталог без анонимного доступа.","sourceRevision":"dc408b231271392b703caa050df77cd64cdf977712095ba656f7d79606f86bb4","reviewed":true},
+      "ko": {"text":"첨부 파일은 익명 접근을 차단한 별도의 버킷이나 디렉터리에 저장하세요.","sourceRevision":"dc408b231271392b703caa050df77cd64cdf977712095ba656f7d79606f86bb4","reviewed":true},
+      "fr": {"text":"Pour les pièces jointes, utilisez un compartiment ou un dossier distinct sans accès anonyme.","sourceRevision":"dc408b231271392b703caa050df77cd64cdf977712095ba656f7d79606f86bb4","reviewed":true}
     }
   },
   "questionCategory": {
@@ -780,6 +912,17 @@
       "fr": {"text":"Fichiers","sourceRevision":"2357d19c842b65094dfb74c93871e432499bc2c650e06ca63c6e45c6fc03454a","reviewed":true}
     }
   },
+  "restoreConnection": {
+    "source": "恢复",
+    "translations": {
+      "en": {"text":"Restore","sourceRevision":"92aef778b60f491affa22f8d45e7f669c2536349d1a83ee5cdee89888cd4c02d","reviewed":true},
+      "ja": {"text":"復元","sourceRevision":"92aef778b60f491affa22f8d45e7f669c2536349d1a83ee5cdee89888cd4c02d","reviewed":true},
+      "it": {"text":"Ripristina","sourceRevision":"92aef778b60f491affa22f8d45e7f669c2536349d1a83ee5cdee89888cd4c02d","reviewed":true},
+      "ru": {"text":"Восстановить","sourceRevision":"92aef778b60f491affa22f8d45e7f669c2536349d1a83ee5cdee89888cd4c02d","reviewed":true},
+      "ko": {"text":"복원","sourceRevision":"92aef778b60f491affa22f8d45e7f669c2536349d1a83ee5cdee89888cd4c02d","reviewed":true},
+      "fr": {"text":"Restaurer","sourceRevision":"92aef778b60f491affa22f8d45e7f669c2536349d1a83ee5cdee89888cd4c02d","reviewed":true}
+    }
+  },
   "restricted": {
     "source": "受限",
     "translations": {
@@ -789,6 +932,17 @@
       "ru": {"text":"Ограниченный","sourceRevision":"59244cc9eb202b2f710c54455f60ef4e0a2bb41a53508813f548df4b6ecfe8cc","reviewed":true},
       "ko": {"text":"제한 사항","sourceRevision":"59244cc9eb202b2f710c54455f60ef4e0a2bb41a53508813f548df4b6ecfe8cc","reviewed":true},
       "fr": {"text":"Restricté","sourceRevision":"59244cc9eb202b2f710c54455f60ef4e0a2bb41a53508813f548df4b6ecfe8cc","reviewed":true}
+    }
+  },
+  "retainSecret": {
+    "source": "已配置，留空保留",
+    "translations": {
+      "en": {"text":"Configured. Leave blank to keep.","sourceRevision":"502e32c891d6741a871d91fbb3c97ef8cc9909e0ad2af987ac6213b9d0195927","reviewed":true},
+      "ja": {"text":"設定済み。空欄で保持します。","sourceRevision":"502e32c891d6741a871d91fbb3c97ef8cc9909e0ad2af987ac6213b9d0195927","reviewed":true},
+      "it": {"text":"Configurato. Lascia vuoto per mantenerlo.","sourceRevision":"502e32c891d6741a871d91fbb3c97ef8cc9909e0ad2af987ac6213b9d0195927","reviewed":true},
+      "ru": {"text":"Настроено. Оставьте пустым для сохранения.","sourceRevision":"502e32c891d6741a871d91fbb3c97ef8cc9909e0ad2af987ac6213b9d0195927","reviewed":true},
+      "ko": {"text":"설정됨. 유지하려면 비워 두세요.","sourceRevision":"502e32c891d6741a871d91fbb3c97ef8cc9909e0ad2af987ac6213b9d0195927","reviewed":true},
+      "fr": {"text":"Configuré. Laisser vide pour conserver.","sourceRevision":"502e32c891d6741a871d91fbb3c97ef8cc9909e0ad2af987ac6213b9d0195927","reviewed":true}
     }
   },
   "roles": {
@@ -965,6 +1119,182 @@
       "ru": {"text":"Статус","sourceRevision":"24fd8532ed6ccaef3b2303f8ce2adbb2183437c369fe784713abdb039dac810e","reviewed":true},
       "ko": {"text":"상태","sourceRevision":"24fd8532ed6ccaef3b2303f8ce2adbb2183437c369fe784713abdb039dac810e","reviewed":true},
       "fr": {"text":"État","sourceRevision":"24fd8532ed6ccaef3b2303f8ce2adbb2183437c369fe784713abdb039dac810e","reviewed":true}
+    }
+  },
+  "storageArchiveHint": {
+    "source": "归档后，此连接会从新上传的写入位置选项中移除。已有文件仍可访问，连接可随时恢复。",
+    "translations": {
+      "en": {"text":"Archiving removes this connection from the destinations for new uploads. Existing files remain accessible, and you can restore the connection at any time.","sourceRevision":"43dcf8615c2a613ac6bd0c8ab1dd641803c1180ef3db2ec73baea251b8aa9d06","reviewed":true},
+      "ja": {"text":"アーカイブすると、新規アップロードの保存先から外れます。既存のファイルには引き続きアクセスでき、接続はいつでも復元できます。","sourceRevision":"43dcf8615c2a613ac6bd0c8ab1dd641803c1180ef3db2ec73baea251b8aa9d06","reviewed":true},
+      "it": {"text":"La connessione verrà rimossa dalle destinazioni per i nuovi caricamenti. I file esistenti resteranno accessibili e potrai ripristinare la connessione in qualsiasi momento.","sourceRevision":"43dcf8615c2a613ac6bd0c8ab1dd641803c1180ef3db2ec73baea251b8aa9d06","reviewed":true},
+      "ru": {"text":"После архивации подключение исчезнет из списка мест для новых загрузок. Существующие файлы останутся доступны, а подключение можно будет восстановить в любой момент.","sourceRevision":"43dcf8615c2a613ac6bd0c8ab1dd641803c1180ef3db2ec73baea251b8aa9d06","reviewed":true},
+      "ko": {"text":"보관하면 새 업로드의 저장 위치 목록에서 이 연결이 제외됩니다. 기존 파일은 계속 이용할 수 있으며 연결은 언제든지 복원할 수 있습니다.","sourceRevision":"43dcf8615c2a613ac6bd0c8ab1dd641803c1180ef3db2ec73baea251b8aa9d06","reviewed":true},
+      "fr": {"text":"Cette connexion sera retirée des destinations proposées pour les nouveaux téléversements. Les fichiers existants resteront accessibles et vous pourrez restaurer la connexion à tout moment.","sourceRevision":"43dcf8615c2a613ac6bd0c8ab1dd641803c1180ef3db2ec73baea251b8aa9d06","reviewed":true}
+    }
+  },
+  "storageChange": {
+    "source": "更改写入位置",
+    "translations": {
+      "en": {"text":"Change destinations","sourceRevision":"25ceca4b26e4a2d44481ee54eac58a0e13c025b05294f143eb90fa5d37064d49","reviewed":true},
+      "ja": {"text":"保存先を変更","sourceRevision":"25ceca4b26e4a2d44481ee54eac58a0e13c025b05294f143eb90fa5d37064d49","reviewed":true},
+      "it": {"text":"Modifica destinazioni","sourceRevision":"25ceca4b26e4a2d44481ee54eac58a0e13c025b05294f143eb90fa5d37064d49","reviewed":true},
+      "ru": {"text":"Изменить место загрузки","sourceRevision":"25ceca4b26e4a2d44481ee54eac58a0e13c025b05294f143eb90fa5d37064d49","reviewed":true},
+      "ko": {"text":"저장 위치 변경","sourceRevision":"25ceca4b26e4a2d44481ee54eac58a0e13c025b05294f143eb90fa5d37064d49","reviewed":true},
+      "fr": {"text":"Modifier les destinations","sourceRevision":"25ceca4b26e4a2d44481ee54eac58a0e13c025b05294f143eb90fa5d37064d49","reviewed":true}
+    }
+  },
+  "storageCredentials": {
+    "source": "访问凭据",
+    "translations": {
+      "en": {"text":"Credentials","sourceRevision":"0a2dd113dd7e6bc325af6f5da2ee3b95f957ac810b1fc17dd0e9aceb2186ea59","reviewed":true},
+      "ja": {"text":"認証情報","sourceRevision":"0a2dd113dd7e6bc325af6f5da2ee3b95f957ac810b1fc17dd0e9aceb2186ea59","reviewed":true},
+      "it": {"text":"Credenziali","sourceRevision":"0a2dd113dd7e6bc325af6f5da2ee3b95f957ac810b1fc17dd0e9aceb2186ea59","reviewed":true},
+      "ru": {"text":"Учётные данные","sourceRevision":"0a2dd113dd7e6bc325af6f5da2ee3b95f957ac810b1fc17dd0e9aceb2186ea59","reviewed":true},
+      "ko": {"text":"인증 정보","sourceRevision":"0a2dd113dd7e6bc325af6f5da2ee3b95f957ac810b1fc17dd0e9aceb2186ea59","reviewed":true},
+      "fr": {"text":"Identifiants","sourceRevision":"0a2dd113dd7e6bc325af6f5da2ee3b95f957ac810b1fc17dd0e9aceb2186ea59","reviewed":true}
+    }
+  },
+  "storageCurrent": {
+    "source": "当前写入位置",
+    "translations": {
+      "en": {"text":"Current upload destinations","sourceRevision":"874a1c2fcca2c6521364e6fa558fe18aa17efcff2d959d800d7543cd02d7c008","reviewed":true},
+      "ja": {"text":"現在のアップロード先","sourceRevision":"874a1c2fcca2c6521364e6fa558fe18aa17efcff2d959d800d7543cd02d7c008","reviewed":true},
+      "it": {"text":"Destinazioni di caricamento attuali","sourceRevision":"874a1c2fcca2c6521364e6fa558fe18aa17efcff2d959d800d7543cd02d7c008","reviewed":true},
+      "ru": {"text":"Текущие места загрузки","sourceRevision":"874a1c2fcca2c6521364e6fa558fe18aa17efcff2d959d800d7543cd02d7c008","reviewed":true},
+      "ko": {"text":"현재 업로드 위치","sourceRevision":"874a1c2fcca2c6521364e6fa558fe18aa17efcff2d959d800d7543cd02d7c008","reviewed":true},
+      "fr": {"text":"Destinations de téléversement actuelles","sourceRevision":"874a1c2fcca2c6521364e6fa558fe18aa17efcff2d959d800d7543cd02d7c008","reviewed":true}
+    }
+  },
+  "storageDatabase": {
+    "source": "论坛数据库",
+    "translations": {
+      "en": {"text":"Forum database","sourceRevision":"bfcbdc7b0525c7ce717940d4920fc59a282957725b2f1f97bd2909d8f57133d0","reviewed":true},
+      "ja": {"text":"フォーラムのデータベース","sourceRevision":"bfcbdc7b0525c7ce717940d4920fc59a282957725b2f1f97bd2909d8f57133d0","reviewed":true},
+      "it": {"text":"Database del forum","sourceRevision":"bfcbdc7b0525c7ce717940d4920fc59a282957725b2f1f97bd2909d8f57133d0","reviewed":true},
+      "ru": {"text":"База данных форума","sourceRevision":"bfcbdc7b0525c7ce717940d4920fc59a282957725b2f1f97bd2909d8f57133d0","reviewed":true},
+      "ko": {"text":"포럼 데이터베이스","sourceRevision":"bfcbdc7b0525c7ce717940d4920fc59a282957725b2f1f97bd2909d8f57133d0","reviewed":true},
+      "fr": {"text":"Base de données du forum","sourceRevision":"bfcbdc7b0525c7ce717940d4920fc59a282957725b2f1f97bd2909d8f57133d0","reviewed":true}
+    }
+  },
+  "storageDirectory": {
+    "source": "目录",
+    "translations": {
+      "en": {"text":"Directory","sourceRevision":"59f75ebe8b2ed7f022d4edb50bfa059cb038dac4b6d7fcebddcde5ee41e1d162","reviewed":true},
+      "ja": {"text":"ディレクトリ","sourceRevision":"59f75ebe8b2ed7f022d4edb50bfa059cb038dac4b6d7fcebddcde5ee41e1d162","reviewed":true},
+      "it": {"text":"Directory","sourceRevision":"59f75ebe8b2ed7f022d4edb50bfa059cb038dac4b6d7fcebddcde5ee41e1d162","reviewed":true},
+      "ru": {"text":"Каталог","sourceRevision":"59f75ebe8b2ed7f022d4edb50bfa059cb038dac4b6d7fcebddcde5ee41e1d162","reviewed":true},
+      "ko": {"text":"디렉터리","sourceRevision":"59f75ebe8b2ed7f022d4edb50bfa059cb038dac4b6d7fcebddcde5ee41e1d162","reviewed":true},
+      "fr": {"text":"Dossier","sourceRevision":"59f75ebe8b2ed7f022d4edb50bfa059cb038dac4b6d7fcebddcde5ee41e1d162","reviewed":true}
+    }
+  },
+  "storageDriver": {
+    "source": "存储类型",
+    "translations": {
+      "en": {"text":"Storage type","sourceRevision":"49abca0358eb9551fa5f97c320001753871291920ec5bffdbe96c32231292dbe","reviewed":true},
+      "ja": {"text":"ストレージの種類","sourceRevision":"49abca0358eb9551fa5f97c320001753871291920ec5bffdbe96c32231292dbe","reviewed":true},
+      "it": {"text":"Tipo di archivio","sourceRevision":"49abca0358eb9551fa5f97c320001753871291920ec5bffdbe96c32231292dbe","reviewed":true},
+      "ru": {"text":"Тип хранилища","sourceRevision":"49abca0358eb9551fa5f97c320001753871291920ec5bffdbe96c32231292dbe","reviewed":true},
+      "ko": {"text":"저장소 유형","sourceRevision":"49abca0358eb9551fa5f97c320001753871291920ec5bffdbe96c32231292dbe","reviewed":true},
+      "fr": {"text":"Type de stockage","sourceRevision":"49abca0358eb9551fa5f97c320001753871291920ec5bffdbe96c32231292dbe","reviewed":true}
+    }
+  },
+  "storageInUse": {
+    "source": "使用中",
+    "translations": {
+      "en": {"text":"In use","sourceRevision":"8184c5352482f677a86436d0390006f06f5e15ccb4c048bc42639fc039d60c54","reviewed":true},
+      "ja": {"text":"使用中","sourceRevision":"8184c5352482f677a86436d0390006f06f5e15ccb4c048bc42639fc039d60c54","reviewed":true},
+      "it": {"text":"In uso","sourceRevision":"8184c5352482f677a86436d0390006f06f5e15ccb4c048bc42639fc039d60c54","reviewed":true},
+      "ru": {"text":"Используется","sourceRevision":"8184c5352482f677a86436d0390006f06f5e15ccb4c048bc42639fc039d60c54","reviewed":true},
+      "ko": {"text":"사용 중","sourceRevision":"8184c5352482f677a86436d0390006f06f5e15ccb4c048bc42639fc039d60c54","reviewed":true},
+      "fr": {"text":"En cours d’utilisation","sourceRevision":"8184c5352482f677a86436d0390006f06f5e15ccb4c048bc42639fc039d60c54","reviewed":true}
+    }
+  },
+  "storageNoConnections": {
+    "source": "尚未添加外部存储连接",
+    "translations": {
+      "en": {"text":"No external storage connections yet","sourceRevision":"3187668f04e6d38cf809ee29bb35513e76466a7d9f8379dec65dd8dbf52a343f","reviewed":true},
+      "ja": {"text":"外部ストレージ接続はまだありません","sourceRevision":"3187668f04e6d38cf809ee29bb35513e76466a7d9f8379dec65dd8dbf52a343f","reviewed":true},
+      "it": {"text":"Nessuna connessione di archiviazione esterna","sourceRevision":"3187668f04e6d38cf809ee29bb35513e76466a7d9f8379dec65dd8dbf52a343f","reviewed":true},
+      "ru": {"text":"Внешние хранилища ещё не подключены","sourceRevision":"3187668f04e6d38cf809ee29bb35513e76466a7d9f8379dec65dd8dbf52a343f","reviewed":true},
+      "ko": {"text":"외부 저장소 연결이 없습니다","sourceRevision":"3187668f04e6d38cf809ee29bb35513e76466a7d9f8379dec65dd8dbf52a343f","reviewed":true},
+      "fr": {"text":"Aucune connexion de stockage externe","sourceRevision":"3187668f04e6d38cf809ee29bb35513e76466a7d9f8379dec65dd8dbf52a343f","reviewed":true}
+    }
+  },
+  "storagePassword": {
+    "source": "密码",
+    "translations": {
+      "en": {"text":"Password","sourceRevision":"e22dca658398f0bf287fa1343c495861b836631e2f0489ab30ca9a5de56bd127","reviewed":true},
+      "ja": {"text":"パスワード","sourceRevision":"e22dca658398f0bf287fa1343c495861b836631e2f0489ab30ca9a5de56bd127","reviewed":true},
+      "it": {"text":"Password","sourceRevision":"e22dca658398f0bf287fa1343c495861b836631e2f0489ab30ca9a5de56bd127","reviewed":true},
+      "ru": {"text":"Пароль","sourceRevision":"e22dca658398f0bf287fa1343c495861b836631e2f0489ab30ca9a5de56bd127","reviewed":true},
+      "ko": {"text":"비밀번호","sourceRevision":"e22dca658398f0bf287fa1343c495861b836631e2f0489ab30ca9a5de56bd127","reviewed":true},
+      "fr": {"text":"Mot de passe","sourceRevision":"e22dca658398f0bf287fa1343c495861b836631e2f0489ab30ca9a5de56bd127","reviewed":true}
+    }
+  },
+  "storagePublicUrl": {
+    "source": "公开访问地址",
+    "translations": {
+      "en": {"text":"Public URL","sourceRevision":"9155ee9b59050f9913103fd520dcf78341f239b30a4a1851a57f1523409a7755","reviewed":true},
+      "ja": {"text":"公開 URL","sourceRevision":"9155ee9b59050f9913103fd520dcf78341f239b30a4a1851a57f1523409a7755","reviewed":true},
+      "it": {"text":"URL pubblico","sourceRevision":"9155ee9b59050f9913103fd520dcf78341f239b30a4a1851a57f1523409a7755","reviewed":true},
+      "ru": {"text":"Публичный URL","sourceRevision":"9155ee9b59050f9913103fd520dcf78341f239b30a4a1851a57f1523409a7755","reviewed":true},
+      "ko": {"text":"공개 URL","sourceRevision":"9155ee9b59050f9913103fd520dcf78341f239b30a4a1851a57f1523409a7755","reviewed":true},
+      "fr": {"text":"URL publique","sourceRevision":"9155ee9b59050f9913103fd520dcf78341f239b30a4a1851a57f1523409a7755","reviewed":true}
+    }
+  },
+  "storagePurpose": {
+    "source": "用途",
+    "translations": {
+      "en": {"text":"Purpose","sourceRevision":"7648a2adcfcd42aaab86c7475df886f6c35f5f74aae2ea044d8b6d815fc3659c","reviewed":true},
+      "ja": {"text":"用途","sourceRevision":"7648a2adcfcd42aaab86c7475df886f6c35f5f74aae2ea044d8b6d815fc3659c","reviewed":true},
+      "it": {"text":"Utilizzo","sourceRevision":"7648a2adcfcd42aaab86c7475df886f6c35f5f74aae2ea044d8b6d815fc3659c","reviewed":true},
+      "ru": {"text":"Назначение","sourceRevision":"7648a2adcfcd42aaab86c7475df886f6c35f5f74aae2ea044d8b6d815fc3659c","reviewed":true},
+      "ko": {"text":"용도","sourceRevision":"7648a2adcfcd42aaab86c7475df886f6c35f5f74aae2ea044d8b6d815fc3659c","reviewed":true},
+      "fr": {"text":"Usage","sourceRevision":"7648a2adcfcd42aaab86c7475df886f6c35f5f74aae2ea044d8b6d815fc3659c","reviewed":true}
+    }
+  },
+  "storageServiceUrl": {
+    "source": "服务地址",
+    "translations": {
+      "en": {"text":"Service URL","sourceRevision":"a878d72b81ded4cfaf933e654dfd4f088221edc2e44fc7abf6521c2ea202c1e7","reviewed":true},
+      "ja": {"text":"サービス URL","sourceRevision":"a878d72b81ded4cfaf933e654dfd4f088221edc2e44fc7abf6521c2ea202c1e7","reviewed":true},
+      "it": {"text":"URL del servizio","sourceRevision":"a878d72b81ded4cfaf933e654dfd4f088221edc2e44fc7abf6521c2ea202c1e7","reviewed":true},
+      "ru": {"text":"URL сервиса","sourceRevision":"a878d72b81ded4cfaf933e654dfd4f088221edc2e44fc7abf6521c2ea202c1e7","reviewed":true},
+      "ko": {"text":"서비스 URL","sourceRevision":"a878d72b81ded4cfaf933e654dfd4f088221edc2e44fc7abf6521c2ea202c1e7","reviewed":true},
+      "fr": {"text":"URL du service","sourceRevision":"a878d72b81ded4cfaf933e654dfd4f088221edc2e44fc7abf6521c2ea202c1e7","reviewed":true}
+    }
+  },
+  "storageSuccess": {
+    "source": "操作成功",
+    "translations": {
+      "en": {"text":"Operation succeeded","sourceRevision":"cb7abed0b36d6ecc2bb7f7f67aa12236ad87a81b0b5afaf74474de2ce72c8a50","reviewed":true},
+      "ja": {"text":"操作が完了しました","sourceRevision":"cb7abed0b36d6ecc2bb7f7f67aa12236ad87a81b0b5afaf74474de2ce72c8a50","reviewed":true},
+      "it": {"text":"Operazione riuscita","sourceRevision":"cb7abed0b36d6ecc2bb7f7f67aa12236ad87a81b0b5afaf74474de2ce72c8a50","reviewed":true},
+      "ru": {"text":"Операция выполнена","sourceRevision":"cb7abed0b36d6ecc2bb7f7f67aa12236ad87a81b0b5afaf74474de2ce72c8a50","reviewed":true},
+      "ko": {"text":"작업 완료","sourceRevision":"cb7abed0b36d6ecc2bb7f7f67aa12236ad87a81b0b5afaf74474de2ce72c8a50","reviewed":true},
+      "fr": {"text":"Opération réussie","sourceRevision":"cb7abed0b36d6ecc2bb7f7f67aa12236ad87a81b0b5afaf74474de2ce72c8a50","reviewed":true}
+    }
+  },
+  "storageUsername": {
+    "source": "用户名",
+    "translations": {
+      "en": {"text":"Username","sourceRevision":"2fa97210a2c096604f37f2f3254afdb96e13b1665d251f35a12ba8e679bf8e91","reviewed":true},
+      "ja": {"text":"ユーザー名","sourceRevision":"2fa97210a2c096604f37f2f3254afdb96e13b1665d251f35a12ba8e679bf8e91","reviewed":true},
+      "it": {"text":"Nome utente","sourceRevision":"2fa97210a2c096604f37f2f3254afdb96e13b1665d251f35a12ba8e679bf8e91","reviewed":true},
+      "ru": {"text":"Имя пользователя","sourceRevision":"2fa97210a2c096604f37f2f3254afdb96e13b1665d251f35a12ba8e679bf8e91","reviewed":true},
+      "ko": {"text":"사용자 이름","sourceRevision":"2fa97210a2c096604f37f2f3254afdb96e13b1665d251f35a12ba8e679bf8e91","reviewed":true},
+      "fr": {"text":"Nom d’utilisateur","sourceRevision":"2fa97210a2c096604f37f2f3254afdb96e13b1665d251f35a12ba8e679bf8e91","reviewed":true}
+    }
+  },
+  "testConnection": {
+    "source": "测试连接",
+    "translations": {
+      "en": {"text":"Test connection","sourceRevision":"ea784d5297257e182a74439b31ec53fc7741ce4d6d9bf1d942f81f624dde2f12","reviewed":true},
+      "ja": {"text":"接続テスト","sourceRevision":"ea784d5297257e182a74439b31ec53fc7741ce4d6d9bf1d942f81f624dde2f12","reviewed":true},
+      "it": {"text":"Verifica connessione","sourceRevision":"ea784d5297257e182a74439b31ec53fc7741ce4d6d9bf1d942f81f624dde2f12","reviewed":true},
+      "ru": {"text":"Проверить подключение","sourceRevision":"ea784d5297257e182a74439b31ec53fc7741ce4d6d9bf1d942f81f624dde2f12","reviewed":true},
+      "ko": {"text":"연결 테스트","sourceRevision":"ea784d5297257e182a74439b31ec53fc7741ce4d6d9bf1d942f81f624dde2f12","reviewed":true},
+      "fr": {"text":"Tester la connexion","sourceRevision":"ea784d5297257e182a74439b31ec53fc7741ce4d6d9bf1d942f81f624dde2f12","reviewed":true}
     }
   },
   "trust": {

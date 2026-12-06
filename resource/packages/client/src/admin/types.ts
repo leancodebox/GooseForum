@@ -341,7 +341,55 @@ export interface RegistrationInvitation {
   emailTaskStatus?: number
 }
 
+export type StoragePurpose = 'image' | 'attachment'
+export type StorageDriver = 's3' | 'openlist'
+export interface StorageLocation {
+  endpoint?: string
+  bucket?: string
+  region?: string
+  secure?: boolean
+  pathStyle?: boolean
+  publicUrl?: string
+  baseUrl?: string
+  dir?: string
+}
+export type StorageSecret = 'accessKey' | 'secretKey' | 'sessionToken' | 'username' | 'password'
+export interface StorageConnection {
+  id: string
+  name: string
+  purpose: StoragePurpose
+  driver: StorageDriver
+  location: StorageLocation
+  configured: Record<StorageSecret, boolean>
+  archived: boolean
+}
+export interface StorageSelection {
+  revision: number
+  imageConnectionId: string
+  attachmentConnectionId: string
+}
+export interface StorageOverview extends StorageSelection {
+  connections: StorageConnection[]
+}
+export interface StorageChange {
+  revision: number
+  name: string
+  driver?: StorageDriver
+  purpose?: StoragePurpose
+  location?: StorageLocation
+  region?: string
+  credentials: Partial<Record<StorageSecret, string>>
+  clearSessionToken: boolean
+}
 export interface GooseAdminApi {
+  storage: {
+    overview(): Promise<StorageOverview>
+    save(id: string | undefined, input: StorageChange): Promise<{id: string, revision: number}>
+    select(input: StorageSelection): Promise<{revision: number}>
+    archive(id: string, revision: number): Promise<{revision: number}>
+    restore(id: string, revision: number): Promise<{revision: number}>
+    test(id: string): Promise<boolean>
+  }
 	trust: {
 		settings(): Promise<import('../trust.js').TrustConfig>
 		saveSettings(settings: import('../trust.js').TrustConfig): Promise<unknown>

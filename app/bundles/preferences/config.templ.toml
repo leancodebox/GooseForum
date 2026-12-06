@@ -72,21 +72,6 @@ worker_enabled = true
 # 平滑处理上限；每条之间等待，不积攒额度集中执行。修改后重启生效。
 max_per_second = 20
 
-[storage]
-driver = "database" # database | s3
-
-[storage.s3]
-endpoint = ""
-# 对象的公开访问地址，可填写绑定到 Bucket 的自定义域名或 CDN，并可包含路径前缀
-publicUrl = ""
-bucket = ""
-accessKey = ""
-secretKey = ""
-sessionToken = ""
-region = ""
-secure = true
-pathStyle = false
-
 [meilisearch]
 # Leave empty to disable Meilisearch. Once configured, migrations require the
 # service to be reachable before the application starts serving requests.

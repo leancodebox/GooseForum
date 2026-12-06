@@ -6,7 +6,17 @@ const post = <T>(http: GooseHttpClient, path: string, json: unknown = {}) =>
   http.request<T>(path, { method: 'POST', json })
 
 export function createAdminApi(http: GooseHttpClient): GooseAdminApi {
+  const storagePath = '/api/admin/storage'
+  const connections = storagePath + '/connections'
   return {
+    storage: {
+      overview: () => http.request(storagePath + '/settings'),
+      save: (id, json) => http.request(id ? connections + '/' + encodeURIComponent(id) : connections, { method: id ? 'PATCH' : 'POST', json }),
+      select: (json) => http.request(storagePath + '/settings', { method: 'PUT', json }),
+      archive: (id, revision) => post(http, connections + '/' + encodeURIComponent(id) + '/archive', { revision }),
+      restore: (id, revision) => post(http, connections + '/' + encodeURIComponent(id) + '/restore', { revision }),
+      test: (id) => post(http, connections + '/' + encodeURIComponent(id) + '/test'),
+    },
 	trust: {
 		settings: () => http.request('/api/admin/get-trust-settings'),
 		saveSettings: (settings) => post(http, '/api/admin/save-trust-settings', { settings }),

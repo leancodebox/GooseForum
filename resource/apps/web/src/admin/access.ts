@@ -33,6 +33,7 @@ const pathPermissions: Record<string, AdminPermission | AdminPermission[]> = {
   '/admin/opt-records': AdminPermission.Admin,
   '/admin/settings/site-info': AdminPermission.SiteManager,
   '/admin/settings/site-chrome': AdminPermission.SiteManager,
+  '/admin/settings/storage': AdminPermission.SiteManager,
   '/admin/settings/mail': AdminPermission.SiteManager,
   '/admin/settings/oauth': AdminPermission.SiteManager,
   '/admin/settings/oidc-provider': AdminPermission.SiteManager,

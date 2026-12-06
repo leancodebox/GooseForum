@@ -46,6 +46,10 @@ type DirectUploadStore interface {
 }
 
 func (service *Service) BeginDirectUpload(ctx context.Context, request DirectUploadRequest) (*DirectUploadSession, error) {
+	service, err := service.forWrite(ctx)
+	if err != nil {
+		return nil, err
+	}
 	store, ok := service.writeStore.(DirectUploadStore)
 	if !ok {
 		return nil, ErrDirectUploadUnsupported
@@ -57,11 +61,12 @@ func (service *Service) BeginDirectUpload(ctx context.Context, request DirectUpl
 		return nil, err
 	}
 	metadata, err := service.repository.Create(ctx, Metadata{
-		Name:          request.Name,
-		ContentType:   request.ContentType,
-		Size:          request.Size,
-		UserId:        request.UserId,
-		StorageDriver: service.writeStore.Driver(),
+		Name:                request.Name,
+		ContentType:         request.ContentType,
+		Size:                request.Size,
+		UserId:              request.UserId,
+		StorageDriver:       service.writeStore.Driver(),
+		StorageConnectionID: service.connectionID,
 	})
 	if err != nil {
 		return nil, err
@@ -74,6 +79,10 @@ func (service *Service) BeginDirectUpload(ctx context.Context, request DirectUpl
 }
 
 func (service *Service) SupportsDirectUpload() bool {
+	service, err := service.forWrite(context.Background())
+	if err != nil {
+		return false
+	}
 	_, ok := service.writeStore.(DirectUploadStore)
 	return ok
 }
@@ -96,7 +105,7 @@ func (service *Service) CompleteDirectUpload(ctx context.Context, request Comple
 	if metadata.UserId != request.UserId {
 		return nil, ErrDirectUploadOwnerMismatch
 	}
-	configuredStore, err := service.storeFor(*metadata)
+	configuredStore, err := service.storeFor(ctx, *metadata)
 	if err != nil {
 		return nil, err
 	}
@@ -142,7 +151,7 @@ func (service *Service) AbortDirectUpload(ctx context.Context, request CompleteD
 	if metadata.UserId != request.UserId {
 		return ErrDirectUploadOwnerMismatch
 	}
-	store, err := service.storeFor(*metadata)
+	store, err := service.storeFor(ctx, *metadata)
 	if err != nil {
 		return err
 	}
@@ -157,7 +166,7 @@ func (service *Service) CleanupPending(ctx context.Context, before time.Time, li
 	removed := 0
 	var cleanupErr error
 	for _, metadata := range items {
-		store, err := service.storeFor(metadata)
+		store, err := service.storeFor(ctx, metadata)
 		if err == nil {
 			err = service.rollbackStore(ctx, store, metadata.Name, nil)
 		}

@@ -12,6 +12,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/chat/imUserChatConfigs"
 	"github.com/leancodebox/GooseForum/app/models/chat/messages"
 	"github.com/leancodebox/GooseForum/app/models/filemodel/filedata"
+	"github.com/leancodebox/GooseForum/app/models/filemodel/storageprofile"
 	"github.com/leancodebox/GooseForum/app/models/forum/accessGroupMembers"
 	"github.com/leancodebox/GooseForum/app/models/forum/accessGroups"
 	"github.com/leancodebox/GooseForum/app/models/forum/accountrestrictions"
@@ -84,7 +85,7 @@ func migrateSchema() error {
 
 	db4file := db4fileconnect.Connect()
 	if err = db4file.AutoMigrate(
-		&filedata.Entity{},
+		&filedata.Entity{}, &storageprofile.Connection{}, &storageprofile.Settings{},
 	); err != nil {
 		slog.Error("db4fileconnect migration err", "err", err)
 		return fmt.Errorf("migrate file database schema: %w", err)

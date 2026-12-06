@@ -10,23 +10,26 @@ import (
 	"sync"
 	"time"
 
+	"gorm.io/gorm"
+
 	"github.com/leancodebox/GooseForum/app/service/urlconfig"
 )
 
 type Metadata struct {
-	Id            uint64
-	Name          string
-	ContentType   string
-	Size          int64
-	UserId        uint64
-	StorageDriver string
-	StorageStatus string
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
+	Id                  uint64
+	Name                string
+	ContentType         string
+	Size                int64
+	UserId              uint64
+	StorageConnectionID string
+	StorageDriver       string
+	StorageStatus       string
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
 }
 
 func (metadata Metadata) GetAccessPath() string {
-	return urlconfig.StoredFilePath(metadata.StorageDriver, metadata.Name)
+	return urlconfig.ConnectionFilePath(metadata.StorageDriver, metadata.StorageConnectionID, metadata.Name, nil)
 }
 
 type PutRequest struct {
@@ -75,9 +78,11 @@ type metadataRepository interface {
 }
 
 type Service struct {
-	writeStore Store
-	stores     map[string]Store
-	repository metadataRepository
+	purpose      string
+	connectionID string
+	writeStore   Store
+	stores       map[string]Store
+	repository   metadataRepository
 }
 
 func New(writeStore Store, readStores ...Store) (*Service, error) {
@@ -118,6 +123,10 @@ func isNil(value any) bool {
 }
 
 func (service *Service) Put(ctx context.Context, request PutRequest) (*Metadata, error) {
+	service, err := service.forWrite(ctx)
+	if err != nil {
+		return nil, err
+	}
 	if err := validatePutRequest(request); err != nil {
 		return nil, err
 	}
@@ -126,11 +135,12 @@ func (service *Service) Put(ctx context.Context, request PutRequest) (*Metadata,
 	}
 
 	metadata, err := service.repository.Create(ctx, Metadata{
-		Name:          request.Name,
-		ContentType:   request.ContentType,
-		Size:          request.Size,
-		UserId:        request.UserId,
-		StorageDriver: service.writeStore.Driver(),
+		Name:                request.Name,
+		ContentType:         request.ContentType,
+		Size:                request.Size,
+		UserId:              request.UserId,
+		StorageDriver:       service.writeStore.Driver(),
+		StorageConnectionID: service.connectionID,
 	})
 	if err != nil {
 		return nil, err
@@ -191,7 +201,7 @@ func (service *Service) Open(ctx context.Context, name string) (*Object, error) 
 	if err != nil {
 		return nil, err
 	}
-	store, err := service.storeFor(*metadata)
+	store, err := service.storeFor(ctx, *metadata)
 	if err != nil {
 		return nil, err
 	}
@@ -213,14 +223,24 @@ func (service *Service) Stat(ctx context.Context, name string) (*Metadata, error
 }
 
 func (service *Service) Delete(ctx context.Context, name string) error {
+	return service.delete(ctx, name, false)
+}
+
+func (service *Service) DeleteIfExists(ctx context.Context, name string) error {
+	return service.delete(ctx, name, true)
+}
+func (service *Service) delete(ctx context.Context, name string, missingOK bool) error {
 	if name == "" {
 		return errors.New("file storage name is required")
 	}
 	metadata, err := service.repository.Get(ctx, name)
+	if missingOK && errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil
+	}
 	if err != nil {
 		return err
 	}
-	store, err := service.storeFor(*metadata)
+	store, err := service.storeFor(ctx, *metadata)
 	if err != nil {
 		return err
 	}
@@ -230,7 +250,10 @@ func (service *Service) Delete(ctx context.Context, name string) error {
 	return service.repository.Delete(ctx, name)
 }
 
-func (service *Service) storeFor(metadata Metadata) (Store, error) {
+func (service *Service) storeFor(ctx context.Context, metadata Metadata) (Store, error) {
+	if service.purpose != "" {
+		return objectStore(ctx, metadata)
+	}
 	store, ok := service.stores[metadata.StorageDriver]
 	if !ok {
 		return nil, fmt.Errorf("file storage driver %q is not configured", metadata.StorageDriver)

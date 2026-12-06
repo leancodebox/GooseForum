@@ -18,7 +18,7 @@ func GetMany(ids []uint64) (rows []Entity, err error) {
 	if len(ids) == 0 {
 		return
 	}
-	err = builder().Where("id IN ?", ids).Find(&rows).Error
+	err = builder().Where("id IN ? AND deleting = ?", ids, false).Find(&rows).Error
 	return
 }
 
@@ -37,7 +37,7 @@ func BindWithDB(tx *gorm.DB, userID, postID uint64, files []Info) error {
 		ids = append(ids, f.ID)
 	}
 	var rows []Entity
-	if err := tx.Table((Entity{}).TableName()).Model(&Entity{}).Clauses(clause.Locking{Strength: "UPDATE"}).Where("id IN ?", ids).Order("id").Find(&rows).Error; err != nil {
+	if err := tx.Table((Entity{}).TableName()).Model(&Entity{}).Clauses(clause.Locking{Strength: "UPDATE"}).Where("id IN ? AND deleting = ?", ids, false).Order("id").Find(&rows).Error; err != nil {
 		return err
 	}
 	if len(rows) != len(ids) {
@@ -56,7 +56,7 @@ func BindWithDB(tx *gorm.DB, userID, postID uint64, files []Info) error {
 	if len(unbound) == 0 {
 		return nil
 	}
-	result := tx.Table((Entity{}).TableName()).Model(&Entity{}).Where("id IN ? AND user_id = ? AND post_id = 0", unbound, userID).Update("post_id", postID)
+	result := tx.Table((Entity{}).TableName()).Model(&Entity{}).Where("id IN ? AND user_id = ? AND post_id = 0 AND deleting = ?", unbound, userID, false).Update("post_id", postID)
 	if result.Error != nil {
 		return result.Error
 	}
@@ -66,12 +66,16 @@ func BindWithDB(tx *gorm.DB, userID, postID uint64, files []Info) error {
 	return nil
 }
 func UnboundBefore(before time.Time) (rows []Entity, err error) {
-	err = builder().Where("post_id = 0 AND created_at < ?", before).Limit(100).Find(&rows).Error
+	err = builder().Where("post_id = 0 AND (created_at < ? OR deleting = ?)", before, true).Limit(100).Find(&rows).Error
 	return
 }
 
 // Claim deletion first, so a concurrent content save either claims the row or fails atomically.
-func DeleteUnbound(id, userID uint64) (bool, error) {
-	r := builder().Where("id = ? AND user_id = ? AND post_id = 0", id, userID).Delete(&Entity{})
+func ClaimDeletion(id, userID uint64) (bool, error) {
+	r := builder().Where("id = ? AND user_id = ? AND post_id = 0", id, userID).Update("deleting", true)
 	return r.RowsAffected == 1, r.Error
+}
+
+func FinishDeletion(id, userID uint64) error {
+	return builder().Where("id = ? AND user_id = ? AND post_id = 0 AND deleting = ?", id, userID, true).Delete(&Entity{}).Error
 }
