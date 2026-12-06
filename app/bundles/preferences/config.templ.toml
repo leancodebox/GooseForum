@@ -122,4 +122,13 @@ slowSQLThreshold = "200ms"
 # 比如["github.com", "127.0.0.1:*"]
 allowed_origins = []
 
+[attachment]
+driver = "database"   # database | openlist
+
+[attachment.openlist]
+baseUrl = "http://你的openlist地址:5244" # Openlist地址
+username = "" # 用户名
+password = "" # 密码
+dir = "" # 上传目录
+
 # end #

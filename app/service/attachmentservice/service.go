@@ -9,11 +9,13 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 	"github.com/leancodebox/GooseForum/app/models/forum/attachments"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
@@ -27,13 +29,38 @@ import (
 const ObjectPrefix = "attachment-"
 const HardMaxSize = 50 * 1024 * 1024
 
-// Attachments deliberately use the database store, independent of public image S3 settings.
+var (
+	storeOnce sync.Once
+	storeSvc  *filestorage.Service
+)
+
+func attachmentDriver() string {
+	return preferences.GetString("attachment.driver", "database")
+}
+
+func openListConfig() (baseURL, user, pass, dir string) {
+	return preferences.GetString("attachment.openlist.baseUrl", ""),
+		preferences.GetString("attachment.openlist.username", ""),
+		preferences.GetString("attachment.openlist.password", ""),
+		preferences.GetString("attachment.openlist.dir", "")
+}
+
 func store() *filestorage.Service {
-	s, err := filestorage.New(filestorage.NewDatabaseStore())
-	if err != nil {
-		panic(err)
-	}
-	return s
+	storeOnce.Do(func() {
+		var backend filestorage.Store
+		if attachmentDriver() == "openlist" {
+			baseURL, user, pass, dir := openListConfig()
+			backend = filestorage.NewOpenListStore(baseURL, user, pass, dir)
+		} else {
+			backend = filestorage.NewDatabaseStore()
+		}
+		svc, err := filestorage.New(backend)
+		if err != nil {
+			panic(err)
+		}
+		storeSvc = svc
+	})
+	return storeSvc
 }
 
 func fail(code string) error {
@@ -112,7 +139,6 @@ func Upload(ctx context.Context, userID uint64, name string, body io.Reader) (at
 	return uploader.Upload(ctx, name, body)
 }
 
-// Uploader carries one request's checked policy through multipart parsing and storage.
 type Uploader struct {
 	userID uint64
 	config pageConfig.AttachmentSettings
@@ -141,7 +167,13 @@ func (u *Uploader) Upload(ctx context.Context, name string, body io.Reader) (att
 		return attachments.Info{}, err
 	}
 	objectName := ObjectPrefix + uuid.NewString()
-	_, err = store().Put(ctx, filestorage.PutRequest{Name: objectName, ContentType: "application/octet-stream", Size: int64(len(data)), UserId: userID, Data: data})
+	_, err = store().Put(ctx, filestorage.PutRequest{
+		Name:        objectName,
+		ContentType: "application/octet-stream",
+		Size:        int64(len(data)),
+		UserId:      userID,
+		Data:        data,
+	})
 	if err != nil {
 		return attachments.Info{}, err
 	}
@@ -159,7 +191,6 @@ func info(e attachments.Entity) attachments.Info {
 	return attachments.Info{ID: e.ID, Filename: e.Filename, Size: e.Size, URL: fmt.Sprintf("/file/attachments/%d", e.ID)}
 }
 
-// Nil preserves legacy clients' existing attachments; an empty list explicitly removes them.
 func Prepare(userID, postID uint64, current []attachments.Info, ids *[]uint64) ([]attachments.Info, error) {
 	if ids == nil {
 		return current, nil
@@ -232,7 +263,6 @@ func CanRead(userID uint64, e attachments.Entity) bool {
 	if t.Status != 1 {
 		return userID != 0 && t.UserId == userID && p.UserId == userID
 	}
-	// A manual topic block denies its author too, just like the topic page.
 	if t.ProcessStatus != 0 {
 		return false
 	}
@@ -245,11 +275,14 @@ func Open(ctx context.Context, userID, id uint64) (attachments.Entity, *filestor
 		return e, nil, attachments.ErrInvalid
 	}
 	obj, err := store().Open(ctx, e.ObjectName)
-	if err == nil && obj.Metadata.UserId != e.UserID {
+	if err != nil {
+		return e, nil, attachments.ErrInvalid
+	}
+	if attachmentDriver() != "openlist" && obj.Metadata.UserId != e.UserID {
 		_ = obj.Body.Close()
 		return e, nil, attachments.ErrInvalid
 	}
-	return e, obj, err
+	return e, obj, nil
 }
 
 func Cancel(ctx context.Context, userID, id uint64) error {
