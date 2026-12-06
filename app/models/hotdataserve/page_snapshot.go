@@ -188,6 +188,9 @@ func decodePage[T any](row pageConfig.Entity, fallback T) T {
 }
 
 func (p *pageSnapshot) prepare() {
+	if p.site.MaxConcurrentEventPolls < 1 {
+		p.site.MaxConcurrentEventPolls = pageConfig.DefaultMaxConcurrentEventPolls
+	}
 	for _, group := range p.links {
 		p.linkCount += len(group.Links)
 	}

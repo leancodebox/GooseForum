@@ -12,6 +12,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/http/controllers/api"
 	"github.com/leancodebox/GooseForum/app/http/controllers/forum"
 	"github.com/leancodebox/GooseForum/app/http/middleware"
+	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/permission"
 	"github.com/leancodebox/GooseForum/resource"
 )
@@ -148,7 +149,8 @@ func apiRoute(ginApp *gin.Engine, stopEventPolls <-chan struct{}) {
 
 	forumApi := baseApi.Group("forum")
 	forumApi.GET("status", middleware.SessionAuth, middleware.NoUpdateUserActivity, UpButterReq(api.GetSiteStatus))
-	forumApi.GET("events", middleware.SessionAuth, middleware.NoUpdateUserActivity, api.SiteEventsController{Stopping: stopEventPolls}.GetSiteEvents)
+	limitEvents := middleware.LimitSiteEventRequests(hotdataserve.MaxConcurrentEventPolls)
+	forumApi.GET("events", limitEvents, middleware.SessionAuthWithoutActivity, api.SiteEventsController{Stopping: stopEventPolls}.GetSiteEvents)
 	forumApi.GET("get-site-statistics", middleware.SessionAuthCheck, middleware.CheckPermission(permission.Admin), ginUpNP(api.GetSiteStatistics))
 	forumApi.GET("posts/window", middleware.SessionAuth, middleware.NoUpdateUserActivity, UpQueryReq(forum.PostWindow))
 	forumApi.GET("posts/revisions", middleware.SessionAuth, middleware.NoUpdateUserActivity, UpQueryReq(api.ListPostRevisions))

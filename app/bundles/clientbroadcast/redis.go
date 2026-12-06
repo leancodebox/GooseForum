@@ -49,6 +49,11 @@ func (b *redisBackend) listen(messages <-chan *redis.Message) {
 
 func (b *redisBackend) handleMessage(msg *redis.Message) {
 	defer paniclog.Recover("client_broadcast_redis")
+	// Published envelopes contain only a UUID and one scope; discard unrelated
+	// oversized messages before copying or decoding their payload.
+	if msg == nil || len(msg.Payload) > 512 {
+		return
+	}
 	var wire envelope
 	if json.Unmarshal([]byte(msg.Payload), &wire) == nil && wire.Origin != "" && wire.Origin != b.origin && wire.Scope.valid() {
 		b.receive(wire.Scope)

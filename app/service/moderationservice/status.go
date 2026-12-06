@@ -42,7 +42,7 @@ func HasOpenReportsForScope(global bool, categoryIDs []uint64) bool {
 }
 
 func init() {
-	clientbroadcast.RegisterInvalidator("category", func(id uint64) { statusCache.Delete(context.Background(), cacheKeyCategory(id)) })
+	clientbroadcast.RegisterInvalidator(clientbroadcast.CategoryKind, func(id uint64) { statusCache.Delete(context.Background(), cacheKeyCategory(id)) })
 }
 
 func InvalidateTopic(topicID uint64) {

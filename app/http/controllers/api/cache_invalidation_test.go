@@ -211,12 +211,15 @@ func TestPageConfigSaveRefreshesWarmCache(t *testing.T) {
 	if got := hotdataserve.GetSiteSettingsConfigCache(); got.SiteName != before.SiteName {
 		t.Fatalf("warm config = %+v", got)
 	}
-	after := pageConfig.SiteSettingsConfig{SiteName: "after-cache-save", DefaultLocale: "it"}
+	if got := hotdataserve.MaxConcurrentEventPolls(); got != pageConfig.DefaultMaxConcurrentEventPolls {
+		t.Fatalf("legacy site poll limit = %d", got)
+	}
+	after := pageConfig.SiteSettingsConfig{MaxConcurrentEventPolls: 2048, SiteName: "after-cache-save", DefaultLocale: "it"}
 	response := savePageConfig(pageConfig.SiteSettings, after)
 	if response.Data.Code != component.SUCCESS {
 		t.Fatalf("config save failed: %+v", response)
 	}
-	if got := hotdataserve.GetSiteSettingsConfigCache(); got.SiteName != after.SiteName {
+	if got := hotdataserve.GetSiteSettingsConfigCache(); got.SiteName != after.SiteName || hotdataserve.MaxConcurrentEventPolls() != after.MaxConcurrentEventPolls {
 		t.Fatalf("config remained stale after save: %+v", got)
 	}
 	c, _ := gin.CreateTestContext(httptest.NewRecorder())
@@ -238,7 +241,7 @@ func TestPageConfigSaveRefreshesWarmCache(t *testing.T) {
 	if response.Data.Code != component.FAIL {
 		t.Fatalf("failed write reported success: %+v", response)
 	}
-	if got := hotdataserve.GetSiteSettingsConfigCache(); got.SiteName != after.SiteName {
+	if got := hotdataserve.GetSiteSettingsConfigCache(); got.SiteName != after.SiteName || hotdataserve.MaxConcurrentEventPolls() != after.MaxConcurrentEventPolls {
 		t.Fatalf("failed write changed cached config: %+v", got)
 	}
 	if got := pageConfig.GetByPageType(pageConfig.SiteSettings); got.Config != jsonopt.Encode(after) {

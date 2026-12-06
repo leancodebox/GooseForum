@@ -7,7 +7,7 @@ import (
 )
 
 func init() {
-	clientbroadcast.RegisterInvalidator("user", clearNotificationCaches)
+	clientbroadcast.RegisterInvalidator(clientbroadcast.UserKind, clearNotificationCaches)
 }
 
 func InvalidateNotifications(userID uint64) { clientbroadcast.Publish(clientbroadcast.User(userID)) }

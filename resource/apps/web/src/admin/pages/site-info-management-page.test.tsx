@@ -25,6 +25,11 @@ it("saves the uploaded object key and preserves it while assignment is disabled"
   const user = userEvent.setup();
   render(<SiteInfoManagementPage api={api} text={adminText("zh", "admin.settings")} />);
   const toggle = await screen.findByRole("switch", { name: text.assignAvatar });
+  const limit = screen.getByRole("spinbutton", { name: text.maxConcurrentEventPolls });
+  expect((limit as HTMLInputElement).value).toBe("1024");
+  await user.clear(limit);
+  expect((screen.getByRole("button", { name: text.save }) as HTMLButtonElement).disabled).toBe(true);
+  await user.type(limit, "2048");
   const manage = screen.getByRole("button", { name: text.manageAvatars });
   expect(manage.getAttribute("aria-expanded")).toBe("false");
   expect(screen.queryByLabelText(text.uploadAvatars)).toBeNull();
@@ -41,7 +46,7 @@ it("saves the uploaded object key and preserves it while assignment is disabled"
   await user.click(manage);
   await user.click(toggle);
   await user.click(screen.getByRole("button", { name: text.save }));
-  expect(saveSite).toHaveBeenCalledWith(expect.objectContaining({ defaultLocale: "ja", disableDefaultAvatar: true, avatarPool: expect.arrayContaining([
+  expect(saveSite).toHaveBeenCalledWith(expect.objectContaining({ maxConcurrentEventPolls: 2048, defaultLocale: "ja", disableDefaultAvatar: true, avatarPool: expect.arrayContaining([
     { file: "legacy.png", enabled: true }, { file: "2026/one.webp", enabled: true }, { file: "2026/two.webp", enabled: true },
   ]) }));
   const preview = screen.getByRole("button", { name: text.customAvatars + " 2" }).querySelector("img");

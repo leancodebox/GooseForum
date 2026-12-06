@@ -8,6 +8,8 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 )
 
+func MaxConcurrentEventPolls() int { return currentPageConfigs().site.MaxConcurrentEventPolls }
+
 func GetSiteSettingsConfigCache() pageConfig.SiteSettingsConfig {
 	v := currentPageConfigs().site
 	v.AvatarPool = slices.Clone(v.AvatarPool)

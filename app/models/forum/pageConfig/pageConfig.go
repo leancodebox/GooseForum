@@ -117,9 +117,12 @@ type AvatarOption struct {
 	Enabled bool   `json:"enabled"`
 }
 
+const DefaultMaxConcurrentEventPolls = 1024
+
 type SiteSettingsConfig struct {
-	DefaultLocale string         `json:"defaultLocale"`
-	AvatarPool    []AvatarOption `json:"avatarPool"`
+	MaxConcurrentEventPolls int            `json:"maxConcurrentEventPolls,omitempty" binding:"omitempty,min=1"`
+	DefaultLocale           string         `json:"defaultLocale"`
+	AvatarPool              []AvatarOption `json:"avatarPool"`
 	// 站点基本信息
 	SiteName             string `json:"siteName"`
 	DisableDefaultAvatar bool   `json:"disableDefaultAvatar"`

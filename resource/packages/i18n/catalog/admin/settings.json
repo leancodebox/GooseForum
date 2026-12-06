@@ -527,6 +527,18 @@
       "fr": {"text":"Gérer les avatars","sourceRevision":"1d2a4fb67cbafe8cd47e277fde8dbf63d447be9f40a04de4b0b7de2de8d9707e","reviewed":true}
     }
   },
+  "maxConcurrentEventPolls": {
+    "source": "每实例最大并发事件长轮询数",
+    "context": "站点设置，限制每个服务实例同时处理的事件长轮询请求数",
+    "translations": {
+      "en": {"text":"Maximum concurrent event long polls per instance","sourceRevision":"761429fb8f56a9b98491fb19ff45f7387de0a2ea44865548935bb6fda082d9ff","reviewed":true},
+      "ja": {"text":"インスタンスごとのイベントロングポーリングの最大同時リクエスト数","sourceRevision":"761429fb8f56a9b98491fb19ff45f7387de0a2ea44865548935bb6fda082d9ff","reviewed":true},
+      "it": {"text":"Richieste simultanee massime di long polling degli eventi per istanza","sourceRevision":"761429fb8f56a9b98491fb19ff45f7387de0a2ea44865548935bb6fda082d9ff","reviewed":true},
+      "ru": {"text":"Максимум одновременных запросов long polling для событий на экземпляр","sourceRevision":"761429fb8f56a9b98491fb19ff45f7387de0a2ea44865548935bb6fda082d9ff","reviewed":true},
+      "ko": {"text":"인스턴스당 최대 동시 이벤트 롱 폴링 요청 수","sourceRevision":"761429fb8f56a9b98491fb19ff45f7387de0a2ea44865548935bb6fda082d9ff","reviewed":true},
+      "fr": {"text":"Nombre maximal de requêtes de long polling simultanées par instance pour les événements","sourceRevision":"761429fb8f56a9b98491fb19ff45f7387de0a2ea44865548935bb6fda082d9ff","reviewed":true}
+    }
+  },
   "members": {
     "source": "成员",
     "translations": {

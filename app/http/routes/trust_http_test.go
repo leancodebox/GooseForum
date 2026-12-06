@@ -572,7 +572,11 @@ func TestTrustHTTPContract(t *testing.T) {
 		// before the write and the cache invalidation before wake-up.
 		checkWake := func(known bool, write func()) {
 			t.Helper()
-			req, err := http.NewRequest("GET", fmt.Sprintf("%s/api/forum/events?notifications=%t", server.URL, known), nil)
+			publicMax, err := hotdataserve.PublicTopicMaxID()
+			if err != nil {
+				t.Fatal(err)
+			}
+			req, err := http.NewRequest("GET", fmt.Sprintf("%s/api/forum/events?notifications=%t&publicMaxTopicId=%d", server.URL, known, publicMax), nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -619,6 +623,32 @@ func TestTrustHTTPContract(t *testing.T) {
 		checkWake(true, func() {
 			request(t, "POST", "/api/forum/notification/mark-all-read", recipientToken, map[string]any{}, 200, "")
 		})
+
+		// The previous poll has returned. Both mutations happen with no poll in flight.
+		reconnect := func(known bool) {
+			t.Helper()
+			req, err := http.NewRequest("GET", fmt.Sprintf("%s/api/forum/events?notifications=%t", server.URL, known), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			req.Header.Set("Authorization", "Bearer "+recipientToken)
+			res, err := client.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer res.Body.Close()
+			var events []map[string]any
+			if err := json.NewDecoder(res.Body).Decode(&events); err != nil || res.StatusCode != http.StatusOK || len(events) != 1 {
+				t.Fatalf("reconnect status=%d events=%v err=%v", res.StatusCode, events, err)
+			}
+			checkDot(events[0], !known)
+		}
+		if err := notificationservice.SendFollowNotification(recipient.Id, user.Id, user.Username); err != nil {
+			t.Fatal(err)
+		}
+		reconnect(false)
+		request(t, "POST", "/api/forum/notification/mark-all-read", recipientToken, map[string]any{}, 200, "")
+		reconnect(true)
 	})
 	t.Run("unified-status-preserves-unread", func(t *testing.T) {
 		unified := request(t, "GET", "/api/forum/status", memberToken, nil, 200, "")["result"].(map[string]any)

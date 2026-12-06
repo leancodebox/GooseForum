@@ -16,7 +16,9 @@ var publicTopicMaxCache = sharedcache.NewFenced[uint64]("public-topic-max", 1)
 
 var publicTopicLoads singleflight.Group
 
-func init() { clientbroadcast.RegisterInvalidator("site", func(uint64) { ClearPublicTopicMaxCache() }) }
+func init() {
+	clientbroadcast.RegisterInvalidator(clientbroadcast.SiteKind, func(uint64) { ClearPublicTopicMaxCache() })
+}
 
 func PublicTopicMaxID() (uint64, error) {
 	return loadPublicTopicMax(topics.PublicMaxID)

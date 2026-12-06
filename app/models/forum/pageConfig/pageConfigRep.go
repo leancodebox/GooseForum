@@ -47,10 +47,13 @@ func SaveConfig(pageType string, config string) error {
 func SaveSiteConfig(settings SiteSettingsConfig) error {
 	return saveMergedConfig(SiteSettings, jsonopt.Encode(settings), func(raw string) (string, error) {
 		next := settings
-		if next.AvatarPool == nil || next.DefaultLocale == "" {
+		if next.AvatarPool == nil || next.DefaultLocale == "" || next.MaxConcurrentEventPolls == 0 {
 			previous, err := jsonopt.DecodeE[SiteSettingsConfig](raw)
 			if err != nil {
 				return "", err
+			}
+			if next.MaxConcurrentEventPolls == 0 {
+				next.MaxConcurrentEventPolls = previous.MaxConcurrentEventPolls
 			}
 			if next.DefaultLocale == "" {
 				next.DefaultLocale = previous.DefaultLocale

@@ -77,7 +77,7 @@ export function SiteInfoManagementPage({
       const { builtinAvatarFiles, ...settings } = await api.settings.site();
       if (!Array.isArray(builtinAvatarFiles)) throw new Error(textRef.current("loadFailed"));
       setBuiltins(builtinAvatarFiles);
-      setForm({ ...empty, ...settings });
+      setForm({ ...empty, ...settings, maxConcurrentEventPolls: settings.maxConcurrentEventPolls ?? 1024 });
     } catch (r) {
       setError(errorMessage(r, textRef.current("loadFailed")));
     } finally {
@@ -93,9 +93,10 @@ export function SiteInfoManagementPage({
   function updatePool(update: (options: AvatarOption[]) => AvatarOption[]) {
     setForm(current => ({ ...current, defaultAvatarFile: "", avatarPool: update(avatarOptions(current, builtins)) }));
   }
+  const invalidPollLimit = !Number.isSafeInteger(form.maxConcurrentEventPolls) || (form.maxConcurrentEventPolls ?? 0) < 1;
   async function save(e?: React.FormEvent) {
     e?.preventDefault();
-    if (uploadingAvatar || saving || missingSelection) return;
+    if (uploadingAvatar || saving || missingSelection || invalidPollLimit) return;
     setSaving(true);
     try {
       await api.settings.saveSite({ ...form, defaultAvatarFile: "", avatarPool: pool });
@@ -143,7 +144,7 @@ export function SiteInfoManagementPage({
         </div>
         <Button
           size="sm"
-          disabled={saving || loading || uploadingAvatar || missingSelection}
+          disabled={saving || loading || uploadingAvatar || missingSelection || invalidPollLimit}
           onClick={() => void save()}
         >
           {saving ? (
@@ -184,6 +185,12 @@ export function SiteInfoManagementPage({
                       setForm({ ...form, siteName: e.target.value })
                     }
                   />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="event-poll-limit">{text("maxConcurrentEventPolls")}</FieldLabel>
+                  <Input id="event-poll-limit" type="number" min={1} step={1} required
+                    value={form.maxConcurrentEventPolls ?? ""}
+                    onChange={e => setForm({ ...form, maxConcurrentEventPolls: e.target.value ? e.target.valueAsNumber : undefined })} />
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="default-locale">{text("defaultLocale")}</FieldLabel>

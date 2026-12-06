@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"iter"
 	"slices"
 	"strconv"
 	"time"
@@ -219,6 +220,17 @@ func (snapshot Snapshot) CreatableCategoryIDs() []uint64 {
 
 func (snapshot Snapshot) ManageableCategoryIDs() []uint64 {
 	return snapshot.categoryIDsAtLeast(CapabilityManage)
+}
+
+// ManageableCategories visits explicit grants without allocating or sorting an ID list.
+func (snapshot Snapshot) ManageableCategories() iter.Seq[uint64] {
+	return func(yield func(uint64) bool) {
+		for id, level := range snapshot.levels {
+			if id != 0 && level >= CapabilityManage && !yield(id) {
+				return
+			}
+		}
+	}
 }
 
 func (snapshot Snapshot) HasAnyManage() bool {

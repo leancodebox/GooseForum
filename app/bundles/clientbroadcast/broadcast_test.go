@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"os"
 	"slices"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -157,5 +159,136 @@ func TestRedisListenerContinuesAfterReceiverPanic(t *testing.T) {
 	b.listen(messages)
 	if !slices.Equal(received, []Scope{User(1), Site()}) {
 		t.Fatalf("delivered scopes after panic: %v", received)
+	}
+}
+
+func TestConcurrentSubscriptionCleanup(t *testing.T) {
+	const workers = 64
+	var wg sync.WaitGroup
+	for i := range workers {
+		wg.Go(func() {
+			user := User(uint64(i + 1))
+			for range 128 {
+				keys := []Scope{Site(), user}
+				wake, leave := Subscribe(keys...)
+				keys[1] = Category(123) // A caller may reuse its slice.
+				deliver(user)
+				deliver(Site())
+				select {
+				case <-wake:
+				default:
+					t.Error("subscriber missed its wake")
+					return
+				}
+				leave()
+				leave()
+			}
+		})
+	}
+	wg.Wait()
+	subscriptions.Lock()
+	defer subscriptions.Unlock()
+	if n := len(subscriptions.byScope); subscriptions.byScope != nil {
+		t.Fatalf("%d scope buckets remained after all waiters left", n)
+	}
+}
+
+func TestRedisDiscardsOversizedEnvelopeBeforeDelivery(t *testing.T) {
+	var calls int
+	b := redisBackend{receive: func(Scope) { calls++ }}
+	b.handleMessage(nil)
+	b.handleMessage(&redis.Message{Payload: `{"origin":"` + strings.Repeat("a", 1024) + `","scope":{"kind":"site"}}`})
+	b.handleMessage(&redis.Message{Payload: `{"origin":"peer","scope":{"kind":"site"}}`})
+	if calls != 1 {
+		t.Fatalf("received %d messages, want 1", calls)
+	}
+}
+
+func TestDuplicateInvalidatorRegistration(t *testing.T) {
+	const kind ScopeKind = "test-duplicate"
+	t.Cleanup(func() { configMu.Lock(); defer configMu.Unlock(); delete(invalidators, kind) })
+	RegisterInvalidator(kind, func(uint64) {})
+	defer func() {
+		if recover() == nil {
+			t.Error("duplicate invalidator registration succeeded")
+		}
+	}()
+	RegisterInvalidator(kind, func(uint64) {})
+}
+
+func TestCompactionKeepsLiveSubscriptions(t *testing.T) {
+	const count = 1024
+	const keep = 16
+	var wakes [count]<-chan struct{}
+	var leaves [count]func()
+	for i := range count {
+		wakes[i], leaves[i] = Subscribe(Site(), User(uint64(i+1)))
+	}
+	defer func() {
+		for _, leave := range leaves[:keep] {
+			leave()
+		}
+	}()
+	for _, leave := range leaves[keep:] {
+		leave()
+	}
+	subscriptions.Lock()
+	site := subscriptions.byScope[Site()]
+	scopes, peak := len(subscriptions.byScope), subscriptions.peak
+	subscriptions.Unlock()
+	if scopes != keep+1 || len(site.channels) != keep || peak >= minCompactionPeak || site.peak >= minCompactionPeak {
+		t.Fatalf("scope count/peak %d/%d, site count/peak %d/%d", scopes, peak, len(site.channels), site.peak)
+	}
+	deliver(Site())
+	for i, wake := range wakes {
+		select {
+		case <-wake:
+			if i >= keep {
+				t.Fatalf("removed subscriber %d received broadcast", i)
+			}
+		default:
+			if i < keep {
+				t.Fatalf("live subscriber %d missed broadcast", i)
+			}
+		}
+	}
+	for i, wake := range wakes[:keep] {
+		deliver(User(uint64(i + 1)))
+		select {
+		case <-wake:
+		default:
+			t.Fatalf("live subscriber %d missed user notification", i)
+		}
+	}
+}
+
+func TestSiteChangedSharesAndRenewsSignal(t *testing.T) {
+	first := SiteChanged()
+	if SiteChanged() != first {
+		t.Fatal("site listeners did not share a signal")
+	}
+	deliver(User(7))
+	select {
+	case <-first:
+		t.Fatal("user notification woke site listeners")
+	default:
+	}
+	deliver(Site())
+	select {
+	case <-first:
+	default:
+		t.Fatal("site change missed")
+	}
+	second := SiteChanged()
+	select {
+	case <-second:
+		t.Fatal("new listener received a past change")
+	default:
+	}
+	deliver(Site())
+	select {
+	case <-second:
+	default:
+		t.Fatal("second change missed")
 	}
 }

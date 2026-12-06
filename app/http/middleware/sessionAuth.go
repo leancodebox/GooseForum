@@ -37,11 +37,7 @@ func SessionAuthCheck(c *gin.Context) {
 }
 
 func SessionAuth(c *gin.Context) {
-	userId := SessionAuthGetUserId(c)
-	if userId != 0 {
-		c.Set("userId", userId)
-		reviewTrust(c, userId)
-	}
+	userId := resolveOptionalSession(c)
 	c.Next()
 	if userId != 0 && !c.GetBool(SkipUpdateUserActivity) {
 		eventbus.Publish(context.Background(), &eventhandlers.UserLastActiveUpdatedEvent{
@@ -49,6 +45,21 @@ func SessionAuth(c *gin.Context) {
 			ActiveTime: time.Now(),
 		})
 	}
+}
+
+func resolveOptionalSession(c *gin.Context) uint64 {
+	userId := SessionAuthGetUserId(c)
+	if userId != 0 {
+		c.Set("userId", userId)
+		reviewTrust(c, userId)
+	}
+	return userId
+}
+
+// SessionAuthWithoutActivity keeps session and trust checks on event polls.
+// Gin continues the chain after this handler returns.
+func SessionAuthWithoutActivity(c *gin.Context) {
+	resolveOptionalSession(c)
 }
 
 // SessionAuthSilent resolves an optional login without emitting activity events.
