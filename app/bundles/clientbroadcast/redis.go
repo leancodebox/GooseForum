@@ -3,6 +3,7 @@ package clientbroadcast
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
@@ -33,8 +34,7 @@ func openRedis(client *redis.Client, prefix string, receive func(Scope)) (*redis
 	defer cancel()
 	b.subscription = b.client.Subscribe(ctx, b.topic)
 	if _, err := b.subscription.Receive(ctx); err != nil {
-		b.subscription.Close()
-		return nil, fmt.Errorf("subscribe to client changes: %w", err)
+		return nil, errors.Join(fmt.Errorf("subscribe to client changes: %w", err), b.subscription.Close())
 	}
 	go b.listen(b.subscription.Channel())
 	return b, nil

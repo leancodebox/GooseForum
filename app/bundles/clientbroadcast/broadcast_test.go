@@ -19,7 +19,11 @@ import (
 func TestMemoryDelivery(t *testing.T) {
 	var got []Scope
 	b := NewMemory(func(id Scope) { got = append(got, id) })
-	defer b.Close()
+	t.Cleanup(func() {
+		if err := b.Close(); err != nil {
+			t.Error(err)
+		}
+	})
 	if err := b.Publish(t.Context(), User(7)); err != nil || len(got) != 1 || got[0] != User(7) {
 		t.Fatalf("delivery %v: %v", got, err)
 	}

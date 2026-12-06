@@ -1,6 +1,7 @@
 package console
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -94,7 +95,8 @@ func TestShutdownSignalsPollsBeforeDrainingHTTP(t *testing.T) {
 		case <-r.Context().Done():
 		}
 	})
-	go rt.server.Serve(rt.listener)
+	served := make(chan error, 1)
+	go func() { served <- rt.server.Serve(rt.listener) }()
 	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+rt.listener.Addr().String(), nil)
 	if err != nil {
 		t.Fatal(err)
@@ -106,7 +108,9 @@ func TestShutdownSignalsPollsBeforeDrainingHTTP(t *testing.T) {
 			status <- 0
 			return
 		}
-		res.Body.Close()
+		if err := res.Body.Close(); err != nil {
+			t.Error(err)
+		}
 		status <- res.StatusCode
 	}()
 	select {
@@ -121,6 +125,9 @@ func TestShutdownSignalsPollsBeforeDrainingHTTP(t *testing.T) {
 	case <-drained:
 	case <-time.After(2 * time.Second):
 		t.Fatal("shutdown did not drain the waiting handler")
+	}
+	if err := <-served; !errors.Is(err, http.ErrServerClosed) {
+		t.Fatalf("Serve returned %v", err)
 	}
 	if got := <-status; got != http.StatusServiceUnavailable {
 		t.Fatalf("waiting handler status: %d", got)

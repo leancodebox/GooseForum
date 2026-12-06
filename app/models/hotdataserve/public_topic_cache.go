@@ -24,7 +24,8 @@ func PublicTopicMaxID() (uint64, error) {
 	return loadPublicTopicMax(topics.PublicMaxID)
 }
 func ClearPublicTopicMaxCache() {
-	publicTopicMaxCache.Clear(context.Background())
+	// sharedcache logs invalidation failures; always detach any in-flight load.
+	_ = publicTopicMaxCache.Clear(context.Background())
 	publicTopicLoads.Forget("max")
 }
 

@@ -150,7 +150,7 @@ func (c *cache[V]) Set(ctx context.Context, key string, v V, ttl time.Duration) 
 func (c *cache[V]) Delete(ctx context.Context, key string) error {
 	b, err := c.backend(ctx)
 	if err != nil {
-		return err
+		return c.writeError("Delete", err)
 	}
 	return c.writeError("Delete", b.Delete(ctx, key))
 }
@@ -158,7 +158,7 @@ func (c *cache[V]) Delete(ctx context.Context, key string) error {
 func (c *cache[V]) DeletePrefix(ctx context.Context, key string) error {
 	b, err := c.backend(ctx)
 	if err != nil {
-		return err
+		return c.writeError("DeletePrefix", err)
 	}
 	return c.writeError("DeletePrefix", b.DeletePrefix(ctx, key))
 }
@@ -166,7 +166,7 @@ func (c *cache[V]) DeletePrefix(ctx context.Context, key string) error {
 func (c *cache[V]) Clear(ctx context.Context) error {
 	b, err := c.backend(ctx)
 	if err != nil {
-		return err
+		return c.writeError("Clear", err)
 	}
 	return c.writeError("Clear", b.Clear(ctx))
 }

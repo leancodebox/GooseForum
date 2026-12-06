@@ -415,7 +415,7 @@ func TestTrustHTTPContract(t *testing.T) {
 		apiRoute(router, stopping)
 		poll := func() <-chan int {
 			done := make(chan int, 1)
-			req := httptest.NewRequest("GET", "/api/forum/events?moderationReports=false", nil)
+			req := httptest.NewRequest(http.MethodGet, "/api/forum/events?moderationReports=false", nil)
 			req.Header.Set("Authorization", "Bearer "+token)
 			go func() {
 				recorder := httptest.NewRecorder()
@@ -451,7 +451,12 @@ func TestTrustHTTPContract(t *testing.T) {
 			t.Fatal(err)
 		}
 		moderationservice.Invalidate()
-		t.Cleanup(func() { moderators.Delete(&grant); moderationservice.Invalidate() })
+		t.Cleanup(func() {
+			if err := moderators.Delete(&grant); err != nil {
+				t.Error(err)
+			}
+			moderationservice.Invalidate()
+		})
 		topic := topics.Entity{UserId: user.Id, Status: 1, MainCategoryId: cat.Id, CategoryIds: []uint64{cat.Id}}
 		if err := db.Create(&topic).Error; err != nil {
 			t.Fatal(err)
@@ -468,20 +473,17 @@ func TestTrustHTTPContract(t *testing.T) {
 		defer cancel()
 		poll := func(auth, known string) <-chan map[string]any {
 			done := make(chan map[string]any, 1)
-			req, _ := http.NewRequestWithContext(ctx, "GET", server.URL+"/api/forum/events?moderationReports="+known, nil)
+			req, err := http.NewRequestWithContext(ctx, http.MethodGet, server.URL+"/api/forum/events?moderationReports="+known, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
 			req.Header.Set("Authorization", "Bearer "+auth)
 			go func() {
-				res, err := server.Client().Do(req)
-				if err != nil {
+				event, err := readPollEvent(server.Client(), req)
+				if err != nil && ctx.Err() != nil {
 					return
 				}
-				defer res.Body.Close()
-				var messages []map[string]any
-				if err := json.NewDecoder(res.Body).Decode(&messages); err != nil || len(messages) != 1 {
-					done <- nil
-					return
-				}
-				done <- messages[0]
+				done <- event
 			}()
 			return done
 		}
@@ -537,7 +539,7 @@ func TestTrustHTTPContract(t *testing.T) {
 		case <-time.After(3 * time.Second):
 			t.Fatal("revoked moderator did not reconcile on wake")
 		}
-		status := request(t, "GET", "/api/forum/status", memberToken, nil, 200, "")["result"].(map[string]any)
+		status := request(t, http.MethodGet, "/api/forum/status", memberToken, nil, 200, "")["result"].(map[string]any)
 		if status["unread"].(map[string]any)["moderationReports"] != false {
 			t.Fatal("initial snapshot exposed a report after revocation")
 		}
@@ -545,7 +547,7 @@ func TestTrustHTTPContract(t *testing.T) {
 	t.Run("notification-dot-events", func(t *testing.T) {
 		recipient, recipientToken := makeUser("event-recipient", trustlevel.Member, 0, true)
 		read := func(auth, known string) map[string]any {
-			req := httptest.NewRequest("GET", "/api/forum/events?notifications="+known, nil)
+			req := httptest.NewRequest(http.MethodGet, "/api/forum/events?notifications="+known, nil)
 			req.Header.Set("Authorization", "Bearer "+auth)
 			w := httptest.NewRecorder()
 			router.ServeHTTP(w, req)
@@ -576,24 +578,23 @@ func TestTrustHTTPContract(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			req, err := http.NewRequest("GET", fmt.Sprintf("%s/api/forum/events?notifications=%t&publicMaxTopicId=%d", server.URL, known, publicMax), nil)
+			req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("%s/api/forum/events?notifications=%t&publicMaxTopicId=%d", server.URL, known, publicMax), nil)
 			if err != nil {
 				t.Fatal(err)
 			}
 			req.Header.Set("Authorization", "Bearer "+recipientToken)
-			response := make(chan *http.Response, 1)
+			response := make(chan map[string]any, 1)
 			failed := make(chan error, 1)
 			go func() {
-				res, err := client.Do(req)
+				event, err := readPollEvent(client, req)
 				if err != nil {
 					failed <- err
 					return
 				}
-				response <- res
+				response <- event
 			}()
 			select {
-			case res := <-response:
-				res.Body.Close()
+			case <-response:
 				t.Fatal("unchanged state returned before the write")
 			case err := <-failed:
 				t.Fatal(err)
@@ -601,13 +602,8 @@ func TestTrustHTTPContract(t *testing.T) {
 			}
 			write()
 			select {
-			case res := <-response:
-				defer res.Body.Close()
-				var messages []map[string]any
-				if err := json.NewDecoder(res.Body).Decode(&messages); err != nil || len(messages) != 1 {
-					t.Fatalf("messages=%v err=%v", messages, err)
-				}
-				checkDot(messages[0], !known)
+			case event := <-response:
+				checkDot(event, !known)
 			case err := <-failed:
 				t.Fatal(err)
 			}
@@ -627,21 +623,16 @@ func TestTrustHTTPContract(t *testing.T) {
 		// The previous poll has returned. Both mutations happen with no poll in flight.
 		reconnect := func(known bool) {
 			t.Helper()
-			req, err := http.NewRequest("GET", fmt.Sprintf("%s/api/forum/events?notifications=%t", server.URL, known), nil)
+			req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("%s/api/forum/events?notifications=%t", server.URL, known), nil)
 			if err != nil {
 				t.Fatal(err)
 			}
 			req.Header.Set("Authorization", "Bearer "+recipientToken)
-			res, err := client.Do(req)
+			event, err := readPollEvent(client, req)
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer res.Body.Close()
-			var events []map[string]any
-			if err := json.NewDecoder(res.Body).Decode(&events); err != nil || res.StatusCode != http.StatusOK || len(events) != 1 {
-				t.Fatalf("reconnect status=%d events=%v err=%v", res.StatusCode, events, err)
-			}
-			checkDot(events[0], !known)
+			checkDot(event, !known)
 		}
 		if err := notificationservice.SendFollowNotification(recipient.Id, user.Id, user.Username); err != nil {
 			t.Fatal(err)
@@ -957,4 +948,20 @@ func TestTrustHTTPContract(t *testing.T) {
 			t.Fatal("retired switch in progress")
 		}
 	})
+}
+
+func readPollEvent(client *http.Client, req *http.Request) (map[string]any, error) {
+	res, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	var events []map[string]any
+	decodeErr := json.NewDecoder(res.Body).Decode(&events)
+	if err := errors.Join(decodeErr, res.Body.Close()); err != nil {
+		return nil, err
+	}
+	if res.StatusCode != http.StatusOK || len(events) != 1 {
+		return nil, fmt.Errorf("poll status=%d events=%v", res.StatusCode, events)
+	}
+	return events[0], nil
 }

@@ -14,5 +14,5 @@ func InvalidateNotifications(userID uint64) { clientbroadcast.Publish(clientbroa
 
 func clearNotificationCaches(userID uint64) {
 	Invalidate(userID)
-	dotCache.DeletePrefix(context.Background(), cacheKey(userID)+":audience:")
+	_ = dotCache.DeletePrefix(context.Background(), cacheKey(userID)+":audience:")
 }

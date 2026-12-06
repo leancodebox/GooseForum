@@ -28,12 +28,12 @@ func TestEventAdmissionReleasesOnDisconnect(t *testing.T) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		router.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(ctx, "GET", "/events?wait=1", nil))
+		router.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(ctx, http.MethodGet, "/events?wait=1", nil))
 	}()
 	<-entered
 	call := func(query string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()
-		router.ServeHTTP(rec, httptest.NewRequest("GET", "/events"+query, nil))
+		router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/events"+query, nil))
 		return rec
 	}
 	if rec := call(""); rec.Code != 503 || rec.Header().Get("Retry-After") == "" {
@@ -52,7 +52,7 @@ func TestEventAdmissionReleasesOnDisconnect(t *testing.T) {
 	if rec := call("?" + strings.Repeat("x", 1025)); rec.Code != 414 {
 		t.Fatalf("oversized query: %d", rec.Code)
 	}
-	req := httptest.NewRequest("GET", "/events", nil)
+	req := httptest.NewRequest(http.MethodGet, "/events", nil)
 	req.Header.Set("Cookie", strings.Repeat("a", 32<<10))
 	headers := httptest.NewRecorder()
 	router.ServeHTTP(headers, req)
