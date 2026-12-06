@@ -1,6 +1,7 @@
 package oauthservice
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,7 +14,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/jsonopt"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/userOAuth"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
@@ -162,10 +162,18 @@ func enabledProviderKeys() []string {
 	return keys
 }
 
+func init() {
+	hotdataserve.OnPageConfigChange(func(ctx context.Context) error { return reloadProviders(ctx, loadSettings()) }, pageConfig.OAuthSettings, hotdataserve.SiteURL)
+}
 func ReloadProviders(config pageConfig.OAuthSettingsConfig) error {
+	return reloadProviders(context.Background(), config)
+}
+func reloadProviders(ctx context.Context, config pageConfig.OAuthSettingsConfig) error {
 	siteURL := hotdataserve.GetSiteSettingsConfigCache().SiteUrl
-	providers, enabled, err := buildProviders(config, siteURL)
+	providers, enabled, err := buildProvidersContext(ctx, config, siteURL)
 	if err != nil {
+		// Retire old login credentials even if the replacement cannot be activated.
+		activateProviders(nil, nil)
 		return err
 	}
 	activateProviders(providers, enabled)
@@ -186,6 +194,9 @@ func activateProviders(providers []goth.Provider, enabled map[string]runtimeProv
 }
 
 func buildProviders(config pageConfig.OAuthSettingsConfig, siteURL string) ([]goth.Provider, map[string]runtimeProvider, error) {
+	return buildProvidersContext(context.Background(), config, siteURL)
+}
+func buildProvidersContext(ctx context.Context, config pageConfig.OAuthSettingsConfig, siteURL string) ([]goth.Provider, map[string]runtimeProvider, error) {
 	hasEnabledProvider := config.GitHub.Enabled || config.Google.Enabled || config.Discord.Enabled
 	for _, custom := range config.Custom {
 		hasEnabledProvider = hasEnabledProvider || custom.Enabled
@@ -239,7 +250,7 @@ func buildProviders(config pageConfig.OAuthSettingsConfig, siteURL string) ([]go
 		if !custom.Enabled {
 			continue
 		}
-		provider, err := newOIDCProvider(custom, callbackURL(siteURL, custom.Key))
+		provider, err := newOIDCProvider(ctx, custom, callbackURL(siteURL, custom.Key))
 		if err != nil {
 			return nil, nil, fmt.Errorf("initialize OIDC provider %s: %w", custom.Key, err)
 		}
@@ -305,8 +316,8 @@ func validateOIDCConfig(config pageConfig.OIDCProviderConfig, seen map[string]bo
 	return nil
 }
 
-func newOIDCProvider(config pageConfig.OIDCProviderConfig, callback string) (*openidConnect.Provider, error) {
-	discovery, err := fetchOIDCDiscovery(config.DiscoveryURL)
+func newOIDCProvider(ctx context.Context, config pageConfig.OIDCProviderConfig, callback string) (*openidConnect.Provider, error) {
+	discovery, err := fetchOIDCDiscovery(ctx, config.DiscoveryURL)
 	if err != nil {
 		return nil, err
 	}
@@ -331,7 +342,7 @@ func newOIDCProvider(config pageConfig.OIDCProviderConfig, callback string) (*op
 	return provider, nil
 }
 
-func fetchOIDCDiscovery(discoveryURL string) (*openidConnect.OpenIDConfig, error) {
+func fetchOIDCDiscovery(ctx context.Context, discoveryURL string) (*openidConnect.OpenIDConfig, error) {
 	client := &http.Client{
 		Timeout: 10 * time.Second,
 		CheckRedirect: func(req *http.Request, _ []*http.Request) error {
@@ -341,7 +352,11 @@ func fetchOIDCDiscovery(discoveryURL string) (*openidConnect.OpenIDConfig, error
 			return nil
 		},
 	}
-	response, err := client.Get(discoveryURL)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, discoveryURL, nil)
+	if err != nil {
+		return nil, err
+	}
+	response, err := client.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("fetch discovery document: %w", err)
 	}
@@ -393,17 +408,6 @@ func loadSettings() pageConfig.OAuthSettingsConfig {
 	return hotdataserve.GetOAuthSettingsConfigCache()
 }
 
-func persistSettings(config pageConfig.OAuthSettingsConfig) error {
-	if config.Custom == nil {
-		config.Custom = []pageConfig.OIDCProviderConfig{}
-	}
-	if err := pageConfig.SaveConfig(pageConfig.OAuthSettings, jsonopt.Encode(config)); err != nil {
-		return err
-	}
-	hotdataserve.ClearOAuthSettingsConfigCache()
-	return nil
-}
-
 func AdminSettings() AdminSettingsView {
 	config := loadSettings()
 	siteURL := hotdataserve.GetSiteSettingsConfigCache().SiteUrl
@@ -431,7 +435,16 @@ func adminBuiltInView(key, name string, config pageConfig.OAuthProviderConfig, s
 }
 
 func SaveSettings(update SettingsUpdate) error {
-	current := loadSettings()
+	err := pageConfig.UpdateOAuthConfig(func(current pageConfig.OAuthSettingsConfig) (pageConfig.OAuthSettingsConfig, error) {
+		return prepareSettings(current, update)
+	})
+	if err != nil {
+		return err
+	}
+	return hotdataserve.PageConfigsChanged(context.Background())
+}
+
+func prepareSettings(current pageConfig.OAuthSettingsConfig, update SettingsUpdate) (pageConfig.OAuthSettingsConfig, error) {
 	customByKey := make(map[string]pageConfig.OIDCProviderConfig, len(current.Custom))
 	for _, item := range current.Custom {
 		customByKey[item.Key] = item
@@ -441,7 +454,7 @@ func SaveSettings(update SettingsUpdate) error {
 	for _, item := range update.Providers {
 		item.Key = strings.ToLower(strings.TrimSpace(item.Key))
 		if seen[item.Key] {
-			return fmt.Errorf("duplicate OAuth provider key %q", item.Key)
+			return pageConfig.OAuthSettingsConfig{}, fmt.Errorf("duplicate OAuth provider key %q", item.Key)
 		}
 		seen[item.Key] = true
 		switch item.Key {
@@ -462,18 +475,14 @@ func SaveSettings(update SettingsUpdate) error {
 	}
 	for _, required := range []string{ProviderGitHub, ProviderGoogle, ProviderDiscord} {
 		if !seen[required] {
-			return fmt.Errorf("missing built-in OAuth provider %q", required)
+			return pageConfig.OAuthSettingsConfig{}, fmt.Errorf("missing built-in OAuth provider %q", required)
 		}
 	}
-	providers, enabled, err := buildProviders(next, hotdataserve.GetSiteSettingsConfigCache().SiteUrl)
+	_, _, err := buildProviders(next, hotdataserve.GetSiteSettingsConfigCache().SiteUrl)
 	if err != nil {
-		return err
+		return pageConfig.OAuthSettingsConfig{}, err
 	}
-	if err := persistSettings(next); err != nil {
-		return err
-	}
-	activateProviders(providers, enabled)
-	return nil
+	return next, nil
 }
 
 func mergeBuiltIn(current pageConfig.OAuthProviderConfig, update ProviderUpdate) pageConfig.OAuthProviderConfig {

@@ -79,6 +79,42 @@ func TestRoleSaveRevokesWarmPermissionCache(t *testing.T) {
 	}
 }
 
+func TestPublishSiteThemeUsesLatestPersistedDraft(t *testing.T) {
+	db := dbconnect.Connect()
+	if err := db.AutoMigrate(&pageConfig.Entity{}); err != nil {
+		t.Fatal(err)
+	}
+	before := pageConfig.GetByPageType(pageConfig.SiteTheme)
+	t.Cleanup(func() {
+		if before.Id == 0 {
+			db.Where("page_type = ?", pageConfig.SiteTheme).Delete(&pageConfig.Entity{})
+		} else {
+			db.Save(&before)
+		}
+		themeservice.ClearCaches()
+	})
+	theme := themeservice.Defaults()
+	theme.Enabled = false
+	theme.Prepublish = nil
+	if err := pageConfig.SaveConfig(pageConfig.SiteTheme, jsonopt.Encode(theme)); err != nil {
+		t.Fatal(err)
+	}
+	themeservice.ClearCaches()
+	// A second node saved a draft, but its broadcast has not reached this one.
+	theme.Prepublish = &pageConfig.SiteThemePrepublish{Enabled: true, Themes: theme.Themes}
+	if err := pageConfig.SaveConfig(pageConfig.SiteTheme, jsonopt.Encode(theme)); err != nil {
+		t.Fatal(err)
+	}
+	response := PublishSiteTheme(component.BetterRequest[component.Null]{})
+	if response.Data.Code != component.SUCCESS {
+		t.Fatal(response)
+	}
+	got := pageConfig.GetConfigByPageType(pageConfig.SiteTheme, pageConfig.SiteThemeConfig{})
+	if !got.Enabled || got.Prepublish != nil || !themeservice.Runtime().Enabled {
+		t.Fatal("latest persisted draft was not published")
+	}
+}
+
 func TestThemeAndOIDCSettingsRejectFailedWrites(t *testing.T) {
 	db := dbconnect.Connect()
 	if err := db.AutoMigrate(&pageConfig.Entity{}); err != nil {
@@ -176,7 +212,7 @@ func TestPageConfigSaveRefreshesWarmCache(t *testing.T) {
 		t.Fatalf("warm config = %+v", got)
 	}
 	after := pageConfig.SiteSettingsConfig{SiteName: "after-cache-save", DefaultLocale: "it"}
-	response := savePageConfig(pageConfig.SiteSettings, after, hotdataserve.ClearSiteSettingsConfigCache)
+	response := savePageConfig(pageConfig.SiteSettings, after)
 	if response.Data.Code != component.SUCCESS {
 		t.Fatalf("config save failed: %+v", response)
 	}
@@ -198,13 +234,9 @@ func TestPageConfigSaveRefreshesWarmCache(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { db.Callback().Update().Remove(hook) })
-	cleared := false
-	response = savePageConfig(pageConfig.SiteSettings, before, func() {
-		cleared = true
-		hotdataserve.ClearSiteSettingsConfigCache()
-	})
-	if response.Data.Code != component.FAIL || cleared {
-		t.Fatalf("failed write reported success or invalidated cache: response=%+v cleared=%v", response, cleared)
+	response = savePageConfig(pageConfig.SiteSettings, before)
+	if response.Data.Code != component.FAIL {
+		t.Fatalf("failed write reported success: %+v", response)
 	}
 	if got := hotdataserve.GetSiteSettingsConfigCache(); got.SiteName != after.SiteName {
 		t.Fatalf("failed write changed cached config: %+v", got)
@@ -215,5 +247,34 @@ func TestPageConfigSaveRefreshesWarmCache(t *testing.T) {
 	response = SaveSiteSettings(component.BetterRequest[SaveSiteSettingsReq]{Params: SaveSiteSettingsReq{Settings: before}})
 	if response.Data.Code != component.FAIL {
 		t.Fatalf("site settings controller swallowed persistence failure: %+v", response)
+	}
+}
+
+func TestAnnouncementSaveUsesPersistedPublicationTime(t *testing.T) {
+	db := dbconnect.Connect()
+	if err := db.AutoMigrate(&pageConfig.Entity{}); err != nil {
+		t.Fatal(err)
+	}
+	before := pageConfig.GetByPageType(pageConfig.Announcement)
+	t.Cleanup(func() {
+		if before.Id == 0 {
+			db.Where("page_type = ?", pageConfig.Announcement).Delete(&pageConfig.Entity{})
+		} else {
+			db.Save(&before)
+		}
+		if err := hotdataserve.PageConfigsChanged(t.Context()); err != nil {
+			t.Error(err)
+		}
+	})
+	_ = hotdataserve.GetAnnouncementConfigCache()
+	remote := pageConfig.AnnouncementConfig{Enabled: true, PublishedAt: 123456, Items: []pageConfig.AnnouncementItem{{ID: "remote", Content: "Remote announcement", Enabled: true}}}
+	if err := pageConfig.SaveConfig(pageConfig.Announcement, jsonopt.Encode(remote)); err != nil {
+		t.Fatal(err)
+	}
+	input := remote
+	input.PublishedAt = 0
+	response := SaveAnnouncement(component.BetterRequest[SaveAnnouncementReq]{Params: SaveAnnouncementReq{Settings: input}})
+	if response.Data.Code != component.SUCCESS || hotdataserve.GetAnnouncementConfigCache().PublishedAt != remote.PublishedAt {
+		t.Fatal("saving unchanged remote content changed its publication time", response)
 	}
 }

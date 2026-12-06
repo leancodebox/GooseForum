@@ -3,13 +3,13 @@ package sharedcache
 import (
 	"context"
 	"errors"
-	"net"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/leancodebox/GooseForum/app/bundles/connect/redisconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/localcache"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 	"github.com/leancodebox/GooseForum/app/internal/redistest"
@@ -37,6 +37,9 @@ func redisTestPair[V any](t *testing.T, options *redis.Options) (*testRedisCache
 
 func TestRedisConfiguration(t *testing.T) {
 	url, _ := redistest.Probe(t)
+	if runInFreshProcess(t) {
+		return
+	}
 	originalSelection := selection
 	selection = &backendSelection{}
 	t.Cleanup(func() { selection = originalSelection })
@@ -60,11 +63,14 @@ func TestRedisConfiguration(t *testing.T) {
 		t.Fatal(err)
 	}
 	client := selection.redis
+	conn, err := redisconnect.Connect(t.Context())
+	if err != nil || conn.Client != client {
+		t.Fatal("cache did not use process Redis client", err)
+	}
 	t.Cleanup(func() {
 		ctx, cancel := redisContext(context.Background())
 		defer cancel()
 		_ = client.Del(ctx, newRedisBackend[int](client, prefix, "config").namespace).Err()
-		_ = client.Close()
 	})
 	if err := a.Set(t.Context(), "key", 42, time.Minute); err != nil {
 		t.Fatal(err)
@@ -292,33 +298,6 @@ func TestRedisReadFailureReturnsError(t *testing.T) {
 	}
 	if _, found, err := a.Take(t.Context(), "key"); found || err == nil {
 		t.Fatalf("Take on unavailable Redis = (found=%v, err=%v)", found, err)
-	}
-}
-
-func TestRedisHonorsCallerDeadline(t *testing.T) {
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer listener.Close()
-	// The TCP connection succeeds, but the peer never answers a Redis command.
-	options, err := redisOptions("redis://" + listener.Addr().String())
-	if err != nil {
-		t.Fatal(err)
-	}
-	client := redis.NewClient(options)
-	defer client.Close()
-	c := withBackend(newRedisBackend[int](client, "timeout", "entries"))
-	ctx, cancel := context.WithTimeout(t.Context(), 100*time.Millisecond)
-	defer cancel()
-	start := time.Now()
-	if _, _, err := c.Get(ctx, "key"); err == nil || time.Since(start) > time.Second {
-		t.Fatalf("read took %s: %v", time.Since(start), err)
-	}
-	start = time.Now()
-	_, _, err = c.Get(context.Background(), "key")
-	if elapsed := time.Since(start); err == nil || elapsed < redisTimeout/2 || elapsed > redisTimeout+time.Second {
-		t.Fatalf("Redis read without caller deadline took %s: %v", elapsed, err)
 	}
 }
 

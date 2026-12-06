@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -14,43 +13,11 @@ import (
 )
 
 const (
-	defaultRedisURL = "redis://127.0.0.1:6379/0"
-	redisTimeout    = 2 * time.Second
-	redisLoadTTL    = time.Minute
-	redisEntry      = "entry:"
-	redisLoad       = "load:"
+	redisTimeout = 2 * time.Second
+	redisLoadTTL = time.Minute
+	redisEntry   = "entry:"
+	redisLoad    = "load:"
 )
-
-func redisOptions(rawURL string) (*redis.Options, error) {
-	options, err := redis.ParseURL(strings.TrimSpace(rawURL))
-	if err != nil {
-		// Parse errors can contain the URL, including credentials.
-		return nil, errors.New("invalid cache.redis.url")
-	}
-	options.ContextTimeoutEnabled = true
-	// A lost response to a successful Take or update must not replay the write.
-	options.MaxRetries = -1
-	options.DialerRetries = 1
-	options.DialTimeout = redisTimeout
-	options.ReadTimeout = redisTimeout
-	options.WriteTimeout = redisTimeout
-	return options, nil
-}
-
-func connectRedis(rawURL, prefix string) (*redis.Client, error) {
-	options, err := redisOptions(rawURL)
-	if err != nil {
-		return nil, err
-	}
-	client := redis.NewClient(options)
-	ctx, cancel := redisContext(context.Background())
-	defer cancel()
-	if err := client.HPTTL(ctx, redisNamespace(prefix, "startup-check"), redisEntry).Err(); err != nil {
-		_ = client.Close()
-		return nil, fmt.Errorf("check Redis cache connection (Redis 7.4 or newer required): %w", err)
-	}
-	return client, nil
-}
 
 type redisBackend[V any] struct {
 	loads     loadGroup[V]

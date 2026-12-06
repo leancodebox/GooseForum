@@ -36,7 +36,7 @@ func MigrateRegistrationCooldownWithDB(db *gorm.DB) error {
 		return nil
 	}
 	// Keep the previous policy for administrators to inspect differing level values.
-	previous := pageConfig.Entity{PageType: "trustSettingsBeforeSharedCooldown", Config: row.Config}
+	previous := pageConfig.Entity{PageType: pageConfig.TrustSettingsBeforeSharedCooldown, Config: row.Config}
 	if err := db.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "page_type"}}, DoNothing: true}).Create(&previous).Error; err != nil {
 		return err
 	}

@@ -4,22 +4,19 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"log/slog"
+
 	"net/url"
 	"strings"
-	"time"
+	"sync/atomic"
 
-	"github.com/leancodebox/GooseForum/app/bundles/localcache"
-	"github.com/leancodebox/GooseForum/app/cacheconfig"
 	"github.com/leancodebox/GooseForum/app/models/defaultconfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 )
 
 const (
-	runtimeCacheTTL = 5 * time.Second
-	LightName       = "gf-light"
-	DarkName        = "gf-dark"
+	LightName = "gf-light"
+	DarkName  = "gf-dark"
 )
 
 type RuntimeTheme struct {
@@ -49,31 +46,32 @@ func (colors RuntimeThemeColors) Payload() map[string]string {
 	return payload
 }
 
-var runtimeCache = localcache.New[RuntimeTheme]("site-theme-runtime", cacheconfig.Current().RuntimeTheme)
+var runtimeTheme atomic.Pointer[RuntimeTheme]
 
+func init() {
+	hotdataserve.OnPageConfigChange(func(context.Context) error {
+		v := BuildRuntime(hotdataserve.GetSiteThemeConfigCache())
+		runtimeTheme.Store(&v)
+		return nil
+	}, pageConfig.SiteTheme)
+}
 func Defaults() pageConfig.SiteThemeConfig {
 	return NormalizeConfig(defaultconfig.GetDefaultSiteThemeConfig())
 }
 
 func LoadConfig() pageConfig.SiteThemeConfig {
-	return NormalizeConfig(pageConfig.GetConfigByPageType(pageConfig.SiteTheme, defaultconfig.GetDefaultSiteThemeConfig()))
+	return NormalizeConfig(hotdataserve.GetSiteThemeConfigCache())
 }
 
 func Runtime() RuntimeTheme {
-	value, err := runtimeCache.GetOrLoad(context.Background(), "", runtimeCacheTTL, func(context.Context) (RuntimeTheme, error) {
-		return BuildRuntime(hotdataserve.GetSiteThemeConfigCache()), nil
-	})
-	if err != nil {
-		slog.Error("cache load failed", "cache", "runtimeCache", "err", err)
+	if value := runtimeTheme.Load(); value != nil {
+		return *value
 	}
-	return value
+	value := BuildRuntime(hotdataserve.GetSiteThemeConfigCache())
+	runtimeTheme.CompareAndSwap(nil, &value)
+	return *runtimeTheme.Load()
 }
-
-func ClearCaches() {
-	hotdataserve.ClearSiteThemeConfigCache()
-	runtimeCache.Clear(context.Background())
-}
-
+func ClearCaches() { hotdataserve.ClearSiteThemeConfigCache() }
 func BuildRuntime(rawConfig pageConfig.SiteThemeConfig) RuntimeTheme {
 	config := NormalizeConfig(rawConfig)
 	css := BuildCSS(config)

@@ -5,8 +5,8 @@ import (
 	"errors"
 )
 
-// decodeSecuritySettings preserves defaults for fields absent in older settings.
-func decodeSecuritySettings(raw string, defaults SecurityAndRegistration) (SecurityAndRegistration, error) {
+// DecodeSecuritySettings preserves defaults for fields absent in older settings.
+func DecodeSecuritySettings(raw string, defaults SecurityAndRegistration) (SecurityAndRegistration, error) {
 	cfg := &defaults
 	if err := json.Unmarshal([]byte(raw), &cfg); err != nil {
 		return SecurityAndRegistration{}, err

@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/leancodebox/GooseForum/app/bundles/configbroadcast"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	p "github.com/leancodebox/GooseForum/app/models/filemodel/storageprofile"
 	f "github.com/leancodebox/GooseForum/app/service/filestorage"
@@ -34,11 +35,22 @@ func storageReply(c *gin.Context, v any, err error) {
 			status = 409
 			msg = "Storage settings changed or connection is in use."
 		}
+		var messageCode component.MessageCode
+		if errors.Is(err, configbroadcast.ErrPublish) {
+			status = http.StatusServiceUnavailable
+			messageCode = component.MessageConfigPublishFailed
+			msg = "Storage settings saved. Cross-instance notification failed."
+		}
+		if errors.Is(err, configbroadcast.ErrRefresh) {
+			status = http.StatusServiceUnavailable
+			messageCode = component.MessageConfigRefreshFailed
+			msg = "Storage settings saved. Local refresh failed."
+		}
 		var probe *f.ProbeError
 		if errors.As(err, &probe) {
 			msg = probe.Error()
 		}
-		c.JSON(status, gin.H{"code": 1, "message": msg})
+		c.JSON(status, component.ResultStruct{Code: component.FAIL, Message: msg, MessageCode: messageCode})
 		return
 	}
 	c.JSON(200, component.SuccessData(v))

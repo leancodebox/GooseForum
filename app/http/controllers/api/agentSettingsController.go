@@ -11,7 +11,7 @@ type SaveAgentSettingsReq struct {
 }
 
 func GetAgentSettings(req component.BetterRequest[component.Null]) component.Response {
-	config, err := pageConfig.GetAgentSettings()
+	config, err := hotdataserve.LoadAgentSettings()
 	if err != nil {
 		return component.FailResponseCode(component.MessageOperationFailed, nil)
 	}
@@ -22,5 +22,5 @@ func SaveAgentSettings(req component.BetterRequest[SaveAgentSettingsReq]) compon
 	if !req.Params.Settings.Valid() {
 		return component.FailResponseCode(component.MessageRequestInvalidParams, nil)
 	}
-	return savePageConfig(pageConfig.AgentSettings, req.Params.Settings, hotdataserve.ClearAgentSettingsConfigCache)
+	return savePageConfig(pageConfig.AgentSettings, req.Params.Settings)
 }

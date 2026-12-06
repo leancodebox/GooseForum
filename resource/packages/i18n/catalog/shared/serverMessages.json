@@ -164,6 +164,28 @@
       "fr": {"text":"Cette catégorie est encore utilisée par {count} sujets multicatégories.","sourceRevision":"e7a03c95493f05d52b3d5abb120de756888007bd3b121af4edd0e285a5adb10a","reviewed":true}
     }
   },
+  "admin.config.publishFailed": {
+    "source": "配置已保存，但未能通知其他实例刷新。",
+    "translations": {
+      "en": {"text":"Settings saved, but other instances could not be notified.","sourceRevision":"4ea202d42c4c318aaeda62e3fed3a13b71225f5dd4733086ca5c49098409638b","reviewed":true},
+      "ja": {"text":"設定は保存されましたが、他のインスタンスに通知できませんでした。","sourceRevision":"4ea202d42c4c318aaeda62e3fed3a13b71225f5dd4733086ca5c49098409638b","reviewed":true},
+      "it": {"text":"Impostazioni salvate, ma non è stato possibile avvisare le altre istanze.","sourceRevision":"4ea202d42c4c318aaeda62e3fed3a13b71225f5dd4733086ca5c49098409638b","reviewed":true},
+      "ru": {"text":"Настройки сохранены, но не удалось уведомить другие экземпляры.","sourceRevision":"4ea202d42c4c318aaeda62e3fed3a13b71225f5dd4733086ca5c49098409638b","reviewed":true},
+      "ko": {"text":"설정을 저장했지만 다른 인스턴스에 알리지 못했습니다.","sourceRevision":"4ea202d42c4c318aaeda62e3fed3a13b71225f5dd4733086ca5c49098409638b","reviewed":true},
+      "fr": {"text":"Les paramètres ont été enregistrés, mais les autres instances n’ont pas pu être averties.","sourceRevision":"4ea202d42c4c318aaeda62e3fed3a13b71225f5dd4733086ca5c49098409638b","reviewed":true}
+    }
+  },
+  "admin.config.refreshFailed": {
+    "source": "配置已保存，但当前实例刷新失败。",
+    "translations": {
+      "en": {"text":"Settings saved, but this instance could not refresh them.","sourceRevision":"9c2c54db688ab46733b012384a3fbf321abed233d2b69b252b27ee6d90bc30e9","reviewed":true},
+      "ja": {"text":"設定は保存されましたが、このインスタンスで再読み込みできませんでした。","sourceRevision":"9c2c54db688ab46733b012384a3fbf321abed233d2b69b252b27ee6d90bc30e9","reviewed":true},
+      "it": {"text":"Impostazioni salvate, ma questa istanza non è riuscita a ricaricarle.","sourceRevision":"9c2c54db688ab46733b012384a3fbf321abed233d2b69b252b27ee6d90bc30e9","reviewed":true},
+      "ru": {"text":"Настройки сохранены, но этому экземпляру не удалось их обновить.","sourceRevision":"9c2c54db688ab46733b012384a3fbf321abed233d2b69b252b27ee6d90bc30e9","reviewed":true},
+      "ko": {"text":"설정을 저장했지만 이 인스턴스에서 다시 불러오지 못했습니다.","sourceRevision":"9c2c54db688ab46733b012384a3fbf321abed233d2b69b252b27ee6d90bc30e9","reviewed":true},
+      "fr": {"text":"Les paramètres ont été enregistrés, mais cette instance n’a pas pu les recharger.","sourceRevision":"9c2c54db688ab46733b012384a3fbf321abed233d2b69b252b27ee6d90bc30e9","reviewed":true}
+    }
+  },
   "admin.mail.testEmailRequired": {
     "source": "请输入测试邮箱。",
     "translations": {

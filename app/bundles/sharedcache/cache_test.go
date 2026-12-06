@@ -2,6 +2,8 @@ package sharedcache
 
 import (
 	"context"
+	"os"
+	"os/exec"
 	"testing"
 	"time"
 
@@ -10,6 +12,9 @@ import (
 )
 
 func TestConfigurationIsFrozenBeforeLazyCacheInitialization(t *testing.T) {
+	if runInFreshProcess(t) {
+		return
+	}
 	original := preferences.GetString("cache.driver", "memory")
 	defer preferences.Set("cache.driver", original)
 	originalSelection := selection
@@ -42,11 +47,21 @@ func TestConfigurationIsFrozenBeforeLazyCacheInitialization(t *testing.T) {
 			t.Fatalf("lazy cache initialization after config change = %d, %v", value, err)
 		}
 	}
-	// A new process must validate the changed setting again.
-	selection = &backendSelection{}
-	if err := ConfigureFromPreferences(); err == nil {
-		t.Fatal("new startup accepted an unsupported driver")
+}
+
+// Configuration is process-wide and freezes after the first successful startup.
+func runInFreshProcess(t *testing.T) bool {
+	t.Helper()
+	const marker = "GOOSEFORUM_CACHE_TEST_PROCESS"
+	if os.Getenv(marker) == t.Name() {
+		return false
 	}
+	cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^"+t.Name()+"$")
+	cmd.Env = append(os.Environ(), marker+"="+t.Name())
+	if output, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("child process: %v\n%s", err, output)
+	}
+	return true
 }
 
 func updateExisting[V any](ctx context.Context, c Cache[V], key string, fn func(V) V, ttl time.Duration) bool {

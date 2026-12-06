@@ -92,7 +92,7 @@ func GetDefaultEmailSettingsConfig() pageConfig.MailSettingsConfig {
 }
 
 func GetDefaultFriendLinksConfig() []pageConfig.FriendLinksGroup {
-	return cloneFriendLinks(mustPageConfigDefaults().FriendLinks)
+	return pageConfig.CloneFriendLinks(mustPageConfigDefaults().FriendLinks)
 }
 
 func GetDefaultPostingSettingsConfig() pageConfig.PostingContent {
@@ -156,28 +156,7 @@ func GetDefaultSiteThemeConfig() pageConfig.SiteThemeConfig {
 }
 
 func GetDefaultSponsorsConfig() pageConfig.SponsorsConfig {
-	return cloneSponsorsConfig(mustPageConfigDefaults().Sponsors)
-}
-
-func cloneFriendLinks(groups []pageConfig.FriendLinksGroup) []pageConfig.FriendLinksGroup {
-	if groups == nil {
-		return nil
-	}
-	cloned := make([]pageConfig.FriendLinksGroup, len(groups))
-	for i, group := range groups {
-		cloned[i] = group
-		cloned[i].Links = append([]pageConfig.LinkItem(nil), group.Links...)
-	}
-	return cloned
-}
-
-func cloneSponsorsConfig(config pageConfig.SponsorsConfig) pageConfig.SponsorsConfig {
-	config.Sponsors.Level0 = append([]pageConfig.SponsorItem(nil), config.Sponsors.Level0...)
-	config.Sponsors.Level1 = append([]pageConfig.SponsorItem(nil), config.Sponsors.Level1...)
-	config.Sponsors.Level2 = append([]pageConfig.SponsorItem(nil), config.Sponsors.Level2...)
-	config.Sponsors.Level3 = append([]pageConfig.SponsorItem(nil), config.Sponsors.Level3...)
-	config.Rules = append([]pageConfig.SponsorsRule(nil), config.Rules...)
-	return config
+	return pageConfig.CloneSponsorsConfig(mustPageConfigDefaults().Sponsors)
 }
 
 func cloneSiteThemeDefinitions(items []pageConfig.SiteThemeDefinition) []pageConfig.SiteThemeDefinition {

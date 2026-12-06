@@ -107,6 +107,10 @@ test('save an OpenList connection and select it for new attachments', async ({ p
       if (action === 'archive') archiveRequests++
       data.connections[0].archived = action === 'archive'
       data.revision++
+      if (action === 'archive') {
+        await route.fulfill({ status: 503, json: { code: 1, messageCode: 'admin.config.publishFailed', message: 'Storage settings saved. Cross-instance notification failed.' } })
+        return
+      }
       await route.fulfill({ json: { code: 0, result: { revision: data.revision } } })
     })
   }
@@ -120,6 +124,7 @@ test('save an OpenList connection and select it for new attachments', async ({ p
   await archive.click()
   await confirm.getByRole('button', { name: 'Confirm archive', exact: true }).click()
   await expect(connections.getByText('Archived', { exact: true })).toBeVisible()
+  await expect(page.getByText(/notification failed/i).first()).toBeVisible()
   expect(archiveRequests).toBe(1)
   await connections.getByRole('button', { name: 'Restore', exact: true }).click()
   await expect(connections.getByText('Archived', { exact: true })).toHaveCount(0)

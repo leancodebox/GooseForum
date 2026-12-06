@@ -245,6 +245,7 @@ func recordDeliveryResult(endpoint pageConfig.HttpNotifyEndpoint, success bool, 
 			return
 		}
 		config := jsonopt.Decode[pageConfig.HttpNotifyConfig](entity.Config)
+
 		config, changed := applyDeliveryResult(config, endpoint.Id, endpoint.URL, success, message)
 		if !changed {
 			return
@@ -255,7 +256,7 @@ func recordDeliveryResult(endpoint pageConfig.HttpNotifyEndpoint, success bool, 
 			return
 		}
 		if saved {
-			hotdataserve.ClearHttpNotifyConfigCache()
+			_ = hotdataserve.PageConfigsChanged(context.Background())
 			return
 		}
 	}

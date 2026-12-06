@@ -31,19 +31,7 @@ import (
 	"github.com/samber/lo"
 )
 
-// InitOAuth configures available OAuth providers.
-func InitOAuth() {
-	gothic.Store = sessionstore.GetSession()
-	if err := ReloadProviders(loadSettings()); err != nil {
-		slog.Error("OAuth provider initialization failed", "err", err)
-		return
-	}
-	if count := len(EnabledProviders()); count > 0 {
-		slog.Info("OAuth providers initialized", "count", count)
-	} else {
-		slog.Warn("no OAuth providers enabled")
-	}
-}
+func InitSessionStore() { gothic.Store = sessionstore.GetSession() }
 
 // OAuthUserInfo is the normalized user data from an OAuth provider.
 type OAuthUserInfo struct {

@@ -7,7 +7,6 @@ type Capacities struct {
 	TopicList          uint64
 	Category           uint64
 	SiteStatistics     uint64
-	PageConfig         uint64
 	UserInfo           uint64
 	UserPublicProfile  uint64
 	UserActivity       uint64
@@ -18,7 +17,6 @@ type Capacities struct {
 	ModerationStatus   uint64
 	ConversationAccess uint64
 	BadgeDefinitions   uint64
-	RuntimeTheme       uint64
 	SEOXML             uint64
 }
 
@@ -27,7 +25,6 @@ var current = Capacities{
 	TopicList:          512,
 	Category:           4,
 	SiteStatistics:     4,
-	PageConfig:         4,
 	UserInfo:           2048,
 	UserPublicProfile:  1024,
 	UserActivity:       8192,
@@ -38,7 +35,6 @@ var current = Capacities{
 	ModerationStatus:   2048,
 	ConversationAccess: 4096,
 	BadgeDefinitions:   4,
-	RuntimeTheme:       1,
 	SEOXML:             128,
 }
 

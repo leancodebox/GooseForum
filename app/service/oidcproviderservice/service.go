@@ -14,7 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log/slog"
+
 	"net/url"
 	"strconv"
 	"strings"
@@ -242,9 +242,9 @@ func (s *runtimeState) replace(service *Service, err error) {
 	s.mu.Unlock()
 }
 
-func newDefaultService() (*Service, error) {
+func newDefaultService(ctx context.Context) (*Service, error) {
 	siteURL := strings.TrimSpace(hotdataserve.GetSiteSettingsConfigCache().SiteUrl)
-	return New(context.Background(), Options{
+	return New(ctx, Options{
 		DB:                  dbconnect.Connect(),
 		SiteURL:             siteURL,
 		KeyEncryptionSecret: []byte(preferences.SecretKey()),
@@ -253,20 +253,15 @@ func newDefaultService() (*Service, error) {
 	})
 }
 
-// InitOIDC initializes the configured provider during application startup.
-func InitOIDC() {
-	if !Configured() {
-		return
-	}
-	if err := ReloadDefault(); err != nil {
-		slog.Error("OIDC provider initialization failed", "err", err)
-	}
+func init() {
+	hotdataserve.OnPageConfigChange(reloadDefault, pageConfig.OIDCProvider, hotdataserve.SiteURL)
 }
 
 // ReloadDefault rebuilds the process-wide runtime from current configuration.
 // Failed initialization makes only the OIDC endpoints unavailable; callers can
 // fix the configuration and invoke ReloadDefault again without restarting.
-func ReloadDefault() error {
+func ReloadDefault() error { return reloadDefault(context.Background()) }
+func reloadDefault(ctx context.Context) error {
 	defaultRuntime.reloadMu.Lock()
 	defer defaultRuntime.reloadMu.Unlock()
 
@@ -274,7 +269,7 @@ func ReloadDefault() error {
 		defaultRuntime.replace(nil, ErrUnavailable)
 		return nil
 	}
-	service, err := newDefaultService()
+	service, err := newDefaultService(ctx)
 	defaultRuntime.replace(service, err)
 	return err
 }
@@ -289,7 +284,7 @@ func RotateDefaultSigningKey(ctx context.Context) error {
 	if err := service.RotateSigningKey(ctx, []byte(preferences.SecretKey())); err != nil {
 		return err
 	}
-	next, err := newDefaultService()
+	next, err := newDefaultService(ctx)
 	defaultRuntime.replace(next, err)
 	return err
 }
@@ -337,7 +332,7 @@ func ResetDefaultSigningKey(ctx context.Context) error {
 	if err := store.ResetSigningKey(ctx, key, time.Now()); err != nil {
 		return err
 	}
-	service, err := newDefaultService()
+	service, err := newDefaultService(ctx)
 	defaultRuntime.replace(service, err)
 	return err
 }
@@ -403,7 +398,7 @@ func (DefaultInteractions) ConsumeLoginInteraction(ctx context.Context, hash, au
 
 // Configured reports whether the OIDC provider is enabled in site settings.
 func Configured() bool {
-	settings := pageConfig.GetConfigByPageType(pageConfig.OIDCProvider, pageConfig.OIDCProviderSettingsConfig{})
+	settings := hotdataserve.GetOIDCProviderSettings()
 	return settings.Enabled
 }
 

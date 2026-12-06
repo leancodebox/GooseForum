@@ -95,15 +95,19 @@ func (r Repository) HasLegacyS3Files() (bool, error) {
 	return len(exists) > 0, err
 }
 
-func (r Repository) WriteTarget(purpose string) (string, Connection, error) {
-	column := "image_connection_id"
-	if purpose == "attachment" {
-		column = "attachment_connection_id"
-	}
-	var row struct {
-		Target     string
-		Connection `gorm:"embedded"`
-	}
-	err := r.db.Table("storage_settings AS s").Select("s."+column+" AS target, c.*").Joins("LEFT JOIN storage_connections AS c ON c.id = s."+column).Where("s.id = ?", 1).Scan(&row).Error
-	return row.Target, row.Connection, err
+type WriteTarget struct {
+	Use        string `gorm:"column:target_purpose"`
+	Target     string
+	Connection `gorm:"embedded"`
+}
+
+// WriteTargets reads both selected profiles from one database snapshot.
+func (r Repository) WriteTargets() ([]WriteTarget, error) {
+	var rows []WriteTarget
+	err := r.db.Raw(`SELECT t.target_purpose, t.target, c.* FROM (
+ SELECT 'image' AS target_purpose, image_connection_id AS target FROM storage_settings WHERE id = 1
+ UNION ALL
+ SELECT 'attachment', attachment_connection_id FROM storage_settings WHERE id = 1
+ ) AS t LEFT JOIN storage_connections AS c ON c.id = t.target`).Scan(&rows).Error
+	return rows, err
 }

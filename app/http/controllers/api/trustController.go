@@ -13,7 +13,7 @@ import (
 )
 
 func GetTrustSettings(req component.BetterRequest[component.Null]) component.Response {
-	c, err := pageConfig.GetTrustSettings()
+	c, err := hotdataserve.GetTrustSettings()
 	if err != nil {
 		return component.FailResponseError(err)
 	}
@@ -32,7 +32,7 @@ func SaveTrustSettings(req component.BetterRequest[SaveTrustSettingsReq]) compon
 	if issue := settings.ValidateLimitOrder(); issue != nil {
 		return component.FailResponseCode(component.MessageRequestInvalidParams, component.MessageParams{"field": issue.Field, "lowerLevel": issue.LowerLevel, "higherLevel": issue.HigherLevel})
 	}
-	return savePageConfig(pageConfig.TrustSettings, settings, func() { hotdataserve.ClearTrustSettingsCache(); trustlevelservice.ClearReviewCache() })
+	return savePageConfig(pageConfig.TrustSettings, settings)
 }
 func MyTrustLevel(req component.BetterRequest[component.Null]) component.Response {
 	p, err := trustlevelservice.GetProgress(req.UserId)

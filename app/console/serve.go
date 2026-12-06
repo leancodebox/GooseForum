@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/pprof"
 	"os"
+	"os/signal"
 	"runtime"
 	"sync"
 	"time"
@@ -21,10 +22,11 @@ import (
 	"github.com/leancodebox/GooseForum/app/http/middleware"
 	"github.com/leancodebox/GooseForum/app/http/routes"
 	"github.com/leancodebox/GooseForum/app/migration"
+	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/filestorage"
 	"github.com/leancodebox/GooseForum/app/service/mailservice"
 	"github.com/leancodebox/GooseForum/app/service/oauthservice"
-	"github.com/leancodebox/GooseForum/app/service/oidcproviderservice"
+
 	"github.com/leancodebox/GooseForum/app/service/topicrankservice"
 	"github.com/spf13/cast"
 
@@ -101,11 +103,13 @@ func ginServe() {
 }
 
 type serveRuntime struct {
-	server       *http.Server
-	startupGate  *middleware.StartupGate
-	listener     net.Listener
-	quit         chan os.Signal
-	shutdownOnce sync.Once
+	server        *http.Server
+	startupGate   *middleware.StartupGate
+	listener      net.Listener
+	quit          chan os.Signal
+	shutdownOnce  sync.Once
+	cancelStartup context.CancelFunc
+	startup       sync.WaitGroup
 }
 
 func newServeRuntime(port string) (*serveRuntime, error) {
@@ -151,6 +155,8 @@ func serverTimeout(key string, defaultSeconds int) time.Duration {
 }
 
 func (r *serveRuntime) start() {
+	ctx, cancel := context.WithCancel(context.Background())
+	r.cancelStartup = cancel
 	signalwatch.ListenSignal(r.quit)
 	go func() {
 		defer paniclog.Recover("http_server")
@@ -160,24 +166,39 @@ func (r *serveRuntime) start() {
 			r.requestShutdown()
 		}
 	}()
-	go func() {
+	r.startup.Go(func() {
 		if err := migration.M(); err != nil {
 			slog.Error("startup migration failed", "err", err)
 			r.requestShutdown()
 			return
 		}
-		if err := filestorage.Initialize(context.Background()); err != nil {
+		if err := filestorage.Initialize(ctx); err != nil {
 			slog.Error("initialize file storage", "err", err)
 			r.requestShutdown()
 			return
 		}
-		oauthservice.InitOAuth()
-		oidcproviderservice.InitOIDC()
+		if err := filestorage.StartBroadcast(ctx); err != nil {
+			slog.Error("start file storage broadcast", "err", err)
+			r.requestShutdown()
+			return
+		}
+		oauthservice.InitSessionStore()
+		if err := hotdataserve.StartPageConfigs(ctx); err != nil {
+			slog.Error("start page configuration", "err", err)
+			r.requestShutdown()
+			return
+		}
+		if ctx.Err() != nil {
+			return
+		}
+
 		mailservice.StartEmailProcessor()
 		topicrankservice.StartWorker()
 		job.Run()
-		r.startupGate.Complete()
-	}()
+		if ctx.Err() == nil {
+			r.startupGate.Complete()
+		}
+	})
 }
 
 func (r *serveRuntime) requestShutdown() {
@@ -190,13 +211,16 @@ func (r *serveRuntime) requestShutdown() {
 }
 
 func (r *serveRuntime) wait() {
-	signal := <-r.quit
-	slog.Info("Shutdown Server ...", "signal", signal)
+	sig := <-r.quit
+	defer signal.Stop(r.quit)
+	r.cancelStartup()
+	slog.Info("Shutdown Server ...", "signal", sig)
 	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer shutdownCancel()
 	if err := r.server.Shutdown(shutdownCtx); err != nil {
 		slog.Info("Server Shutdown", "err", err)
 	}
+	r.startup.Wait()
 	slog.Info("Server exiting")
 }
 

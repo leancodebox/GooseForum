@@ -1,6 +1,7 @@
 package routes
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -21,7 +22,7 @@ func TestSaveFriendLinksRejectsMessagePack(t *testing.T) {
 	const pageType = pageConfig.FriendShipLinks
 	previous := pageConfig.GetByPageType(pageType)
 	t.Cleanup(func() {
-		defer hotdataserve.ClearFriendLinksConfigCache()
+		defer hotdataserve.PageConfigsChanged(context.Background())
 		if previous.Id != 0 {
 			if err := db.Save(&previous).Error; err != nil {
 				t.Error(err)

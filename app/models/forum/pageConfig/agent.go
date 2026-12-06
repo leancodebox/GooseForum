@@ -22,16 +22,21 @@ func DefaultAgentSettings() AgentSettingsConfig {
 }
 
 func GetAgentSettings() (AgentSettingsConfig, error) {
-	config := DefaultAgentSettings()
 	var row struct{ Config string }
 	result := builder().Model(&Entity{}).Where("page_type = ?", AgentSettings).Limit(1).Find(&row)
 	if result.Error != nil {
 		return AgentSettingsConfig{}, result.Error
 	}
-	if result.RowsAffected != 0 {
-		if err := json.Unmarshal([]byte(row.Config), &config); err != nil {
-			return AgentSettingsConfig{}, err
-		}
+	if result.RowsAffected == 0 {
+		return DefaultAgentSettings(), nil
+	}
+	return DecodeAgentSettings(row.Config)
+}
+
+func DecodeAgentSettings(raw string) (AgentSettingsConfig, error) {
+	config := DefaultAgentSettings()
+	if err := json.Unmarshal([]byte(raw), &config); err != nil {
+		return AgentSettingsConfig{}, err
 	}
 	if !config.Valid() {
 		return AgentSettingsConfig{}, errors.New("invalid Agent settings")

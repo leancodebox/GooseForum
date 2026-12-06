@@ -1,6 +1,7 @@
 package adminpolicyservice
 
 import (
+	"context"
 	"errors"
 	"time"
 
@@ -32,7 +33,7 @@ func SaveSecuritySettings(settings pageConfig.SecurityAndRegistration) error {
 		}()
 	}
 	if err == nil {
-		hotdataserve.ClearSecuritySettingsConfigCache()
+		return hotdataserve.PageConfigsChanged(context.Background())
 	}
 	return err
 }

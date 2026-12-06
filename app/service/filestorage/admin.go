@@ -55,12 +55,19 @@ type ConnectionInput struct {
 	ClearSessionToken bool        `json:"clearSessionToken"`
 }
 
+func changeStorage(ctx context.Context, rev uint64, change func(p.Repository) error) error {
+	if err := p.WithContext(ctx).Change(rev, change); err != nil {
+		return err
+	}
+	return storageChanges.Changed(ctx)
+}
+
 func SaveConnection(ctx context.Context, id string, in ConnectionInput) (string, error) {
 	create := id == ""
 	if create {
 		id = uuid.NewString()
 	}
-	err := p.WithContext(ctx).Change(in.Revision, func(tx p.Repository) error {
+	err := changeStorage(ctx, in.Revision, func(tx p.Repository) error {
 		c := p.Connection{ID: id, Driver: in.Driver, Purpose: in.Purpose}
 		var old Credentials
 		if !create {
@@ -149,7 +156,7 @@ func bucketEndpoint(location p.Location) string {
 }
 
 func SelectConnections(ctx context.Context, settings p.Settings) error {
-	return p.WithContext(ctx).Change(settings.Revision, func(tx p.Repository) error {
+	return changeStorage(ctx, settings.Revision, func(tx p.Repository) error {
 		for purpose, id := range map[string]string{"image": settings.ImageConnectionID, "attachment": settings.AttachmentConnectionID} {
 			if id == p.Database {
 				continue
@@ -174,7 +181,7 @@ func SelectConnections(ctx context.Context, settings p.Settings) error {
 }
 
 func SetArchived(ctx context.Context, id string, rev uint64, archived bool) error {
-	return p.WithContext(ctx).Change(rev, func(tx p.Repository) error {
+	return changeStorage(ctx, rev, func(tx p.Repository) error {
 		if archived {
 			s, err := tx.Settings()
 			if err != nil {

@@ -130,11 +130,8 @@ func GetOIDCProviderStatus(component.BetterRequest[component.Null]) component.Re
 }
 
 func SaveOIDCProviderSettings(req component.BetterRequest[SaveOIDCProviderSettingsReq]) component.Response {
-	if response := savePageConfig(pageConfig.OIDCProvider, pageConfig.OIDCProviderSettingsConfig{Enabled: req.Params.Enabled}, func() {}); response.Data.Code != component.SUCCESS {
+	if response := savePageConfig(pageConfig.OIDCProvider, pageConfig.OIDCProviderSettingsConfig{Enabled: req.Params.Enabled}); response.Data.Code != component.SUCCESS {
 		return response
-	}
-	if err := oidcproviderservice.ReloadDefault(); err != nil {
-		slog.Error("reload OIDC provider after settings update", "err", err)
 	}
 	return component.SuccessResponse(oidcproviderservice.Status())
 }

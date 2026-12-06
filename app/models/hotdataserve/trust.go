@@ -1,15 +1,24 @@
 package hotdataserve
 
 import (
-	"context"
+	"slices"
 
-	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 )
 
-var trustCache = sharedcache.New[pageConfig.TrustConfig]("trust-settings", 1)
-
 func GetTrustSettings() (pageConfig.TrustConfig, error) {
-	return trustCache.GetOrLoad(context.Background(), "", configFastCacheTTL, func(context.Context) (pageConfig.TrustConfig, error) { return pageConfig.GetTrustSettings() })
+	p := currentPageConfigs()
+	v := p.trust
+	v.PromotionRules = slices.Clone(v.PromotionRules)
+	v.LevelLimits = slices.Clone(v.LevelLimits)
+	for i := range v.LevelLimits {
+		l := &v.LevelLimits[i]
+		l.MaxDailyUploads = clonePtr(l.MaxDailyUploads)
+		l.MaxDailyReplies = clonePtr(l.MaxDailyReplies)
+		l.MaxDailyTopics = clonePtr(l.MaxDailyTopics)
+		l.MaxImagesPerPost = clonePtr(l.MaxImagesPerPost)
+		l.MaxExternalLinksPerPost = clonePtr(l.MaxExternalLinksPerPost)
+		l.MaxMentionsPerPost = clonePtr(l.MaxMentionsPerPost)
+	}
+	return v, p.trustErr
 }
-func ClearTrustSettingsCache() { trustCache.Clear(context.Background()) }

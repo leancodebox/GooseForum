@@ -152,7 +152,9 @@ export function StoragePage({ api, text }: { api: GooseAdminApi; text: Text }) {
       toast.success(text('storageSuccess'))
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
-      if (e && typeof e === 'object' && 'status' in e && e.status === 409) {
+      const saved = e && typeof e === 'object' && 'messageCode' in e &&
+        (e.messageCode === 'admin.config.publishFailed' || e.messageCode === 'admin.config.refreshFailed')
+      if (saved || (e && typeof e === 'object' && 'status' in e && e.status === 409)) {
         setEditing(undefined)
         try {
           setData(await api.storage.overview())

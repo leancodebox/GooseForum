@@ -1,6 +1,7 @@
 package pageConfig
 
 import (
+	"context"
 	"errors"
 	"time"
 
@@ -10,16 +11,6 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
-
-func GetPostingSettingsConfig(defaultValue PostingContent) PostingContent {
-	entity := GetByPageType(PostingSettings)
-	if entity.Id == 0 {
-		return defaultValue
-	}
-
-	config := jsonopt.Decode[PostingContent](entity.Config)
-	return config
-}
 
 func create(entity *Entity) int64 {
 	result := builder().Create(entity)
@@ -94,23 +85,77 @@ func SavePostingConfig(settings PostingContent, allowAuthorClose *bool) error {
 }
 
 func saveMergedConfig(pageType, initial string, merge func(string) (string, error)) error {
+	return updateConfig(pageType, func(row Entity) (string, error) {
+		if row.Id == 0 {
+			return initial, nil
+		}
+		return merge(row.Config)
+	})
+}
+
+// OAuth updates merge omitted secrets against the persisted row and retry if a
+// different instance rotates a credential during validation.
+func UpdateOAuthConfig(prepare func(OAuthSettingsConfig) (OAuthSettingsConfig, error)) error {
+	return updateConfig(OAuthSettings, func(row Entity) (string, error) {
+		var current OAuthSettingsConfig
+		if row.Id != 0 {
+			var err error
+			current, err = jsonopt.DecodeE[OAuthSettingsConfig](row.Config)
+			if err != nil {
+				return "", err
+			}
+		}
+		next, err := prepare(current)
+		if err != nil {
+			return "", err
+		}
+		return jsonopt.EncodeE(next)
+	})
+}
+
+// EditConfig retries the edit against the latest persisted value on conflict.
+// Returning false from edit leaves the row untouched.
+func EditConfig[T any](pageType string, initial T, edit func(*T) bool) (T, bool, error) {
+	var result T
+	unchanged := errors.New("configuration unchanged")
+	err := updateConfig(pageType, func(row Entity) (string, error) {
+		result = initial
+		if row.Id != 0 {
+			current, err := jsonopt.DecodeE[T](row.Config)
+			if err != nil {
+				return "", err
+			}
+			result = current
+		}
+		if !edit(&result) {
+			return "", unchanged
+		}
+		return jsonopt.EncodeE(result)
+	})
+	if errors.Is(err, unchanged) {
+		return result, false, nil
+	}
+	return result, err == nil, err
+}
+
+func updateConfig(pageType string, prepare func(Entity) (string, error)) error {
 	for range 3 {
 		var row Entity
 		err := builder().Where("page_type = ?", pageType).First(&row).Error
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			row = Entity{PageType: pageType, Config: initial}
+		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			return err
+		}
+		next, err := prepare(row)
+		if err != nil {
+			return err
+		}
+		if row.Id == 0 {
+			row = Entity{PageType: pageType, Config: next}
 			result := builder().Clauses(clause.OnConflict{DoNothing: true}).Create(&row)
 			if result.Error != nil || result.RowsAffected == 1 {
 				return result.Error
 			}
 			continue
-		}
-		if err != nil {
-			return err
-		}
-		next, err := merge(row.Config)
-		if err != nil {
-			return err
 		}
 		saved, err := CompareAndSwapConfig(row, next)
 		if err != nil || saved {
@@ -180,4 +225,12 @@ func SyncMigrationVersionWithDB(conn *gorm.DB, version uint32) error {
 		Columns:   []clause.Column{{Name: "page_type"}},
 		DoUpdates: clause.AssignmentColumns([]string{"config", "updated_at"}),
 	}).Create(&entity).Error
+}
+
+func SnapshotRows(ctx context.Context) ([]Entity, error) {
+	var rows []Entity
+	err := builder().WithContext(ctx).Select("page_type", "config").
+		Where("page_type NOT IN ?", []string{Migration, Version, TrustSettingsBeforeSharedCooldown}).
+		Find(&rows).Error
+	return rows, err
 }

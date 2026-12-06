@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/leancodebox/GooseForum/app/bundles/buildinfo"
-	"github.com/leancodebox/GooseForum/app/bundles/jsonopt"
+
 	"github.com/leancodebox/GooseForum/app/bundles/outbound"
 	"github.com/leancodebox/GooseForum/app/bundles/pageutil"
 	"github.com/leancodebox/GooseForum/app/datastruct"
@@ -43,8 +43,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/imageuploadservice"
 	"github.com/leancodebox/GooseForum/app/service/mailservice"
 	"github.com/leancodebox/GooseForum/app/service/moderationservice"
-	"github.com/leancodebox/GooseForum/app/service/oauthservice"
-	"github.com/leancodebox/GooseForum/app/service/oidcproviderservice"
+
 	"github.com/leancodebox/GooseForum/app/service/optlogger"
 	"github.com/leancodebox/GooseForum/app/service/permission"
 	"github.com/leancodebox/GooseForum/app/service/registrationservice"
@@ -956,7 +955,7 @@ func DeleteCategory(req component.BetterRequest[struct {
 }
 
 func GetFriendLinks(req component.BetterRequest[component.Null]) component.Response {
-	res := pageConfig.GetConfigByPageType(pageConfig.FriendShipLinks, defaultconfig.GetDefaultFriendLinksConfig())
+	res := hotdataserve.GetFriendLinksConfigCache()
 	normalizeFriendLinks(res)
 	return component.SuccessResponse(res)
 }
@@ -968,7 +967,7 @@ type SaveFriendLinksReq struct {
 // SaveFriendLinks 保存友情链接
 func SaveFriendLinks(req component.BetterRequest[SaveFriendLinksReq]) component.Response {
 	normalizeFriendLinks(req.Params.LinksInfo)
-	return savePageConfig(pageConfig.FriendShipLinks, req.Params.LinksInfo, hotdataserve.ClearFriendLinksConfigCache)
+	return savePageConfig(pageConfig.FriendShipLinks, req.Params.LinksInfo)
 }
 
 func normalizeFriendLinks(groups []pageConfig.FriendLinksGroup) {
@@ -981,7 +980,7 @@ func normalizeFriendLinks(groups []pageConfig.FriendLinksGroup) {
 
 // GetSponsors 获取赞助商配置
 func GetSponsors(req component.BetterRequest[component.Null]) component.Response {
-	res := pageConfig.GetConfigByPageType(pageConfig.SponsorsPage, defaultconfig.GetDefaultSponsorsConfig())
+	res := hotdataserve.SponsorsConfigCache()
 	fillSponsorsConfigDefaults(&res)
 	return component.SuccessResponse(res)
 }
@@ -994,7 +993,7 @@ type SaveSponsorsReq struct {
 func SaveSponsors(req component.BetterRequest[SaveSponsorsReq]) component.Response {
 	config := req.Params.SponsorsInfo
 	fillSponsorsConfigDefaults(&config)
-	return savePageConfig(pageConfig.SponsorsPage, config, hotdataserve.ClearSponsorsConfigCache)
+	return savePageConfig(pageConfig.SponsorsPage, config)
 }
 
 func fillSponsorsConfigDefaults(config *pageConfig.SponsorsConfig) {
@@ -1036,8 +1035,8 @@ func fillSponsorsConfigDefaults(config *pageConfig.SponsorsConfig) {
 
 // GetSiteSettings 获取站点设置
 func GetSiteSettings(req component.BetterRequest[component.Null]) component.Response {
-	defaultSettings := defaultconfig.GetDefaultSiteSettingsConfig()
-	res := pageConfig.GetConfigByPageType(pageConfig.SiteSettings, defaultSettings)
+
+	res := hotdataserve.GetSiteSettingsConfigCache()
 	res.DefaultLocale = i18n.Normalize(res.DefaultLocale)
 	return component.SuccessResponse(struct {
 		pageConfig.SiteSettingsConfig
@@ -1110,18 +1109,11 @@ func SaveSiteSettings(req component.BetterRequest[SaveSiteSettingsReq]) componen
 	if err := pageConfig.SaveSiteConfig(settings); err != nil {
 		return component.FailResponseCode(component.MessageOperationFailed, nil)
 	}
-	hotdataserve.ClearSiteSettingsConfigCache()
-	if err := oauthservice.ReloadCurrentProviders(); err != nil {
-		return component.FailResponseError(err)
-	}
-	if err := oidcproviderservice.ReloadDefault(); err != nil {
-		slog.Error("reload OIDC provider after site settings update", "err", err)
-	}
-	return component.SuccessResponseCode("success", component.MessageOperationSuccess, nil)
+	return pageConfigSaved()
 }
 
 func GetSiteChrome(req component.BetterRequest[component.Null]) component.Response {
-	config := pageConfig.GetConfigByPageType(pageConfig.SiteChrome, defaultconfig.GetDefaultSiteChromeConfig())
+	config := hotdataserve.GetSiteChromeConfigCache()
 	return component.SuccessResponse(config)
 }
 
@@ -1130,7 +1122,7 @@ type SaveSiteChromeReq struct {
 }
 
 func SaveSiteChrome(req component.BetterRequest[SaveSiteChromeReq]) component.Response {
-	return savePageConfig(pageConfig.SiteChrome, req.Params.Settings, hotdataserve.ClearSiteChromeConfigCache)
+	return savePageConfig(pageConfig.SiteChrome, req.Params.Settings)
 }
 
 func GetSiteTheme(req component.BetterRequest[component.Null]) component.Response {
@@ -1142,32 +1134,42 @@ type SaveSiteThemeReq struct {
 }
 
 func SaveSiteTheme(req component.BetterRequest[SaveSiteThemeReq]) component.Response {
-	config := themeservice.LoadConfig()
-	config.Prepublish = &pageConfig.SiteThemePrepublish{
-		Enabled:   req.Params.Settings.Enabled,
-		Themes:    themeservice.CloneDefinitions(req.Params.Settings.Themes),
-		UpdatedAt: time.Now().Format(time.RFC3339),
-	}
-	config = themeservice.NormalizeConfig(config)
-	if response := savePageConfig(pageConfig.SiteTheme, config, themeservice.ClearCaches); response.Data.Code != component.SUCCESS {
-		return response
-	}
-	return component.SuccessResponse(config)
+	return updateSiteTheme(func(config *pageConfig.SiteThemeConfig) bool {
+		config.Prepublish = &pageConfig.SiteThemePrepublish{
+			Enabled:   req.Params.Settings.Enabled,
+			Themes:    themeservice.CloneDefinitions(req.Params.Settings.Themes),
+			UpdatedAt: time.Now().Format(time.RFC3339),
+		}
+		return true
+	})
 }
 
 func PublishSiteTheme(req component.BetterRequest[component.Null]) component.Response {
-	config := themeservice.LoadConfig()
-	if config.Prepublish == nil {
-		return component.SuccessResponse(config)
+	return updateSiteTheme(func(config *pageConfig.SiteThemeConfig) bool {
+		if config.Prepublish == nil {
+			return false
+		}
+		config.Enabled = config.Prepublish.Enabled
+		config.Themes = themeservice.CloneDefinitions(config.Prepublish.Themes)
+		config.PublishedAt = time.Now().Format(time.RFC3339)
+		config.Prepublish = nil
+		return true
+	})
+}
+
+func updateSiteTheme(edit func(*pageConfig.SiteThemeConfig) bool) component.Response {
+	config, changed, err := pageConfig.EditConfig(pageConfig.SiteTheme, themeservice.Defaults(), func(config *pageConfig.SiteThemeConfig) bool {
+		changed := edit(config)
+		*config = themeservice.NormalizeConfig(*config)
+		return changed
+	})
+	if err != nil {
+		return configSaveResult(err)
 	}
-	now := time.Now().Format(time.RFC3339)
-	config.Enabled = config.Prepublish.Enabled
-	config.Themes = themeservice.CloneDefinitions(config.Prepublish.Themes)
-	config.PublishedAt = now
-	config.Prepublish = nil
-	config = themeservice.NormalizeConfig(config)
-	if response := savePageConfig(pageConfig.SiteTheme, config, themeservice.ClearCaches); response.Data.Code != component.SUCCESS {
-		return response
+	if changed {
+		if response := pageConfigSaved(); response.Data.Code != component.SUCCESS {
+			return response
+		}
 	}
 	return component.SuccessResponse(config)
 }
@@ -1175,8 +1177,8 @@ func PublishSiteTheme(req component.BetterRequest[component.Null]) component.Res
 // GetMailSettings 获取邮件设置
 func GetMailSettings(req component.BetterRequest[component.Null]) component.Response {
 	// 获取当前站点设置
-	defaultSettings := defaultconfig.GetDefaultEmailSettingsConfig()
-	emailSettings := pageConfig.GetConfigByPageType(pageConfig.EmailSettings, defaultSettings)
+
+	emailSettings := hotdataserve.GetMailSettingsConfigCache()
 	return component.SuccessResponse(emailSettings)
 }
 
@@ -1186,7 +1188,7 @@ type SaveMailSettingsReq struct {
 
 // SaveMailSettings 保存邮件设置
 func SaveMailSettings(req component.BetterRequest[SaveMailSettingsReq]) component.Response {
-	return savePageConfig(pageConfig.EmailSettings, req.Params.Settings, hotdataserve.ClearMailSettingsConfigCache)
+	return savePageConfig(pageConfig.EmailSettings, req.Params.Settings)
 }
 
 type TestMailConnectionReq struct {
@@ -1225,7 +1227,7 @@ func TestMailConnection(req component.BetterRequest[TestMailConnectionReq]) comp
 
 // GetAnnouncement 获取公告设置
 func GetAnnouncement(req component.BetterRequest[component.Null]) component.Response {
-	config := pageConfig.GetConfigByPageType(pageConfig.Announcement, defaultconfig.GetDefaultAnnouncementConfig())
+	config := hotdataserve.GetAnnouncementConfigCache()
 	return component.SuccessResponse(config.Canonical())
 }
 
@@ -1243,14 +1245,20 @@ func SaveAnnouncement(req component.BetterRequest[SaveAnnouncementReq]) componen
 		}
 		seen[item.ID] = true
 	}
-	config.SetUpdateTime(hotdataserve.GetAnnouncementConfigCache(), time.Now())
-	return savePageConfig(pageConfig.Announcement, config, hotdataserve.ClearAnnouncementConfigCache)
+	_, _, err := pageConfig.EditConfig(pageConfig.Announcement, defaultconfig.GetDefaultAnnouncementConfig(), func(previous *pageConfig.AnnouncementConfig) bool {
+		config.SetUpdateTime(*previous, time.Now())
+		*previous = config
+		return true
+	})
+	if err != nil {
+		return configSaveResult(err)
+	}
+	return pageConfigSaved()
 }
 
 // GetSecuritySettings 获取安全与注册设置
 func GetSecuritySettings(req component.BetterRequest[component.Null]) component.Response {
-	defaultSettings := defaultconfig.GetDefaultSecuritySettingsConfig()
-	res, err := pageConfig.SecuritySettingsForPolicy(defaultSettings)
+	res, err := hotdataserve.LoadSecuritySettings()
 	if err != nil {
 		return component.FailResponseCode(component.MessageOperationFailed, nil)
 	}
@@ -1280,7 +1288,7 @@ func SaveSecuritySettings(req component.BetterRequest[SaveSecuritySettingsReq]) 
 		if errors.Is(err, adminpolicyservice.ErrNoUsableAdministrator) {
 			return component.FailResponseCode(component.MessageAdminRestrictionProtected, nil)
 		}
-		return component.FailResponseCode(component.MessageOperationFailed, nil)
+		return configSaveResult(err)
 	}
 	return component.SuccessResponseCode("success", component.MessageOperationSuccess, nil)
 }
@@ -1290,7 +1298,7 @@ type SaveSensitiveWordSettingsReq struct {
 }
 
 func GetSensitiveWordSettings(req component.BetterRequest[component.Null]) component.Response {
-	config := pageConfig.GetConfigByPageType(pageConfig.SensitiveWordSettings, defaultconfig.GetDefaultSensitiveWordConfig())
+	config := hotdataserve.SensitiveWordSettings()
 	return successDataMap("settings", config)
 }
 
@@ -1299,11 +1307,7 @@ func SaveSensitiveWordSettings(req component.BetterRequest[SaveSensitiveWordSett
 	if err := contentmoderationservice.ValidateMode(config.Mode); err != nil {
 		config.Mode = pageConfig.ModerationAfterReview
 	}
-	if err := pageConfig.SaveConfig(pageConfig.SensitiveWordSettings, jsonopt.Encode(config)); err != nil {
-		return component.FailResponseError(err)
-	}
-	sensitivewordservice.ClearConfigCache()
-	return component.SuccessResponseCode("success", component.MessageOperationSuccess, nil)
+	return savePageConfig(pageConfig.SensitiveWordSettings, config)
 }
 
 func SensitiveWordList(req component.BetterRequest[component.Null]) component.Response {
@@ -1351,8 +1355,7 @@ func DeleteSensitiveWord(req component.BetterRequest[SensitiveWordDeleteReq]) co
 
 // GetPostingSettings 获取发布内容设置
 func GetPostingSettings(req component.BetterRequest[component.Null]) component.Response {
-	defaultSettings := defaultconfig.GetDefaultPostingSettingsConfig()
-	res := pageConfig.GetPostingSettingsConfig(defaultSettings)
+	res := hotdataserve.GetPostingSettingsConfigCache()
 	return component.SuccessResponse(res)
 }
 
@@ -1382,13 +1385,11 @@ func SavePostingSettings(req component.BetterRequest[SavePostingSettingsReq]) co
 	if err := pageConfig.SavePostingConfig(req.Params.Settings.PostingContent, allowAuthorClose); err != nil {
 		return component.FailResponseCode(component.MessageOperationFailed, nil)
 	}
-	hotdataserve.ClearPostingSettingsConfigCache()
-	return component.SuccessResponseCode("success", component.MessageOperationSuccess, nil)
+	return pageConfigSaved()
 }
 
 func GetHttpNotifySettings(req component.BetterRequest[component.Null]) component.Response {
-	config := pageConfig.GetConfigByPageType(pageConfig.HttpNotify, defaultconfig.GetDefaultHttpNotifyConfig())
-	return component.SuccessResponse(config)
+	return component.SuccessResponse(hotdataserve.GetHttpNotifyConfigCache())
 }
 
 type SaveHttpNotifySettingsReq struct {
@@ -1401,10 +1402,5 @@ func SaveHttpNotifySettings(req component.BetterRequest[SaveHttpNotifySettingsRe
 		slog.Warn("save HTTP notification settings rejected", "err", err)
 		return component.FailResponseCode(component.MessageRequestInvalidParams, nil)
 	}
-	if err := pageConfig.SaveConfig(pageConfig.HttpNotify, jsonopt.Encode(config)); err != nil {
-		slog.Error("save HTTP notification settings failed", "err", err)
-		return component.FailResponseCode(component.MessageOperationFailed, nil)
-	}
-	hotdataserve.ClearHttpNotifyConfigCache()
-	return component.SuccessResponseCode("success", component.MessageOperationSuccess, nil)
+	return savePageConfig(pageConfig.HttpNotify, config)
 }

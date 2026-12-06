@@ -41,6 +41,8 @@ const (
 	MessageRequestInvalidParams MessageCode = "common.request.invalidParams" // 请求参数未通过业务校验。
 	MessageRequestParseFailed   MessageCode = "common.request.parseFailed"   // 参数绑定失败，params.error 可带原始错误。
 	MessageOperationSuccess     MessageCode = "common.operation.success"     // 通用操作成功。
+	MessageConfigRefreshFailed  MessageCode = "admin.config.refreshFailed"   // 配置已保存，本机刷新失败。
+	MessageConfigPublishFailed  MessageCode = "admin.config.publishFailed"   // 配置已保存，跨实例通知失败。
 	MessageOperationFailed      MessageCode = "common.operation.failed"      // 通用操作失败。
 	MessagePageNotFound         MessageCode = "page.notFound"                // 页面不存在。
 	MessageRouteNotFound        MessageCode = "route.notFound"               // 路由未定义。

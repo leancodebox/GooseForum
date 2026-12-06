@@ -2,19 +2,14 @@
 package sharedcache
 
 import (
+	"context"
 	"fmt"
-	"strings"
 	"sync"
 	"sync/atomic"
 
-	"github.com/leancodebox/GooseForum/app/bundles/closer"
-	"github.com/leancodebox/GooseForum/app/bundles/preferences"
+	"github.com/leancodebox/GooseForum/app/bundles/connect/redisconnect"
 	"github.com/redis/go-redis/v9"
 )
-
-func configuredDriver() string {
-	return strings.ToLower(strings.TrimSpace(preferences.GetString("cache.driver", "memory")))
-}
 
 type backendSelection struct {
 	mu         sync.Mutex
@@ -37,23 +32,18 @@ func ConfigureFromPreferences() error {
 	if selection.configured.Load() {
 		return nil
 	}
-	driver := configuredDriver()
-	switch driver {
-	case "memory":
-	case "redis":
-		prefix := strings.TrimSpace(preferences.GetString("cache.redis.prefix", "gooseforum"))
-		if prefix == "" {
-			return fmt.Errorf("cache.redis.prefix must not be empty")
+	conn, err := redisconnect.Connect(context.Background())
+	if err != nil {
+		return err
+	}
+	if conn.Client != nil {
+		ctx, cancel := redisContext(context.Background())
+		defer cancel()
+		if err := conn.Client.HPTTL(ctx, redisNamespace(conn.Prefix, "startup-check"), redisEntry).Err(); err != nil {
+			return fmt.Errorf("check Redis cache connection (Redis 7.4 or newer required): %w", err)
 		}
-		client, err := connectRedis(preferences.GetString("cache.redis.url", defaultRedisURL), prefix)
-		if err != nil {
-			return err
-		}
-		closer.BindPriority(closer.PriorityCache, client)
-		selection.redis, selection.prefix = client, prefix
-		selection.state = redisStateStore{newRedisBackend[[]byte](client, prefix, stateNamespace)}
-	default:
-		return fmt.Errorf("unsupported cache.driver %q (available: memory, redis)", driver)
+		selection.redis, selection.prefix = conn.Client, conn.Prefix
+		selection.state = redisStateStore{newRedisBackend[[]byte](conn.Client, conn.Prefix, stateNamespace)}
 	}
 	// Publish immutable backend fields to all cache readers.
 	selection.configured.Store(true)

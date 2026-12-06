@@ -9,7 +9,6 @@ func TestCurrentCapacitiesPreserveExistingLimits(t *testing.T) {
 		TopicList:          512,
 		Category:           4,
 		SiteStatistics:     4,
-		PageConfig:         4,
 		UserInfo:           2048,
 		UserPublicProfile:  1024,
 		UserActivity:       8192,
@@ -20,7 +19,6 @@ func TestCurrentCapacitiesPreserveExistingLimits(t *testing.T) {
 		ModerationStatus:   2048,
 		ConversationAccess: 4096,
 		BadgeDefinitions:   4,
-		RuntimeTheme:       1,
 		SEOXML:             128,
 	}
 	if got != want {

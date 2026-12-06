@@ -1,0 +1,231 @@
+package hotdataserve
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"slices"
+	"sync"
+	"sync/atomic"
+
+	"github.com/leancodebox/GooseForum/app/bundles/configbroadcast"
+	"github.com/leancodebox/GooseForum/app/bundles/jsonopt"
+	"github.com/leancodebox/GooseForum/app/models/defaultconfig"
+	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
+)
+
+type pageSnapshot struct {
+	site                            pageConfig.SiteSettingsConfig
+	chrome                          pageConfig.SiteChromeConfig
+	theme                           pageConfig.SiteThemeConfig
+	mail                            pageConfig.MailSettingsConfig
+	posting                         pageConfig.PostingContent
+	security                        pageConfig.SecurityAndRegistration
+	trust                           pageConfig.TrustConfig
+	agent                           pageConfig.AgentSettingsConfig
+	sensitive                       pageConfig.SensitiveWordConfig
+	oauth                           pageConfig.OAuthSettingsConfig
+	oidc                            pageConfig.OIDCProviderSettingsConfig
+	notify                          pageConfig.HttpNotifyConfig
+	securityErr, trustErr, agentErr error
+	inputs                          map[string]string
+	linkCount                       int
+	announcement                    pageConfig.AnnouncementConfig
+	sponsors                        pageConfig.SponsorsConfig
+	links                           []pageConfig.FriendLinksGroup
+}
+
+var pages atomic.Pointer[pageSnapshot]
+var pageChanges = configbroadcast.New("pageConfig.changed", reloadPageConfigs)
+
+func StartPageConfigs(ctx context.Context) error { return pageChanges.Start(ctx, errApplyRuntime) }
+
+func PageConfigsChanged(ctx context.Context) error { return pageChanges.Changed(ctx) }
+
+func defaultPages() pageSnapshot {
+	return pageSnapshot{
+		site:         defaultconfig.GetDefaultSiteSettingsConfig(),
+		theme:        defaultconfig.GetDefaultSiteThemeConfig(),
+		chrome:       defaultconfig.GetDefaultSiteChromeConfig(),
+		mail:         defaultconfig.GetDefaultEmailSettingsConfig(),
+		posting:      defaultconfig.GetDefaultPostingSettingsConfig(),
+		security:     defaultconfig.GetDefaultSecuritySettingsConfig(),
+		trust:        pageConfig.DefaultTrustSettings(),
+		agent:        pageConfig.DefaultAgentSettings(),
+		sensitive:    defaultconfig.GetDefaultSensitiveWordConfig(),
+		oauth:        defaultconfig.GetDefaultOAuthSettingsConfig(),
+		notify:       defaultconfig.GetDefaultHttpNotifyConfig(),
+		inputs:       make(map[string]string),
+		announcement: defaultconfig.GetDefaultAnnouncementConfig(),
+		sponsors:     defaultconfig.GetDefaultSponsorsConfig(),
+		links:        defaultconfig.GetDefaultFriendLinksConfig(),
+	}
+}
+
+// Registered by the owning services during package initialization. Only the serialized
+// refresh path mutates pending, including retries after a runtime rebuild fails.
+type pageEffect struct {
+	keys    []string
+	apply   func(context.Context) error
+	pending bool
+}
+
+// SiteURL selects the authentication dependency within the broader site settings.
+const SiteURL = "siteSettings.siteUrl"
+
+var effects []*pageEffect
+var errApplyRuntime = errors.New("apply page configuration runtime")
+
+func OnPageConfigChange(apply func(context.Context) error, keys ...string) {
+	effects = append(effects, &pageEffect{apply: apply, keys: keys, pending: true})
+}
+
+var snapshotMu sync.Mutex
+
+func reloadPageConfigs(ctx context.Context) error {
+	previous, next, err := loadPageSnapshot(ctx, false)
+	if err != nil {
+		return err
+	}
+	var applyErr error
+	for _, effect := range effects {
+		for _, key := range effect.keys {
+			if previous == nil || inputChanged(key, previous, next) {
+				effect.pending = true
+				break
+			}
+		}
+		if effect.pending {
+			err := effect.apply(ctx)
+			effect.pending = err != nil
+			if err != nil {
+				slog.Error("apply page configuration", "settings", effect.keys, "err", err)
+				applyErr = errors.Join(applyErr, err)
+			}
+		}
+	}
+	if applyErr != nil {
+		return errors.Join(errApplyRuntime, applyErr)
+	}
+	return nil
+}
+
+func inputChanged(key string, previous, next *pageSnapshot) bool {
+	if key == SiteURL {
+		return previous.site.SiteUrl != next.site.SiteUrl
+	}
+	before, had := previous.inputs[key]
+	after, has := next.inputs[key]
+	return had != has || before != after
+}
+
+func loadPageSnapshot(ctx context.Context, onlyIfMissing bool) (*pageSnapshot, *pageSnapshot, error) {
+	snapshotMu.Lock()
+	defer snapshotMu.Unlock()
+	previous := pages.Load()
+	if onlyIfMissing && previous != nil {
+		return previous, previous, nil
+	}
+	rows, err := pageConfig.SnapshotRows(ctx)
+	if err != nil {
+		return previous, nil, err
+	}
+	next := defaultPages()
+	fallback := previous
+	if fallback == nil {
+		fallback = &next
+	}
+	for _, row := range rows {
+		next.inputs[row.PageType] = row.Config
+		switch row.PageType {
+		case pageConfig.SiteSettings:
+			next.site = decodePage(row, fallback.site)
+		case pageConfig.SiteChrome:
+			next.chrome = decodePage(row, fallback.chrome)
+		case pageConfig.SiteTheme:
+			next.theme = decodePage(row, fallback.theme)
+		case pageConfig.EmailSettings:
+			next.mail = decodePage(row, fallback.mail)
+		case pageConfig.PostingSettings:
+			next.posting = decodePage(row, fallback.posting)
+		case pageConfig.OAuthSettings:
+			next.oauth = decodePage(row, pageConfig.OAuthSettingsConfig{})
+		case pageConfig.OIDCProvider:
+			next.oidc = decodePage(row, pageConfig.OIDCProviderSettingsConfig{})
+		case pageConfig.SensitiveWordSettings:
+			next.sensitive = decodePage(row, pageConfig.SensitiveWordConfig{Enabled: true, Mode: pageConfig.ModerationAfterReview})
+		case pageConfig.HttpNotify:
+			next.notify = decodePage(row, pageConfig.HttpNotifyConfig{})
+		case pageConfig.SecuritySettings:
+			next.security, next.securityErr = pageConfig.DecodeSecuritySettings(row.Config, next.security)
+		case pageConfig.AgentSettings:
+			next.agent, next.agentErr = pageConfig.DecodeAgentSettings(row.Config)
+		case pageConfig.TrustSettings:
+			next.trust, next.trustErr = pageConfig.DecodeTrustSettings([]byte(row.Config))
+
+		case pageConfig.Announcement:
+			next.announcement = decodePage(row, fallback.announcement)
+		case pageConfig.SponsorsPage:
+			next.sponsors = decodePage(row, fallback.sponsors)
+		case pageConfig.FriendShipLinks:
+			next.links = decodePage(row, fallback.links)
+		}
+	}
+
+	next.prepare()
+	pages.Store(&next)
+	return previous, &next, nil
+}
+
+// The caller selects either the last usable value or a disabled configuration.
+func decodePage[T any](row pageConfig.Entity, fallback T) T {
+	value, err := jsonopt.DecodeE[T](row.Config)
+	if err != nil {
+		slog.Warn("invalid page configuration", "page_type", row.PageType, "err", err)
+		return fallback
+	}
+	return value
+}
+
+func (p *pageSnapshot) prepare() {
+	for _, group := range p.links {
+		p.linkCount += len(group.Links)
+	}
+	p.announcement.PrepareHTML()
+}
+
+func currentPageConfigs() *pageSnapshot {
+	if p := pages.Load(); p != nil {
+		return p
+	}
+	// Callers outside serve may read before server startup.
+	if _, _, err := loadPageSnapshot(context.Background(), true); err != nil {
+		slog.Error("load page configuration", "err", err)
+		fallback := defaultPages()
+		fallback.securityErr, fallback.trustErr, fallback.agentErr = err, err, err
+		fallback.sensitive.Enabled = true
+		fallback.prepare()
+		return &fallback
+	}
+	return pages.Load()
+}
+
+// RawPageConfig reads a stored page type, including types without a typed getter.
+func RawPageConfig(pageType string) (string, bool) {
+	value, found := currentPageConfigs().inputs[pageType]
+	return value, found
+}
+
+func SponsorsConfigCache() pageConfig.SponsorsConfig {
+	return pageConfig.CloneSponsorsConfig(currentPageConfigs().sponsors)
+}
+
+func GetFriendLinksConfigCache() []pageConfig.FriendLinksGroup {
+	return pageConfig.CloneFriendLinks(currentPageConfigs().links)
+}
+
+func GetAnnouncementConfigCache() pageConfig.AnnouncementConfig {
+	value := currentPageConfigs().announcement
+	value.Items = slices.Clone(value.Items)
+	return value
+}

@@ -32,21 +32,22 @@ func (itself *Entity) TableName() string {
 }
 
 const (
-	FriendShipLinks       = `friendShipLinks`
-	SponsorsPage          = `sponsors`
-	SiteSettings          = `siteSettings`
-	EmailSettings         = `emailSetting`
-	Announcement          = `announcement`
-	SecuritySettings      = `securitySettings`
-	PostingSettings       = `postingSettings`
-	HttpNotify            = `httpNotify`
-	OAuthSettings         = `oauthSettings`
-	OIDCProvider          = `oidcProviderSettings`
-	SiteTheme             = `siteTheme`
-	SiteChrome            = `siteChrome`
-	Version               = `version`
-	Migration             = `migration`
-	SensitiveWordSettings = `sensitiveWordSettings`
+	FriendShipLinks                   = `friendShipLinks`
+	SponsorsPage                      = `sponsors`
+	SiteSettings                      = `siteSettings`
+	EmailSettings                     = `emailSetting`
+	Announcement                      = `announcement`
+	SecuritySettings                  = `securitySettings`
+	PostingSettings                   = `postingSettings`
+	HttpNotify                        = `httpNotify`
+	OAuthSettings                     = `oauthSettings`
+	OIDCProvider                      = `oidcProviderSettings`
+	SiteTheme                         = `siteTheme`
+	SiteChrome                        = `siteChrome`
+	Version                           = `version`
+	Migration                         = `migration`
+	TrustSettingsBeforeSharedCooldown = "trustSettingsBeforeSharedCooldown"
+	SensitiveWordSettings             = `sensitiveWordSettings`
 )
 
 type LinkItem struct {

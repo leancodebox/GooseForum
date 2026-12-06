@@ -66,3 +66,40 @@ func TestLegacySiteSavePreservesPoolAndExplicitEmptyClearsIt(t *testing.T) {
 		t.Fatalf("explicit empty pool = %#v", pool)
 	}
 }
+
+func TestOAuthUpdatePreservesConcurrentSecretRotation(t *testing.T) {
+	if err := dbconnect.Connect().AutoMigrate(&Entity{}); err != nil {
+		t.Fatal(err)
+	}
+	old := GetByPageType(OAuthSettings)
+	t.Cleanup(func() {
+		if old.Id == 0 {
+			builder().Where("page_type = ?", OAuthSettings).Delete(&Entity{})
+			return
+		}
+		if err := SaveConfig(OAuthSettings, old.Config); err != nil {
+			t.Error(err)
+		}
+	})
+	if err := SaveConfig(OAuthSettings, `{"github":{"clientSecret":"first"}}`); err != nil {
+		t.Fatal(err)
+	}
+	calls := 0
+	err := UpdateOAuthConfig(func(c OAuthSettingsConfig) (OAuthSettingsConfig, error) {
+		calls++
+		if calls == 1 {
+			if e := SaveConfig(OAuthSettings, `{"github":{"clientSecret":"rotated"}}`); e != nil {
+				return c, e
+			}
+		}
+		c.GitHub.ClientID = "updated"
+		return c, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := GetConfigByPageType(OAuthSettings, OAuthSettingsConfig{}).GitHub
+	if calls != 2 || got.ClientSecret != "rotated" || got.ClientID != "updated" {
+		t.Fatal("concurrent credential edit was lost")
+	}
+}

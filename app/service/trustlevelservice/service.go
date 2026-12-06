@@ -26,6 +26,9 @@ var ErrInvalid = errors.New("invalid trust level adjustment; levels cannot be lo
 
 var reviewCache = sharedcache.New[bool]("trust-review", 4096)
 
+func init() {
+	hotdataserve.OnPageConfigChange(func(ctx context.Context) error { return reviewCache.Clear(ctx) }, pageConfig.TrustSettings)
+}
 func ClearReviewCache() { reviewCache.Clear(context.Background()) }
 
 // Throttle authentication reviews. Topic visits always evaluate current policy.

@@ -11,7 +11,9 @@ import (
 	"errors"
 	"strings"
 	"sync"
+	"sync/atomic"
 
+	"github.com/leancodebox/GooseForum/app/bundles/configbroadcast"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 	p "github.com/leancodebox/GooseForum/app/models/filemodel/storageprofile"
 	"github.com/leancodebox/GooseForum/app/service/urlconfig"
@@ -127,6 +129,9 @@ func Initialize(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	if err := storageChanges.Refresh(ctx); err != nil {
+		return err
+	}
 	defaultMu.Lock()
 	defaultService = &Service{purpose: "image", repository: databaseMetadataRepository{}}
 	defaultMu.Unlock()
@@ -146,26 +151,55 @@ func (service *Service) forWrite(ctx context.Context) (*Service, error) {
 	if service.purpose == "" || service.writeStore != nil {
 		return service, nil
 	}
-	// Select the write target and its credentials in one database snapshot.
-	id, c, err := p.WithContext(ctx).WriteTarget(service.purpose)
-	if err != nil {
-		return nil, err
+	targets := currentTargets.Load()
+	if targets == nil {
+		return nil, errors.New("file storage is not initialized")
 	}
-	var store Store = NewDatabaseStore()
-	if id != p.Database {
-		if id == "" || id != c.ID || c.Purpose != service.purpose || c.Archived {
-			return nil, errors.New("invalid storage write target")
-		}
-		var err error
-		store, err = clientFor(c)
-		if err != nil {
-			return nil, err
-		}
+	target, ok := targets.byPurpose[service.purpose]
+	if !ok {
+		return nil, errors.New("unknown storage purpose")
 	}
 	s := *service
-	s.connectionID = id
-	s.writeStore = store
+	s.connectionID, s.writeStore = target.id, target.store
 	return &s, nil
+}
+
+type writeTarget struct {
+	id    string
+	store Store
+}
+type targetSnapshot struct{ byPurpose map[string]writeTarget }
+
+var currentTargets atomic.Pointer[targetSnapshot]
+var storageChanges = configbroadcast.New("storage.writeTargets.changed", reloadWriteTargets)
+
+func StartBroadcast(ctx context.Context) error { return storageChanges.Start(ctx, nil) }
+
+func reloadWriteTargets(ctx context.Context) error {
+	rows, err := p.WithContext(ctx).WriteTargets()
+	if err != nil {
+		return err
+	}
+	snapshot := targetSnapshot{byPurpose: make(map[string]writeTarget, 2)}
+	if len(rows) != 2 {
+		return errors.New("missing storage write targets")
+	}
+	for _, row := range rows {
+		if row.Target == p.Database {
+			snapshot.byPurpose[row.Use] = writeTarget{p.Database, NewDatabaseStore()}
+			continue
+		}
+		if row.Target == "" || row.Target != row.ID || row.Purpose != row.Use || row.Archived {
+			return errors.New("invalid storage write target")
+		}
+		store, err := clientFor(row.Connection)
+		if err != nil {
+			return err
+		}
+		snapshot.byPurpose[row.Use] = writeTarget{row.ID, store}
+	}
+	currentTargets.Store(&snapshot)
+	return nil
 }
 
 func objectStore(ctx context.Context, m Metadata) (Store, error) {

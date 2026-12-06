@@ -6,7 +6,7 @@ import (
 
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/models/forum/moderationLog"
-	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
+
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
 	"github.com/leancodebox/GooseForum/app/models/forum/topictimers"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
@@ -94,8 +94,8 @@ func ChangeDiscussion(userID, topicID uint64, action string) error {
 	if !access.CanReadCategory(topic.MainCategoryId) {
 		return gorm.ErrRecordNotFound
 	}
-	// Read the policy at submission time even if another instance served the settings update.
-	enabled := userID == topic.UserId && pageConfig.GetPostingSettingsConfig(pageConfig.PostingContent{}).Discussion.AllowAuthorClose
+
+	enabled := userID == topic.UserId && hotdataserve.GetPostingSettingsConfigCache().Discussion.AllowAuthorClose
 	account, err := users.GetAccountState(userID)
 	if err != nil {
 		return err
