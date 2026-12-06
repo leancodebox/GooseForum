@@ -83,18 +83,9 @@ URL 支持认证和使用 `rediss://` 连接 TLS。启动时校验并固定后�
 所选后端用于业务缓存、登录会话缓存、主题「未看过」状态和激活邮件重发配额。
 `memory` 模式使用 Badger 保存主题浏览状态和邮件配额，其余缓存使用内存。切到 Redis 后重启即可。阅读进度和重发配额使用 Redis 中已有的记录；首次切到空的 Redis 时会重新计数。
 
-### [broadcast] 客户端事件广播
+客户端事件和配置广播统一使用 `cache.driver`。默认 `memory` 在本机投递，选择 `redis` 后使用 `cache.redis.url` 和 `cache.redis.prefix` 跨实例广播。同一站点的实例使用相同前缀，共用 Redis 的不同站点可分别配置。升级前如果只给广播启用了 Redis，升级时需设置 `cache.driver = "redis"` 才能继续跨实例投递。
 
-默认驱动为 `mem`，用于进程内投递。选择 `redis` 时使用广播组件自己的连接。同一论坛的实例应配置相同的广播地址、数据库编号和前缀。业务缓存驱动独立配置。
-
-```toml
-[broadcast]
-driver = "redis"
-
-[broadcast.redis]
-url = "redis://127.0.0.1:6379/0"
-prefix = "gooseforum"
-```
+客户端事件使用 `v1` 频道。若从使用 `v2` 频道的构建升级，同一论坛的实例应一起切换，否则新旧实例之间收不到事件广播。
 
 ### [db] 数据库配置
 

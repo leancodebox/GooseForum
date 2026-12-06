@@ -4,9 +4,8 @@ package clientbroadcast
 import (
 	"context"
 	"fmt"
-	"strings"
 
-	"github.com/leancodebox/GooseForum/app/bundles/preferences"
+	"github.com/leancodebox/GooseForum/app/bundles/connect/redisconnect"
 )
 
 type Backend interface {
@@ -24,13 +23,12 @@ func (m memory) Publish(_ context.Context, scope Scope) error {
 func (memory) Close() error { return nil }
 
 func Open(receive func(Scope)) (Backend, error) {
-	driver := strings.ToLower(strings.TrimSpace(preferences.GetString("broadcast.driver", "mem")))
-	switch driver {
-	case "mem":
-		return NewMemory(receive), nil
-	case "redis":
-		return openRedis(preferences.GetString("broadcast.redis.url", "redis://127.0.0.1:6379/0"), preferences.GetString("broadcast.redis.prefix", "gooseforum"), receive)
-	default:
-		return nil, fmt.Errorf("unsupported broadcast.driver %q (available: mem, redis)", driver)
+	conn, err := redisconnect.Connect(context.Background())
+	if err != nil {
+		return nil, fmt.Errorf("client broadcast: %w", err)
 	}
+	if conn.Client == nil {
+		return NewMemory(receive), nil
+	}
+	return openRedis(conn.Client, conn.Prefix, receive)
 }

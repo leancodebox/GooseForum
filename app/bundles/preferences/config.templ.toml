@@ -33,21 +33,16 @@ idleTimeoutSeconds = 120
 validTime = 604800
 
 [cache]
-# memory uses local caches plus Badger for topic and resend state. Restart after changes.
+# One driver for caches and event delivery: memory (single instance) or redis (shared).
+# In memory mode, Badger stores topic and resend state. Restart after changes.
 driver = "memory"
 
-# Used when cache.driver = "redis" (Redis 7.4+).
-# [cache.redis]
+# Shared Redis address for cache and client events. Redis cache requires Redis 7.4+.
+[cache.redis]
 # url = "redis://127.0.0.1:6379/0"
-# prefix = "gooseforum"
-
-[broadcast]
-driver = "mem" # mem | redis
-
-# Used when broadcast.driver = "redis". Use the same prefix on cooperating instances.
-# [broadcast.redis]
-# url = "redis://127.0.0.1:6379/0"
-# prefix = "gooseforum"
+# Site prefix for cache keys and broadcast channels. All instances of one forum share it.
+# Use a different prefix for each forum sharing this Redis database.
+prefix = "gooseforum"
 
 [db]
 migration = "on" # on,off

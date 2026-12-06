@@ -3,9 +3,7 @@ package clientbroadcast
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -23,23 +21,10 @@ type redisBackend struct {
 	done          chan struct{}
 }
 
-func openRedis(url, prefix string, receive func(Scope)) (*redisBackend, error) {
-	prefix = strings.TrimSpace(prefix)
-	if prefix == "" {
-		return nil, errors.New("broadcast.redis.prefix must not be empty")
-	}
-	options, err := redis.ParseURL(strings.TrimSpace(url))
-	if err != nil {
-		return nil, errors.New("invalid broadcast.redis.url")
-	}
-	options.ContextTimeoutEnabled = true
-	options.MaxRetries = -1
-	options.DialTimeout = timeout
-	options.ReadTimeout = timeout
-	options.WriteTimeout = timeout
+func openRedis(client *redis.Client, prefix string, receive func(Scope)) (*redisBackend, error) {
 	b := &redisBackend{
-		client:  redis.NewClient(options),
-		topic:   fmt.Sprintf("gooseforum:broadcast:v2:%d:%s:%d:changes", len(prefix), prefix, options.DB),
+		client:  client,
+		topic:   fmt.Sprintf("gooseforum:broadcast:v1:%d:%s:%d:changes", len(prefix), prefix, client.Options().DB),
 		origin:  uuid.NewString(),
 		receive: receive,
 		done:    make(chan struct{}),
@@ -47,9 +32,8 @@ func openRedis(url, prefix string, receive func(Scope)) (*redisBackend, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	b.subscription = b.client.Subscribe(ctx, b.topic)
-	if _, err = b.subscription.Receive(ctx); err != nil {
+	if _, err := b.subscription.Receive(ctx); err != nil {
 		b.subscription.Close()
-		b.client.Close()
 		return nil, fmt.Errorf("subscribe to client changes: %w", err)
 	}
 	go b.listen(b.subscription.Channel())
@@ -85,7 +69,7 @@ func (b *redisBackend) Publish(ctx context.Context, scope Scope) error {
 func (b *redisBackend) Close() error {
 	err := b.subscription.Close()
 	<-b.done
-	return errors.Join(err, b.client.Close())
+	return err
 }
 
 type envelope struct {
