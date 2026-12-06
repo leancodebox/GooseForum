@@ -103,13 +103,14 @@ func ginServe() {
 }
 
 type serveRuntime struct {
-	server        *http.Server
-	startupGate   *middleware.StartupGate
-	listener      net.Listener
-	quit          chan os.Signal
-	shutdownOnce  sync.Once
-	cancelStartup context.CancelFunc
-	startup       sync.WaitGroup
+	server         *http.Server
+	startupGate    *middleware.StartupGate
+	listener       net.Listener
+	quit           chan os.Signal
+	shutdownOnce   sync.Once
+	stopEventPolls chan struct{}
+	cancelStartup  context.CancelFunc
+	startup        sync.WaitGroup
 }
 
 func newServeRuntime(port string) (*serveRuntime, error) {
@@ -119,7 +120,8 @@ func newServeRuntime(port string) (*serveRuntime, error) {
 	}
 	startupGate := middleware.NewStartupGate()
 	engine.Use(middleware.SecurityHeader, startupGate.Handler)
-	routes.RegisterByGin(engine)
+	stopEventPolls := make(chan struct{})
+	routes.RegisterByGin(engine, stopEventPolls)
 	host := ``
 	if setting.IsLocal() {
 		host = `127.0.0.1`
@@ -139,10 +141,11 @@ func newServeRuntime(port string) (*serveRuntime, error) {
 		return nil, fmt.Errorf("listen on %s: %w", address, err)
 	}
 	return &serveRuntime{
-		server:      srv,
-		startupGate: startupGate,
-		listener:    listener,
-		quit:        make(chan os.Signal, 1),
+		server:         srv,
+		stopEventPolls: stopEventPolls,
+		startupGate:    startupGate,
+		listener:       listener,
+		quit:           make(chan os.Signal, 1),
 	}, nil
 }
 
@@ -213,10 +216,13 @@ func (r *serveRuntime) requestShutdown() {
 func (r *serveRuntime) wait() {
 	sig := <-r.quit
 	defer signal.Stop(r.quit)
-	r.cancelStartup()
+	if r.cancelStartup != nil {
+		r.cancelStartup()
+	}
 	slog.Info("Shutdown Server ...", "signal", sig)
 	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer shutdownCancel()
+	close(r.stopEventPolls)
 	if err := r.server.Shutdown(shutdownCtx); err != nil {
 		slog.Info("Server Shutdown", "err", err)
 	}

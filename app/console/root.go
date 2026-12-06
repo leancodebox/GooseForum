@@ -1,6 +1,7 @@
 package console
 
 import (
+	"github.com/leancodebox/GooseForum/app/bundles/clientbroadcast"
 	"github.com/leancodebox/GooseForum/app/bundles/closer"
 	"github.com/leancodebox/GooseForum/app/bundles/eventbus"
 	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
@@ -16,6 +17,9 @@ var rootCmd = &cobra.Command{
 	Long:  `GooseForum`,
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 		if err := sharedcache.ConfigureFromPreferences(); err != nil {
+			return err
+		}
+		if err := clientbroadcast.Start(); err != nil {
 			return err
 		}
 		// Initialize the event bus for commands that publish domain events.

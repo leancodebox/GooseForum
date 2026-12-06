@@ -83,7 +83,7 @@ func Notify(topic topics.Entity, post posts.Entity) {
 		if err := eventNotification.Create(&notification); err != nil {
 			slog.Warn("send mention notification failed", "postId", post.Id, "error", err)
 		} else {
-			unreadservice.Invalidate(id)
+			unreadservice.InvalidateNotifications(id)
 		}
 	}
 }

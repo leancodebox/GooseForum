@@ -1,6 +1,11 @@
 package api
 
 import (
+	"errors"
+	"net/http"
+	"time"
+
+	"github.com/leancodebox/GooseForum/app/bundles/clientbroadcast"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/accesscontrol"
@@ -9,31 +14,194 @@ import (
 	"github.com/leancodebox/GooseForum/resource"
 )
 
-// GetSiteStatus keeps public deployment detection independent of user queries.
+type otherUnreadState struct {
+	Messages               bool   `json:"messages"`
+	ModerationReports      bool   `json:"moderationReports"`
+	LatestNotificationType string `json:"latestNotificationType"`
+}
+
+type siteUnreadState struct {
+	otherUnreadState
+	Notifications bool `json:"notifications"`
+}
+
+type SiteEventsQuery struct {
+	Notifications *bool   `form:"notifications"`
+	PublicMax     *uint64 `form:"publicMaxTopicId"`
+	Reports       *bool   `form:"moderationReports"`
+}
+
+type clientMessage[T any] struct {
+	Channel string `json:"channel"`
+	Type    string `json:"type"`
+	Data    T      `json:"data"`
+}
+
+type notificationDot struct {
+	Notifications bool `json:"notifications"`
+}
+
 func GetSiteStatus(req component.BetterRequest[struct{}]) component.Response {
 	req.GinContext.Header("Cache-Control", "private, no-store")
-	result := component.DataMap{"deploymentId": resource.DeploymentID()}
-	if id, err := hotdataserve.PublicTopicMaxID(); err == nil {
-		result["publicMaxTopicId"] = id
+	result := publicSiteStatus()
+	if unread := siteUnreadStatus(req.UserId); unread != nil {
+		result["unread"] = unread
 	}
-	if req.UserId != 0 {
-		if unread := siteUnreadStatus(req.UserId); unread != nil {
-			result["unread"] = unread
+	return component.SuccessResponse(result)
+}
+
+type SiteEventsController struct {
+	Stopping <-chan struct{}
+}
+
+var errEventsStopping = errors.New("site event stream stopping")
+
+// Keep the non-event status fields on the same poll during the transition.
+func (stream SiteEventsController) GetSiteEvents(req component.BetterRequest[SiteEventsQuery]) component.Response {
+	req.GinContext.Header("Cache-Control", "private, no-store")
+	known := req.Params.Notifications
+	if req.Params.PublicMax != nil || (req.UserId != 0 && (known != nil || req.Params.Reports != nil)) {
+		event, err := stream.waitForSiteEvent(req)
+		if errors.Is(err, errEventsStopping) {
+			return component.BuildResponse(http.StatusServiceUnavailable, component.FailData())
+		}
+		if err != nil {
+			return component.FailResponse()
+		}
+		if event != nil {
+			return component.SuccessResponse(component.DataMap{"deploymentId": resource.DeploymentID(), "event": event})
+		}
+	}
+
+	result := publicSiteStatus()
+	if unread := siteUnreadStatus(req.UserId); unread != nil {
+		result["unread"] = unread.otherUnreadState
+		if known == nil {
+			result["event"] = notificationMessage(unread.Notifications)
 		}
 	}
 	return component.SuccessResponse(result)
 }
 
-func siteUnreadStatus(userID uint64) component.DataMap {
+func notificationMessage(value bool) clientMessage[notificationDot] {
+	return clientMessage[notificationDot]{Channel: "me", Type: "notifications.changed", Data: notificationDot{Notifications: value}}
+}
+
+// Timeout falls through to the normal snapshot to reconcile missed broadcasts.
+func (stream SiteEventsController) waitForSiteEvent(req component.BetterRequest[SiteEventsQuery]) (any, error) {
+	select {
+	case <-stream.Stopping:
+		return nil, errEventsStopping
+	default:
+	}
+	q := req.Params
+	var scopes []clientbroadcast.Scope
+	if q.PublicMax != nil {
+		scopes = append(scopes, clientbroadcast.Site())
+	}
+	if req.UserId != 0 {
+		if q.Notifications != nil {
+			scopes = append(scopes, clientbroadcast.User(req.UserId))
+		}
+		if q.Reports != nil {
+			snapshot, err := accesscontrol.Resolve(req.UserId)
+			if err != nil {
+				return nil, err
+			}
+			if snapshot.HasGlobalManage() {
+				scopes = append(scopes, clientbroadcast.AllCategories())
+			} else {
+				for _, id := range snapshot.ManageableCategoryIDs() {
+					scopes = append(scopes, clientbroadcast.Category(id))
+				}
+			}
+		}
+	}
+	wake, unsubscribe := clientbroadcast.Subscribe(scopes...)
+	defer unsubscribe()
+	deadline := time.NewTimer(25 * time.Second)
+	defer deadline.Stop()
+	ctx := req.GinContext.Request.Context()
+	for {
+		if q.PublicMax != nil {
+			id, err := hotdataserve.PublicTopicMaxID()
+			if err != nil {
+				return nil, err
+			}
+			if id != *q.PublicMax {
+				return clientMessage[component.DataMap]{"site", "topics.publicMaxChanged", component.DataMap{"publicMaxTopicId": id}}, nil
+			}
+		}
+		if req.UserId != 0 {
+			// Current permissions decide delivery even if permissions changed while waiting.
+			snapshot, err := accesscontrol.Resolve(req.UserId)
+			if err != nil {
+				return nil, err
+			}
+			if q.Notifications != nil {
+				dot, err := unreadservice.NotificationDot(ctx, req.UserId, snapshot.ReadableCategoryIDs(), !snapshot.HasGlobalManage())
+				if err != nil {
+					return nil, err
+				}
+				if dot != *q.Notifications {
+					return notificationMessage(dot), nil
+				}
+			}
+			if q.Reports != nil {
+				open := moderationservice.HasOpenReportsForScope(snapshot.HasGlobalManage(), snapshot.ManageableCategoryIDs())
+				if open != *q.Reports {
+					return clientMessage[component.DataMap]{"me", "moderation.changed", component.DataMap{"moderationReports": open}}, nil
+				}
+			}
+		}
+		select {
+		case <-stream.Stopping:
+			return nil, errEventsStopping
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-deadline.C:
+			if req.UserId != 0 && q.Notifications != nil {
+				current, err := accesscontrol.Resolve(req.UserId)
+				if err != nil {
+					return nil, err
+				}
+				changed, err := unreadservice.ReconcileNotificationDot(req.UserId, current.ReadableCategoryIDs(), !current.HasGlobalManage(), *q.Notifications)
+				if err != nil {
+					return nil, err
+				}
+				if changed {
+					return notificationMessage(!*q.Notifications), nil
+				}
+			}
+			return nil, nil
+		case <-wake:
+		}
+	}
+}
+
+func publicSiteStatus() component.DataMap {
+	result := component.DataMap{"deploymentId": resource.DeploymentID()}
+	if id, err := hotdataserve.PublicTopicMaxID(); err == nil {
+		result["publicMaxTopicId"] = id
+	}
+	return result
+}
+
+func siteUnreadStatus(userID uint64) *siteUnreadState {
+	if userID == 0 {
+		return nil
+	}
 	snapshot, err := accesscontrol.Resolve(userID)
 	if err != nil {
 		return nil
 	}
 	status := unreadservice.GetStatusForAudience(userID, snapshot.ReadableCategoryIDs(), !snapshot.HasGlobalManage())
-	return component.DataMap{
-		"notifications":          status.Notifications,
-		"messages":               status.Messages,
-		"moderationReports":      moderationservice.HasOpenReportsForScope(snapshot.HasGlobalManage(), snapshot.ManageableCategoryIDs()),
-		"latestNotificationType": status.LatestNotificationType,
+	return &siteUnreadState{
+		Notifications: status.Notifications,
+		otherUnreadState: otherUnreadState{
+			Messages:               status.Messages,
+			ModerationReports:      moderationservice.HasOpenReportsForScope(snapshot.HasGlobalManage(), snapshot.ManageableCategoryIDs()),
+			LatestNotificationType: status.LatestNotificationType,
+		},
 	}
 }

@@ -1,6 +1,7 @@
 package unreadservice
 
 import (
+	"github.com/leancodebox/GooseForum/app/bundles/clientbroadcast"
 	"testing"
 
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
@@ -45,5 +46,67 @@ func TestAudienceStatusCacheSeparatesReadableCategorySets(t *testing.T) {
 	Invalidate(userID)
 	if got := GetStatusForAudience(userID, []uint64{readableCategoryID}, true); got.Notifications {
 		t.Fatal("audience status remained cached after invalidation")
+	}
+}
+
+func TestNotificationWaitersOnlyWakeRecipientTabs(t *testing.T) {
+	first, closeFirst := clientbroadcast.Subscribe(clientbroadcast.User(90001))
+	second, closeSecond := clientbroadcast.Subscribe(clientbroadcast.User(90001))
+	defer closeSecond()
+	other, closeOther := clientbroadcast.Subscribe(clientbroadcast.User(90002))
+	defer closeOther()
+	InvalidateNotifications(90001)
+	for _, tab := range []<-chan struct{}{first, second} {
+		select {
+		case <-tab:
+		default:
+			t.Fatal("recipient tab was not notified")
+		}
+	}
+	closeFirst()
+	InvalidateNotifications(90001)
+	for _, tab := range []<-chan struct{}{first, other} {
+		select {
+		case <-tab:
+			t.Fatal("inactive or unrelated tab was notified")
+		default:
+		}
+	}
+}
+
+func TestReconcileNotificationDotAfterMissedSignal(t *testing.T) {
+	db := dbconnect.Connect()
+	if err := db.AutoMigrate(&eventNotification.Entity{}); err != nil {
+		t.Fatal(err)
+	}
+	const id uint64 = 976099
+	db.Where("user_id = ?", id).Delete(&eventNotification.Entity{})
+	clearNotificationCaches(id)
+	t.Cleanup(func() {
+		db.Where("user_id = ?", id).Delete(&eventNotification.Entity{})
+		clearNotificationCaches(id)
+	})
+	for _, want := range []bool{true, false} {
+		known, err := NotificationDot(t.Context(), id, nil, false)
+		if err != nil || known == want {
+			t.Fatalf("initial dot %v, error %v", known, err)
+		}
+		if want {
+			err = eventNotification.Create(&eventNotification.Entity{UserId: id, EventType: eventNotification.EventTypeFollow})
+		} else {
+			err = eventNotification.MarkAllAsRead(id)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		// B updated the shared DB, but A never received the broadcast.
+		changed, err := ReconcileNotificationDot(id, nil, false, known)
+		if err != nil || !changed {
+			t.Fatalf("reconcile changed=%v error=%v", changed, err)
+		}
+		got, err := NotificationDot(t.Context(), id, nil, false)
+		if err != nil || got != want {
+			t.Fatalf("recovered dot %v, error %v", got, err)
+		}
 	}
 }

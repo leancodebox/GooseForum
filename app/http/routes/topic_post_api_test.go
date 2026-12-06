@@ -14,7 +14,7 @@ func oldPath(parts ...string) string {
 func TestForumTopicPostWriteRoutesUseTopicPostNames(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
-	apiRoute(router)
+	apiRoute(router, nil)
 
 	registered := map[string]bool{}
 	for _, route := range router.Routes() {
@@ -55,7 +55,7 @@ func TestForumTopicPostWriteRoutesUseTopicPostNames(t *testing.T) {
 func TestForumTopicPostReadAndModerationRoutesUseTopicPostNames(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
-	apiRoute(router)
+	apiRoute(router, nil)
 
 	registered := map[string]bool{}
 	for _, route := range router.Routes() {
@@ -88,7 +88,7 @@ func TestForumTopicPostReadAndModerationRoutesUseTopicPostNames(t *testing.T) {
 func TestAdminTopicManagementRoutesUseTopicNames(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
-	apiRoute(router)
+	apiRoute(router, nil)
 
 	registered := map[string]bool{}
 	for _, route := range router.Routes() {
@@ -125,7 +125,7 @@ func TestAdminTopicManagementRoutesUseTopicNames(t *testing.T) {
 func TestRegistrationInvitationAdminRoutesAreRegistered(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
-	apiRoute(router)
+	apiRoute(router, nil)
 	registered := map[string]bool{}
 	for _, route := range router.Routes() {
 		registered[route.Method+" "+route.Path] = true
@@ -165,7 +165,7 @@ func TestDirectImageUploadRoutesAreRegistered(t *testing.T) {
 func TestAdminOIDCClientManagementRoutesAreRegistered(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
-	apiRoute(router)
+	apiRoute(router, nil)
 
 	registered := map[string]bool{}
 	for _, route := range router.Routes() {

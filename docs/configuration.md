@@ -83,6 +83,19 @@ caches, login sessions, unseen-topic state, and activation email resend quotas.
 The `memory` mode keeps unseen-topic state and resend quotas on disk in Badger.
 After switching to Redis and restarting, the app uses the reading progress and resend quotas already in Redis. An empty Redis starts with fresh progress and quotas.
 
+### [broadcast] Client event broadcast
+
+The default driver is `mem`. Set `redis` to deliver user, site and category changes across processes. Broadcast owns its connection. Configure the same broadcast URL, database number and prefix on all instances serving the same forum. Select the business cache driver independently.
+
+```toml
+[broadcast]
+driver = "redis"
+
+[broadcast.redis]
+url = "redis://127.0.0.1:6379/0"
+prefix = "gooseforum"
+```
+
 ### [db] Database Settings
 
 ```toml

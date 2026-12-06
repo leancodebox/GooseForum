@@ -18,6 +18,27 @@ const statusTTL = 2 * time.Minute
 
 var statusCache = sharedcache.New[Status]("unread-status", cacheconfig.Current().UnreadStatus)
 
+var dotCache = sharedcache.New[bool]("notification-dot", cacheconfig.Current().UnreadStatus)
+
+func NotificationDot(ctx context.Context, userID uint64, categories []uint64, filter bool) (bool, error) {
+	return dotCache.GetOrLoad(ctx, audienceCacheKey(userID, categories, filter), statusTTL, func(context.Context) (bool, error) {
+		return eventNotification.HasUnreadForAudience(userID, categories, filter)
+	})
+}
+
+// ReconcileNotificationDot checks the database even if an instance missed a signal
+// and still has a locally cached dot.
+func ReconcileNotificationDot(userID uint64, categories []uint64, filter, known bool) (bool, error) {
+	dot, err := eventNotification.HasUnreadForAudience(userID, categories, filter)
+	if err != nil {
+		return false, err
+	}
+	if dot != known {
+		clearNotificationCaches(userID)
+	}
+	return dot != known, nil
+}
+
 type Status struct {
 	Notifications          bool   `json:"notifications"`
 	Messages               bool   `json:"messages"`

@@ -83,6 +83,14 @@ func GetLastUnreadForAudience(userID uint64, readableCategoryIDs []uint64, filte
 	return
 }
 
+// HasUnreadForAudience only reads the existence of a visible unread notification.
+func HasUnreadForAudience(userID uint64, categories []uint64, filter bool) (bool, error) {
+	query := builder().Where(queryopt.Eq("event_notification.user_id", userID)).Where(queryopt.Eq("event_notification.is_read", false))
+	var one int
+	result := applyAudienceFilter(query, categories, filter).Select("1").Limit(1).Scan(&one)
+	return one != 0, result.Error
+}
+
 // GetUnreadCount 获取用户未读通知数量
 func GetUnreadCount(userId uint64) (count int64, err error) {
 	return GetUnreadCountForAudience(userId, nil, false)

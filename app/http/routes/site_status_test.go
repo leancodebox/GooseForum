@@ -12,7 +12,7 @@ import (
 func TestPublicSiteStatus(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
-	apiRoute(router)
+	apiRoute(router, nil)
 	recorder := httptest.NewRecorder()
 	router.ServeHTTP(recorder, httptest.NewRequest("GET", "/api/forum/status", nil))
 	if recorder.Code != 200 {

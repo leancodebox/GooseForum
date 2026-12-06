@@ -16,6 +16,7 @@ const postWithMeta = <T>(http: GooseHttpClient, path: string, json?: unknown) =>
 
 export function createSiteApi(http: GooseHttpClient): GooseSiteApi {
   return {
+    events: (notifications, signal, known) => http.request(route('siteEvents'), { query: { notifications, ...known }, signal, cache: 'no-store' }),
     status: (signal) => http.request(route('siteStatus'), { signal, cache: 'no-store' }),
     attachments: {
       policy: () => http.request('/file/attachments/policy'),

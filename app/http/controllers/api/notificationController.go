@@ -68,7 +68,7 @@ func MarkAsRead(req component.BetterRequest[MarkAsReadReq]) component.Response {
 	if err != nil {
 		return component.FailResponseCode(component.MessageNotificationMarkReadFailed, nil)
 	}
-	unreadservice.Invalidate(req.UserId)
+	unreadservice.InvalidateNotifications(req.UserId)
 
 	return component.SuccessResponseCode("标记已读成功", component.MessageNotificationMarkReadSuccess, nil)
 }
@@ -82,7 +82,7 @@ func MarkAllAsRead(req component.BetterRequest[MarkAllAsReadReq]) component.Resp
 	if err != nil {
 		return component.FailResponseCode(component.MessageNotificationMarkAllFailed, nil)
 	}
-	unreadservice.Invalidate(req.UserId)
+	unreadservice.InvalidateNotifications(req.UserId)
 
 	return component.SuccessResponseCode("标记全部已读成功", component.MessageNotificationMarkAllSuccess, nil)
 }

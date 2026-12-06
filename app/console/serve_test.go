@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
@@ -75,5 +76,53 @@ func TestVisitorIP(t *testing.T) {
 				t.Fatalf("client IP = %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestShutdownSignalsPollsBeforeDrainingHTTP(t *testing.T) {
+	rt, err := newServeRuntime("0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = rt.server.Close() })
+	waiting := make(chan struct{})
+	rt.server.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		close(waiting)
+		select {
+		case <-rt.stopEventPolls:
+			w.WriteHeader(http.StatusServiceUnavailable)
+		case <-r.Context().Done():
+		}
+	})
+	go rt.server.Serve(rt.listener)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+rt.listener.Addr().String(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	status := make(chan int, 1)
+	go func() {
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			status <- 0
+			return
+		}
+		res.Body.Close()
+		status <- res.StatusCode
+	}()
+	select {
+	case <-waiting:
+	case <-time.After(2 * time.Second):
+		t.Fatal("request did not enter handler")
+	}
+	rt.requestShutdown()
+	drained := make(chan struct{})
+	go func() { rt.wait(); close(drained) }()
+	select {
+	case <-drained:
+	case <-time.After(2 * time.Second):
+		t.Fatal("shutdown did not drain the waiting handler")
+	}
+	if got := <-status; got != http.StatusServiceUnavailable {
+		t.Fatalf("waiting handler status: %d", got)
 	}
 }

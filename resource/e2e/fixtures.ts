@@ -5,7 +5,7 @@ import { renderMarkdown } from '../packages/markdown/src/index'
 // These UI tests run Vite without Go. Individual tests override routes as needed.
 export const test = base.extend({
   page: async ({ page }, use) => {
-    await page.route('**/api/forum/status', route => route.fulfill({
+    await page.route(/\/api\/forum\/(?:status|events)(?:\?.*)?$/, route => route.fulfill({
       json: { code: 0, result: { deploymentId: 'e2e', unread: { notifications: false, messages: false } } },
     }))
     await page.route('**/file/attachments/policy', route => route.fulfill({

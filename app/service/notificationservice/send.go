@@ -17,7 +17,7 @@ func SendTrustPromotionNotification(userID uint64, level int16) error {
 	if err := eventNotification.Create(&notification); err != nil {
 		return err
 	}
-	unreadservice.Invalidate(userID)
+	unreadservice.InvalidateNotifications(userID)
 	return nil
 }
 
@@ -46,7 +46,7 @@ func SendCommentNotification(userId uint64, topicId uint64, commentContent strin
 
 	err := eventNotification.Create(notification)
 	if err == nil {
-		unreadservice.Invalidate(userId)
+		unreadservice.InvalidateNotifications(userId)
 	}
 	return err
 }
@@ -76,7 +76,7 @@ func SendPostReplyNotification(userId uint64, postId uint64, postNo uint64, topi
 
 	err := eventNotification.Create(notification)
 	if err == nil {
-		unreadservice.Invalidate(userId)
+		unreadservice.InvalidateNotifications(userId)
 	}
 	return err
 }
@@ -115,7 +115,7 @@ func SendTopicPostNotifications(userIds []uint64, topicId uint64, postId uint64,
 	err := eventNotification.CreateBatch(notifications, 100)
 	if err == nil {
 		for _, userId := range userIds {
-			unreadservice.Invalidate(userId)
+			unreadservice.InvalidateNotifications(userId)
 		}
 	}
 	return err
@@ -145,7 +145,7 @@ func SendBadgeNotification(userId uint64, badgeCode string, badgeName string, ba
 
 	err := eventNotification.Create(notification)
 	if err == nil {
-		unreadservice.Invalidate(userId)
+		unreadservice.InvalidateNotifications(userId)
 	}
 	return err
 }
@@ -169,7 +169,7 @@ func SendFollowNotification(userId uint64, followerId uint64, followerName strin
 
 	err := eventNotification.Create(notification)
 	if err == nil {
-		unreadservice.Invalidate(userId)
+		unreadservice.InvalidateNotifications(userId)
 	}
 	return err
 }

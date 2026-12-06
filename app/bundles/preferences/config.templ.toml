@@ -41,6 +41,14 @@ driver = "memory"
 # url = "redis://127.0.0.1:6379/0"
 # prefix = "gooseforum"
 
+[broadcast]
+driver = "mem" # mem | redis
+
+# Used when broadcast.driver = "redis". Use the same prefix on cooperating instances.
+# [broadcast.redis]
+# url = "redis://127.0.0.1:6379/0"
+# prefix = "gooseforum"
+
 [db]
 migration = "on" # on,off
 backupSqlite = true

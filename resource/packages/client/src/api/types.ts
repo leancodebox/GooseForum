@@ -223,7 +223,18 @@ export interface ImageUploadInitResult {
 
 export interface SiteStatusPayload { publicMaxTopicId?: number; deploymentId: string; unread?: UnreadStatusPayload }
 
+export interface SiteEventsPayload {
+  deploymentId: string
+  publicMaxTopicId?: number
+  unread?: Omit<UnreadStatusPayload, 'notifications'>
+  event?:
+    | { channel: 'me'; type: 'notifications.changed'; data: { notifications: boolean } }
+    | { channel: 'me'; type: 'moderation.changed'; data: { moderationReports: boolean } }
+    | { channel: 'site'; type: 'topics.publicMaxChanged'; data: { publicMaxTopicId: number } }
+}
+
 export interface GooseSiteApi {
+  events(notifications?: boolean, signal?: AbortSignal, known?: { publicMaxTopicId?: number; moderationReports?: boolean }): Promise<SiteEventsPayload>
   status(signal?: AbortSignal): Promise<SiteStatusPayload>
  attachments: { policy(): Promise<AttachmentPolicy>; upload(file: File): Promise<AttachmentInfo>; cancel(id: number): Promise<boolean> }
   accessGroups: {

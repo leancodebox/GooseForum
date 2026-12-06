@@ -9,21 +9,22 @@ beforeEach(() => {
   Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
 })
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks() })
-const apiFor = (status: ReturnType<typeof vi.fn>) => ({ status }) as unknown as GooseSiteApi
+const apiFor = (status: (signal?: AbortSignal) => unknown, events = vi.fn().mockResolvedValue({ deploymentId: 'old' })) => ({ status, events }) as unknown as GooseSiteApi
 const flush = async () => { await act(async () => { await Promise.resolve() }) }
 
 it('uses initial HTML baseline, emits unread, and suppresses the same dismissed version', async () => {
   const status = vi.fn().mockResolvedValue({ deploymentId: 'new', unread: { notifications: true } })
   const unread = vi.fn()
   window.addEventListener('goose:unread-status', unread)
-  render(<SiteStatusNotice api={apiFor(status)} initialDeployment="old" />)
+  const events = vi.fn().mockResolvedValue({ deploymentId: 'new' })
+  render(<SiteStatusNotice api={apiFor(status, events)} initialDeployment="old" />)
   await flush()
   expect(screen.getByRole('status').textContent).toContain('site has been updated')
   expect(unread).toHaveBeenCalledTimes(1)
   fireEvent.click(screen.getByText('Later'))
   await act(async () => { await vi.advanceTimersByTimeAsync(30_000) })
   expect(screen.queryByRole('status')).toBeNull()
-  status.mockResolvedValue({ deploymentId: 'newer' })
+  events.mockResolvedValue({ deploymentId: 'newer' })
   await act(async () => { await vi.advanceTimersByTimeAsync(30_000) })
   expect(screen.getByRole('status')).toBeTruthy()
   window.removeEventListener('goose:unread-status', unread)
@@ -32,7 +33,8 @@ it('uses initial HTML baseline, emits unread, and suppresses the same dismissed 
 it('pauses hidden tabs, checks on return, and never overlaps requests', async () => {
   let resolve!: (value: unknown) => void
   const status = vi.fn((_signal?: AbortSignal) => new Promise(r => { resolve = r }))
-  const { unmount } = render(<SiteStatusNotice api={apiFor(status)} initialDeployment="old" />)
+  const events = vi.fn().mockResolvedValue({ deploymentId: 'old' })
+  const { unmount } = render(<SiteStatusNotice api={apiFor(status, events)} initialDeployment="old" />)
   await flush()
   fireEvent(document, new Event('visibilitychange'))
   expect(status).toHaveBeenCalledTimes(1)
@@ -42,8 +44,9 @@ it('pauses hidden tabs, checks on return, and never overlaps requests', async ()
   expect(status).toHaveBeenCalledTimes(1)
   Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
   fireEvent(document, new Event('visibilitychange'))
-  expect(status).toHaveBeenCalledTimes(2)
-  const signal = status.mock.calls[1][0] as AbortSignal
+  expect(status).toHaveBeenCalledOnce()
+  expect(events).toHaveBeenCalledOnce()
+  const signal = events.mock.calls[0][1] as AbortSignal
   unmount()
   expect(signal.aborted).toBe(true)
 })
@@ -72,4 +75,65 @@ it('does not overwrite a newer read action with an old poll response', async () 
   // Discard only stale unread data; deployment detection still works.
   expect(screen.getByRole('status').textContent).toContain('site has been updated')
   window.removeEventListener('goose:unread-status', unread)
+})
+
+it('initializes once and applies notification on and off events using the last displayed value', async () => {
+  const status = vi.fn().mockResolvedValue({ deploymentId: 'a', unread: { notifications: false } })
+  const events = vi.fn().mockResolvedValueOnce({ deploymentId: 'a', unread: {} })
+  for (const value of [true, false]) {
+    events.mockResolvedValueOnce({
+      deploymentId: 'a', event: { channel: 'me', type: 'notifications.changed', data: { notifications: value } },
+    })
+  }
+  const unread = vi.fn()
+  window.addEventListener('goose:unread-status', unread)
+  try {
+    render(<SiteStatusNotice api={{ status, events } as unknown as GooseSiteApi} />)
+    await flush()
+    await act(async () => { await vi.advanceTimersByTimeAsync(100) })
+    expect(events).toHaveBeenCalledTimes(2)
+    expect(events).toHaveBeenLastCalledWith(false, expect.any(AbortSignal), expect.any(Object))
+    expect(unread.mock.lastCall?.[0].detail.notifications).toBe(true)
+    await act(async () => { await vi.advanceTimersByTimeAsync(100) })
+    expect(events).toHaveBeenLastCalledWith(true, expect.any(AbortSignal), expect.any(Object))
+    expect(unread.mock.lastCall?.[0].detail.notifications).toBe(false)
+    expect(events).toHaveBeenCalledTimes(3)
+    expect(status).toHaveBeenCalledTimes(1)
+  } finally {
+    window.removeEventListener('goose:unread-status', unread)
+  }
+})
+
+it('carries the updated moderator flag into the next poll alongside the public maximum', async () => {
+  const status = vi.fn().mockResolvedValue({ publicMaxTopicId: 10, unread: { moderationReports: false } })
+  const events = vi.fn()
+    .mockResolvedValueOnce({ publicMaxTopicId: 10, unread: { moderationReports: false } })
+    .mockResolvedValueOnce({ event: { channel: 'me', type: 'moderation.changed', data: { moderationReports: true } } })
+    .mockImplementation(() => new Promise(() => {}))
+  render(<SiteStatusNotice api={apiFor(status, events)} />)
+  await flush()
+  await act(async () => { await vi.advanceTimersByTimeAsync(200) })
+  expect(events).toHaveBeenNthCalledWith(2, undefined, expect.any(AbortSignal), { publicMaxTopicId: 10, moderationReports: false })
+  expect(events).toHaveBeenNthCalledWith(3, undefined, expect.any(AbortSignal), { publicMaxTopicId: 10, moderationReports: true })
+})
+
+it('backs off consecutive failures and resets the retry window after a successful response', async () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0)
+  const status = vi.fn()
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValue({ deploymentId: 'old' })
+  const events = vi.fn().mockRejectedValue(new Error('offline'))
+  render(<SiteStatusNotice api={apiFor(status, events)} />)
+  await flush()
+  const advance = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
+  await advance(1499)
+  expect(status).toHaveBeenCalledTimes(1)
+  await advance(3000)
+  expect(status).toHaveBeenCalledTimes(2)
+  await advance(2)
+  expect(status).toHaveBeenCalledTimes(3)
+  expect(events).toHaveBeenCalledTimes(1)
+  await advance(1500)
+  expect(events).toHaveBeenCalledTimes(2)
 })

@@ -1,11 +1,13 @@
 package routes
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -33,6 +35,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/pointsRecord"
 	"github.com/leancodebox/GooseForum/app/models/forum/postRevisions"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
+	"github.com/leancodebox/GooseForum/app/models/forum/reports"
 	"github.com/leancodebox/GooseForum/app/models/forum/role"
 	"github.com/leancodebox/GooseForum/app/models/forum/rolePermissionRs"
 	"github.com/leancodebox/GooseForum/app/models/forum/solutions"
@@ -51,6 +54,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/accesscontrol"
 	"github.com/leancodebox/GooseForum/app/service/datamigration"
 	"github.com/leancodebox/GooseForum/app/service/moderationservice"
+	"github.com/leancodebox/GooseForum/app/service/notificationservice"
 	"github.com/leancodebox/GooseForum/app/service/permission"
 	"github.com/leancodebox/GooseForum/app/service/trustlevelservice"
 	"github.com/leancodebox/GooseForum/app/service/userservice"
@@ -157,7 +161,7 @@ func TestTrustHTTPContract(t *testing.T) {
 		accesscontrol.InvalidateGroup(g.Id)
 	}
 	router := gin.New()
-	apiRoute(router)
+	apiRoute(router, nil)
 	fileServer(router)
 	request := func(t *testing.T, method, path, bearer string, body any, status int, message string) map[string]any {
 		t.Helper()
@@ -404,6 +408,199 @@ func TestTrustHTTPContract(t *testing.T) {
 		if count != 5 {
 			t.Fatalf("got %d transitions, want 5", count)
 		}
+	})
+	t.Run("shutdown-releases-event-polls", func(t *testing.T) {
+		stopping := make(chan struct{})
+		router := gin.New()
+		apiRoute(router, stopping)
+		poll := func() <-chan int {
+			done := make(chan int, 1)
+			req := httptest.NewRequest("GET", "/api/forum/events?moderationReports=false", nil)
+			req.Header.Set("Authorization", "Bearer "+token)
+			go func() {
+				recorder := httptest.NewRecorder()
+				router.ServeHTTP(recorder, req)
+				done <- recorder.Code
+			}()
+			return done
+		}
+		active := poll()
+		select {
+		case status := <-active:
+			t.Fatalf("poll returned before shutdown: %d", status)
+		case <-time.After(100 * time.Millisecond):
+		}
+		close(stopping)
+		for _, done := range []<-chan int{active, poll()} {
+			select {
+			case status := <-done:
+				if status != http.StatusServiceUnavailable {
+					t.Fatalf("shutdown status: %d", status)
+				}
+			case <-time.After(time.Second):
+				t.Fatal("poll did not exit on shutdown")
+			}
+		}
+	})
+	t.Run("scoped-report-broadcast", func(t *testing.T) {
+		if err := db.AutoMigrate(&reports.Entity{}); err != nil {
+			t.Fatal(err)
+		}
+		grant := moderators.Entity{UserId: member.Id, ScopeType: moderators.ScopeCategory, ScopeId: cat.Id, Status: moderators.StatusEnabled}
+		if err := moderators.Save(&grant); err != nil {
+			t.Fatal(err)
+		}
+		moderationservice.Invalidate()
+		t.Cleanup(func() { moderators.Delete(&grant); moderationservice.Invalidate() })
+		topic := topics.Entity{UserId: user.Id, Status: 1, MainCategoryId: cat.Id, CategoryIds: []uint64{cat.Id}}
+		if err := db.Create(&topic).Error; err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { db.Unscoped().Delete(&topic) })
+		idx := topicCategoryIndex.Entity{TopicId: topic.Id, CategoryId: cat.Id, Effective: 1}
+		if err := db.Create(&idx).Error; err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { db.Where("topic_id = ?", topic.Id).Delete(&idx); moderationservice.InvalidateTopic(topic.Id) })
+		server := httptest.NewServer(router)
+		defer server.Close()
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		poll := func(auth, known string) <-chan map[string]any {
+			done := make(chan map[string]any, 1)
+			req, _ := http.NewRequestWithContext(ctx, "GET", server.URL+"/api/forum/events?moderationReports="+known, nil)
+			req.Header.Set("Authorization", "Bearer "+auth)
+			go func() {
+				res, err := server.Client().Do(req)
+				if err != nil {
+					return
+				}
+				defer res.Body.Close()
+				var body struct{ Result map[string]any }
+				json.NewDecoder(res.Body).Decode(&body)
+				done <- body.Result
+			}()
+			return done
+		}
+		authorized, ordinary := poll(memberToken, "false"), poll(token, "false")
+		select {
+		case <-authorized:
+			t.Fatal("moderator returned before report")
+		case <-time.After(100 * time.Millisecond):
+		}
+		report := reports.Entity{TargetType: reports.TargetTopic, TargetId: topic.Id, TopicId: topic.Id, ReporterId: user.Id, Reason: reports.ReasonSpam, Status: reports.StatusOpen}
+		if err := db.Create(&report).Error; err != nil {
+			t.Fatal(err)
+		}
+		defer db.Delete(&report)
+		moderationservice.InvalidateTopic(topic.Id)
+		select {
+		case result := <-authorized:
+			event, ok := result["event"].(map[string]any)
+			if !ok || event["type"] != "moderation.changed" || event["data"].(map[string]any)["moderationReports"] != true {
+				t.Fatalf("wrong report event: %v", result)
+			}
+		case <-time.After(3 * time.Second):
+			t.Fatal("missing category moderator event")
+		}
+		select {
+		case result := <-ordinary:
+			t.Fatalf("ordinary viewer received %v", result)
+		case <-time.After(100 * time.Millisecond):
+		}
+		// A connection that previously saw the report must clear its dot after losing access.
+		recheck := poll(memberToken, "true")
+		select {
+		case result := <-recheck:
+			t.Fatalf("unexpected change before revocation: %v", result)
+		case <-time.After(100 * time.Millisecond):
+		}
+		if err := moderators.Delete(&grant); err != nil {
+			t.Fatal(err)
+		}
+		moderationservice.Invalidate()
+		moderationservice.InvalidateTopic(topic.Id)
+		select {
+		case result := <-recheck:
+			event, ok := result["event"].(map[string]any)
+			if !ok || event["type"] != "moderation.changed" || event["data"].(map[string]any)["moderationReports"] != false {
+				t.Fatalf("red dot remained after revocation: %v", result)
+			}
+		case <-time.After(3 * time.Second):
+			t.Fatal("revoked moderator did not reconcile on wake")
+		}
+
+	})
+	t.Run("notification-dot-events", func(t *testing.T) {
+		recipient, recipientToken := makeUser("event-recipient", trustlevel.Member, 0, true)
+		read := func(auth, known string) map[string]any {
+			return request(t, "GET", "/api/forum/events?notifications="+known, auth, nil, 200, "")["result"].(map[string]any)
+		}
+		checkDot := func(result map[string]any, want bool) {
+			t.Helper()
+			event, ok := result["event"].(map[string]any)
+			if !ok || event["channel"] != "me" || event["type"] != "notifications.changed" {
+				t.Fatalf("unexpected event: %v", result)
+			}
+			data := event["data"].(map[string]any)
+			if len(data) != 1 || data["notifications"] != want {
+				t.Fatalf("unexpected notification dot: %v", data)
+			}
+		}
+		server := httptest.NewServer(router)
+		defer server.Close()
+		client := &http.Client{Timeout: 3 * time.Second}
+		// Exercise a real outstanding HTTP request, including the cache hit
+		// before the write and the cache invalidation before wake-up.
+		checkWake := func(known bool, write func()) {
+			t.Helper()
+			req, err := http.NewRequest("GET", fmt.Sprintf("%s/api/forum/events?notifications=%t", server.URL, known), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			req.Header.Set("Authorization", "Bearer "+recipientToken)
+			response := make(chan *http.Response, 1)
+			failed := make(chan error, 1)
+			go func() {
+				res, err := client.Do(req)
+				if err != nil {
+					failed <- err
+					return
+				}
+				response <- res
+			}()
+			select {
+			case res := <-response:
+				res.Body.Close()
+				t.Fatal("unchanged state returned before the write")
+			case err := <-failed:
+				t.Fatal(err)
+			case <-time.After(150 * time.Millisecond):
+			}
+			write()
+			select {
+			case res := <-response:
+				defer res.Body.Close()
+				var body struct{ Result map[string]any }
+				if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
+					t.Fatal(err)
+				}
+				checkDot(body.Result, !known)
+			case err := <-failed:
+				t.Fatal(err)
+			}
+		}
+		checkWake(false, func() {
+			if err := notificationservice.SendFollowNotification(recipient.Id, user.Id, user.Username); err != nil {
+				t.Fatal(err)
+			}
+		})
+		if guest := read("", "false"); guest["event"] != nil || guest["unread"] != nil {
+			t.Fatalf("guest received personal status: %v", guest)
+		}
+		checkWake(true, func() {
+			request(t, "POST", "/api/forum/notification/mark-all-read", recipientToken, map[string]any{}, 200, "")
+		})
 	})
 	t.Run("unified-status-preserves-unread", func(t *testing.T) {
 		unified := request(t, "GET", "/api/forum/status", memberToken, nil, 200, "")["result"].(map[string]any)

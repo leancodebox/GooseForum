@@ -364,6 +364,7 @@ test.beforeEach(async ({ page }) => {
       return route.fulfill({ json: { code: 0, result: [] } })
     }
     if (pathname === '/api/admin/server-version') return route.fulfill({ json: { code: 0, result: { version: 'dev' } } })
+    if (pathname === '/api/forum/status' || pathname === '/api/forum/events') return route.fallback()
     if (pathname === '/api/markdown-preview' || pathname === '/api/admin/announcement-preview') return route.fallback()
     if (route.request().url().includes('/api/forum/topics/watch')) {
       await route.fulfill({ json: { code: 0, result: true } })
@@ -4121,9 +4122,36 @@ test('slow site navigation preserves the page and clears progress after success 
   await expect(progress).toHaveCount(0)
 })
 
+test('a pending notification request updates the sidebar dot and reconnects', async ({ page }) => {
+  await page.route('**/__goose_page/**', route => route.fulfill({ json: {
+    ...homePage, layout: { ...homePage.layout, viewer: adminPage.layout.viewer },
+  } }))
+  let notifications = false
+  let release: (() => void) | undefined
+  await page.route('**/api/forum/events*', async route => {
+    const known = new URL(route.request().url()).searchParams.get('notifications')
+    if (known === String(notifications)) await new Promise<void>(resolve => { release = resolve })
+    await route.fulfill({ json: { code: 0, result: {
+      deploymentId: 'e2e', unread: known === null ? { messages: false } : undefined,
+      event: { channel: 'me', type: 'notifications.changed', data: { notifications } },
+    } } })
+  })
+  await page.goto('/?lang=en')
+  const link = page.locator('a[href="/notifications"]').filter({ hasText: 'Notifications' }).first()
+  await expect(link).toBeAttached()
+  const dot = link.locator('.bg-destructive')
+  for (const value of [true, false]) {
+    await expect.poll(() => Boolean(release)).toBe(true)
+    notifications = value
+    release!()
+    release = undefined
+    await expect(dot).toHaveCount(value ? 1 : 0)
+  }
+})
+
 test('unified site status prompts guests after deployment and offers resource recovery', async ({ page }, testInfo) => {
   let deployment = 'old'
-  await page.route('**/api/forum/status', route => route.fulfill({ json: { code: 0, result: { deploymentId: deployment } } }))
+  await page.route(/\/api\/forum\/(?:status|events)(?:\?.*)?$/, route => route.fulfill({ json: { code: 0, result: { deploymentId: deployment } } }))
   await page.goto('/?lang=en')
   await expect(page.locator('main').first()).toBeVisible()
   // The first request establishes the Vite-only baseline (production uses HTML meta).
@@ -4147,7 +4175,7 @@ test('unified site status prompts guests after deployment and offers resource re
 })
 
 test('site update refresh respects an unfinished reply', async ({ page }) => {
-  await page.route('**/api/forum/status', route => route.fulfill({ json: { code: 0, result: { deploymentId: 'old' } } }))
+  await page.route(/\/api\/forum\/(?:status|events)(?:\?.*)?$/, route => route.fulfill({ json: { code: 0, result: { deploymentId: 'old' } } }))
   await page.goto('/p/test/60?lang=en')
   await page.getByRole('button', { name: 'Reply to topic', exact: true }).click()
   const panel = page.locator('.goose-composer-surface[data-state="open"] section')
@@ -4311,7 +4339,7 @@ test('uses the embedded forum error page for a denied admin deep link', async ({
 })
 
 test('admin uses the shared update notice with a save reminder', async ({ page }) => {
-  await page.route('**/api/forum/status', route => route.fulfill({ json: { code: 0, result: { deploymentId: 'old' } } }))
+  await page.route(/\/api\/forum\/(?:status|events)(?:\?.*)?$/, route => route.fulfill({ json: { code: 0, result: { deploymentId: 'old' } } }))
   await page.goto('/admin?lang=en')
   await expect(page.locator('#goose-app .admin-shell')).not.toBeEmpty()
   await page.evaluate(() => window.dispatchEvent(new Event('vite:preloadError')))
@@ -4329,27 +4357,30 @@ test('admin uses the shared update notice with a save reminder', async ({ page }
 test('public new topics hint only appears on the main list and refreshes on demand', async ({ page }, testInfo) => {
   let maximum = 10
   let homeRequests = 0
-  let statusRequests = 0
+  let release: (() => void) | undefined
   await page.route('**/__goose_page/**', route => {
     if (route.request().url().includes('/p/test/60')) return route.fulfill({ json: topicPage })
     homeRequests++
     return route.fulfill({ json: { ...homePage, props: { ...homePage.props, publicMaxTopicId: maximum } } })
   })
-  await page.route('**/api/forum/status', route => {
-    statusRequests++
+  await page.route(/\/api\/forum\/(?:status|events)(?:\?.*)?$/, async route => {
+    const known = new URL(route.request().url()).searchParams.get('publicMaxTopicId')
+    if (known !== null) {
+      if (Number(known) === maximum) await new Promise<void>(resolve => { release = resolve })
+      return route.fulfill({ json: { code: 0, result: { deploymentId: 'old', event: {
+        channel: 'site', type: 'topics.publicMaxChanged', data: { publicMaxTopicId: maximum },
+      } } } })
+    }
     return route.fulfill({ json: { code: 0, result: { deploymentId: 'old', publicMaxTopicId: maximum } } })
   })
   await page.goto('/?lang=en')
   const hint = page.getByRole('button', { name: 'New topics available — click to view' })
   await expect(page.locator('main').first()).toBeVisible()
-  await expect.poll(() => statusRequests).toBe(1)
+  await expect.poll(() => Boolean(release)).toBe(true)
   await expect(hint).toHaveCount(0)
   maximum = 12
-  // Retry the visibility event if the initial request is still settling.
-  await expect(async () => {
-    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
-    await expect(hint).toBeVisible({ timeout: 1000 })
-  }).toPass()
+  release!()
+  await expect(hint).toBeVisible()
   const beforeRefresh = homeRequests
   const bounds = await hint.boundingBox()
   expect(bounds!.x).toBeGreaterThanOrEqual(0)

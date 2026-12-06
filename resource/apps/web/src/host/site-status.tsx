@@ -26,38 +26,88 @@ export function SiteStatusNotice({ api, initialDeployment, admin = false }: {
     let baseline = initialDeployment
     let stopped = false
     let unreadGeneration = 0
-    const invalidateUnread = () => { unreadGeneration++ }
+    let initialized = false
+    let notifications: boolean | undefined
+    let publicMaxTopicId: number | undefined
+    let moderationReports: boolean | undefined
+    const invalidateUnread = (event: Event) => {
+      const detail = (event as CustomEvent<{ notifications?: boolean; moderationReports?: boolean }>).detail
+      if (typeof detail?.notifications === 'boolean') notifications = detail.notifications
+      if (typeof detail?.moderationReports === 'boolean') moderationReports = detail.moderationReports
+      unreadGeneration++
+    }
+    let retryWindow = 3_000
+    let nextSnapshot = 0
+    let timer: number | undefined
     let request: AbortController | undefined
+    const isHidden = () => document.visibilityState === 'hidden'
     const check = async () => {
-      if (stopped || request || document.visibilityState === 'hidden') return
+      if (stopped || request || isHidden()) return
+      window.clearTimeout(timer)
+      const initializing = !initialized
+      let delay = 3_000
       const generation = unreadGeneration
       const controller = new AbortController()
       request = controller
-      const timeout = window.setTimeout(() => controller.abort(), 10_000)
+      const timeout = window.setTimeout(() => controller.abort(), initializing ? 10_000 : 35_000)
       try {
-        const status = await api.status(controller.signal)
+        const calibrate = Date.now() >= nextSnapshot
+        const status = initialized
+          ? await api.events(calibrate ? undefined : notifications, controller.signal, calibrate ? undefined : { publicMaxTopicId, moderationReports })
+          : await api.status(controller.signal)
         if (stopped || controller.signal.aborted) return
-        announcePublicTopicMax(status.publicMaxTopicId)
-        if (status.unread && generation === unreadGeneration) announceUnreadStatus(status.unread)
+        if (!initializing && (calibrate || !('event' in status))) nextSnapshot = Date.now() + 25_000
+        retryWindow = 3_000
+        initialized = true
+        const event = 'event' in status ? status.event : undefined
+        const maximum = event?.type === 'topics.publicMaxChanged' ? event.data.publicMaxTopicId : status.publicMaxTopicId
+        if (typeof maximum === 'number') {
+          publicMaxTopicId = maximum
+          announcePublicTopicMax(maximum)
+        }
+        delay = initializing ? 0 : (status.unread || event || publicMaxTopicId !== undefined) ? 100 : 30_000
+        if (generation === unreadGeneration) {
+          const update = { ...status.unread }
+          if (event?.type === 'notifications.changed' || event?.type === 'moderation.changed') {
+            Object.assign(update, event.data)
+          }
+          if (Object.keys(update).length) announceUnreadStatus(update)
+        }
         if (typeof status.deploymentId !== 'string' || !status.deploymentId) return
         baseline ??= status.deploymentId
         if (status.deploymentId !== baseline) setAvailable(status.deploymentId)
-      } catch { /* Offline or transient failures must not imply a deployment. */ }
-      finally { window.clearTimeout(timeout); request = undefined }
+      } catch {
+        if (!stopped && !isHidden()) {
+          delay = retryWindow * (0.5 + Math.random() * 0.5)
+          retryWindow = Math.min(retryWindow * 2, 30_000)
+        }
+      } finally {
+        window.clearTimeout(timeout)
+        request = undefined
+        if (!stopped && !isHidden()) {
+          timer = window.setTimeout(check, delay)
+        }
+      }
     }
-    const visible = () => { if (document.visibilityState === 'visible') void check() }
+    const visible = () => {
+      if (isHidden()) {
+        window.clearTimeout(timer)
+        request?.abort()
+      } else {
+        void check()
+      }
+    }
     const preloadFailed = () => { setAvailable('resource-load-failed'); setDismissed('') }
     window.addEventListener(unreadStatusEvent, invalidateUnread)
     document.addEventListener('visibilitychange', visible)
     window.addEventListener('online', visible)
     window.addEventListener('vite:preloadError', preloadFailed)
-    const timer = window.setInterval(() => void check(), 30_000)
     // Skip the initial fetch if this effect is cleaned up in the same turn.
     void Promise.resolve().then(check)
     return () => {
       stopped = true
       request?.abort()
-      window.clearInterval(timer)
+      window.clearTimeout(timer)
       window.removeEventListener(unreadStatusEvent, invalidateUnread)
       document.removeEventListener('visibilitychange', visible)
       window.removeEventListener('online', visible)

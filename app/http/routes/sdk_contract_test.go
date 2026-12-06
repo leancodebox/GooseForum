@@ -21,7 +21,7 @@ func TestPublicThemeSDKRoutesAreRegistered(t *testing.T) {
 
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
-	apiRoute(router)
+	apiRoute(router, nil)
 	fileServer(router)
 	registered := make(map[string]bool, len(router.Routes()))
 	for _, route := range router.Routes() {

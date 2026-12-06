@@ -6,7 +6,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/http/middleware"
 )
 
-func RegisterByGin(ginApp *gin.Engine) {
+func RegisterByGin(ginApp *gin.Engine, stopEventPolls <-chan struct{}) {
 	// 基础中间件
 	ginApp.Use(middleware.Recovery())
 	ginApp.Use(middleware.SiteMaintenance)
@@ -17,7 +17,7 @@ func RegisterByGin(ginApp *gin.Engine) {
 	siteInfoRoute(ginApp)
 	registerDefaultOIDCProvider(ginApp)
 	// 接口
-	apiRoute(ginApp)
+	apiRoute(ginApp, stopEventPolls)
 	agentRoute(ginApp)
 	// 文件
 	fileServer(ginApp)

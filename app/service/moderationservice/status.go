@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/leancodebox/GooseForum/app/bundles/clientbroadcast"
 	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 	"github.com/leancodebox/GooseForum/app/cacheconfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/reports"
@@ -13,7 +14,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 )
 
-const statusTTL = 5 * time.Minute
+const statusTTL = time.Minute
 
 var statusCache = sharedcache.New[bool]("moderation-status", cacheconfig.Current().ModerationStatus)
 
@@ -40,10 +41,14 @@ func HasOpenReportsForScope(global bool, categoryIDs []uint64) bool {
 	return false
 }
 
+func init() {
+	clientbroadcast.RegisterInvalidator("category", func(id uint64) { statusCache.Delete(context.Background(), cacheKeyCategory(id)) })
+}
+
 func InvalidateTopic(topicID uint64) {
 	topic := topics.GetSimple(topicID)
 	for _, categoryID := range topic.CategoryIds {
-		statusCache.Delete(context.Background(), cacheKeyCategory(categoryID))
+		clientbroadcast.Publish(clientbroadcast.Category(categoryID))
 	}
 }
 
