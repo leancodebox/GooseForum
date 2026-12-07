@@ -173,6 +173,6 @@ export function forumExtensions(md: MarkdownIt) {
 }
 
 export function mentionQuery(text: string) {
-  const match = /(?:^|[^A-Za-z0-9_\-.@/:])@([A-Za-z0-9_-]{0,32})$/.exec(text);
+  const match = /(?:^|[^A-Za-z0-9_\-.@/:])@([\p{L}\p{N}\p{M}_-]{0,32})$/u.exec(text);
   return match ? { query: match[1], length: match[1].length + 1 } : null;
 }

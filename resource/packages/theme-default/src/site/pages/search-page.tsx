@@ -107,6 +107,7 @@ export function SearchPageView({ page }: { page: SearchPageProps }) {
               ))}
             </nav>
           </ListFilter>
+          <Button asChild size="sm" variant="outline"><GooseLink href={query.trim() ? "/members?" + new URLSearchParams({q: query.trim()}) : "/members"}><UsersRound />{searchT("findMembers")}</GooseLink></Button>
           <QuestionFilter pageUrl={searchUrl(page.query, sort, page.pagination.page, qa)} />
         </TopicListToolbar>
         {page.topics.length ? (

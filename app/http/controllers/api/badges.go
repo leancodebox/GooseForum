@@ -135,16 +135,16 @@ func BadgeRecipients(req component.BetterRequest[BadgeRecipientsReq]) component.
 }
 
 type UpdateBadgeRecipientReq struct {
-	Code   string `json:"code"`
-	UserId uint64 `json:"userId"`
-	Action string `json:"action"`
-	Reason string `json:"reason"`
+	Code   string       `json:"code"`
+	UserId lookupUserID `json:"userId"`
+	Action string       `json:"action"`
+	Reason string       `json:"reason"`
 }
 
 func UpdateBadgeRecipient(req component.BetterRequest[UpdateBadgeRecipientReq]) component.Response {
-	if err := badgeservice.UpdateRecipient(strings.TrimSpace(req.Params.Code), req.Params.UserId, req.Params.Action, req.Params.Reason, req.UserId); err != nil {
+	if err := badgeservice.UpdateRecipient(strings.TrimSpace(req.Params.Code), uint64(req.Params.UserId), req.Params.Action, req.Params.Reason, req.UserId); err != nil {
 		return badgeFailure(err, component.MessageUserUpdateFailed)
 	}
-	userservice.InvalidateUserPublicProfileCache(req.Params.UserId)
+	userservice.InvalidateUserPublicProfileCache(uint64(req.Params.UserId))
 	return component.SuccessResponseCode("success", component.MessageOperationSuccess, nil)
 }

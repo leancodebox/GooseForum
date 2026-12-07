@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/leancodebox/GooseForum/app/service/usersearchservice"
+
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 	"github.com/leancodebox/GooseForum/app/models/forum/userOAuth"
 	"github.com/leancodebox/GooseForum/app/models/forum/userStatistics"
@@ -61,6 +63,7 @@ func InitializeCreatedUser(userEntity *users.EntityComplete) error {
 	if userEntity == nil || userEntity.Id == 0 {
 		return fmt.Errorf("user is required")
 	}
+	usersearchservice.Sync(userEntity.Id)
 	pointservice.InitUserPoints(userEntity.Id, 100)
 	if err := userStatistics.EnsureInitialized(userEntity.Id); err != nil {
 		return err

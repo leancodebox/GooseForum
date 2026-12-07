@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useLatestRequest } from '@gooseforum/runtime'
-import type { AdminBadge, AdminBadgeRecipient, AdminUser, GooseAdminApi } from '@gooseforum/client'
+import type { AdminBadge, AdminBadgeRecipient, UserSearchHit, GooseAdminApi } from '@gooseforum/client'
 import { Button } from '@gooseforum/ui/components/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@gooseforum/ui/components/dialog'
 import { Field, FieldLabel } from '@gooseforum/ui/components/field'
@@ -61,8 +61,8 @@ function RecipientAction({ badge, action, recipient, api, text, onClose, onSaved
   badge: AdminBadge; action: 'grant' | 'revoke'; recipient?: AdminBadgeRecipient; api: GooseAdminApi; text: BadgeText; onClose(): void; onSaved(): Promise<void>
 }) {
   const [query, setQuery] = useState('')
-  const [users, setUsers] = useState<AdminUser[]>([])
-  const [selected, setSelected] = useState<AdminUser | null>(null)
+  const [users, setUsers] = useState<UserSearchHit[]>([])
+  const [selected, setSelected] = useState<UserSearchHit | null>(null)
   const [searched, setSearched] = useState(false)
   const [searching, setSearching] = useState(false)
   const [reason, setReason] = useState('')
@@ -78,15 +78,15 @@ function RecipientAction({ badge, action, recipient, api, text, onClose, onSaved
     setSearching(true)
     setError('')
     try {
-      const result = await api.users.list({ username: trimmed, page: 1, pageSize: 20 })
-      if (isCurrent()) { setUsers(result.list || []); setSearched(true) }
+      const result = await api.users.lookup({ query: trimmed, limit: 20 })
+      if (isCurrent()) { setUsers(result); setSearched(true) }
     } catch (reason) { if (isCurrent()) setError(errorMessage(reason, text('loadFailed'))) }
     finally { if (isCurrent()) setSearching(false) }
   }
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (saving) return
-    const userId = action === 'revoke' ? recipient?.userId : selected?.userId
+    const userId = action === 'revoke' ? recipient?.userId : selected?.id
     if (!userId) { setError(text('selectMemberFirst')); return }
     if (!reason.trim()) { setError(text('badgeReasonRequired')); return }
     setSaving(true)
@@ -101,7 +101,7 @@ function RecipientAction({ badge, action, recipient, api, text, onClose, onSaved
   }
   return <Dialog open onOpenChange={open => { if (!open && !saving) onClose() }}><DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden sm:max-w-lg" showCloseButton={!saving}><DialogHeader><DialogTitle>{text(action === 'grant' ? 'grantBadge' : 'revokeBadge')}</DialogTitle><DialogDescription>{badge.name}{recipient ? ` · ${recipient.username || `#${recipient.userId}`}` : ''}</DialogDescription></DialogHeader>
     <form id="badge-recipient-action" onSubmit={submit} className="-m-1 min-h-0 space-y-4 overflow-y-auto scroll-p-1 p-1">
-      {action === 'grant' ? <Field><FieldLabel htmlFor="badge-user-search">{text('selectMember')}</FieldLabel><div className="flex gap-2"><Input id="badge-user-search" placeholder={text('memberSearchHint')} disabled={saving} value={query} onChange={event => { beginSearch(); setSearching(false); setQuery(event.target.value); setSelected(null); setSearched(false); setUsers([]) }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void findUsers() } }} /><Button variant="outline" type="button" disabled={saving || searching || !query.trim()} onClick={() => void findUsers()}>{searching ? <Spinner /> : <Search />}{text('search')}</Button></div>{users.length ? <div className="max-h-48 space-y-1 overflow-y-auto rounded-lg border p-1" role="group" aria-label={text('selectMember')}>{users.map(user => <Button key={user.userId} type="button" variant={selected?.userId === user.userId ? 'secondary' : 'ghost'} className="h-auto w-full justify-start whitespace-normal text-left" aria-pressed={selected?.userId === user.userId} disabled={saving} onClick={() => setSelected(user)}><span className="min-w-0 flex-1 break-words">{user.username} <span className="text-xs text-muted-foreground">#{user.userId}</span></span>{selected?.userId === user.userId ? <Check /> : null}</Button>)}</div> : searched && !searching ? <p className="text-xs text-muted-foreground">{text('noMatchingMembers')}</p> : null}{users.length === 20 ? <p className="text-xs text-muted-foreground">{text('refineMemberSearch')}</p> : null}</Field> : <p className="rounded-lg bg-muted p-3 text-sm">{text('revokeBadgeHint')}</p>}
+      {action === 'grant' ? <Field><FieldLabel htmlFor="badge-user-search">{text('selectMember')}</FieldLabel><div className="flex gap-2"><Input id="badge-user-search" placeholder={text('memberSearchHint')} disabled={saving} value={query} onChange={event => { beginSearch(); setSearching(false); setQuery(event.target.value); setSelected(null); setSearched(false); setUsers([]) }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void findUsers() } }} /><Button variant="outline" type="button" disabled={saving || searching || !query.trim()} onClick={() => void findUsers()}>{searching ? <Spinner /> : <Search />}{text('search')}</Button></div>{users.length ? <div className="max-h-48 space-y-1 overflow-y-auto rounded-lg border p-1" role="group" aria-label={text('selectMember')}>{users.map(user => <Button key={user.id} type="button" variant={selected?.id === user.id ? 'secondary' : 'ghost'} className="h-auto w-full justify-start whitespace-normal text-left" aria-pressed={selected?.id === user.id} disabled={saving} onClick={() => setSelected(user)}><span className="min-w-0 flex-1 break-words">{user.nickname && user.nickname !== user.username ? `${user.nickname} · ` : ''}{user.username} <span className="text-xs text-muted-foreground">#{user.id}</span></span>{selected?.id === user.id ? <Check /> : null}</Button>)}</div> : searched && !searching ? <p className="text-xs text-muted-foreground">{text('noMatchingMembers')}</p> : null}{users.length === 20 ? <p className="text-xs text-muted-foreground">{text('refineMemberSearch')}</p> : null}</Field> : <p className="rounded-lg bg-muted p-3 text-sm">{text('revokeBadgeHint')}</p>}
       <Field><FieldLabel htmlFor="badge-action-reason">{text(action === 'grant' ? 'grantReason' : 'revokeReason')}</FieldLabel><Textarea id="badge-action-reason" disabled={saving} maxLength={255} value={reason} onChange={event => setReason(event.target.value)} rows={3} /></Field>
       {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
     </form><DialogFooter className="shrink-0 border-t pt-3"><Button variant="outline" disabled={saving} onClick={onClose}>{text('cancel')}</Button><Button form="badge-recipient-action" type="submit" variant={action === 'revoke' ? 'destructive' : 'default'} disabled={saving || searching}>{saving ? <Spinner data-icon="inline-start" /> : null}{text(action === 'grant' ? 'grantBadge' : 'revokeBadge')}</Button></DialogFooter>

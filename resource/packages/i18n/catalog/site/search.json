@@ -21,6 +21,18 @@
       "fr": {"text":"Rechercher des sujets, des mots-clés et des discussions communautaires.","sourceRevision":"e38904fb0ef308f144fec3c0d7a866919d7998d39834d1663ba7c01d701fe0ae","reviewed":true}
     }
   },
+  "findMembers": {
+    "source": "搜索用户",
+    "context": "站内用户搜索",
+    "translations": {
+      "en": {"text":"Search users","sourceRevision":"4cbe9d3477146cf87bc52f106ec5ff68fada15d30116877a91dfa90e84cc336a","reviewed":true},
+      "ja": {"text":"ユーザーを検索","sourceRevision":"4cbe9d3477146cf87bc52f106ec5ff68fada15d30116877a91dfa90e84cc336a","reviewed":true},
+      "it": {"text":"Cerca utenti","sourceRevision":"4cbe9d3477146cf87bc52f106ec5ff68fada15d30116877a91dfa90e84cc336a","reviewed":true},
+      "ru": {"text":"Искать пользователей","sourceRevision":"4cbe9d3477146cf87bc52f106ec5ff68fada15d30116877a91dfa90e84cc336a","reviewed":true},
+      "ko": {"text":"사용자 검색","sourceRevision":"4cbe9d3477146cf87bc52f106ec5ff68fada15d30116877a91dfa90e84cc336a","reviewed":true},
+      "fr": {"text":"Rechercher des utilisateurs","sourceRevision":"4cbe9d3477146cf87bc52f106ec5ff68fada15d30116877a91dfa90e84cc336a","reviewed":true}
+    }
+  },
   "inputPlaceholder": {
     "source": "搜索主题...",
     "translations": {

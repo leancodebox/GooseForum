@@ -28,7 +28,7 @@ async function prepareBadges(page: Page, permissions = [0]) {
     const matches = recipients.filter(item => item.username.includes(search))
     return route.fulfill({ json: { code: 0, result: { list: matches.slice((currentPage - 1) * pageSize, currentPage * pageSize), ...(search ? {} : { total: recipients.length }), hasNext: matches.length > currentPage * pageSize, page: currentPage, size: pageSize } } })
   })
-  await page.route('**/api/admin/user-list', route => route.fulfill({ json: { code: 0, result: { list: [{ userId: 10, username: 'bob', avatarUrl: '' }], total: 1, page: 1, size: 10 } } }))
+  await page.route('**/api/admin/user-lookup', route => route.fulfill({ json: { code: 0, result: [{ id: '10', username: 'bob', nickname: '' }] } }))
   await page.route('**/api/admin/badge-recipient-update', route => {
     const data = route.request().postDataJSON()
     updates.push(data)
@@ -113,7 +113,7 @@ test('grants and revokes from the recipients panel with recorded reasons', async
   await expect(members.getByRole('link', { name: 'bob', exact: true })).toBeVisible()
   expect(updates).toEqual([
     { code: 'helper', userId: 9, action: 'revoke', reason: 'Awarded to the wrong member' },
-    { code: 'helper', userId: 10, action: 'grant', reason: 'Helped organize the community event' },
+    { code: 'helper', userId: '10', action: 'grant', reason: 'Helped organize the community event' },
   ])
   await page.screenshot({ path: `/tmp/gooseforum-badge-recipients-${info.project.name}.png`, fullPage: true })
 })

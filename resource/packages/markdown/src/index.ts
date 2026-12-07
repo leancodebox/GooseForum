@@ -5,7 +5,7 @@ import anchor from "markdown-it-anchor";
 // @ts-expect-error markdown-it-task-lists is an untyped MarkdownIt plugin.
 import taskLists from "markdown-it-task-lists";
 import TurndownService from "turndown";
-import { forumExtensions } from "./extensions";
+import { forumExtensions, mentionMarkdown, mentionQuery } from "./extensions";
 import { mathExtension } from "./math";
 export { forumExtensions, mentionMarkdown, mentionQuery, parseExtensionHeader } from "./extensions";
 export { isMathMarkdownSource, mathExtension, mathMarkdown } from "./math";
@@ -56,6 +56,19 @@ export const markdownFromClipboard = (data: DataTransfer | null) => {
   const html = data?.getData("text/html") || "";
   return html.trim() ? turndown.turndown(html).trim() : "";
 };
+// Ask the same Markdown parser that will render the mention whether this source
+// position accepts one. Code, link destinations and escaped text stay literal.
+export function sourceMentionQuery(source: string, end: number) {
+  const match = mentionQuery(source.slice(0, end));
+  if (!match) return null;
+  let label = "@mentionProbe";
+  while (source.includes(label)) label += "_";
+  const probe = mentionMarkdown("1", label.slice(1));
+  const marked = source.slice(0, end - match.length) + probe + source.slice(end);
+  const tokens = renderer.parse(marked, { sourceVersion: 1 });
+  return tokens.some(token => token.children?.some(child => child.type === "mention" && child.content === label)) ? match : null;
+}
+
 export function visualMarkdownRestriction(value: string, sourceVersion: 0 | 1 = 1): "unsupported-syntax" | null {
   const tokens = renderer.parse(value, { sourceVersion, visualRestriction: true });
   const hasUnsupportedSyntax = tokens.some((token) => token.type === "forum_opaque" || token.children?.some((child) => child.type === "text" && /\[\/?[a-z][a-z0-9-]*(?:\s|\])/.test(child.content)));

@@ -198,6 +198,7 @@ func apiRoute(ginApp *gin.Engine, stopEventPolls <-chan struct{}) {
 	trustAdmin.POST("set-user-trust-level", UpJsonReq(api.SetUserTrustLevel))
 	trustAdmin.GET("user-trust-level-history", UpQueryReq(api.UserTrustHistory))
 
+	adminApi.POST("user-lookup", middleware.CheckPermission(permission.UserManager, permission.TopicsManager, permission.RoleManager), UpButterReq(api.AdminUserLookup))
 	adminApi.POST("traffic-overview", middleware.CheckPermission(permission.Admin), UpButterReq(api.GetTrafficOverview))
 	adminApi.POST("user-mfa-status", middleware.CheckPermission(permission.Admin), UpButterReq(api.AdminMFAStatus))
 	adminApi.POST("user-mfa-reset", middleware.CheckPermission(permission.Admin), UpButterReq(api.AdminMFAReset))

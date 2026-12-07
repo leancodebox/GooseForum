@@ -20,7 +20,7 @@ function setup(items: AdminBadge[] = [badge]) {
       updateBadgeRecipient: vi.fn().mockResolvedValue(undefined),
     },
     pages: { uploadImage: vi.fn().mockResolvedValue({ url: '/uploads/new-badge.png' }) },
-    users: { list: vi.fn().mockResolvedValue({ list: [{ userId: 9, username: 'bob' }], total: 1, page: 1, size: 20 }) },
+    users: { lookup: vi.fn().mockResolvedValue([{ id: '9', username: 'bob' }]) },
   }
   render(<BadgesManagementPage api={api as unknown as GooseAdminApi} text={text} canManageRecipients />)
   return { api, user: userEvent.setup() }
@@ -102,7 +102,7 @@ it('grants to a selected member and revokes with a required reason using individ
   await user.click(await within(dialog).findByRole('button', { name: 'bob #9' }))
   await user.type(within(dialog).getByRole('textbox', { name: messages.grantReason }), ' 解答问题 ')
   await user.click(within(dialog).getByRole('button', { name: messages.grantBadge }))
-  await waitFor(() => expect(api.assets.updateBadgeRecipient).toHaveBeenCalledWith({ code: 'helper', userId: 9, action: 'grant', reason: '解答问题' }))
+  await waitFor(() => expect(api.assets.updateBadgeRecipient).toHaveBeenCalledWith({ code: 'helper', userId: '9', action: 'grant', reason: '解答问题' }))
   await waitFor(() => expect(screen.getAllByRole('dialog')).toHaveLength(1))
   await user.click(screen.getByRole('button', { name: messages.revokeBadge }))
   dialog = screen.getAllByRole('dialog').at(-1)!

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { renderMarkdown, parseExtensionHeader, visualMarkdownRestriction } from "@gooseforum/markdown";
+import { sourceMentionQuery, renderMarkdown, parseExtensionHeader, visualMarkdownRestriction } from "@gooseforum/markdown";
 import { parseVisualMarkdown, serializeVisualMarkdown } from "../src/site/editor/visual-markdown-schema";
 import fixtures from "../../../../testdata/markdown-extensions/mentions.json";
 
@@ -8,6 +8,12 @@ describe("forum mention syntax", () => {
     const html=renderMarkdown(fixture.source,fixture.version as 0|1);
     expect(html.match(/data-mention-user=/g)?.length??0).toBe(fixture.mentions);
     for(const unexpected of fixture.notContains??[])expect(html).not.toContain(unexpected);
+  });
+  it("only suggests mentions where the source accepts a mention node", () => {
+    for (const source of ["`@ali`", "```js\n@ali\n```", "[@ali](/profile)", "[profile](/u/@ali)", "name@ali"]) {
+      expect(sourceMentionQuery(source, source.indexOf("@ali") + 4)).toBeNull();
+    }
+    expect(sourceMentionQuery("你好 @ali", 7)?.query).toBe("ali");
   });
   const mention='[mention user="9007199254740993"]@alice[/mention]';
   it("keeps stable IDs through visual editing", () => {

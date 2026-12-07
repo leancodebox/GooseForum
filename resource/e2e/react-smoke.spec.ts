@@ -2551,6 +2551,60 @@ test('does not save empty metadata and cleans cleared or discarded local drafts'
   expect(await storedDrafts()).toBe(0)
 })
 
+test('finds users by nickname from site search and inserts the username in a mention', async ({ page }) => {
+  await page.route('**/__goose_page/search?*', route => route.fulfill({json: {
+    ...homePage, component:'search.index', url:'/search?q=小王', props: {
+      query:'小王', sort:'relevance', topics:[], matches:{}, total:0, totalPages:0, pagination:homePage.props.pagination,
+    },
+  }}))
+  await page.route('**/__goose_page/members?*', route => {
+    const q = new URL(route.request().url()).searchParams.get('q')
+    return route.fulfill({json:{...homePage, component:'members.index', url:'/members?q='+encodeURIComponent(q ?? ''), props:{
+      query:q, members:[], results:q === '小王' ? [{id:'9007199254740993',username:'wang',nickname:'小王'}] : [],
+      pagination:{hasNext:false, nextUrl:''},
+    }}})
+  })
+  await page.goto('/search?q=小王&lang=en')
+  await page.getByRole('link',{name:'Search users'}).click()
+  await expect(page.getByRole('link',{name:/小王.*@wang/})).toHaveAttribute('href','/u/9007199254740993')
+  const search = page.getByRole('searchbox',{name:'Search by username or nickname'})
+  await search.fill('missing')
+  await search.press('Enter')
+  await expect(page.getByText('No matching members')).toBeVisible()
+  await page.route('**/api/mention-users**', route => {
+    const q = new URL(route.request().url()).searchParams.get('query')
+    return route.fulfill({json:{code:0,result:q === '小王' ? [{id:'12',username:'wang',nickname:'小王'}] : []}})
+  })
+  await page.goto('/publish?lang=en')
+  await page.getByRole('radio',{name:'Markdown', exact:true}).click()
+  const body = page.getByPlaceholder('Enter body text, Markdown supported; paste or drag images here')
+  await body.fill('@小王')
+  await page.getByRole('option',{name:/小王.*@wang/}).click()
+  await expect(body).toHaveValue('[mention user="12"]@wang[/mention]')
+})
+
+test('offers the reply target before the topic author without a search request', async ({ page }) => {
+  const payload = structuredClone(topicPage)
+  Object.assign(payload.layout.viewer, {id: 8, username: 'reader'})
+  const first = payload.props.postStream.posts[0]
+  payload.props.postStream.posts.push({...first, id: 62, postNo: 2, isOwnPost: false, author: {...first.author, id: 18, username: 'bob'}})
+  Object.assign(payload.props.topic, {replyCount: 1, maxPostNo: 2})
+  Object.assign(payload.props.postStream, {total: 2, afterPostNo: 2, maxPostNo: 2})
+  await page.route('**/__goose_page/**', route => route.fulfill({json: payload}))
+  const requests: string[] = []
+  page.on('request', request => { if (request.url().includes('/api/mention-users')) requests.push(request.url()) })
+  await page.goto('/p/test/60?lang=en')
+  await page.locator('[data-post-no="2"]').getByRole('button', {name: 'Reply', exact: true}).click()
+  const editor = page.locator('[contenteditable="true"]').last()
+  await editor.fill('@')
+  const options = page.getByRole('listbox').getByRole('option')
+  await expect(options.first()).toHaveText('@bob')
+  await expect(options.nth(1)).toHaveText('@alice')
+  await editor.press('Enter')
+  await expect(editor.locator('[data-mention-user="18"]')).toHaveText('@bob')
+  expect(requests).toEqual([])
+})
+
 test('inserts a stable mention and preserves it across editor modes', async ({ page }, testInfo) => {
   await page.route('**/api/mention-users**', route => route.fulfill({ json: { code: 0, result: [{ id: '12', username: 'alice' }] } }))
   await page.goto('/publish?lang=en')
@@ -3030,6 +3084,16 @@ for (const selection of ['click', 'keyboard'] as const) {
     await editor.press('End')
     const option = page.getByRole('option', { name: '@alice', exact: true })
     await expect(option).toBeVisible()
+    await expect.poll(async () => {
+      const caret = await editor.evaluate(() => {
+        const range = window.getSelection()!.getRangeAt(0).cloneRange()
+        range.collapse(false)
+        const rect = range.getBoundingClientRect()
+        return {top: rect.top, bottom: rect.bottom}
+      })
+      const menu = (await page.getByRole('listbox').boundingBox())!
+      return Math.min(Math.abs(menu.y - caret.bottom), Math.abs(menu.y + menu.height - caret.top))
+    }).toBeLessThan(16)
     if (selection === 'click') await option.click()
     else await editor.press('Enter')
     const mention = editor.locator('[data-mention-user="12"]')

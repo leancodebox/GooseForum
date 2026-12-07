@@ -7,7 +7,7 @@ import { CategoryIcon, categoryIconName, encodeCategoryIcon } from '@gooseforum/
 import { ColorPicker } from '@gooseforum/ui/components/color-picker'
 import { useLatestRequest } from '@gooseforum/runtime'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { AccessControlOverview, AdminCategory, AdminCategoryModerator, AdminUser, GooseAdminApi } from '@gooseforum/client'
+import type { AccessControlOverview, AdminCategory, AdminCategoryModerator, UserSearchHit, GooseAdminApi } from '@gooseforum/client'
 import { Alert, AlertDescription, AlertTitle } from '@gooseforum/ui/components/alert'
 import { Avatar, AvatarFallback, AvatarImage } from '@gooseforum/ui/components/avatar'
 import { Badge } from '@gooseforum/ui/components/badge'
@@ -368,27 +368,36 @@ function CategoryEditor({ category, api, text, settingsText, onClose, onSaved }:
 
 function ModeratorSheet({ open, title, description, moderators, categoryId, api, text, onOpenChange, onChanged }: { open: boolean; title: string; description: string; moderators: AdminCategoryModerator[]; categoryId?: number; api: GooseAdminApi; text: Text; onOpenChange(open: boolean): void; onChanged(): Promise<void> }) {
   const [query, setQuery] = useState('')
-  const [users, setUsers] = useState<AdminUser[]>([])
+  const [users, setUsers] = useState<UserSearchHit[]>([])
   const [removeTarget, setRemoveTarget] = useState<AdminCategoryModerator | null>(null)
   const [searching, setSearching] = useState(false)
+  const [searchError, setSearchError] = useState('')
   const beginSearchRequest = useLatestRequest();
   useEffect(() => {
     const isCurrent = beginSearchRequest();
-    if (!open || query.trim().length < 2) { setUsers([]); return }
+    const value = query.trim()
+    setUsers([])
+    setSearchError('')
+    setSearching(open && Boolean(value))
+    if (!open || !value) return
     const timer = window.setTimeout(() => void searchUsers(), 220)
     async function searchUsers() {
-      setSearching(true)
-      const value = query.trim()
-      const search = /^\d+$/.test(value) ? { userId: Number(value) } : { username: value }
-      try { const result = await api.users.list({ page: 1, pageSize: 8, ...search }); if (isCurrent()) setUsers(result.list) } catch { if (isCurrent()) setUsers([]) } finally { if (isCurrent()) setSearching(false) }
+      try {
+        const hits = await api.users.lookup({ query: value, byId: /^\d+$/.test(value), limit: 8 })
+        if (isCurrent()) setUsers(hits)
+      } catch (reason) {
+        if (isCurrent()) setSearchError(errorMessage(reason, text('loadFailed')))
+      } finally {
+        if (isCurrent()) setSearching(false)
+      }
     }
     return () => { window.clearTimeout(timer) }
-  }, [api, open, query, beginSearchRequest])
+  }, [api, open, query, beginSearchRequest, text])
 
-  async function add(user: AdminUser) {
+  async function add(user: UserSearchHit) {
     try {
-      if (categoryId) await api.categories.addModerator(categoryId, { userId: user.userId })
-      else await api.moderators.add({ userId: user.userId })
+      if (categoryId) await api.categories.addModerator(categoryId, { userId: user.id })
+      else await api.moderators.add({ userId: user.id })
       toast.success(text('moderatorAdded')); setQuery(''); setUsers([]); await onChanged()
     } catch (reason) { toast.error(errorMessage(reason, text('saveFailed'))) }
   }
@@ -402,7 +411,8 @@ function ModeratorSheet({ open, title, description, moderators, categoryId, api,
 
   return <Sheet open={open} onOpenChange={onOpenChange}><SheetContent className="w-full overflow-y-auto sm:max-w-md"><SheetHeader><SheetTitle>{title}</SheetTitle><SheetDescription>{description}</SheetDescription></SheetHeader><div className="flex flex-col gap-5 px-4">
     <Field><FieldLabel htmlFor={`moderator-search-${categoryId || 'global'}`}>{text('addModerator')}</FieldLabel><div className="relative"><Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input id={`moderator-search-${categoryId || 'global'}`} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={text('searchUser')} className="pl-8" />{searching && <LoaderCircle className="absolute right-2.5 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />}</div></Field>
-    {query.trim().length >= 2 && !searching && <div className="rounded-lg border p-1">{users.length ? users.map((user) => <button type="button" key={user.userId} onClick={() => void add(user)} className="flex w-full items-center gap-3 rounded-md p-2 text-left hover:bg-muted"><UserAvatar user={user} /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{user.username}</span><span className="block truncate text-xs text-muted-foreground">{user.email}</span></span><UserPlus className="size-4" /></button>) : <p className="p-3 text-center text-sm text-muted-foreground">{text('noUsers')}</p>}</div>}
+    {searchError && <p role="alert" className="text-sm text-destructive">{searchError}</p>}
+    {Boolean(query.trim()) && !searching && !searchError && <div className="rounded-lg border p-1">{users.length ? users.map((user) => <button type="button" key={user.id} onClick={() => void add(user)} className="flex w-full items-center gap-3 rounded-md p-2 text-left hover:bg-muted"><UserAvatar user={{ ...user, userId: Number(user.id) }} /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{user.username}</span><span className="block truncate text-xs text-muted-foreground">{user.nickname || `#${user.id}`}</span></span><UserPlus className="size-4" /></button>) : <p className="p-3 text-center text-sm text-muted-foreground">{text('noUsers')}</p>}</div>}
     <div className="flex flex-col gap-2">{moderators.map((item) => <div key={item.id} className="flex items-center gap-3 rounded-lg border p-2"><UserAvatar user={item} /><span className="min-w-0 flex-1 truncate text-sm font-medium">{item.username}</span><Badge variant={item.status === 1 ? 'secondary' : 'outline'}>{item.status === 1 ? text('active') : text('disabled')}</Badge><Button variant="ghost" size="icon-sm" aria-label={text('remove')} onClick={() => setRemoveTarget(item)}><Trash2 /></Button></div>)}</div>
   </div>
     {removeTarget && <RemovalDialog title={text('confirmRemove')} name={removeTarget.username} text={text}

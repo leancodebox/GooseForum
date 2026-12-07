@@ -1,10 +1,12 @@
 package api
 
 import (
-	"strconv"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
+	"github.com/leancodebox/GooseForum/app/service/usersearchservice"
 )
 
 type MentionUsersReq struct {
@@ -16,21 +18,17 @@ func MentionUsers(req component.BetterRequest[MentionUsersReq]) component.Respon
 		return component.FailResponseCode(component.MessagePermissionDenied, nil)
 	}
 	query := req.Params.Query
-	if len(query) > 32 {
+	if utf8.RuneCountInString(query) > 32 {
 		return component.FailResponseCode(component.MessageRequestInvalidParams, nil)
 	}
 	for _, char := range query {
-		if !(char >= 'a' && char <= 'z' || char >= 'A' && char <= 'Z' || char >= '0' && char <= '9' || char == '_' || char == '-') {
+		if !(unicode.IsLetter(char) || unicode.IsNumber(char) || unicode.IsMark(char) || char == '_' || char == '-') {
 			return component.FailResponseCode(component.MessageRequestInvalidParams, nil)
 		}
 	}
-	users, err := users.MentionCandidates(query)
+	hits, err := usersearchservice.Search(req.GinContext.Request.Context(), query, users.MentionSearch, 0, 8)
 	if err != nil {
 		return component.FailResponseCode(component.MessageOperationFailed, nil)
 	}
-	items := make([]map[string]string, 0, len(users))
-	for _, user := range users {
-		items = append(items, map[string]string{"id": strconv.FormatUint(user.Id, 10), "username": user.Username})
-	}
-	return component.SuccessResponse(items)
+	return component.SuccessResponse(hits)
 }

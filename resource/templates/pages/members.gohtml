@@ -8,8 +8,17 @@
 <main>
     <header>
         <h1>{{ t .Lang "membersTitle" }}</h1>
+        <form action="/members" method="get">
+            <input type="search" name="q" maxlength="100" value="{{.Payload.Props.Query}}" aria-label="{{t .Lang "search"}}">
+            <button type="submit">{{t .Lang "search"}}</button>
+        </form>
     </header>
     <ul>
+        {{if .Payload.Props.Query}}
+        {{range .Payload.Props.Results}}
+        <li><a href="/u/{{.ID}}">{{or .Nickname .Username}} · @{{.Username}}</a></li>
+        {{else}}<li>{{t .Lang "membersEmpty"}}</li>{{end}}
+        {{else}}
         {{range .Payload.Props.Members}}
         <li>
             {{if .AvatarURL}}<img src="{{.AvatarURL}}" alt="" width="40" height="40" loading="lazy">{{else}}
@@ -22,6 +31,7 @@
         </li>
         {{else}}
         <li>{{ t .Lang "membersEmpty" }}</li>
+        {{end}}
         {{end}}
     </ul>
     {{if or .Payload.Meta.PrevURL .Payload.Meta.NextURL}}

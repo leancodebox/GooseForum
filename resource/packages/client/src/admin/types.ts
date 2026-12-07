@@ -1,3 +1,5 @@
+import type { UserSearchHit } from "../contracts/payload.js"
+
 export interface PageResult<T> {
   list: T[]
   total: number
@@ -459,7 +461,7 @@ export interface GooseAdminApi {
     saveBadge(badge: AdminBadge): Promise<unknown>
     deleteBadge(code: string): Promise<unknown>
     badgeRecipients(input: { code: string; page?: number; pageSize?: number; search?: string }): Promise<AdminBadgeRecipientPage>
-    updateBadgeRecipient(input: { code: string; userId: number; action: 'grant' | 'revoke'; reason: string }): Promise<unknown>
+    updateBadgeRecipient(input: { code: string; userId: number | string; action: 'grant' | 'revoke'; reason: string }): Promise<unknown>
     files(input: { page?: number; pageSize?: number }): Promise<PageResult<AdminFileResource>>
   }
   pages: {
@@ -483,6 +485,7 @@ export interface GooseAdminApi {
   users: {
     mfaStatus(userId: number): Promise<{ enabled: boolean }>
     resetMFA(userId: number, reason: string): Promise<unknown>
+    lookup(input: { query: string; limit: number; byId?: boolean }): Promise<UserSearchHit[]>
     list(input: { page?: number; pageSize?: number; username?: string; userId?: number; email?: string; trustLevel?: number }): Promise<PageResult<AdminUser>>
     edit(input: { userId: number; validate: number; roleId: number; restrictionStatus?: 'normal' | 'suspended' | 'banned'; restrictionUntil?: string | null; restrictionReason?: string }): Promise<unknown>
     restrictionHistory(input: { userId: number; page?: number; pageSize?: number }): Promise<PageResult<UserRestrictionHistory>>
@@ -504,7 +507,7 @@ export interface GooseAdminApi {
     overview(): Promise<AccessControlOverview>
     save(input: { id?: number; name: string; joinMode: 'invite_only' | 'application'; status: number }): Promise<number>
     delete(id: number): Promise<unknown>
-    saveMember(input: { groupId: number; userId?: number; username?: string; memberRole: 'member' | 'manager' }): Promise<number>
+    saveMember(input: { groupId: number; userId?: number | string; username?: string; memberRole: 'member' | 'manager' }): Promise<number>
     deleteMember(groupId: number, memberId: number): Promise<unknown>
     reviewApplication(groupId: number, memberId: number, approve: boolean): Promise<unknown>
   }
@@ -514,12 +517,12 @@ export interface GooseAdminApi {
     delete(id: number): Promise<unknown>
     access(): Promise<AccessControlOverview>
     saveAccess(categoryId: number, grants: { accessGroupId: number; level: number }[]): Promise<unknown>
-    addModerator(categoryId: number, user: { userId?: number; username?: string }): Promise<unknown>
+    addModerator(categoryId: number, user: { userId?: number | string; username?: string }): Promise<unknown>
     deleteModerator(id: number): Promise<unknown>
   }
   moderators: {
     list(): Promise<AdminCategoryModerator[]>
-    add(user: { userId?: number; username?: string }): Promise<unknown>
+    add(user: { userId?: number | string; username?: string }): Promise<unknown>
     delete(id: number): Promise<unknown>
   }
 }

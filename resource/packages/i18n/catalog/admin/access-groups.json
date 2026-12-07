@@ -998,14 +998,14 @@
     }
   },
   "usernamePlaceholder": {
-    "source": "输入用户名或数字 ID",
+    "source": "搜索并选择用户",
     "translations": {
-      "en": {"text":"Enter a username or numeric ID","sourceRevision":"4550b72c305cdf7811ecbbef5188e2409f54aeb0f6f5836b0d402ba9782334e5","reviewed":true},
-      "ja": {"text":"ユーザー名または数値 ID を入力してください。","sourceRevision":"4550b72c305cdf7811ecbbef5188e2409f54aeb0f6f5836b0d402ba9782334e5","reviewed":true},
-      "it": {"text":"Inserisci un nome utente o un ID numerico","sourceRevision":"4550b72c305cdf7811ecbbef5188e2409f54aeb0f6f5836b0d402ba9782334e5","reviewed":true},
-      "ru": {"text":"Введите имя пользователя или числовой ID","sourceRevision":"4550b72c305cdf7811ecbbef5188e2409f54aeb0f6f5836b0d402ba9782334e5","reviewed":true},
-      "ko": {"text":"사용자 이름 또는 숫자 ID 입력","sourceRevision":"4550b72c305cdf7811ecbbef5188e2409f54aeb0f6f5836b0d402ba9782334e5","reviewed":true},
-      "fr": {"text":"Saisissez un nom d’utilisateur ou un identifiant numérique","sourceRevision":"4550b72c305cdf7811ecbbef5188e2409f54aeb0f6f5836b0d402ba9782334e5","reviewed":true}
+      "en": {"text":"Search and select a user","sourceRevision":"8860b701bcd2b9df1ee798e746122e9aca6ddc50cf53109998b14168c29123e2","reviewed":true},
+      "ja": {"text":"ユーザーを検索して選択","sourceRevision":"8860b701bcd2b9df1ee798e746122e9aca6ddc50cf53109998b14168c29123e2","reviewed":true},
+      "it": {"text":"Cerca e seleziona un utente","sourceRevision":"8860b701bcd2b9df1ee798e746122e9aca6ddc50cf53109998b14168c29123e2","reviewed":true},
+      "ru": {"text":"Найдите и выберите пользователя","sourceRevision":"8860b701bcd2b9df1ee798e746122e9aca6ddc50cf53109998b14168c29123e2","reviewed":true},
+      "ko": {"text":"사용자 검색 및 선택","sourceRevision":"8860b701bcd2b9df1ee798e746122e9aca6ddc50cf53109998b14168c29123e2","reviewed":true},
+      "fr": {"text":"Rechercher et sélectionner un utilisateur","sourceRevision":"8860b701bcd2b9df1ee798e746122e9aca6ddc50cf53109998b14168c29123e2","reviewed":true}
     }
   },
   "visibility": {

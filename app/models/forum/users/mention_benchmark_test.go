@@ -45,7 +45,7 @@ func BenchmarkMentionCandidates(b *testing.B) {
 					b.ReportAllocs()
 					b.ResetTimer()
 					for i := 0; i < b.N; i++ {
-						rows, err := MentionCandidates(tc.query)
+						rows, err := SearchNames(b.Context(), tc.query, MentionSearch, 0, 8)
 						if err != nil || len(rows) != tc.want {
 							b.Fatalf("candidates=%d want=%d error=%v", len(rows), tc.want, err)
 						}

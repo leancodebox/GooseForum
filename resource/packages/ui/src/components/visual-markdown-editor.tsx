@@ -266,6 +266,7 @@ export interface VisualMarkdownEditorHandle {
   markdownSelection(): MarkdownSelection | undefined;
   restoreMarkdownSelection(selection: MarkdownSelection): void;
   groupImages(mode: "grid" | "carousel"): boolean;
+  mentionCaretRect(): {left: number; top: number; bottom: number} | undefined;
   insertMention(id: string, username: string): void;
   focus(): void;
   applyAction(action: EditorAction): void;
@@ -509,6 +510,10 @@ export const VisualMarkdownEditor = forwardRef<
       insertText,
       setBlock,
       insertTable,
+      mentionCaretRect: () => {
+        const view = viewRef.current;
+        return view?.coordsAtPos(view.state.selection.head);
+      },
       insertMention,
     }),
   );

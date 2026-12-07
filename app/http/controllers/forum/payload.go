@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/leancodebox/GooseForum/app/service/usersearchservice"
+
 	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
@@ -484,6 +486,8 @@ type CategoryDirectoryPayload struct {
 }
 
 type MembersPageProps struct {
+	Query       string                   `json:"query,omitempty"`
+	Results     []usersearchservice.Hit  `json:"results,omitempty"`
 	Members     []MemberDirectoryPayload `json:"members"`
 	PreviousURL string                   `json:"previousUrl"`
 	Pagination  PaginationPayload        `json:"pagination"`

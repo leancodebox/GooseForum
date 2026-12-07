@@ -13,14 +13,21 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/userservice"
 )
 
-func CheckPermission(permissionType permission.Enum) gin.HandlerFunc {
+func CheckPermission(permissionType permission.Enum, alternatives ...permission.Enum) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		roleId, ok := resolveRoleId(c)
 		if !ok {
 			return
 		}
 
-		if !permission.CheckRole(roleId, permissionType) {
+		allowed := permission.CheckRole(roleId, permissionType)
+		for _, alternative := range alternatives {
+			if allowed {
+				break
+			}
+			allowed = permission.CheckRole(roleId, alternative)
+		}
+		if !allowed {
 			c.JSON(http.StatusForbidden, component.FailDataCode(
 				component.MessagePermissionDenied,
 				component.MessageParams{"permission": permissionType.LocalizedName(component.RequestLang(c))}))

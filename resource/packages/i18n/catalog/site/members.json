@@ -54,6 +54,18 @@
       "fr": {"text":"Ce membre n’a pas encore ajouté de présentation.","sourceRevision":"c211a2f8e8be373853bbc87eabe12393556bad3b84cb63a147d1eac156f0f3b2","reviewed":true}
     }
   },
+  "noMatches": {
+    "source": "未找到匹配的成员",
+    "context": "站内用户搜索",
+    "translations": {
+      "en": {"text":"No matching members","sourceRevision":"49eb2d40fe56fc9e5ae7bf6fab5e55c68d45cc2e42084f87c70eb7f22fe656bb","reviewed":true},
+      "ja": {"text":"一致するメンバーはいません","sourceRevision":"49eb2d40fe56fc9e5ae7bf6fab5e55c68d45cc2e42084f87c70eb7f22fe656bb","reviewed":true},
+      "it": {"text":"Nessun membro corrispondente","sourceRevision":"49eb2d40fe56fc9e5ae7bf6fab5e55c68d45cc2e42084f87c70eb7f22fe656bb","reviewed":true},
+      "ru": {"text":"Участники не найдены","sourceRevision":"49eb2d40fe56fc9e5ae7bf6fab5e55c68d45cc2e42084f87c70eb7f22fe656bb","reviewed":true},
+      "ko": {"text":"일치하는 회원이 없습니다","sourceRevision":"49eb2d40fe56fc9e5ae7bf6fab5e55c68d45cc2e42084f87c70eb7f22fe656bb","reviewed":true},
+      "fr": {"text":"Aucun membre correspondant","sourceRevision":"49eb2d40fe56fc9e5ae7bf6fab5e55c68d45cc2e42084f87c70eb7f22fe656bb","reviewed":true}
+    }
+  },
   "pagination": {
     "source": "成员分页",
     "translations": {
@@ -96,6 +108,18 @@
       "ru": {"text":"Ответы","sourceRevision":"2d64581acca763a08e0c82abe4f75e0f01f9b24941260edb2d36e02f11616f19","reviewed":true},
       "ko": {"text":"답글","sourceRevision":"2d64581acca763a08e0c82abe4f75e0f01f9b24941260edb2d36e02f11616f19","reviewed":true},
       "fr": {"text":"Réponses","sourceRevision":"2d64581acca763a08e0c82abe4f75e0f01f9b24941260edb2d36e02f11616f19","reviewed":true}
+    }
+  },
+  "searchNames": {
+    "source": "搜索用户名或昵称",
+    "context": "站内用户搜索",
+    "translations": {
+      "en": {"text":"Search by username or nickname","sourceRevision":"a85ec3a78e482761171c513353bf9f311b35acf60c13b4371de5f173a71e54c3","reviewed":true},
+      "ja": {"text":"ユーザー名またはニックネームで検索","sourceRevision":"a85ec3a78e482761171c513353bf9f311b35acf60c13b4371de5f173a71e54c3","reviewed":true},
+      "it": {"text":"Cerca per nome utente o soprannome","sourceRevision":"a85ec3a78e482761171c513353bf9f311b35acf60c13b4371de5f173a71e54c3","reviewed":true},
+      "ru": {"text":"Поиск по имени пользователя или псевдониму","sourceRevision":"a85ec3a78e482761171c513353bf9f311b35acf60c13b4371de5f173a71e54c3","reviewed":true},
+      "ko": {"text":"사용자 이름 또는 닉네임 검색","sourceRevision":"a85ec3a78e482761171c513353bf9f311b35acf60c13b4371de5f173a71e54c3","reviewed":true},
+      "fr": {"text":"Rechercher par identifiant ou pseudo","sourceRevision":"a85ec3a78e482761171c513353bf9f311b35acf60c13b4371de5f173a71e54c3","reviewed":true}
     }
   },
   "subtitle": {

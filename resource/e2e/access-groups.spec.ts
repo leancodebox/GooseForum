@@ -6,6 +6,18 @@ test('manages group members and inspects explicit category grants', async ({ pag
     layout: { site: { name: 'GooseForum', description: '', logo: '', favicon: '', brandType: 'default', brandText: '', brandImage: '' }, viewer: { id: 1, username: 'admin', email: 'admin@example.com', avatarUrl: '', isAuthenticated: true, canAccessAdmin: true, isModerator: false, requiresEmailVerification: false, adminPermissions: [4] }, header: [], sidebar: { activeKey: 'topics', categories: [] }, footer: { links: [], primary: [] }, unread: { notifications: false, messages: false }, theme: { enabled: false, current: 'gf-light', themeColor: '#fbfdff' } },
   } }))
 
+  const userId = '9007199254740993'
+  let saved = false
+  await page.route('**/api/admin/user-lookup', route => {
+    const { query, byId } = route.request().postDataJSON()
+    expect(byId).toBe(query === userId)
+    return route.fulfill({ json: { code: 0, result: [{ id: userId, username: 'alice', nickname: '小王' }] } })
+  })
+  await page.route('**/api/admin/access-group/member-save', route => {
+    expect(route.request().postDataJSON()).toEqual({ groupId: 2, userId, memberRole: 'manager' })
+    saved = true
+    return route.fulfill({ json: { code: 0, result: 8 } })
+  })
   let reviewed = false
   await page.route('**/api/admin/access-control/overview', route => route.fulfill({json: {code: 0, result: {
     categories: [{id: 9, name: 'Public forum', isRestricted: false}],
@@ -41,9 +53,40 @@ test('manages group members and inspects explicit category grants', async ({ pag
   await groups.getByRole('button', {name: /Editors.*1 pending/}).click()
   await expect(page.getByRole('tab', {name: /Members/})).toHaveAttribute('aria-selected','true')
   await expect(page.getByRole('textbox', {name:'Username or user ID'})).toHaveCount(0)
-  await page.getByRole('button', {name:'Add member'}).click()
-  await expect(page.getByRole('textbox', {name:'Username or user ID'})).toBeVisible()
-  await page.getByRole('button', {name:'Cancel'}).click()
+  const trigger = page.getByRole('button', {name:'Add member', exact:true})
+  await trigger.click()
+  const dialog = page.getByRole('dialog', {name:'Add member'})
+  const picker = dialog.locator('#access-member')
+  const input = page.getByRole('combobox', {name:'Member', exact:true})
+  const submit = dialog.getByRole('button', {name:'Add member', exact:true})
+  await picker.click()
+  await input.fill('alice')
+  await input.press('Escape')
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', {name:'Cancel'}).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+  await trigger.click()
+  const before = await dialog.evaluate(element => element.clientHeight)
+  await picker.click()
+  await expect(input).toHaveValue('')
+  await input.fill('小王')
+  const candidate = page.getByRole('option', { name: /小王.*@alice/ })
+  await expect(candidate).toBeVisible()
+  expect(await dialog.evaluate(element => element.clientHeight)).toBe(before)
+  await expect(candidate).not.toContainText(userId)
+  await input.press('ArrowDown')
+  await input.press('Enter')
+  await expect(picker).toContainText('小王')
+  await expect(picker).not.toContainText(userId)
+  await picker.click()
+  await input.fill(userId)
+  await candidate.click()
+  await page.locator('form').getByRole('combobox').click()
+  await page.getByRole('option', {name:'Manager', exact:true}).click()
+  await submit.click()
+  await expect(input).toHaveCount(0)
+  expect(saved).toBe(true)
   await page.getByRole('button', {name:'Approve'}).click()
   await expect(page.getByRole('button', {name:'Approve'})).toHaveCount(0)
   await page.getByRole('button', {name:'Actions', exact:true}).click()

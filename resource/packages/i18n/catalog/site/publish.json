@@ -937,6 +937,18 @@
       "fr": {"text":"Recherche d’utilisateurs…","sourceRevision":"187e89031488e8a42e2a8ff27705555ddff61786502d12e5ed6a9fd16fbd14cf","reviewed":true}
     }
   },
+  "mentionPrompt": {
+    "source": "输入用户名搜索",
+    "context": "编辑器提及用户",
+    "translations": {
+      "en": {"text":"Type a username to search","sourceRevision":"aa2094add58cdf2c65f43811310f626de7b29ffc4caa63988fe46d1c2a4cc67b","reviewed":true},
+      "ja": {"text":"ユーザー名を入力して検索","sourceRevision":"aa2094add58cdf2c65f43811310f626de7b29ffc4caa63988fe46d1c2a4cc67b","reviewed":true},
+      "it": {"text":"Digita un nome utente per cercare","sourceRevision":"aa2094add58cdf2c65f43811310f626de7b29ffc4caa63988fe46d1c2a4cc67b","reviewed":true},
+      "ru": {"text":"Введите имя пользователя для поиска","sourceRevision":"aa2094add58cdf2c65f43811310f626de7b29ffc4caa63988fe46d1c2a4cc67b","reviewed":true},
+      "ko": {"text":"사용자 이름을 입력하여 검색","sourceRevision":"aa2094add58cdf2c65f43811310f626de7b29ffc4caa63988fe46d1c2a4cc67b","reviewed":true},
+      "fr": {"text":"Saisissez un nom d’utilisateur pour rechercher","sourceRevision":"aa2094add58cdf2c65f43811310f626de7b29ffc4caa63988fe46d1c2a4cc67b","reviewed":true}
+    }
+  },
   "mentionUsers": {
     "source": "提及用户",
     "translations": {

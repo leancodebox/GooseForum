@@ -7,6 +7,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/leancodebox/GooseForum/app/service/usersearchservice"
+
 	"github.com/leancodebox/GooseForum/app/models/forum/accountrestrictions"
 	"github.com/leancodebox/GooseForum/app/models/forum/oidcProviderStore"
 	"github.com/leancodebox/GooseForum/app/models/forum/role"
@@ -123,6 +125,9 @@ func edit(actorID uint64, change Change, now time.Time) error {
 		}
 		if err := users.UpdateRestriction(target.Id, users.RestrictionUpdate{RoleId: change.RoleId, Activation: change.Validate, Status: change.Status, Until: change.Until, Reason: change.Reason, RevokeSessions: changed && change.Status == users.RestrictionBanned || target.RoleId != change.RoleId}); err != nil {
 			return err
+		}
+		if changed {
+			defer usersearchservice.Sync(target.Id)
 		}
 		if change.Status == users.RestrictionBanned {
 			subject := strconv.FormatUint(target.Id, 10)

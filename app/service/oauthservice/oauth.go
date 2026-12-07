@@ -14,6 +14,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/leancodebox/GooseForum/app/service/usersearchservice"
+
 	"github.com/leancodebox/GooseForum/app/bundles/randopt"
 	"github.com/leancodebox/GooseForum/app/bundles/sessionstore"
 	"github.com/leancodebox/GooseForum/app/service/emailactivationservice"
@@ -221,6 +223,7 @@ func populateOAuthProfile(userEntity *users.EntityComplete, userInfo OAuthUserIn
 		}
 	}
 
+	oldNickname := userEntity.Nickname
 	userEntity.Nickname = strings.TrimSpace(userInfo.Name)
 	if userEntity.Nickname == "" {
 		userEntity.Nickname = userEntity.Username
@@ -229,6 +232,9 @@ func populateOAuthProfile(userEntity *users.EntityComplete, userInfo OAuthUserIn
 	userEntity.Website = userInfo.Blog
 	if err := userservice.SaveUser(userEntity); err != nil {
 		return err
+	}
+	if oldNickname != userEntity.Nickname {
+		usersearchservice.Sync(userEntity.Id)
 	}
 
 	return nil

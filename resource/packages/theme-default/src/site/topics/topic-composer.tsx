@@ -2,7 +2,7 @@ import { avatarInitial } from "@gooseforum/ui/lib/avatar-initial";
 import { Maximize2, Minimize2, Minus, Send, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { PostPayload, ViewerPayload } from "@gooseforum/client";
+import type { PostPayload, ViewerPayload, UserSearchHit } from "@gooseforum/client";
 import {
   Avatar,
   AvatarFallback,
@@ -81,6 +81,7 @@ export function TopicComposer({
   target,
   viewer,
   topicTitle,
+  mentionSuggestions,
   busy,
   submitDisabled = false,
   error,
@@ -101,6 +102,7 @@ export function TopicComposer({
   target?: PostPayload;
   viewer: ViewerPayload;
   topicTitle: string;
+  mentionSuggestions?: UserSearchHit[];
   busy: boolean;
   submitDisabled?: boolean;
   error: string;
@@ -227,6 +229,7 @@ export function TopicComposer({
           <div className="min-h-0 flex-1">
             <MarkdownComposer
               value={content}
+              mentionSuggestions={mentionSuggestions}
               sourceVersion={sourceVersion}
               onChange={onContent}
               minHeight={expanded ? "min-h-[45vh]" : "min-h-32"}

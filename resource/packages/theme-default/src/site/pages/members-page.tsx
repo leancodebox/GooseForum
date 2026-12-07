@@ -1,11 +1,12 @@
 import {
-  CalendarDaysIcon,
+  CalendarDaysIcon, Search,
   ChevronLeftIcon,
   ChevronRightIcon,
   UsersRoundIcon,
 } from "lucide-react";
 import { formatCompactNumber, type MembersPageProps } from "@gooseforum/client";
 import { useTranslation } from "react-i18next";
+import { Input } from "@gooseforum/ui/components/input";
 import { Button } from "@gooseforum/ui/components/button";
 import {
   Empty,
@@ -14,16 +15,33 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@gooseforum/ui/components/empty";
-import { GooseLink } from "@gooseforum/runtime";
+import { GooseLink, useGooseRuntime } from "@gooseforum/runtime";
 import { PageHeader } from "../layout/page-header";
 import { ProfileAvatar } from "../users/profile-avatar";
 
 export function MembersPageView({ page }: { page: MembersPageProps }) {
+  const runtime = useGooseRuntime();
   const { t } = useTranslation("site.members");
   return (
     <div className="pb-12">
-      <PageHeader compact title={t("title")} description={t("subtitle")} />
-      {page.members.length ? (
+      <PageHeader compact title={t("title")} description={t("subtitle")} actions={
+        <form key={page.query ?? ""} action="/members" method="get" className="flex items-center gap-2" onSubmit={event => {
+          event.preventDefault();
+          const q = String(new FormData(event.currentTarget).get("q") ?? "").trim();
+          void runtime.navigate(q ? "/members?" + new URLSearchParams({q}) : "/members");
+        }}>
+          <Input type="search" name="q" maxLength={100} defaultValue={page.query} aria-label={t("searchNames")} placeholder={t("searchNames")} />
+          <Button type="submit" size="icon" aria-label={t("searchNames")}><Search /></Button>
+        </form>
+      } />
+      {page.query ? (
+        page.results?.length ? <ul className="divide-y rounded-lg border">
+          {page.results.map(user => <li key={user.id}><GooseLink href={"/u/" + user.id} className="flex items-baseline gap-2 px-4 py-3 hover:bg-muted">
+            <span className="font-medium">{user.nickname || user.username}</span>
+            <span className="text-sm text-muted-foreground">@{user.username}</span>
+          </GooseLink></li>)}
+        </ul> : <Empty><EmptyHeader><EmptyTitle>{t("noMatches")}</EmptyTitle></EmptyHeader></Empty>
+      ) : page.members.length ? (
         <section className="grid lg:grid-cols-2 lg:gap-3 xl:grid-cols-3">
           {page.members.map((member) => {
             const displayName = member.nickname?.trim() || member.username;

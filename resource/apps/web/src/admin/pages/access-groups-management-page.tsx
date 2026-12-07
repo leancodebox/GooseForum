@@ -4,17 +4,18 @@ import { errorMessage } from '../error-message'
 import { AdminPage } from '../components/admin-page'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLatestRequest } from '@gooseforum/runtime'
-import type { AccessControlOverview, AccessGroup, AccessGroupMember, GooseAdminApi } from '@gooseforum/client'
+import type { AccessControlOverview, AccessGroup, AccessGroupMember, UserSearchHit, GooseAdminApi } from '@gooseforum/client'
 import { Alert, AlertDescription, AlertTitle } from '@gooseforum/ui/components/alert'
 import { Avatar, AvatarFallback, AvatarImage } from '@gooseforum/ui/components/avatar'
 import { Badge } from '@gooseforum/ui/components/badge'
 import { Button } from '@gooseforum/ui/components/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@gooseforum/ui/components/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@gooseforum/ui/components/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@gooseforum/ui/components/dropdown-menu'
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@gooseforum/ui/components/empty'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@gooseforum/ui/components/field'
 import { Input } from '@gooseforum/ui/components/input'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@gooseforum/ui/components/select'
+import { Popover, PopoverContent, PopoverTrigger } from '@gooseforum/ui/components/popover'
 import { Spinner } from '@gooseforum/ui/components/spinner'
 import { Switch } from '@gooseforum/ui/components/switch'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@gooseforum/ui/components/table'
@@ -168,25 +169,131 @@ function PermissionsPanel({ group, overview, text, onNavigate }: { group: Access
   </div>
 }
 
+function MemberName({ user }: { user: UserSearchHit }) {
+  return <span className="flex min-w-0 items-baseline gap-2">
+    <span className="truncate">{user.nickname || user.username}</span>
+    {user.nickname && user.nickname !== user.username && <span className="truncate text-xs text-muted-foreground">@{user.username}</span>}
+  </span>
+}
+
+function MemberPicker({ api, text, value, onSelect, disabled }: {
+  api: GooseAdminApi; text: Text; value: UserSearchHit | null; onSelect(user: UserSearchHit): void; disabled: boolean
+}) {
+  const [open, setOpen] = useState(false)
+  const [activeIndex, setActiveIndex] = useState(-1)
+  const [query, setQuery] = useState('')
+  const [matches, setMatches] = useState<UserSearchHit[] | null>(null)
+  const [lookupError, setLookupError] = useState('')
+  const term = query.trim()
+  useEffect(() => {
+    if (!open || !term) return
+    let active = true
+    const timer = window.setTimeout(async () => {
+      try {
+        const result = await api.users.lookup({ query: term, byId: /^\d+$/.test(term), limit: 8 })
+        if (active) setMatches(result)
+      } catch (reason) {
+        if (active) setLookupError(errorMessage(reason, text('loadFailed')))
+      }
+    }, 220)
+    return () => { active = false; window.clearTimeout(timer) }
+  }, [api, open, term, text])
+  function updateQuery(next: string) {
+    if (next.trim() !== term) {
+      setMatches(null)
+      setLookupError('')
+      setActiveIndex(-1)
+    }
+    setQuery(next)
+  }
+
+  function choose(user: UserSearchHit) {
+    onSelect(user)
+    setOpen(false)
+  }
+
+  return <Field>
+    <FieldLabel htmlFor="access-member">{text('member')}</FieldLabel>
+    <Popover open={open} onOpenChange={next => { if (next) updateQuery(''); setOpen(next) }}>
+      <PopoverTrigger asChild>
+        <Button id="access-member" type="button" variant="outline" disabled={disabled} className="h-8 w-full justify-between px-2.5 font-normal">
+          {value ? <MemberName user={value} /> : <span className="truncate text-muted-foreground">{text('usernamePlaceholder')}</span>}
+          <ChevronDown className="size-4 text-muted-foreground" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] gap-1 p-1">
+        <Input role="combobox" aria-label={text('member')} aria-expanded="true" aria-autocomplete="list" aria-controls="access-member-options"
+          aria-activedescendant={activeIndex >= 0 ? `access-candidate-${activeIndex}` : undefined}
+          autoComplete="off" placeholder={text('usernamePlaceholder')} value={query} onChange={event => updateQuery(event.target.value)}
+          onKeyDown={event => {
+            if (event.nativeEvent.isComposing || !matches?.length) return
+            if (event.key === 'Enter' && activeIndex >= 0) { event.preventDefault(); choose(matches[activeIndex]); return }
+            if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+            event.preventDefault()
+            const index = event.key === 'ArrowDown' ? Math.min(activeIndex + 1, matches.length - 1) : (activeIndex < 0 ? matches.length - 1 : Math.max(0, activeIndex - 1))
+            setActiveIndex(index)
+            document.getElementById(`access-candidate-${index}`)?.scrollIntoView({ block: 'nearest' })
+          }} />
+        <div id="access-member-options" role="listbox" aria-label={text('member')} className="max-h-[min(12rem,35dvh)] overflow-y-auto">
+          {matches?.map((user, index) => <button key={user.id} id={`access-candidate-${index}`} type="button" role="option" tabIndex={-1}
+            aria-selected={value?.id === user.id} data-active={activeIndex === index} onClick={() => choose(user)}
+            className="flex min-h-9 w-full items-center justify-between gap-2 rounded-md px-2 text-left hover:bg-accent data-[active=true]:bg-accent">
+            <MemberName user={user} />{value?.id === user.id && <Check className="size-4 shrink-0" />}
+          </button>)}
+        </div>
+        {term && (lookupError || !matches?.length) && <div role="status" className="px-2 py-1 text-sm text-muted-foreground">
+          {lookupError || (matches ? text('noMembers') : text('loading'))}
+        </div>}
+      </PopoverContent>
+    </Popover>
+  </Field>
+}
+
 function MembersPanel({ group, members, api, text, loading, onDelete, onReload }: { group: AccessGroup; members: AccessGroupMember[]; api: GooseAdminApi; text: Text; loading: boolean; onDelete(member: AccessGroupMember): void; onReload(): Promise<void> }) {
   const [adding, setAdding] = useState(false)
-  const [username, setUsername] = useState('')
+  const [selected, setSelected] = useState<UserSearchHit | null>(null)
   const [role, setRole] = useState<'member' | 'manager'>('member')
   const [saving, setSaving] = useState(false)
   const [reviewing, setReviewing] = useState(0)
   async function addMember(event: React.FormEvent) {
     event.preventDefault()
-    const value = username.trim()
-    if (!value || saving) return
+    if (!selected || saving || loading || group.status !== 1) return
     setSaving(true)
-    try { await api.accessGroups.saveMember({ groupId: group.id, memberRole: role, ...(/^\d+$/.test(value) ? { userId: Number(value) } : { username: value }) }); setUsername(''); setAdding(false); toast.success(text('memberSaved')); await onReload() } catch (reason) { toast.error(errorMessage(reason, text('saveFailed'))) } finally { setSaving(false) }
+    try {
+      await api.accessGroups.saveMember({ groupId: group.id, memberRole: role, userId: selected.id })
+      setAdding(false)
+      toast.success(text('memberSaved'))
+      await onReload()
+    } catch (reason) { toast.error(errorMessage(reason, text('saveFailed'))) }
+    finally { setSaving(false) }
   }
   async function review(memberId: number, approve: boolean) {
     if (reviewing) return
     setReviewing(memberId)
     try { await api.accessGroups.reviewApplication(group.id, memberId, approve); toast.success(text(approve ? 'applicationApproved' : 'applicationRejected')); await onReload() } catch (reason) { toast.error(errorMessage(reason, text('saveFailed'))) } finally { setReviewing(0) }
   }
-  return <div className="flex flex-col gap-2"><div className="flex justify-end"><Button size="sm" variant="outline" aria-expanded={adding} disabled={saving || group.status !== 1} onClick={() => setAdding(!adding)}><UserPlus />{text(adding ? 'cancel' : 'addMember')}</Button></div>{adding && <form onSubmit={addMember} className="grid gap-2 rounded-lg border bg-muted/20 p-2 lg:grid-cols-[minmax(0,1fr)_9rem_auto] lg:items-end"><Field><FieldLabel htmlFor="access-member">{text('username')}</FieldLabel><Input id="access-member" value={username} onChange={(event) => setUsername(event.target.value)} disabled={saving || group.status !== 1} placeholder={text('usernamePlaceholder')} /></Field><Field><FieldLabel>{text('role')}</FieldLabel><Select value={role} disabled={saving || group.status !== 1} onValueChange={(value) => setRole(value as 'member' | 'manager')}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectGroup><SelectItem value="member">{text('roleMember')}</SelectItem><SelectItem value="manager">{text('roleManager')}</SelectItem></SelectGroup></SelectContent></Select></Field><Button type="submit" disabled={saving || loading || group.status !== 1 || !username.trim()}>{saving ? <Spinner data-icon="inline-start" /> : <UserPlus data-icon="inline-start" />}{text('addMember')}</Button></form>}
+  return <div className="flex flex-col gap-2">
+    <Dialog open={adding} onOpenChange={open => {
+      if (saving) return
+      if (open) { setSelected(null); setRole('member') }
+      setAdding(open)
+    }}>
+      <div className="flex justify-end"><DialogTrigger asChild><Button size="sm" variant="outline" disabled={saving || group.status !== 1}><UserPlus />{text('addMember')}</Button></DialogTrigger></div>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{text('addMember')}</DialogTitle>
+          <DialogDescription>{accessGroupName(group, text)}</DialogDescription>
+        </DialogHeader>
+        <form id="access-group-add-member" onSubmit={addMember} className="grid gap-4">
+          <MemberPicker api={api} text={text} value={selected} onSelect={setSelected} disabled={saving || group.status !== 1} />
+          <Field><FieldLabel>{text('role')}</FieldLabel><Select value={role} disabled={saving || group.status !== 1} onValueChange={(value) => setRole(value as 'member' | 'manager')}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectGroup><SelectItem value="member">{text('roleMember')}</SelectItem><SelectItem value="manager">{text('roleManager')}</SelectItem></SelectGroup></SelectContent></Select></Field>
+        </form>
+        <DialogFooter>
+          <Button variant="outline" disabled={saving} onClick={() => setAdding(false)}>{text('cancel')}</Button>
+          <Button form="access-group-add-member" type="submit" disabled={saving || loading || group.status !== 1 || !selected}>{saving ? <Spinner data-icon="inline-start" /> : <UserPlus data-icon="inline-start" />}{text('addMember')}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
     <Table containerProps={{ className: "min-w-0 rounded-lg border" }}><TableHeader className="bg-muted/30"><TableRow><TableHead className="h-8">{text('member')}</TableHead><TableHead className="h-8">{text('role')}</TableHead><TableHead className="h-8">{text('status')}</TableHead><TableHead className="h-8 w-40 text-right">{text('actions')}</TableHead></TableRow></TableHeader><TableBody>{members.length ? members.map((member) => <TableRow key={member.id}><TableCell className="py-2"><div className="flex items-center gap-2"><Avatar className="size-8"><AvatarImage src={member.avatarUrl || undefined} alt={member.username} /><AvatarFallback userId={member.userId}>{avatarInitial(member.nickname, member.username)}</AvatarFallback></Avatar><span className="min-w-0"><span className="block truncate font-medium">{member.username || `#${member.userId}`}</span><span className="block font-mono text-xs text-muted-foreground">ID {member.userId}</span></span></div></TableCell><TableCell className="py-2"><Badge variant="outline">{member.memberRole === 'manager' ? text('roleManager') : text('roleMember')}</Badge></TableCell><TableCell className="py-2"><Badge variant={member.status === 2 ? 'secondary' : 'outline'}>{member.status === 2 ? <Clock3 data-icon="inline-start" /> : <Check data-icon="inline-start" />}{member.status === 2 ? text('pending') : text('active')}</Badge></TableCell><TableCell className="py-2"><div className="flex justify-end gap-1">{member.status === 2 ? <><Button variant="outline" size="sm" disabled={Boolean(reviewing)} onClick={() => void review(member.id, false)}>{text('reject')}</Button><Button size="sm" disabled={Boolean(reviewing)} onClick={() => void review(member.id, true)}>{text('approve')}</Button></> : <Button variant="ghost" size="icon-sm" title={text('removeMember')} onClick={() => onDelete(member)}><Trash2 /></Button>}</div></TableCell></TableRow>) : <TableRow><TableCell colSpan={4} className="h-24 text-center text-muted-foreground">{text('noMembers')}</TableCell></TableRow>}</TableBody></Table>
   </div>
 }

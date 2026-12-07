@@ -3,7 +3,6 @@ package api
 import (
 	"errors"
 	"log/slog"
-	"strings"
 
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/forum/accessGroupMembers"
@@ -151,14 +150,14 @@ func DeleteAccessGroup(req component.BetterRequest[struct {
 }
 
 type SaveAccessGroupMemberReq struct {
-	GroupID    uint64 `json:"groupId" validate:"required"`
-	UserID     uint64 `json:"userId"`
-	Username   string `json:"username"`
-	MemberRole string `json:"memberRole" validate:"oneof=member manager"`
+	GroupID    uint64       `json:"groupId" validate:"required"`
+	UserID     lookupUserID `json:"userId"`
+	Username   string       `json:"username"`
+	MemberRole string       `json:"memberRole" validate:"oneof=member manager"`
 }
 
 func SaveAccessGroupMember(req component.BetterRequest[SaveAccessGroupMemberReq]) component.Response {
-	user, ok := resolveModeratorUser(ModeratorUserReq{UserId: req.Params.UserID, Username: strings.TrimSpace(req.Params.Username)})
+	user, ok := resolveModeratorUser(uint64(req.Params.UserID), req.Params.Username)
 	if !ok {
 		return component.FailResponseCode(component.MessageUserNotFound, nil)
 	}

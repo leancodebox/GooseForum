@@ -2,16 +2,18 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
-	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 	"log/slog"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/leancodebox/GooseForum/app/bundles/buildinfo"
-
+	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 	"github.com/leancodebox/GooseForum/app/bundles/outbound"
 	"github.com/leancodebox/GooseForum/app/bundles/pageutil"
 	"github.com/leancodebox/GooseForum/app/datastruct"
@@ -44,7 +46,6 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/imageuploadservice"
 	"github.com/leancodebox/GooseForum/app/service/mailservice"
 	"github.com/leancodebox/GooseForum/app/service/moderationservice"
-
 	"github.com/leancodebox/GooseForum/app/service/optlogger"
 	"github.com/leancodebox/GooseForum/app/service/permission"
 	"github.com/leancodebox/GooseForum/app/service/registrationservice"
@@ -53,6 +54,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/sensitivewordservice"
 	"github.com/leancodebox/GooseForum/app/service/themeservice"
 	"github.com/leancodebox/GooseForum/app/service/topicservice"
+	"github.com/leancodebox/GooseForum/app/service/usersearchservice"
 	"github.com/samber/lo"
 	"gorm.io/gorm"
 )
@@ -127,6 +129,37 @@ func GetTrafficOverview(req component.BetterRequest[TrafficOverviewReq]) compone
 	}
 
 	return component.SuccessResponse(result)
+}
+
+type AdminUserLookupReq struct {
+	Query string `json:"query"`
+	ByID  bool   `json:"byId"`
+	Limit int    `json:"limit"`
+}
+
+func AdminUserLookup(req component.BetterRequest[AdminUserLookupReq]) component.Response {
+	term := strings.TrimSpace(req.Params.Query)
+	if term == "" || utf8.RuneCountInString(term) > 128 {
+		return component.FailResponseCode(component.MessageRequestInvalidParams, nil)
+	}
+	scope := users.AdminNameSearch
+	if req.Params.ByID {
+		id, err := strconv.ParseUint(term, 10, 64)
+		if err != nil || id == 0 {
+			return component.FailResponseCode(component.MessageRequestInvalidParams, nil)
+		}
+		term = strconv.FormatUint(id, 10)
+		scope = users.AdminIDSearch
+	}
+	limit := req.Params.Limit
+	if limit <= 0 || limit > 20 {
+		limit = 20
+	}
+	hits, err := usersearchservice.Search(req.GinContext.Request.Context(), term, scope, 0, limit)
+	if err != nil {
+		return component.FailResponseCode(component.MessageOperationFailed, nil)
+	}
+	return component.SuccessResponse(hits)
 }
 
 type UserListReq struct {
@@ -772,23 +805,38 @@ func buildCategoryModeratorItems(moderatorList []*moderators.Entity, userMap map
 	})
 }
 
+// lookupUserID accepts existing numeric requests and decimal strings from search results.
+type lookupUserID uint64
+
+func (id *lookupUserID) UnmarshalJSON(raw []byte) error {
+	var value json.Number
+	if err := json.Unmarshal(raw, &value); err != nil {
+		return err
+	}
+	parsed, err := strconv.ParseUint(string(value), 10, 64)
+	if err == nil {
+		*id = lookupUserID(parsed)
+	}
+	return err
+}
+
 type AddCategoryModeratorReq struct {
-	CategoryId uint64 `json:"categoryId" validate:"required"`
-	UserId     uint64 `json:"userId"`
-	Username   string `json:"username"`
+	CategoryId uint64       `json:"categoryId" validate:"required"`
+	UserId     lookupUserID `json:"userId"`
+	Username   string       `json:"username"`
 }
 
 type ModeratorUserReq struct {
-	UserId   uint64 `json:"userId"`
-	Username string `json:"username"`
+	UserId   lookupUserID `json:"userId"`
+	Username string       `json:"username"`
 }
 
-func resolveModeratorUser(params ModeratorUserReq) (users.EntityComplete, bool) {
-	if params.UserId != 0 {
-		user, err := users.Get(params.UserId)
+func resolveModeratorUser(id uint64, username string) (users.EntityComplete, bool) {
+	if id != 0 {
+		user, err := users.Get(id)
 		return user, err == nil && user.Id != 0
 	}
-	username := strings.TrimSpace(params.Username)
+	username = strings.TrimSpace(username)
 	if username == "" {
 		return users.EntityComplete{}, false
 	}
@@ -804,7 +852,7 @@ func AddCategoryModerator(req component.BetterRequest[AddCategoryModeratorReq]) 
 	if req.Params.UserId == 0 && strings.TrimSpace(req.Params.Username) == "" {
 		return component.FailResponseCode(component.MessageAdminModeratorUserRequired, nil)
 	}
-	user, ok := resolveModeratorUser(ModeratorUserReq{UserId: req.Params.UserId, Username: req.Params.Username})
+	user, ok := resolveModeratorUser(uint64(req.Params.UserId), req.Params.Username)
 	if !ok {
 		return component.FailResponseCode(component.MessageAdminModeratorUserNotFound, nil)
 	}
@@ -844,7 +892,7 @@ func AddGlobalModerator(req component.BetterRequest[ModeratorUserReq]) component
 	if req.Params.UserId == 0 && strings.TrimSpace(req.Params.Username) == "" {
 		return component.FailResponseCode(component.MessageAdminModeratorUserRequired, nil)
 	}
-	user, ok := resolveModeratorUser(req.Params)
+	user, ok := resolveModeratorUser(uint64(req.Params.UserId), req.Params.Username)
 	if !ok {
 		return component.FailResponseCode(component.MessageAdminModeratorUserNotFound, nil)
 	}

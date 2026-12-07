@@ -47,6 +47,8 @@ func TestBadgeRecipientRoutesRequireSiteAndUserManagement(t *testing.T) {
 		wantStatus  int
 	}{
 		{"site only", []permission.Enum{permission.SiteManager}, http.StatusForbidden},
+		{"roles only", []permission.Enum{permission.RoleManager}, http.StatusForbidden},
+		{"topics only", []permission.Enum{permission.TopicsManager}, http.StatusForbidden},
 		{"users only", []permission.Enum{permission.UserManager}, http.StatusForbidden},
 		{"site and users", []permission.Enum{permission.SiteManager, permission.UserManager}, http.StatusOK},
 	} {
@@ -79,6 +81,23 @@ func TestBadgeRecipientRoutesRequireSiteAndUserManagement(t *testing.T) {
 				permission.InvalidateRole(roleEntity.Id)
 				userservice.InvalidateUserCaches(user.Id)
 			})
+			lookup := httptest.NewRequest(http.MethodPost, "/api/admin/user-lookup", strings.NewReader(fmt.Sprintf(`{"query":"%d","byId":true}`, user.Id)))
+			lookup.Header.Set("Content-Type", "application/json")
+			lookup.Header.Set("Authorization", "Bearer "+token)
+			found := httptest.NewRecorder()
+			router.ServeHTTP(found, lookup)
+			if test.name == "site only" {
+				if found.Code != http.StatusForbidden {
+					t.Fatalf("lookup status=%d", found.Code)
+				}
+			} else {
+				var result struct {
+					Result []map[string]string `json:"result"`
+				}
+				if err := json.Unmarshal(found.Body.Bytes(), &result); err != nil || len(result.Result) != 1 || len(result.Result[0]) != 3 || result.Result[0]["username"] != user.Username {
+					t.Fatalf("unexpected lookup %s", found.Body.String())
+				}
+			}
 			for _, path := range []string{"/api/admin/badge-recipients", "/api/admin/badge-recipient-update"} {
 				// An invalid mutation body reaches validation only when both ACLs permit it.
 				body := `{"code":"first_post","action":"invalid","reason":"test"}`

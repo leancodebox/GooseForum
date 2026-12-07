@@ -649,7 +649,11 @@ export interface CategoryDirectoryPayload {
   topicCount: number
 }
 
+export interface UserSearchHit { id: string; username: string; nickname?: string }
+
 export interface MembersPageProps {
+  query?: string
+  results?: UserSearchHit[]
   members: MemberDirectoryPayload[]
   previousUrl: string
   pagination: PaginationPayload

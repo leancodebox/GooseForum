@@ -23,6 +23,7 @@ import type {
   PostWindowPayload,
   ReplyTargetPayload,
   TopicDetailProps,
+  UserSearchHit,
 } from "@gooseforum/client";
 import {
   Ban,
@@ -285,6 +286,16 @@ export function TopicPageView({
     void loadHistory(post.id);
   }, [loadHistory]);
   const replyTarget = posts.find((post) => post.id === replyTargetId) || draftTargets.target(replyTargetId).post;
+  const mentionSuggestions = useMemo(() => {
+    const users = new Map<number, UserSearchHit>();
+    for (const author of [replyTarget?.author, page.topic.author, ...posts.filter(post => !post.isHidden).map(post => post.author), ...page.topic.participants]) {
+      if (!author?.id || !author.username || author.id === layout.viewer.id || users.has(author.id)) continue;
+      users.set(author.id, {id: String(author.id), username: author.username, nickname: author.nickname});
+      if (users.size === 8) break;
+    }
+    return [...users.values()];
+  }, [replyTarget, page.topic.author, page.topic.participants, posts, layout.viewer.id]);
+
   const composerDirty = JSON.stringify(composerValues) !== JSON.stringify(composerBase);
   const composerDirtyRef = useRef(false);
   const allowComposerLeave = useRef(false);
@@ -1094,6 +1105,7 @@ export function TopicPageView({
           sourceVersion={sourceVersion}
           editing={Boolean(editingId)}
           target={replyTarget}
+          mentionSuggestions={mentionSuggestions}
           viewer={layout.viewer}
           topicTitle={page.topic.title}
           busy={composerBusy}

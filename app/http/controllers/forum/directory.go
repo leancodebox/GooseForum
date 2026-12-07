@@ -1,8 +1,11 @@
 package forum
 
 import (
+	"net/url"
 	"strconv"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
@@ -12,6 +15,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/badgeservice"
+	"github.com/leancodebox/GooseForum/app/service/usersearchservice"
 	"github.com/spf13/cast"
 )
 
@@ -41,6 +45,34 @@ func Categories(c *gin.Context) {
 }
 
 func Members(c *gin.Context) {
+	query := strings.TrimSpace(c.Query("q"))
+	if query != "" {
+		if utf8.RuneCountInString(query) > 100 {
+			c.AbortWithStatus(400)
+			return
+		}
+		page := max(1, cast.ToInt(c.Query("page")))
+		if page > 100000 {
+			c.AbortWithStatus(400)
+			return
+		}
+		hits, err := usersearchservice.Search(c.Request.Context(), query, users.DirectorySearch, (page-1)*memberDirectoryPageSize, memberDirectoryPageSize+1)
+		if err != nil {
+			c.AbortWithStatus(500)
+			return
+		}
+		props := MembersPageProps{Query: query, Results: hits, Members: []MemberDirectoryPayload{}}
+		pageURL := func(n int) string { return "/members?" + url.Values{"q": {query}, "page": {strconv.Itoa(n)}}.Encode() }
+		if page > 1 {
+			props.PreviousURL = pageURL(page - 1)
+		}
+		if len(hits) > memberDirectoryPageSize {
+			props.Results = hits[:memberDirectoryPageSize]
+			props.Pagination = PaginationPayload{HasNext: true, NextURL: pageURL(page + 1)}
+		}
+		renderMembers(c, props)
+		return
+	}
 	beforeID := cast.ToUint64(c.Query("before"))
 	afterID := cast.ToUint64(c.Query("after"))
 	if beforeID > 0 {
@@ -64,6 +96,10 @@ func Members(c *gin.Context) {
 		}
 	}
 	props := buildMembersPageProps(result, stats, badgeservice.GetWornBadges(selectedBadges))
+	renderMembers(c, props)
+}
+
+func renderMembers(c *gin.Context, props MembersPageProps) {
 	payload := PagePayload{
 		Component: PageComponentMembers,
 		Props:     props,

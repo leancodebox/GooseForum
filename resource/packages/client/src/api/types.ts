@@ -1,4 +1,4 @@
-import type { AttachmentInfo, AttachmentPolicy } from "../contracts/payload.js"
+import type { AttachmentInfo, AttachmentPolicy, UserSearchHit } from "../contracts/payload.js"
 import type {
   ModerationLogListResponse,
   ModerationReportListResponse,
@@ -276,7 +276,7 @@ export interface GooseSiteApi {
   }
   users: {
 	trustLevel(): Promise<import('../trust.js').TrustProgress>
-    mentions(query: string): Promise<Array<{ id: string; username: string }>>
+    mentions(query: string): Promise<UserSearchHit[]>
     card(userId: number): Promise<UserCardPayload>
     follow(userId: number, following: boolean): Promise<boolean>
     savePrivacy(input: { showActivity: boolean; showTopics: boolean; showFollowing: boolean }): Promise<void>

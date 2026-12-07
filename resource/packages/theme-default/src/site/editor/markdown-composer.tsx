@@ -1,3 +1,5 @@
+import type { UserSearchHit } from "@gooseforum/client";
+import { textareaCaretRect } from "./mention-anchor";
 import { RenderedContent } from "../content/rendered-content";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@gooseforum/ui/components/select";
 import { AttachmentEditor, type AttachmentEditorProps } from "./attachment-editor";
@@ -8,6 +10,7 @@ import {
   useState,
   useEffect,
   useLayoutEffect,
+  useId,
   type ChangeEvent,
   type ClipboardEvent as ReactClipboardEvent,
   type DragEvent as ReactDragEvent,
@@ -37,6 +40,7 @@ import { Button } from "@gooseforum/ui/components/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@gooseforum/ui/components/dropdown-menu";
 import {
   Popover,
+  PopoverAnchor,
   PopoverContent,
   PopoverTrigger,
 } from "@gooseforum/ui/components/popover";
@@ -53,7 +57,7 @@ import {
   mathMarkdown,
   selectedMarkdownFence,
   mentionMarkdown,
-  mentionQuery,
+  sourceMentionQuery,
   visualMarkdownRestriction,
 } from "@gooseforum/markdown";
 import { optimizeImage, validateImage } from "./image";
@@ -103,6 +107,7 @@ export function MarkdownComposer({
   status,
   sourceVersion = 1,
   attachmentEditor,
+  mentionSuggestions = [],
 }: {
   value: string;
   onChange(value: string): void;
@@ -112,6 +117,7 @@ export function MarkdownComposer({
   status?: ReactNode;
   sourceVersion?: 0 | 1;
   attachmentEditor?: AttachmentEditorProps;
+  mentionSuggestions?: UserSearchHit[];
 }) {
   const { t } = useTranslation("site.publish");
   const { t: tServerMessage } = useTranslation("shared.serverMessages");
@@ -170,14 +176,14 @@ export function MarkdownComposer({
   const [query, setQuery] = useState<string | null>(null);
   const [candidateResult, setCandidateResult] = useState<{
     query: string | null;
-    items: Array<{ id: string; username: string }>;
+    items: UserSearchHit[];
   }>({ query: null, items: [] });
-  const candidates = candidateResult.query === query ? candidateResult.items : [];
-  const candidateLoading = query !== null && candidateResult.query !== query;
+  const candidates = query === "" ? mentionSuggestions : candidateResult.query === query ? candidateResult.items : [];
+  const candidateLoading = Boolean(query) && candidateResult.query !== query;
   const [candidateIndex, setCandidateIndex] = useState(0);
   const mentionSelection = useRef<Selection | null>(null);
   useEffect(() => {
-    if (query === null || sourceVersion === 0) return;
+    if (!query || sourceVersion === 0) return;
     const isCurrent = beginMentionRequest();
     const timer = setTimeout(() => {
       void runtime.api.users.mentions(query)
@@ -186,6 +192,56 @@ export function MarkdownComposer({
     }, 200);
     return () => { clearTimeout(timer); };
   }, [beginMentionRequest, query, sourceVersion, runtime]);
+  const mentionListId = useId();
+  const mentionAnchor = useRef<HTMLSpanElement>(null);
+  const mentionList = useRef<HTMLDivElement>(null);
+  const editorArea = useRef<HTMLDivElement>(null);
+  const mentionOpen = query !== null && !preview && sourceVersion === 1;
+  useLayoutEffect(() => {
+    if (!mentionOpen) return;
+    function place() {
+      const anchor = mentionAnchor.current;
+      const area = editorArea.current;
+      if (!anchor || !area) return;
+      const caret = mode === "markdown" && textarea.current ? textareaCaretRect(textarea.current) : visual.current?.mentionCaretRect();
+      if (!caret) return;
+      const box = area.getBoundingClientRect();
+      anchor.style.left = (caret.left - box.left - area.clientLeft) + "px";
+      anchor.style.top = (caret.top - box.top - area.clientTop) + "px";
+      anchor.style.height = Math.max(1, caret.bottom - caret.top) + "px";
+    }
+    place();
+    document.addEventListener("selectionchange", place);
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      document.removeEventListener("selectionchange", place);
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [mentionOpen, value, mode]);
+  useLayoutEffect(() => {
+    if (!mentionOpen) return;
+    const editor = textarea.current ?? editorArea.current?.querySelector<HTMLElement>('[contenteditable="true"]');
+    if (!editor) return;
+    editor.setAttribute("aria-controls", mentionListId);
+    editor.setAttribute("aria-autocomplete", "list");
+    if (candidateIndex < candidates.length) editor.setAttribute("aria-activedescendant", mentionListId + "-" + candidateIndex);
+    return () => {
+      editor.removeAttribute("aria-controls");
+      editor.removeAttribute("aria-autocomplete");
+      editor.removeAttribute("aria-activedescendant");
+    };
+  }, [mentionOpen, mentionListId, candidateIndex, candidates.length, mode]);
+  useEffect(() => {
+    const list = mentionList.current;
+    const item = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!list || !item) return;
+    if (item.offsetTop < list.scrollTop) list.scrollTop = item.offsetTop;
+    else if (item.offsetTop + item.offsetHeight > list.scrollTop + list.clientHeight) {
+      list.scrollTop = item.offsetTop + item.offsetHeight - list.clientHeight;
+    }
+  }, [candidateIndex]);
   function updateQuery(next: string | null) {
     setQuery(next);
     if (next !== query) setCandidateIndex(0);
@@ -193,7 +249,7 @@ export function MarkdownComposer({
   function updateMention(target: HTMLTextAreaElement) {
     if (sourceVersion === 0 || target.selectionStart !== target.selectionEnd) { updateQuery(null); return; }
     const end = target.selectionStart;
-    const match = mentionQuery(target.value.slice(0, end));
+    const match = sourceMentionQuery(target.value, end);
     mentionSelection.current = match ? { start: end - match.length, end } : null;
     updateQuery(match?.query ?? null);
   }
@@ -689,6 +745,7 @@ export function MarkdownComposer({
         )}
       >
         <div
+          ref={editorArea}
           className={cn(
             "relative rounded-lg border bg-background px-3",
             dragging && "ring-2 ring-primary",
@@ -814,13 +871,21 @@ export function MarkdownComposer({
               />
             )}
           </div>
-          {query!==null && !preview && sourceVersion===1 ? (
-            <div className="border-t py-1" role="listbox" aria-label={t("mentionUsers")}>
-              {candidateLoading ? <p className="px-2 py-1 text-sm text-muted-foreground">{t("mentionLoading")}</p> : candidates.length ? candidates.map((user,index)=>(
-                <button key={user.id} type="button" role="option" aria-selected={index===candidateIndex} className={cn("block w-full px-2 py-1.5 text-left text-sm hover:bg-muted focus-visible:bg-muted",index===candidateIndex&&"bg-muted")} onMouseDown={(event)=>event.preventDefault()} onClick={()=>selectMention(user)}>@{user.username}</button>
-              )) : <p className="px-2 py-1 text-sm text-muted-foreground">{t("mentionEmpty")}</p>}
-            </div>
-          ) : null}
+          {mentionOpen && <Popover open onOpenChange={open => { if (!open) updateQuery(null); }}>
+            <PopoverAnchor asChild><span ref={mentionAnchor} aria-hidden className="pointer-events-none absolute w-px" /></PopoverAnchor>
+            <PopoverContent ref={mentionList} align="start" collisionPadding={8} hideWhenDetached
+              className="z-[100] max-h-[min(15rem,var(--radix-popover-content-available-height))] w-56 max-w-[calc(100vw-1rem)] gap-0 overflow-y-auto p-1"
+              id={mentionListId} role="listbox" aria-label={t("mentionUsers")}
+              onOpenAutoFocus={event => event.preventDefault()} onCloseAutoFocus={event => event.preventDefault()}
+              onInteractOutside={event => { if (editorArea.current?.contains(event.target as Node)) event.preventDefault(); }}>
+              {candidates.length ? candidates.map((user, index) =>
+                <button key={user.id} id={mentionListId + "-" + index} type="button" tabIndex={-1} role="option" aria-selected={index === candidateIndex}
+                  className={cn("w-full truncate rounded px-2 py-1.5 text-left text-sm hover:bg-muted", index === candidateIndex && "bg-muted")}
+                  onMouseDown={event => event.preventDefault()} onClick={() => selectMention(user)}>{user.nickname && user.nickname !== user.username && <span className="mr-1.5">{user.nickname}</span>}@{user.username}</button>
+              ) : <p role="status" className="px-2 py-1.5 text-sm text-muted-foreground">{t(!query ? "mentionPrompt" : candidateLoading ? "mentionLoading" : "mentionEmpty")}</p>}
+            </PopoverContent>
+          </Popover>}
+
         </div>
         {error ? <p className="mt-2 text-sm text-destructive">{error}</p> : null}
         {message ? <p className="mt-2 text-sm text-success">{message}</p> : null}

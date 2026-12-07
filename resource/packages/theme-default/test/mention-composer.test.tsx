@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { GooseSiteApi } from "@gooseforum/client";
@@ -7,9 +7,15 @@ import { GooseRuntimeProvider, type GooseRuntime } from "@gooseforum/runtime";
 import { GooseI18nProvider } from "@gooseforum/runtime/i18n";
 import { MarkdownComposer } from "../src/site/editor/markdown-composer";
 
-afterEach(cleanup);
+// jsdom has no viewport layout. Give the caret popover a visible clipping area.
+beforeEach(() => {
+  vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(1024);
+  vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(768);
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => new DOMRect(20, 20, 200, 24));
+});
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-function show() {
+function show(mentionSuggestions?: {id: string; username: string}[]) {
   const mentions = vi.fn().mockResolvedValue([{ id: "12", username: "alice" }]);
   const runtime = {
     api: { users: { mentions } } as unknown as GooseSiteApi,
@@ -22,7 +28,7 @@ function show() {
     const [version, setVersion] = useState<0 | 1>(1);
     return <>
       <button type="button" onClick={() => setVersion(0)}>Legacy syntax</button>
-      <MarkdownComposer value={value} onChange={setValue} sourceVersion={version} />
+      <MarkdownComposer mentionSuggestions={mentionSuggestions} value={value} onChange={setValue} sourceVersion={version} />
     </>;
   }
   render(<GooseI18nProvider locale="en"><GooseRuntimeProvider runtime={runtime}><Editor /></GooseRuntimeProvider></GooseI18nProvider>);
@@ -68,4 +74,15 @@ it("does not insert a hidden candidate after switching to legacy syntax", async 
   fireEvent(source, enter);
   expect(enter.defaultPrevented).toBe(false);
   expect(source.value).toBe("@ali");
+});
+
+it("offers discussion participants immediately and leaves empty queries local", async () => {
+  const mentions = show([{id: "9", username: "replyTarget"}]);
+  await userEvent.click(screen.getByRole("radio", { name: "Markdown" }));
+  const source = screen.getByRole<HTMLTextAreaElement>("textbox");
+  await userEvent.type(source, "@");
+  expect(await screen.findByRole("option", {name: "@replyTarget"})).toBeTruthy();
+  await userEvent.keyboard("{Enter}");
+  expect(source.value).toBe('[mention user="9"]@replyTarget[/mention]');
+  expect(mentions).not.toHaveBeenCalled();
 });

@@ -54,7 +54,7 @@ func UpdateUsernameByVersion(userID, version uint64, username string) error {
 	if err := CheckIdentityAvailable(username, "", userID); err != nil {
 		return err
 	}
-	result := db.Where("id = ? AND token_version = ?", userID, version).Updates(map[string]any{"username": username, "username_lower": identityKey(username)})
+	result := db.Model(&EntityComplete{}).Where("id = ? AND token_version = ?", userID, version).Updates(map[string]any{"username": username, "username_lower": identityKey(username)})
 	if result.Error != nil {
 		return identityWriteError(result.Error, username, "", userID)
 	}

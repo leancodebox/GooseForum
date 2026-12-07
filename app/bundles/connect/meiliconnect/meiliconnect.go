@@ -12,6 +12,11 @@ var (
 )
 
 func getClient() meilisearch.ServiceManager {
+	// The test database is isolated; its account and topic changes must not be
+	// sent to a developer's configured indexes. Integration tests inject a client.
+	if preferences.IsTestMode() {
+		return nil
+	}
 	url := preferences.Get("meilisearch.url")
 	if url == "" {
 		return nil

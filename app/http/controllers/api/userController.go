@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/leancodebox/GooseForum/app/service/usersearchservice"
+
 	"github.com/leancodebox/GooseForum/app/bundles/captchaOpt"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 	"github.com/leancodebox/GooseForum/app/models/forum/userFollow"
@@ -184,6 +186,7 @@ func EditUsername(req component.BetterRequest[EditUsernameReq]) component.Respon
 	if err != nil {
 		return component.FailResponseCode(component.MessageUserUpdateFailed, nil)
 	}
+	usersearchservice.Sync(userEntity.Id)
 	if current, err := users.Get(userEntity.Id); err == nil {
 		userservice.RefreshUserCaches(&current)
 	}
@@ -208,6 +211,7 @@ func EditUserInfo(req component.BetterRequest[EditUserInfoReq]) component.Respon
 		return component.FailResponseCode(component.MessageUserFetchFailed, nil)
 	}
 
+	nicknameChanged := userEntity.Nickname != req.Params.Nickname
 	userEntity.Nickname = req.Params.Nickname
 	if req.Params.Bio != "" {
 		userEntity.Bio = req.Params.Bio
@@ -225,6 +229,9 @@ func EditUserInfo(req component.BetterRequest[EditUserInfoReq]) component.Respon
 	err = userservice.SaveUser(&userEntity)
 	if err != nil {
 		return component.FailResponseCode(component.MessageUserUpdateFailed, nil)
+	}
+	if nicknameChanged {
+		usersearchservice.Sync(userEntity.Id)
 	}
 	return component.SuccessResponseCode("更新成功", component.MessageUserUpdateSuccess, nil)
 }

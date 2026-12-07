@@ -1,7 +1,6 @@
 package users
 
 import (
-	"strings"
 	"time"
 )
 
@@ -26,11 +25,5 @@ func MentionIdentities(ids []uint64, names []string) ([]MentionIdentity, error) 
 		keys[i] = identityKey(name)
 	}
 	err := builder().Model(&EntityComplete{}).Where("id IN ? OR username_lower IN ?", ids, keys).Find(&result).Error
-	return result, err
-}
-func MentionCandidates(prefix string) ([]MentionIdentity, error) {
-	var result []MentionIdentity
-	prefix = strings.ToLower(prefix)
-	err := builder().Model(&EntityComplete{}).Where("username_lower >= ? AND username_lower < ?", prefix, prefix+"~").Where("restriction_status IN ? OR restriction_status = '' OR restriction_until <= ?", []string{RestrictionNormal, RestrictionSuspended}, time.Now()).Order("username_lower ASC").Limit(8).Find(&result).Error
 	return result, err
 }
