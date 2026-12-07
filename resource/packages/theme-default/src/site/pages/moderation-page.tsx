@@ -126,9 +126,11 @@ export function ModerationPageView({ page }: { page: ModerationPageProps }) {
     },
     [beginReportRequest, reportCursor, reportStatus, runtime.api.moderation, serverError, t],
   );
+  const logLoadingRef = useRef(false);
   const loadLogs = useCallback(
     async (reset = false) => {
-      if (logLoading) return;
+      if (logLoadingRef.current) return;
+      logLoadingRef.current = true;
       setLogLoading(true);
       setLogError("");
       try {
@@ -147,15 +149,15 @@ export function ModerationPageView({ page }: { page: ModerationPageProps }) {
           serverError(reason, t("logs.loadFailed")),
         );
       } finally {
+        logLoadingRef.current = false;
         setLogLoading(false);
       }
     },
-    [logCursor, logLoading, runtime.api.moderation, serverError, t],
+    [logCursor, runtime.api.moderation, serverError, t],
   );
   useEffect(() => {
     if (tab === "reports" && !reportLoaded) void loadReports(true);
-    if (tab === "logs" && !logLoaded) void loadLogs(true);
-  }, [loadLogs, loadReports, logLoaded, reportLoaded, tab]);
+  }, [loadReports, reportLoaded, tab]);
 
   function changeReportStatus(status: ReportStatus) {
     if (status === reportStatus) return;
@@ -216,7 +218,10 @@ export function ModerationPageView({ page }: { page: ModerationPageProps }) {
       <PageHeader compact title={t("title")} description={t("description")} />
       <Tabs
         value={tab}
-        onValueChange={(value) => setTab(value as ConsoleTab)}
+        onValueChange={(value) => {
+          setTab(value as ConsoleTab);
+          if (value === "logs" && !logLoaded) void loadLogs(true);
+        }}
         className="gap-0 px-4 lg:px-0"
       >
         <div className="min-w-0">

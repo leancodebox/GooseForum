@@ -35,7 +35,8 @@ export function LinksManagementPage({ api, text }: { api: GooseAdminApi; text: T
   const [groups, setGroups] = useState<EditorGroup[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const error = loadError === null ? '' : loadError || text('loadFailed')
   useAdminPageReady(loading, error)
   const [groupDialog, setGroupDialog] = useState<GroupDialog | null>(null)
   const [linkDialog, setLinkDialog] = useState<LinkDialog | null>(null)
@@ -43,7 +44,7 @@ export function LinksManagementPage({ api, text }: { api: GooseAdminApi; text: T
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
 
   const beginRequest = useLatestRequest();
-  const load = useCallback(async () => { const isCurrent = beginRequest(); setLoading(true); setError(''); try { const result = await api.pages.links(); if (isCurrent()) setGroups(normalizeGroups(result)) } catch (reason) { if (isCurrent()) setError(errorMessage(reason, text('loadFailed'))) } finally { if (isCurrent()) setLoading(false) } }, [api, text, beginRequest]);
+  const load = useCallback(async () => { const isCurrent = beginRequest(); setLoading(true); setLoadError(null); try { const result = await api.pages.links(); if (isCurrent()) setGroups(normalizeGroups(result)) } catch (reason) { if (isCurrent()) setLoadError(errorMessage(reason, '')) } finally { if (isCurrent()) setLoading(false) } }, [api, beginRequest]);
   useEffect(() => { void load() }, [load])
   async function persist(next: FriendLinkGroup[]) { const normalized = normalizeGroups(next); setGroups(normalized); setSaving(true); try { await api.pages.saveLinks(normalized.map(group => ({ ...withoutEditorId(group), links: group.links.map(withoutEditorId) }))); toast.success(text('saved')) } catch (reason) { toast.error(errorMessage(reason, text('saveFailed'))); await load() } finally { setSaving(false) } }
 

@@ -1,3 +1,4 @@
+import { useLatestRequest } from '@gooseforum/runtime'
 import { useAdminPageReady } from '../page-ready'
 import { errorMessage } from '../error-message'
 import { AdminPage } from '../components/admin-page'
@@ -27,17 +28,20 @@ export function OptRecordsManagementPage({ api, text, locale }: { api: GooseAdmi
   useAdminPageReady(loading, error)
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
 
+  const beginRequest = useLatestRequest()
   const load = useCallback(async () => {
+    const isCurrent = beginRequest()
     setLoading(true); setError('')
     try {
       const result = await api.audit.records({ page, pageSize })
+      if (!isCurrent()) return
       setItems(result.list || []); setTotal(result.total || 0)
       setPage((result.page ?? page - 1) + 1)
       setPageSize(result.pageSize || result.size || pageSize)
     } catch (reason) {
-      setError(errorMessage(reason, text('loadFailed')))
-    } finally { setLoading(false) }
-  }, [api, page, pageSize, text])
+      if (isCurrent()) setError(errorMessage(reason, text('loadFailed')))
+    } finally { if (isCurrent()) setLoading(false) }
+  }, [api, beginRequest, page, pageSize, text])
 
   useEffect(() => { void load() }, [load])
 

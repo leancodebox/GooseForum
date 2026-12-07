@@ -1546,6 +1546,25 @@ describe("AppShell and static pages", () => {
     expect(activeCategory.querySelector("span")?.style.backgroundColor).toBe("rgb(130, 65, 214)");
   });
 
+  it("waits for user action after the first moderation log request fails", async () => {
+    const logs = vi.fn().mockRejectedValueOnce(new Error("log request failed"))
+      .mockResolvedValue({ items: [], nextCursor: 0, hasNext: false });
+    const props: ModerationPageProps = {
+      categoryTabs: [], topics: [],
+      pagination: { page: 1, nextPage: 2, hasNext: false, nextUrl: "" },
+    };
+    const { user } = renderPage(payload("moderation.index", props), {
+      moderation: { logs, reports: vi.fn().mockResolvedValue({ items: [], hasNext: false, nextCursor: 0 }) } as unknown as GooseSiteApi["moderation"],
+    });
+    await user.click(await screen.findByRole("tab", { name: "操作日志" }));
+    expect(logs).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    await user.click(screen.getByRole("tab", { name: "封禁记录" }));
+    await user.click(screen.getByRole("tab", { name: "操作日志" }));
+    expect(logs).toHaveBeenCalledTimes(2);
+    expect(await screen.findByText("暂无操作日志")).toBeTruthy();
+  });
+
   it("ignores an older open report response after switching to closed", async () => {
     let resolveOpen!: (value: { items: ModerationReportItem[]; nextCursor: number; hasNext: boolean }) => void;
     const reports = vi.fn()
