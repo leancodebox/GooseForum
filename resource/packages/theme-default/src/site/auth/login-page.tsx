@@ -31,7 +31,7 @@ import { Field, FieldGroup, FieldLabel } from '@gooseforum/ui/components/field'
 import { Input } from '@gooseforum/ui/components/input'
 import { Spinner } from '@gooseforum/ui/components/spinner'
 import { Tabs, TabsList, TabsTrigger } from '@gooseforum/ui/components/tabs'
-import { useGooseRuntime } from '@gooseforum/runtime'
+import { useGooseRuntime, useLatestRequest } from '@gooseforum/runtime'
 import { useServerErrorMessage } from '@gooseforum/runtime/i18n/server-error'
 import { AuthBrand } from './auth-brand'
 import { DropdownMenu, DropdownMenuContent } from '@gooseforum/ui/components/dropdown-menu'
@@ -74,21 +74,25 @@ export function LoginPageView({ layout, page }: LoginPageViewProps) {
   })
   const [forgotForm, setForgotForm] = useState({ email: '', captcha: '' })
 
+  const beginCaptchaRequest = useLatestRequest()
   const refreshCaptcha = useCallback(async () => {
+    const isCurrent = beginCaptchaRequest()
     setCaptchaLoading(true)
     try {
       const nextCaptcha = await runtime.api.auth.captcha()
-      setCaptcha({ id: nextCaptcha.captchaId, image: nextCaptcha.captchaImg })
+      if (isCurrent()) setCaptcha({ id: nextCaptcha.captchaId, image: nextCaptcha.captchaImg })
     } catch (nextError) {
-      setError(resolveError(nextError, t('validation.captchaLoadFailed')))
+      if (isCurrent()) setError(resolveError(nextError, t('validation.captchaLoadFailed')))
     } finally {
-      setCaptchaLoading(false)
+      if (isCurrent()) setCaptchaLoading(false)
     }
-  }, [resolveError, runtime.api.auth, t])
+  }, [beginCaptchaRequest, resolveError, runtime.api.auth, t])
 
   useEffect(() => {
-    if (needsImage) void refreshCaptcha()
-  }, [refreshCaptcha, needsImage])
+    if (!needsImage) return
+    void refreshCaptcha()
+    return () => { beginCaptchaRequest() }
+  }, [beginCaptchaRequest, refreshCaptcha, needsImage])
 
   function switchMode(nextMode: Mode) {
     setMode(nextMode)

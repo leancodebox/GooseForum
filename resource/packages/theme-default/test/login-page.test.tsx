@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { GooseClientError, type GooseSiteApi, type LayoutPayload, type LoginPageProps } from '@gooseforum/client'
 import { createGooseI18n, GooseI18nProvider } from '@gooseforum/runtime/i18n'
@@ -123,6 +123,24 @@ describe('LoginPageView', () => {
     await user.type(screen.getByLabelText('Captcha'), '1234')
     await user.click(screen.getByRole('button', { name: 'Send reset email' }))
     expect(auth.forgotPassword).toHaveBeenCalledWith('member@example.com', { captchaId: 'captcha-id', captchaCode: '1234' })
+  })
+
+  it('keeps the newest captcha when a previous refresh finishes later', async () => {
+    const { auth, user } = renderLogin()
+    await screen.findByRole('img', { name: '验证码' })
+    let finishFirst!: (result: { captchaId: string, captchaImg: string }) => void
+    const first = new Promise<{ captchaId: string, captchaImg: string }>(resolve => { finishFirst = resolve })
+    auth.captcha.mockReturnValueOnce(first).mockResolvedValueOnce({ captchaId: 'new', captchaImg: '/new.png' })
+    const refresh = screen.getByRole('button', { name: '刷新验证码' })
+    await user.click(refresh)
+    await user.click(refresh)
+    const image = await screen.findByRole('img', { name: '验证码' })
+    expect(image.getAttribute('src')).toBe('/new.png')
+    await act(async () => {
+      finishFirst({ captchaId: 'old', captchaImg: '/old.png' })
+      await first
+    })
+    expect(image.getAttribute('src')).toBe('/new.png')
   })
 
   it('loads and refreshes the captcha through the runtime API', async () => {

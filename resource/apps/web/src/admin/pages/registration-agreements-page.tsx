@@ -26,7 +26,8 @@ export function RegistrationAgreementsPage({ api, title, text, editorText }: Pro
   const [saving, setSaving] = useState(false);
   const [editorBusy, setEditorBusy] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const error = loadError === null ? "" : loadError || text("loadFailed");
   useAdminPageReady(loading, error);
 
   useEffect(() => {
@@ -35,18 +36,19 @@ export function RegistrationAgreementsPage({ api, title, text, editorText }: Pro
       try {
         const result = await api.settings.agreements();
         if (active) {
+          setLoadError(null);
           setTranslations(result.agreements);
           setLocale(result.defaultLocale);
         }
       } catch (reason) {
-        if (active) setError(errorMessage(reason, text("loadFailed")));
+        if (active) setLoadError(errorMessage(reason, ""));
       } finally {
         if (active) setLoading(false);
       }
     }
     void load();
     return () => { active = false; };
-  }, [api, text]);
+  }, [api]);
 
   const pair = translations[locale];
   const document = pair?.[kind];
