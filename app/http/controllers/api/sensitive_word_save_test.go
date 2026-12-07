@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
+	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/sensitiveWord"
 	"github.com/leancodebox/GooseForum/app/service/sensitivewordservice"
 )
@@ -48,4 +49,57 @@ func TestSensitiveWordEditPersistsOnlySelectedRule(t *testing.T) {
 	if err != nil || untouched.Word != other.Word || untouched.Action != other.Action || !untouched.Enabled {
 		t.Fatalf("another rule changed: %+v, %v", untouched, err)
 	}
+}
+
+func TestExternalModerationPageConfig(t *testing.T) {
+	db := setupAdminTopicTestDB(t)
+	if err := db.AutoMigrate(&pageConfig.Entity{}); err != nil {
+		t.Fatal(err)
+	}
+	old := pageConfig.GetByPageType(pageConfig.SensitiveWordSettings)
+	t.Cleanup(func() {
+		if old.Id == 0 {
+			db.Where("page_type = ?", pageConfig.SensitiveWordSettings).Delete(&pageConfig.Entity{})
+		} else {
+			_ = pageConfig.SaveConfig(pageConfig.SensitiveWordSettings, old.Config)
+		}
+		sensitivewordservice.ClearConfigCache()
+	})
+	settings := pageConfig.SensitiveWordConfig{Provider: "external", URL: "https://example.com/check", Token: "secret"}
+	save := func(clear bool) {
+		t.Helper()
+		if resp := SaveSensitiveWordSettings(component.BetterRequest[SaveSensitiveWordSettingsReq]{Params: SaveSensitiveWordSettingsReq{Settings: settings, ClearToken: clear}}); resp.Data.Code != component.SUCCESS {
+			t.Fatalf("save failed: %v", resp.Data.Code)
+		}
+	}
+	save(false)
+	if cfg := sensitivewordservice.Config(); !cfg.Enabled || cfg.Provider != "external" || cfg.Token != "secret" {
+		t.Fatal("external settings not active")
+	}
+	res := GetSensitiveWordSettings(component.BetterRequest[component.Null]{}).Data.Result.(component.DataMap)
+	if res["settings"].(pageConfig.SensitiveWordConfig).Token != "" || res["hasToken"] != true {
+		t.Fatal("unexpected token disclosure or presence flag")
+	}
+	settings.Token = ""
+	save(false)
+	if sensitivewordservice.Config().Token != "secret" {
+		t.Fatal("stored token lost")
+	}
+	save(true)
+	if sensitivewordservice.Config().Token != "" {
+		t.Fatal("stored token not cleared")
+	}
+	settings.Provider = "local"
+	save(false)
+	if sensitivewordservice.Enabled() {
+		t.Fatal("local disabled setting not restored")
+	}
+	if err := pageConfig.SaveConfig(pageConfig.SensitiveWordSettings, `{"provider":"external","url":42}`); err != nil {
+		t.Fatal(err)
+	}
+	sensitivewordservice.ClearConfigCache()
+	if _, err := sensitivewordservice.ReviewConfig(); err == nil || !sensitivewordservice.Enabled() {
+		t.Fatal("invalid settings must keep content pending")
+	}
+
 }

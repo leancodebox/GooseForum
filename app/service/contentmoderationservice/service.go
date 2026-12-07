@@ -1,6 +1,7 @@
 package contentmoderationservice
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"time"
@@ -13,16 +14,27 @@ import (
 
 // ReviewTopic evaluates a worker snapshot. Persist it only if the queued
 // content version is still current.
-func ReviewTopic(topic *topics.Entity, post *posts.Entity) {
+func ReviewTopic(ctx context.Context, topic *topics.Entity, post *posts.Entity) error {
+	config, err := sensitivewordservice.ReviewConfig()
+	if err != nil {
+		return err
+	}
+	review := topic.Status == 1 && config.Enabled
+	var title, body sensitivewordservice.Result
+	if review {
+		results, err := sensitivewordservice.CheckItems(ctx, config, sensitivewordservice.Item{Key: "title", Text: topic.Title}, sensitivewordservice.Item{Key: "body", Text: post.Content})
+		if err != nil {
+			return err
+		}
+		title, body = results["title"], results["body"]
+	}
 	previouslyRejected := post.ModerationStatus == "rejected" || post.ModerationStatus == "pending" || post.ModerationStatus == "denied"
 	topic.ModerationVersion++
 	post.ModerationVersion++
 	topic.ModerationStatus, topic.ModerationReason, topic.ModeratedAt = "none", "", nil
 	post.ModerationStatus, post.ModerationReason, post.ModeratedAt = "none", "", nil
 	// Drafts are private and must never be published by moderation.
-	if topic.Status == 1 && sensitivewordservice.Enabled() {
-		title := sensitivewordservice.Check(topic.Title)
-		body := sensitivewordservice.Check(post.Content)
+	if review {
 		topic.Title, post.Content = title.Content, body.Content
 		topic.ModerationStatus = "approved"
 		if !title.Passed || !body.Passed {
@@ -43,9 +55,23 @@ func ReviewTopic(topic *topics.Entity, post *posts.Entity) {
 	topic.FirstImageURL = markdown2html.ExtractFirstImageURLVersion(post.Content, post.SourceVersion)
 	post.RenderedHTML = markdown2html.PostMarkdownToHTMLVersion(post.Content, post.SourceVersion)
 	post.RenderedVersion = markdown2html.GetPostVersion()
+	return nil
 }
 
-func ReviewPost(post *posts.Entity) {
+func ReviewPost(ctx context.Context, post *posts.Entity) error {
+	config, err := sensitivewordservice.ReviewConfig()
+	if err != nil {
+		return err
+	}
+	review := config.Enabled
+	var result sensitivewordservice.Result
+	if review {
+		results, err := sensitivewordservice.CheckItems(ctx, config, sensitivewordservice.Item{Key: "body", Text: post.Content})
+		if err != nil {
+			return err
+		}
+		result = results["body"]
+	}
 	if post.WasPublished() && post.PublishedAt == nil {
 		publishedAt := post.CreatedAt
 		post.PublishedAt = &publishedAt
@@ -56,8 +82,7 @@ func ReviewPost(post *posts.Entity) {
 	if previouslyRejected {
 		post.ProcessStatus = 0
 	}
-	if sensitivewordservice.Enabled() {
-		result := sensitivewordservice.Check(post.Content)
+	if review {
 		post.Content = result.Content
 		post.ModerationStatus = "approved"
 		if !result.Passed {
@@ -73,6 +98,7 @@ func ReviewPost(post *posts.Entity) {
 	}
 	post.RenderedHTML = markdown2html.PostMarkdownToHTMLVersion(post.Content, post.SourceVersion)
 	post.RenderedVersion = markdown2html.GetPostVersion()
+	return nil
 }
 
 func boundedReason(reason string) string {

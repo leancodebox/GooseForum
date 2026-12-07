@@ -5,6 +5,7 @@ import (
 	"errors"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 	"log/slog"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -1294,12 +1295,18 @@ func SaveSecuritySettings(req component.BetterRequest[SaveSecuritySettingsReq]) 
 }
 
 type SaveSensitiveWordSettingsReq struct {
-	Settings pageConfig.SensitiveWordConfig `json:"settings" validate:"required"`
+	ClearToken bool                           `json:"clearToken"`
+	Settings   pageConfig.SensitiveWordConfig `json:"settings" validate:"required"`
 }
 
 func GetSensitiveWordSettings(req component.BetterRequest[component.Null]) component.Response {
-	config := hotdataserve.SensitiveWordSettings()
-	return successDataMap("settings", config)
+	config, err := hotdataserve.SensitiveWordSettings()
+	if err != nil {
+		return component.FailResponseCode(component.MessageOperationFailed, nil)
+	}
+	hasToken := config.Token != ""
+	config.Token = ""
+	return component.SuccessResponse(component.DataMap{"settings": config, "hasToken": hasToken})
 }
 
 func SaveSensitiveWordSettings(req component.BetterRequest[SaveSensitiveWordSettingsReq]) component.Response {
@@ -1307,7 +1314,30 @@ func SaveSensitiveWordSettings(req component.BetterRequest[SaveSensitiveWordSett
 	if err := contentmoderationservice.ValidateMode(config.Mode); err != nil {
 		config.Mode = pageConfig.ModerationAfterReview
 	}
-	return savePageConfig(pageConfig.SensitiveWordSettings, config)
+	if config.Provider == "" {
+		config.Provider = "local"
+	}
+	if config.Provider != "local" && config.Provider != "external" {
+		return component.FailResponseCode(component.MessageRequestInvalidParams, nil)
+	}
+	if config.Provider == "external" {
+		target, err := url.ParseRequestURI(config.URL)
+		if err != nil || (target.Scheme != "http" && target.Scheme != "https") || target.Hostname() == "" || target.User != nil {
+			return component.FailResponseCode(component.MessageRequestInvalidParams, nil)
+		}
+	}
+	_, _, err := pageConfig.EditConfig(pageConfig.SensitiveWordSettings, defaultconfig.GetDefaultSensitiveWordConfig(), func(previous *pageConfig.SensitiveWordConfig) bool {
+		next := config
+		if next.Token == "" && !req.Params.ClearToken && next.URL == previous.URL {
+			next.Token = previous.Token
+		}
+		*previous = next
+		return true
+	})
+	if err != nil {
+		return configSaveResult(err)
+	}
+	return pageConfigSaved()
 }
 
 func SensitiveWordList(req component.BetterRequest[component.Null]) component.Response {

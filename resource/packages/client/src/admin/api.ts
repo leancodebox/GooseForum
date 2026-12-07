@@ -53,8 +53,11 @@ export function createAdminApi(http: GooseHttpClient): GooseAdminApi {
       saveAnnouncement: (settings) => post(http, '/api/admin/save-announcement', { settings }),
       httpNotify: () => http.request('/api/admin/http-notify-settings'),
       saveHttpNotify: (settings) => post(http, '/api/admin/save-http-notify-settings', { settings }),
-      sensitiveWordSettings: async () => (await http.request<{ settings: import('./types.js').SensitiveWordSettings }>('/api/admin/sensitive-word-settings')).settings,
-      saveSensitiveWordSettings: (settings) => post(http, '/api/admin/save-sensitive-word-settings', { settings }),
+      sensitiveWordSettings: async () => {
+        const { settings, hasToken } = await http.request<{ settings: import('./types.js').SensitiveWordSettings; hasToken: boolean }>('/api/admin/sensitive-word-settings')
+        return { ...settings, hasToken }
+      },
+      saveSensitiveWordSettings: ({ hasToken: _hasToken, ...settings }, clearToken) => post(http, '/api/admin/save-sensitive-word-settings', { settings, clearToken }),
       sensitiveWords: async () => (await http.request<{ words: import('./types.js').SensitiveWord[] | null }>('/api/admin/sensitive-words')).words || [],
       saveSensitiveWord: async (word) => (await post<{ word: import('./types.js').SensitiveWord }>(http, '/api/admin/sensitive-word-save', { word })).word,
       deleteSensitiveWord: (id) => post(http, '/api/admin/sensitive-word-delete', { id }),

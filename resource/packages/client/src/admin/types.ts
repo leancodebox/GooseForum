@@ -190,7 +190,7 @@ export interface AnnouncementItemConfig { id: string; title: string; content: st
 export interface AnnouncementConfig { enabled: boolean; content: string; publishedAt?: number | string; items?: AnnouncementItemConfig[] }
 export interface HttpNotifyEndpoint { id:string;name:string;enabled:boolean;url:string;secret:string;events:string[];timeoutSeconds:number;failureCount:number;lastError:string;abnormalTerminated:boolean }
 export interface HttpNotifySettings { enabled:boolean;endpoints:HttpNotifyEndpoint[] }
-export interface SensitiveWordSettings { enabled:boolean;mode:'after_review'|'visible_then_review' }
+export interface SensitiveWordSettings { provider?:'local'|'external';url?:string;token?:string;hasToken?:boolean;enabled:boolean;mode:'after_review'|'visible_then_review' }
 export interface SensitiveWord { id:number;word:string;action:'reject'|'replace'|'record';replacement:string;enabled:boolean }
 export interface OAuthProviderSettings { key:string;displayName:string;kind:string;enabled:boolean;clientId:string;clientSecret?:string;clientSecretConfigured:boolean;clearClientSecret?:boolean;callbackUrl:string;discoveryUrl?:string;scopes?:string[] }
 export interface OAuthSettings { siteUrl:string;providers:OAuthProviderSettings[] }
@@ -423,7 +423,7 @@ export interface GooseAdminApi {
     httpNotify(): Promise<HttpNotifySettings>
     saveHttpNotify(settings: HttpNotifySettings): Promise<unknown>
     sensitiveWordSettings(): Promise<SensitiveWordSettings>
-    saveSensitiveWordSettings(settings: SensitiveWordSettings): Promise<unknown>
+    saveSensitiveWordSettings(settings: SensitiveWordSettings, clearToken?: boolean): Promise<unknown>
     sensitiveWords(): Promise<SensitiveWord[]>
     saveSensitiveWord(word: SensitiveWord): Promise<SensitiveWord>
     deleteSensitiveWord(id: number): Promise<unknown>

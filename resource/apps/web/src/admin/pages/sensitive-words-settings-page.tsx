@@ -54,10 +54,17 @@ export function SensitiveWordsSettingsPage({
     enabled: false,
     mode: "after_review",
   });
+  const [clearToken, setClearToken] = useState(false);
+  const [editingToken, setEditingToken] = useState(false);
+  const [savedURL, setSavedURL] = useState("");
+  const method = settings.provider === "external" ? "external" : settings.enabled ? "local" : "off";
+  const urlChanged = (settings.url ?? "") !== savedURL;
+  const keepToken = settings.hasToken && !clearToken && !urlChanged;
   const [words, setWords] = useState<SensitiveWord[]>([]);
   const [editor, setEditor] = useState(blank);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
   const reportLoadError = useAdminPageLoadError(loading, toast.error)
   const [saving, setSaving] = useState(false);
@@ -68,12 +75,12 @@ export function SensitiveWordsSettingsPage({
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [a, b] = await Promise.all([
-        api.settings.sensitiveWordSettings(),
-        api.settings.sensitiveWords(),
-      ]);
+      const a = await api.settings.sensitiveWordSettings();
       setSettings(a);
-      setWords(b);
+      setSavedURL(a.url ?? "");
+      setEditingToken(false);
+      setClearToken(false);
+      setSettingsLoaded(true);
     } catch (r) {
       reportLoadError(errorMessage(r, tr.current("loadFailed")));
     } finally {
@@ -83,6 +90,15 @@ export function SensitiveWordsSettingsPage({
   useEffect(() => {
     void load();
   }, [load]);
+  useEffect(() => {
+    if (!settingsLoaded || method !== "local") return;
+    let active = true;
+    api.settings.sensitiveWords().then(
+      (items) => { if (active) setWords(items); },
+      (err) => { if (active) toast.error(errorMessage(err, tr.current("loadFailed"))); },
+    );
+    return () => { active = false; };
+  }, [api, method, settingsLoaded]);
   const filtered = useMemo(
     () =>
       words.filter((x) => `${x.word} ${x.replacement}`.includes(search.trim())),
@@ -92,7 +108,12 @@ export function SensitiveWordsSettingsPage({
   async function saveSettings() {
     setSaving(true);
     try {
-      await api.settings.saveSensitiveWordSettings(settings);
+      await api.settings.saveSensitiveWordSettings(settings, clearToken);
+      const saved = await api.settings.sensitiveWordSettings();
+      setSettings(saved);
+      setSavedURL(saved.url ?? "");
+      setEditingToken(false);
+      setClearToken(false);
       toast.success(text("saved"));
     } catch (r) {
       toast.error(errorMessage(r, text("saveFailed")));
@@ -150,57 +171,95 @@ export function SensitiveWordsSettingsPage({
       <header className="flex items-center justify-between">
         <div>
           <h2 className="text-lg font-semibold">{text("sensitive")}</h2>
-          <p className="text-xs text-muted-foreground">
-            {text("sensitiveHint")}
-          </p>
+
         </div>
         <Button
           size="sm"
-          disabled={loading || saving}
+          disabled={!settingsLoaded || loading || saving}
           onClick={() => void saveSettings()}
         >
           <Save data-icon="inline-start" />
           {text("save")}
         </Button>
       </header>
-      <section className="flex flex-wrap items-center gap-6 rounded-lg border p-3">
-        <Field orientation="horizontal" className="w-auto">
-          <Switch
-            checked={settings.enabled}
-            disabled={loading}
-            onCheckedChange={(enabled) => setSettings({ ...settings, enabled })}
-          />
-          <FieldLabel>{text("enabled")}</FieldLabel>
-        </Field>
-        <Field orientation="horizontal" className="w-auto">
-          <FieldLabel>{text("mode")}</FieldLabel>
-          <Select
-            value={settings.mode}
-            onValueChange={(mode) =>
-              setSettings({
-                ...settings,
-                mode: mode as SensitiveWordSettings["mode"],
-              })
-            }
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="after_review">
-                  {text("afterReview")}
-                </SelectItem>
-                <SelectItem value="visible_then_review">
-                  {text("visibleThenReview")}
-                </SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </Field>
-        <FieldDescription>{text("asyncHint")}</FieldDescription>
-      </section>
-      <section className="overflow-hidden rounded-lg border">
+      <fieldset disabled={!settingsLoaded || loading || saving} className="min-w-0 space-y-5 rounded-lg border p-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor="detector-method">{text("method")}</FieldLabel>
+            <Select value={method} disabled={!settingsLoaded || loading || saving} onValueChange={(value) => {
+              setSettings({ ...settings, provider: value === "external" ? "external" : "local", enabled: value !== "off" });
+            }}>
+              <SelectTrigger id="detector-method" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {(["off", "local", "external"] as const).map((value) => (
+                    <SelectItem key={value} value={value}>{text(value)}</SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </Field>
+          {method !== "off" && (
+            <Field>
+              <FieldLabel htmlFor="publish-timing">{text("publishWhen")}</FieldLabel>
+              <Select value={settings.mode} disabled={!settingsLoaded || loading || saving} onValueChange={(mode) =>
+                setSettings({ ...settings, mode: mode as SensitiveWordSettings["mode"] })}>
+                <SelectTrigger id="publish-timing" className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="after_review">{text("afterReview")}</SelectItem>
+                    <SelectItem value="visible_then_review">{text("visibleThenReview")}</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
+        </div>
+        {method === "external" && (
+          <div className="space-y-4 border-t pt-4">
+            <Field>
+              <FieldLabel htmlFor="detector-url">{text("url")}</FieldLabel>
+              <Input id="detector-url" type="url" value={settings.url ?? ""}
+                onChange={(e) => setSettings({ ...settings, url: e.target.value })} />
+              <FieldDescription>{text("summary")}</FieldDescription>
+            </Field>
+            <details className="min-w-0 rounded-md border px-3 py-2 text-sm">
+              <summary className="cursor-pointer font-medium">{text("protocol")}</summary>
+              <div className="mt-3 space-y-3">
+                <pre className="overflow-x-auto rounded bg-muted p-3">{`POST  ·  Content-Type: application/json
+
+[
+  {"key": "summary", "text": "Hello"},
+  {"key": "signature", "text": "..."}
+]`}</pre>
+                <pre className="overflow-x-auto rounded bg-muted p-3">{`HTTP 200
+
+[
+  {"key": "signature", "decision": "sensitive", "reason": "..."},
+  {"key": "summary", "decision": "pass"}
+]`}</pre>
+                <p>{text("rules")}</p>
+                <p>{text("optionalToken")} · <code>Authorization: Bearer &lt;token&gt;</code></p>
+              </div>
+            </details>
+            <Field>
+              <FieldLabel htmlFor="detector-token">{text("optionalToken")}</FieldLabel>
+              {keepToken && !editingToken ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span>{text("configured")}</span>
+                  <Button size="sm" variant="outline" onClick={() => setEditingToken(true)}>{text("changeToken")}</Button>
+                  <Button size="sm" variant="ghost" onClick={() => setClearToken(true)}>{text("remove")}</Button>
+                </div>
+              ) : (
+                <Input id="detector-token" type="password" autoComplete="new-password"
+                  value={settings.token ?? ""} onChange={(e) => setSettings({ ...settings, token: e.target.value })} />
+              )}
+              {urlChanged && settings.hasToken && <FieldDescription>{text("tokenHint")}</FieldDescription>}
+            </Field>
+          </div>
+        )}
+      </fieldset>
+      {method === "local" && <section className="overflow-hidden rounded-lg border">
         <div className="flex flex-col gap-2 border-b bg-muted/20 p-2 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-3">
             <span className="font-medium">
@@ -223,8 +282,11 @@ export function SensitiveWordsSettingsPage({
             <Button
               variant="outline"
               size="sm"
-              disabled={loading || saving}
-              onClick={() => void load()}
+              disabled={!settingsLoaded || loading || saving}
+              onClick={async () => {
+                try { setWords(await api.settings.sensitiveWords()); }
+                catch (err) { toast.error(errorMessage(err, text("loadFailed"))); }
+              }}
             >
               <RefreshCw data-icon="inline-start" />
               {text("refresh")}
@@ -368,7 +430,7 @@ export function SensitiveWordsSettingsPage({
             )}
           </TableBody>
         </Table>
-      </section>
+      </section>}
     </AdminPage>
   );
 }

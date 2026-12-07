@@ -76,6 +76,17 @@
       "fr": {"text":"Annuler","sourceRevision":"4080527761784af6df0fa991334e1aa81fee21a2a33afed0065303827b942023","reviewed":true}
     }
   },
+  "changeToken": {
+    "source": "更换",
+    "translations": {
+      "en": {"text":"Change","sourceRevision":"8e6f811d0830a3c9569e86e699021d566859a685d0d20842a9fefa1aa0ce6dc9","reviewed":true},
+      "ja": {"text":"変更","sourceRevision":"8e6f811d0830a3c9569e86e699021d566859a685d0d20842a9fefa1aa0ce6dc9","reviewed":true},
+      "it": {"text":"Cambia","sourceRevision":"8e6f811d0830a3c9569e86e699021d566859a685d0d20842a9fefa1aa0ce6dc9","reviewed":true},
+      "ru": {"text":"Заменить","sourceRevision":"8e6f811d0830a3c9569e86e699021d566859a685d0d20842a9fefa1aa0ce6dc9","reviewed":true},
+      "ko": {"text":"변경","sourceRevision":"8e6f811d0830a3c9569e86e699021d566859a685d0d20842a9fefa1aa0ce6dc9","reviewed":true},
+      "fr": {"text":"Modifier","sourceRevision":"8e6f811d0830a3c9569e86e699021d566859a685d0d20842a9fefa1aa0ce6dc9","reviewed":true}
+    }
+  },
   "commentCreated": {
     "source": "评论创建",
     "translations": {
@@ -96,6 +107,17 @@
       "ru": {"text":"Конфигурация","sourceRevision":"b22dcf9592f8d4c04443986274a6c3e5109bef3dcddc2e2b33a5ec75e60b982f","reviewed":true},
       "ko": {"text":"설정","sourceRevision":"b22dcf9592f8d4c04443986274a6c3e5109bef3dcddc2e2b33a5ec75e60b982f","reviewed":true},
       "fr": {"text":"Configuration","sourceRevision":"b22dcf9592f8d4c04443986274a6c3e5109bef3dcddc2e2b33a5ec75e60b982f","reviewed":true}
+    }
+  },
+  "configured": {
+    "source": "已设置",
+    "translations": {
+      "en": {"text":"Configured","sourceRevision":"2e48e30044a1348b32bae94da202c1581a17021ed18ac21a16ac4d4d8ff02dc2","reviewed":true},
+      "ja": {"text":"設定済み","sourceRevision":"2e48e30044a1348b32bae94da202c1581a17021ed18ac21a16ac4d4d8ff02dc2","reviewed":true},
+      "it": {"text":"Configurato","sourceRevision":"2e48e30044a1348b32bae94da202c1581a17021ed18ac21a16ac4d4d8ff02dc2","reviewed":true},
+      "ru": {"text":"Настроен","sourceRevision":"2e48e30044a1348b32bae94da202c1581a17021ed18ac21a16ac4d4d8ff02dc2","reviewed":true},
+      "ko": {"text":"설정됨","sourceRevision":"2e48e30044a1348b32bae94da202c1581a17021ed18ac21a16ac4d4d8ff02dc2","reviewed":true},
+      "fr": {"text":"Configuré","sourceRevision":"2e48e30044a1348b32bae94da202c1581a17021ed18ac21a16ac4d4d8ff02dc2","reviewed":true}
     }
   },
   "dictionary": {
@@ -173,6 +195,17 @@
       "ru": {"text":"События","sourceRevision":"3e2a418ebdb866c23ca9bc5ba5ab466bd0d44a5dc1ef53b9b9e529db5f014909","reviewed":true},
       "ko": {"text":"알림 이벤트","sourceRevision":"3e2a418ebdb866c23ca9bc5ba5ab466bd0d44a5dc1ef53b9b9e529db5f014909","reviewed":true},
       "fr": {"text":"Événements","sourceRevision":"3e2a418ebdb866c23ca9bc5ba5ab466bd0d44a5dc1ef53b9b9e529db5f014909","reviewed":true}
+    }
+  },
+  "external": {
+    "source": "外部 HTTP 服务",
+    "translations": {
+      "en": {"text":"External HTTP service","sourceRevision":"54e78bfdc9749851d46a4832f0e3beb23d9462d27961aa6b48e4a1bde7a854ce","reviewed":true},
+      "ja": {"text":"外部 HTTP サービス","sourceRevision":"54e78bfdc9749851d46a4832f0e3beb23d9462d27961aa6b48e4a1bde7a854ce","reviewed":true},
+      "it": {"text":"Servizio HTTP esterno","sourceRevision":"54e78bfdc9749851d46a4832f0e3beb23d9462d27961aa6b48e4a1bde7a854ce","reviewed":true},
+      "ru": {"text":"Внешний HTTP-сервис","sourceRevision":"54e78bfdc9749851d46a4832f0e3beb23d9462d27961aa6b48e4a1bde7a854ce","reviewed":true},
+      "ko": {"text":"외부 HTTP 서비스","sourceRevision":"54e78bfdc9749851d46a4832f0e3beb23d9462d27961aa6b48e4a1bde7a854ce","reviewed":true},
+      "fr": {"text":"Service HTTP externe","sourceRevision":"54e78bfdc9749851d46a4832f0e3beb23d9462d27961aa6b48e4a1bde7a854ce","reviewed":true}
     }
   },
   "guide": {
@@ -263,6 +296,28 @@
       "fr": {"text":"Chargement…","sourceRevision":"e784e7e76a620b90b5c94599bcc86009b451a37cde1a077a0faa59348f9e3c9c","reviewed":true}
     }
   },
+  "local": {
+    "source": "内置词库",
+    "translations": {
+      "en": {"text":"Built-in dictionary","sourceRevision":"74a42e48aad2992eb016eb1156f62ff55c6e0b825f046151244d6c6f11b74c0b","reviewed":true},
+      "ja": {"text":"内蔵辞書","sourceRevision":"74a42e48aad2992eb016eb1156f62ff55c6e0b825f046151244d6c6f11b74c0b","reviewed":true},
+      "it": {"text":"Dizionario integrato","sourceRevision":"74a42e48aad2992eb016eb1156f62ff55c6e0b825f046151244d6c6f11b74c0b","reviewed":true},
+      "ru": {"text":"Встроенный словарь","sourceRevision":"74a42e48aad2992eb016eb1156f62ff55c6e0b825f046151244d6c6f11b74c0b","reviewed":true},
+      "ko": {"text":"내장 사전","sourceRevision":"74a42e48aad2992eb016eb1156f62ff55c6e0b825f046151244d6c6f11b74c0b","reviewed":true},
+      "fr": {"text":"Dictionnaire intégré","sourceRevision":"74a42e48aad2992eb016eb1156f62ff55c6e0b825f046151244d6c6f11b74c0b","reviewed":true}
+    }
+  },
+  "method": {
+    "source": "检测方式",
+    "translations": {
+      "en": {"text":"Detection method","sourceRevision":"0f3b279e576c1b9dab0c88a1528b010b4ad0eb663e7a0c6e488361243598bc63","reviewed":true},
+      "ja": {"text":"検出方法","sourceRevision":"0f3b279e576c1b9dab0c88a1528b010b4ad0eb663e7a0c6e488361243598bc63","reviewed":true},
+      "it": {"text":"Metodo di rilevamento","sourceRevision":"0f3b279e576c1b9dab0c88a1528b010b4ad0eb663e7a0c6e488361243598bc63","reviewed":true},
+      "ru": {"text":"Способ проверки","sourceRevision":"0f3b279e576c1b9dab0c88a1528b010b4ad0eb663e7a0c6e488361243598bc63","reviewed":true},
+      "ko": {"text":"검사 방식","sourceRevision":"0f3b279e576c1b9dab0c88a1528b010b4ad0eb663e7a0c6e488361243598bc63","reviewed":true},
+      "fr": {"text":"Méthode de détection","sourceRevision":"0f3b279e576c1b9dab0c88a1528b010b4ad0eb663e7a0c6e488361243598bc63","reviewed":true}
+    }
+  },
   "mode": {
     "source": "审核模式",
     "translations": {
@@ -329,6 +384,28 @@
       "fr": {"text":"Aucun paramètre configuré","sourceRevision":"6ffefa93cf555d5dd339b128bbe7dcd2ebea7f2206371460fc1bb9fa512b956b","reviewed":true}
     }
   },
+  "off": {
+    "source": "关闭检测",
+    "translations": {
+      "en": {"text":"Off","sourceRevision":"0059956d7ff17bec1531876f625c501ed65416f1509385219724195c2a33e50f","reviewed":true},
+      "ja": {"text":"検出しない","sourceRevision":"0059956d7ff17bec1531876f625c501ed65416f1509385219724195c2a33e50f","reviewed":true},
+      "it": {"text":"Disattivato","sourceRevision":"0059956d7ff17bec1531876f625c501ed65416f1509385219724195c2a33e50f","reviewed":true},
+      "ru": {"text":"Отключено","sourceRevision":"0059956d7ff17bec1531876f625c501ed65416f1509385219724195c2a33e50f","reviewed":true},
+      "ko": {"text":"검사 끄기","sourceRevision":"0059956d7ff17bec1531876f625c501ed65416f1509385219724195c2a33e50f","reviewed":true},
+      "fr": {"text":"Désactivée","sourceRevision":"0059956d7ff17bec1531876f625c501ed65416f1509385219724195c2a33e50f","reviewed":true}
+    }
+  },
+  "optionalToken": {
+    "source": "Bearer Token（选填）",
+    "translations": {
+      "en": {"text":"Bearer token (optional)","sourceRevision":"b85f2c5d40c6b6ec069cb966d59f0d4821950be0ad4d99781dd197a72f7b78ae","reviewed":true},
+      "ja": {"text":"Bearer トークン（任意）","sourceRevision":"b85f2c5d40c6b6ec069cb966d59f0d4821950be0ad4d99781dd197a72f7b78ae","reviewed":true},
+      "it": {"text":"Token Bearer (facoltativo)","sourceRevision":"b85f2c5d40c6b6ec069cb966d59f0d4821950be0ad4d99781dd197a72f7b78ae","reviewed":true},
+      "ru": {"text":"Bearer-токен (необязательно)","sourceRevision":"b85f2c5d40c6b6ec069cb966d59f0d4821950be0ad4d99781dd197a72f7b78ae","reviewed":true},
+      "ko": {"text":"Bearer 토큰(선택 사항)","sourceRevision":"b85f2c5d40c6b6ec069cb966d59f0d4821950be0ad4d99781dd197a72f7b78ae","reviewed":true},
+      "fr": {"text":"Jeton Bearer (facultatif)","sourceRevision":"b85f2c5d40c6b6ec069cb966d59f0d4821950be0ad4d99781dd197a72f7b78ae","reviewed":true}
+    }
+  },
   "previous": {
     "source": "上一页",
     "translations": {
@@ -338,6 +415,28 @@
       "ru": {"text":"Предыдущий","sourceRevision":"c5433fe3ddb8284ce3406c99ed1337660ab343b40298dde28d30de0b9f4d4975","reviewed":true},
       "ko": {"text":"이전","sourceRevision":"c5433fe3ddb8284ce3406c99ed1337660ab343b40298dde28d30de0b9f4d4975","reviewed":true},
       "fr": {"text":"Précédent","sourceRevision":"c5433fe3ddb8284ce3406c99ed1337660ab343b40298dde28d30de0b9f4d4975","reviewed":true}
+    }
+  },
+  "protocol": {
+    "source": "查看接入协议",
+    "translations": {
+      "en": {"text":"View integration protocol","sourceRevision":"3d6079899400c5954b9240db230d426097961db506f9367d2f24b97a54ff25e8","reviewed":true},
+      "ja": {"text":"連携仕様を表示","sourceRevision":"3d6079899400c5954b9240db230d426097961db506f9367d2f24b97a54ff25e8","reviewed":true},
+      "it": {"text":"Consulta il protocollo","sourceRevision":"3d6079899400c5954b9240db230d426097961db506f9367d2f24b97a54ff25e8","reviewed":true},
+      "ru": {"text":"Посмотреть протокол","sourceRevision":"3d6079899400c5954b9240db230d426097961db506f9367d2f24b97a54ff25e8","reviewed":true},
+      "ko": {"text":"연동 규격 보기","sourceRevision":"3d6079899400c5954b9240db230d426097961db506f9367d2f24b97a54ff25e8","reviewed":true},
+      "fr": {"text":"Voir le protocole","sourceRevision":"3d6079899400c5954b9240db230d426097961db506f9367d2f24b97a54ff25e8","reviewed":true}
+    }
+  },
+  "publishWhen": {
+    "source": "发布时机",
+    "translations": {
+      "en": {"text":"Publication timing","sourceRevision":"884b781699b8518bfde8fbca223436d35e1d3808321bc0813408ee021e8637bf","reviewed":true},
+      "ja": {"text":"公開のタイミング","sourceRevision":"884b781699b8518bfde8fbca223436d35e1d3808321bc0813408ee021e8637bf","reviewed":true},
+      "it": {"text":"Momento di pubblicazione","sourceRevision":"884b781699b8518bfde8fbca223436d35e1d3808321bc0813408ee021e8637bf","reviewed":true},
+      "ru": {"text":"Время публикации","sourceRevision":"884b781699b8518bfde8fbca223436d35e1d3808321bc0813408ee021e8637bf","reviewed":true},
+      "ko": {"text":"공개 시점","sourceRevision":"884b781699b8518bfde8fbca223436d35e1d3808321bc0813408ee021e8637bf","reviewed":true},
+      "fr": {"text":"Moment de publication","sourceRevision":"884b781699b8518bfde8fbca223436d35e1d3808321bc0813408ee021e8637bf","reviewed":true}
     }
   },
   "record": {
@@ -428,6 +527,17 @@
       "fr": {"text":"Saisissez un mot sensible","sourceRevision":"eb963a5c7f4de17b8cbfd686e518b21b88e4574c8580da7bbc1b68b839c373f4","reviewed":true}
     }
   },
+  "rules": {
+    "source": "每个请求 key 必须原样返回一次，顺序任意。reason 可省略。任一项为 sensitive 即拒绝；超时（3 秒）或响应无效时保留待审。",
+    "translations": {
+      "en": {"text":"Return each request key exactly once, in any order. reason is optional. Any sensitive item rejects the content. A timeout (3 s) or invalid response leaves it pending.","sourceRevision":"09a6895e05eee27d2707fba5a3bb98a581d807e948953ffb104a51e764153b4a","reviewed":true},
+      "ja": {"text":"各 key を順不同で一度ずつそのまま返します。reason は任意です。sensitive が一件でもあれば却下し、タイムアウト（3秒）や無効な応答では審査待ちを維持します。","sourceRevision":"09a6895e05eee27d2707fba5a3bb98a581d807e948953ffb104a51e764153b4a","reviewed":true},
+      "it": {"text":"Restituisci ogni key una sola volta, in qualsiasi ordine. reason è facoltativo. Un esito sensitive comporta il rifiuto. Un timeout (3 s) o una risposta non valida lascia il contenuto in attesa.","sourceRevision":"09a6895e05eee27d2707fba5a3bb98a581d807e948953ffb104a51e764153b4a","reviewed":true},
+      "ru": {"text":"Верните каждый key без изменений ровно один раз в любом порядке. Поле reason необязательно. Любое решение sensitive отклоняет материал. При тайм-ауте (3 с) или ошибочном ответе материал остаётся на проверке.","sourceRevision":"09a6895e05eee27d2707fba5a3bb98a581d807e948953ffb104a51e764153b4a","reviewed":true},
+      "ko": {"text":"각 key를 순서에 관계없이 그대로 한 번씩 반환하세요. reason은 선택 사항입니다. 하나라도 sensitive이면 거부합니다. 시간 초과(3초) 또는 잘못된 응답 시 검토 대기 상태를 유지합니다.","sourceRevision":"09a6895e05eee27d2707fba5a3bb98a581d807e948953ffb104a51e764153b4a","reviewed":true},
+      "fr": {"text":"Renvoyez chaque key une seule fois, dans un ordre quelconque. reason est facultatif. Tout résultat sensitive entraîne un refus. Un délai dépassé (3 s) ou une réponse invalide laisse le contenu en attente.","sourceRevision":"09a6895e05eee27d2707fba5a3bb98a581d807e948953ffb104a51e764153b4a","reviewed":true}
+    }
+  },
   "save": {
     "source": "保存",
     "translations": {
@@ -516,6 +626,17 @@
       "fr": {"text":"Configurez les actions asynchrones de révision et de dictionnaire de mots sensibles.","sourceRevision":"836daca6b861080812c26ee6aa62e669634cfbb74aed9cba95a32fd1e9e0a0da","reviewed":true}
     }
   },
+  "summary": {
+    "source": "论坛通过 POST 发送文本数组，服务按 key 逐项返回判定。",
+    "translations": {
+      "en": {"text":"The forum sends an array of texts by POST. Return one decision per key.","sourceRevision":"cbb30aad694a713fe7c410549d67689ffbae5c21a505ee0724d4853140abdfc8","reviewed":true},
+      "ja": {"text":"フォーラムは POST でテキスト配列を送信します。各 key に判定を返してください。","sourceRevision":"cbb30aad694a713fe7c410549d67689ffbae5c21a505ee0724d4853140abdfc8","reviewed":true},
+      "it": {"text":"Il forum invia un array di testi con POST. Restituisci un esito per ogni key.","sourceRevision":"cbb30aad694a713fe7c410549d67689ffbae5c21a505ee0724d4853140abdfc8","reviewed":true},
+      "ru": {"text":"Форум отправляет массив текстов методом POST. Верните решение для каждого key.","sourceRevision":"cbb30aad694a713fe7c410549d67689ffbae5c21a505ee0724d4853140abdfc8","reviewed":true},
+      "ko": {"text":"포럼은 POST로 텍스트 배열을 보냅니다. 각 key에 대한 결과를 반환하세요.","sourceRevision":"cbb30aad694a713fe7c410549d67689ffbae5c21a505ee0724d4853140abdfc8","reviewed":true},
+      "fr": {"text":"Le forum envoie un tableau de textes par POST. Renvoyez une décision par key.","sourceRevision":"cbb30aad694a713fe7c410549d67689ffbae5c21a505ee0724d4853140abdfc8","reviewed":true}
+    }
+  },
   "timeout": {
     "source": "超时（秒）",
     "translations": {
@@ -525,6 +646,17 @@
       "ru": {"text":"Таймаут (секунды)","sourceRevision":"057d3a6f1a1846cabc7c7776c36adb713d6b87b62de0cd317dcf74c9c3788a87","reviewed":true},
       "ko": {"text":"타임아웃(seconds)","sourceRevision":"057d3a6f1a1846cabc7c7776c36adb713d6b87b62de0cd317dcf74c9c3788a87","reviewed":true},
       "fr": {"text":"Temps mort (secondes)","sourceRevision":"057d3a6f1a1846cabc7c7776c36adb713d6b87b62de0cd317dcf74c9c3788a87","reviewed":true}
+    }
+  },
+  "tokenHint": {
+    "source": "更改了服务地址。如新地址需要鉴权，请重新填写凭据。",
+    "translations": {
+      "en": {"text":"The service URL changed. Enter a new token if authentication is required.","sourceRevision":"5535a9d9afcaba0f236831bdab16e64c81e319855b64f4320e8d0489557a60d4","reviewed":true},
+      "ja": {"text":"サービス URL が変更されました。認証が必要な場合はトークンを再入力してください。","sourceRevision":"5535a9d9afcaba0f236831bdab16e64c81e319855b64f4320e8d0489557a60d4","reviewed":true},
+      "it": {"text":"L’URL è cambiato. Inserisci un nuovo token se è richiesta l’autenticazione.","sourceRevision":"5535a9d9afcaba0f236831bdab16e64c81e319855b64f4320e8d0489557a60d4","reviewed":true},
+      "ru": {"text":"Адрес сервиса изменён. Если требуется авторизация, введите токен заново.","sourceRevision":"5535a9d9afcaba0f236831bdab16e64c81e319855b64f4320e8d0489557a60d4","reviewed":true},
+      "ko": {"text":"서비스 URL이 변경되었습니다. 인증이 필요하면 토큰을 다시 입력하세요.","sourceRevision":"5535a9d9afcaba0f236831bdab16e64c81e319855b64f4320e8d0489557a60d4","reviewed":true},
+      "fr": {"text":"L’URL du service a changé. Saisissez un nouveau jeton si une authentification est nécessaire.","sourceRevision":"5535a9d9afcaba0f236831bdab16e64c81e319855b64f4320e8d0489557a60d4","reviewed":true}
     }
   },
   "topicPublished": {

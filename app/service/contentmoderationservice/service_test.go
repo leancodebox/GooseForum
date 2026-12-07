@@ -29,34 +29,34 @@ func TestReviewPreservesDraftAndChecksEdits(t *testing.T) {
 	sensitivewordservice.Refresh()
 	topic := topics.Entity{Title: "draft", Status: 0}
 	post := posts.Entity{Content: "forbidden"}
-	ReviewTopic(&topic, &post)
+	ReviewTopic(t.Context(), &topic, &post)
 	if topic.Status != 0 || topic.ModerationStatus != "none" {
 		t.Fatalf("draft changed: %+v", topic)
 	}
 	topic.Status = 1
-	ReviewTopic(&topic, &post)
+	ReviewTopic(t.Context(), &topic, &post)
 	if topic.Status != 0 || topic.ModerationStatus != "rejected" {
 		t.Fatal("publication bypassed rejection")
 	}
 	topic.Status = 1
 	post.Content = "replace-me"
-	ReviewTopic(&topic, &post)
+	ReviewTopic(t.Context(), &topic, &post)
 	if topic.Status != 1 || post.Content != "safe" || !strings.Contains(post.RenderedHTML, "safe") || topic.Excerpt != "safe" {
 		t.Fatal("replacement projections not updated")
 	}
 	version := topic.ModerationVersion
 	topic.Title = "forbidden"
-	ReviewTopic(&topic, &post)
+	ReviewTopic(t.Context(), &topic, &post)
 	if topic.Status != 0 || topic.ModerationVersion != version+1 {
 		t.Fatal("edit bypassed review")
 	}
 	reply := posts.Entity{Content: "forbidden"}
-	ReviewPost(&reply)
+	ReviewPost(t.Context(), &reply)
 	if reply.ProcessStatus != 1 || reply.PublishedAt != nil {
 		t.Fatal("reply not hidden")
 	}
 	reply.Content = "safe"
-	ReviewPost(&reply)
+	ReviewPost(t.Context(), &reply)
 	if reply.ProcessStatus != 0 {
 		t.Fatal("corrected reply remains hidden")
 	}
@@ -65,14 +65,14 @@ func TestReviewPreservesDraftAndChecksEdits(t *testing.T) {
 		t.Fatal("first publication not recorded")
 	}
 	reply.Content = "forbidden"
-	ReviewPost(&reply)
+	ReviewPost(t.Context(), &reply)
 	reply.Content = "safe"
-	ReviewPost(&reply)
+	ReviewPost(t.Context(), &reply)
 	if reply.PublishedAt != publishedAt {
 		t.Fatal("restoration reset first publication")
 	}
 	reply.ProcessStatus = 1
-	ReviewPost(&reply)
+	ReviewPost(t.Context(), &reply)
 	if reply.ProcessStatus != 1 {
 		t.Fatal("manual block cleared")
 	}
@@ -84,7 +84,11 @@ func TestTopicImageProjectionUsesSourceVersion(t *testing.T) {
 		t.Fatal(err)
 	}
 	content := "[future]\n\n![hidden](/file/img/hidden.webp)\n\n[/future]\n\n![visible](/file/img/visible.webp)"
-	for _, project := range []func(*topics.Entity, *posts.Entity){PrepareTopic, ReviewTopic} {
+	for _, project := range []func(*topics.Entity, *posts.Entity){PrepareTopic, func(topic *topics.Entity, post *posts.Entity) {
+		if err := ReviewTopic(t.Context(), topic, post); err != nil {
+			t.Fatal(err)
+		}
+	}} {
 		for _, version := range []uint8{0, 1} {
 			topic := topics.Entity{}
 			post := posts.Entity{Content: content, SourceVersion: version}

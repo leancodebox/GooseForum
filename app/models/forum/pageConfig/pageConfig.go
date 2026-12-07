@@ -207,8 +207,11 @@ type SecurityAndRegistration struct {
 
 // SensitiveWordConfig controls automatic content moderation.
 type SensitiveWordConfig struct {
-	Enabled bool   `json:"enabled"`
-	Mode    string `json:"mode"`
+	Provider string `json:"provider,omitempty"`
+	URL      string `json:"url,omitempty"`
+	Token    string `json:"token,omitempty"`
+	Enabled  bool   `json:"enabled"`
+	Mode     string `json:"mode"`
 }
 
 const (

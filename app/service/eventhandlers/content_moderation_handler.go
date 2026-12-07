@@ -32,17 +32,17 @@ func ShouldPublishVisiblePost(topic topics.Entity, post posts.Entity, wasPublish
 	return topic.IsPublished() && post.ProcessStatus == 0 && !wasPublished
 }
 
-func handleContentReviewRequested(_ context.Context, event *ContentReviewRequestedEvent) error {
+func handleContentReviewRequested(ctx context.Context, event *ContentReviewRequestedEvent) error {
 	if event == nil || event.ID == 0 {
 		return nil
 	}
 	if event.Topic {
-		return reviewTopicContent(event)
+		return reviewTopicContent(ctx, event)
 	}
-	return reviewPostContent(event)
+	return reviewPostContent(ctx, event)
 }
 
-func reviewTopicContent(event *ContentReviewRequestedEvent) error {
+func reviewTopicContent(ctx context.Context, event *ContentReviewRequestedEvent) error {
 	topic := topics.Get(event.ID)
 	if topic.Id == 0 || topic.ModerationVersion != event.Version || topic.ModerationStatus != "pending" {
 		return nil
@@ -55,7 +55,9 @@ func reviewTopicContent(event *ContentReviewRequestedEvent) error {
 	wasCounted := topic.IsPublished()
 	// Pending is assigned only after an explicit publication request.
 	topic.Status = 1
-	contentmoderationservice.ReviewTopic(&topic, &post)
+	if err := contentmoderationservice.ReviewTopic(ctx, &topic, &post); err != nil {
+		return err
+	}
 	if err := topicservice.SaveTopicAndFirstPost(topicservice.FirstPostWrite{
 		Topic: &topic, FirstPost: &post, CategoryIDs: topic.CategoryIds,
 		ExpectedVersion: &event.Version, ReviewOnly: true,
@@ -68,7 +70,7 @@ func reviewTopicContent(event *ContentReviewRequestedEvent) error {
 	return nil
 }
 
-func reviewPostContent(event *ContentReviewRequestedEvent) error {
+func reviewPostContent(ctx context.Context, event *ContentReviewRequestedEvent) error {
 	post := posts.Get(event.ID)
 	if post.Id == 0 || post.ModerationVersion != event.Version || post.ModerationStatus != "pending" {
 		return nil
@@ -78,7 +80,9 @@ func reviewPostContent(event *ContentReviewRequestedEvent) error {
 		return nil
 	}
 	wasVisible, wasPublished := post.ProcessStatus == 0, post.WasPublished()
-	contentmoderationservice.ReviewPost(&post)
+	if err := contentmoderationservice.ReviewPost(ctx, &post); err != nil {
+		return err
+	}
 	if err := posts.SaveReviewed(&post, event.Version); err != nil {
 		return err
 	}

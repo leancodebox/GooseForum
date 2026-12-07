@@ -94,7 +94,10 @@ func GetOIDCProviderSettings() pageConfig.OIDCProviderSettingsConfig {
 	return currentPageConfigs().oidc
 }
 
-func SensitiveWordSettings() pageConfig.SensitiveWordConfig { return currentPageConfigs().sensitive }
+func SensitiveWordSettings() (pageConfig.SensitiveWordConfig, error) {
+	p := currentPageConfigs()
+	return p.sensitive, p.sensitiveErr
+}
 
 func clonePtr[T any](p *T) *T {
 	if p == nil {

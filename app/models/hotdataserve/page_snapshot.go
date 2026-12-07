@@ -28,6 +28,7 @@ type pageSnapshot struct {
 	oidc                            pageConfig.OIDCProviderSettingsConfig
 	notify                          pageConfig.HttpNotifyConfig
 	securityErr, trustErr, agentErr error
+	sensitiveErr                    error
 	inputs                          map[string]string
 	linkCount                       int
 	announcement                    pageConfig.AnnouncementConfig
@@ -153,7 +154,15 @@ func loadPageSnapshot(ctx context.Context, onlyIfMissing bool) (*pageSnapshot, *
 		case pageConfig.OIDCProvider:
 			next.oidc = decodePage(row, pageConfig.OIDCProviderSettingsConfig{})
 		case pageConfig.SensitiveWordSettings:
-			next.sensitive = decodePage(row, pageConfig.SensitiveWordConfig{Enabled: true, Mode: pageConfig.ModerationAfterReview})
+			var config *pageConfig.SensitiveWordConfig
+			config, next.sensitiveErr = jsonopt.DecodeE[*pageConfig.SensitiveWordConfig](row.Config)
+			if next.sensitiveErr == nil {
+				if config == nil {
+					next.sensitiveErr = errors.New("empty moderation settings")
+				} else {
+					next.sensitive = *config
+				}
+			}
 		case pageConfig.HttpNotify:
 			next.notify = decodePage(row, pageConfig.HttpNotifyConfig{})
 		case pageConfig.SecuritySettings:
@@ -206,7 +215,7 @@ func currentPageConfigs() *pageSnapshot {
 		slog.Error("load page configuration", "err", err)
 		fallback := defaultPages()
 		fallback.securityErr, fallback.trustErr, fallback.agentErr = err, err, err
-		fallback.sensitive.Enabled = true
+		fallback.sensitiveErr = err
 		fallback.prepare()
 		return &fallback
 	}

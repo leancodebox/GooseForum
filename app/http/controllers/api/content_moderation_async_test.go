@@ -143,7 +143,7 @@ func TestReviewWritePreservesConcurrentCountersAndManualBlock(t *testing.T) {
 	}
 	version := topic.ModerationVersion
 	topic.Status = 1
-	contentmoderationservice.ReviewTopic(&topic, &post)
+	contentmoderationservice.ReviewTopic(t.Context(), &topic, &post)
 	db.Model(&topics.Entity{}).Where("id = ?", topic.Id).Updates(map[string]any{"reply_count": 17, "pin_weight": 8, "process_status": 1})
 	if err := topicservice.SaveTopicAndFirstPost(topicservice.FirstPostWrite{Topic: &topic, FirstPost: &post, CategoryIDs: topic.CategoryIds, ExpectedVersion: &version, ReviewOnly: true}); err != nil {
 		t.Fatal(err)
