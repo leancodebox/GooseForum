@@ -265,6 +265,10 @@ func apiRoute(ginApp *gin.Engine, stopEventPolls <-chan struct{}) {
 	adminApi.Group("", middleware.CheckPermission(permission.SiteManager)).
 		GET("server-version", UpButterReq(api.ServerVersion)).
 		GET("site-settings", UpButterReq(api.GetSiteSettings)).
+		POST("templates/list", UpJsonReq(api.ListTemplates)).
+		POST("templates/preview", UpJsonReq(api.PreviewTemplate)).
+		POST("templates/save", UpJsonReq(api.SaveTemplate)).
+		POST("templates/test", UpJsonReq(api.TestTemplate)).
 		GET("registration-agreements", UpButterReq(api.GetRegistrationAgreements)).
 		POST("save-registration-agreement", UpJsonReq(api.SaveRegistrationAgreement)).
 		POST("agreement-preview", UpJsonReq(api.PreviewAgreementMarkdown)).

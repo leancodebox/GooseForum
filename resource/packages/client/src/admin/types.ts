@@ -420,6 +420,10 @@ export interface GooseAdminApi {
     posting(): Promise<PostingSettings>
     savePosting(settings: PostingSettings): Promise<unknown>
     announcement(): Promise<AnnouncementConfig>
+    templates(locale: string): Promise<Array<{id: string; group: string; name: string; body: string; default: string; revision: number; updatedAt: number; expressions: string[]}>>
+    previewTemplate(id: string, source: string, locale: string): Promise<string>
+    saveTemplate(id: string, source: string, revision: number, reset: boolean): Promise<{body: string; revision: number; updatedAt: number}>
+    testTemplate(id: string, source: string, locale: string): Promise<void>
     agreements(): Promise<{agreements: AgreementTranslations; defaultLocale: string}>
     saveAgreement(locale: string, kind: "terms" | "privacy", document: AgreementDocument): Promise<unknown>
     previewAgreement(content: string, signal?: AbortSignal): Promise<string>

@@ -28,6 +28,7 @@ export const adminNavGroups: { label?: AdminTextKey; items: AdminNavItem[] }[] =
   ] },
   { label: 'settings', items: [
     { label: 'siteInfo', url: '/admin/settings/site-info', icon: <PanelsTopLeft />, permission: AdminPermission.SiteManager },
+    { label: 'templateManagement', url: '/admin/settings/templates', icon: <FileText />, permission: AdminPermission.SiteManager },
     { label: 'registrationAgreements', url: '/admin/settings/registration-agreements', icon: <FileText />, permission: AdminPermission.SiteManager },
     { label: 'siteChrome', url: '/admin/settings/site-chrome', icon: <PanelLeft />, permission: AdminPermission.SiteManager },
     { label: 'fileStorage', url: '/admin/settings/storage', icon: <Files />, permission: AdminPermission.SiteManager },

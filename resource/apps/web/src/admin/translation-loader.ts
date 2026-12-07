@@ -24,6 +24,7 @@ export function adminPageNamespaces(path: string) {
     "/admin/auth-logs": ["admin.audit"],
     "/admin/settings/storage": ["admin.shell"],
     "/admin/settings/site-info": ["admin.settings"],
+    "/admin/settings/templates": ["admin.settings", "admin.content-settings", "admin.system-settings"],
     "/admin/settings/registration-agreements": ["admin.settings", "admin.content-settings"],
     "/admin/settings/site-chrome": ["admin.settings"],
     "/admin/settings/mail": ["admin.system-settings"],

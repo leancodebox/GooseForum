@@ -1297,6 +1297,18 @@
       "fr": {"text":"Nom d’utilisateur","sourceRevision":"2fa97210a2c096604f37f2f3254afdb96e13b1665d251f35a12ba8e679bf8e91","reviewed":true}
     }
   },
+  "templateManagement": {
+    "source": "模板管理",
+    "context": "站点管理页面标题",
+    "translations": {
+      "en": {"text":"Template management","sourceRevision":"473e07628035f0d11507736b37d64121071c0001df4b6001df3c11ec6711f991","reviewed":true},
+      "ja": {"text":"テンプレート管理","sourceRevision":"473e07628035f0d11507736b37d64121071c0001df4b6001df3c11ec6711f991","reviewed":true},
+      "it": {"text":"Gestione modelli","sourceRevision":"473e07628035f0d11507736b37d64121071c0001df4b6001df3c11ec6711f991","reviewed":true},
+      "ru": {"text":"Управление шаблонами","sourceRevision":"473e07628035f0d11507736b37d64121071c0001df4b6001df3c11ec6711f991","reviewed":true},
+      "ko": {"text":"템플릿 관리","sourceRevision":"473e07628035f0d11507736b37d64121071c0001df4b6001df3c11ec6711f991","reviewed":true},
+      "fr": {"text":"Gestion des modèles","sourceRevision":"473e07628035f0d11507736b37d64121071c0001df4b6001df3c11ec6711f991","reviewed":true}
+    }
+  },
   "testConnection": {
     "source": "测试连接",
     "translations": {

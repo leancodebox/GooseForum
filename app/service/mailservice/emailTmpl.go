@@ -1,7 +1,6 @@
 package mailservice
 
 import (
-	"bytes"
 	_ "embed"
 	"html/template"
 	"net/url"
@@ -34,50 +33,36 @@ func init() {
 func generateActivationEmailBody(username, token string, locale ...string) (string, error) {
 	siteConfig := hotdataserve.GetSiteSettingsConfigCache()
 	lang := emailBodyLang(locale...)
-	var buf bytes.Buffer
-	err := emailTmpl.Execute(&buf, map[string]any{
+	return renderMail("activation", map[string]any{
 		"SiteName":       siteConfig.SiteName,
 		"Username":       username,
 		"ActivationLink": buildEmailActionURL(emailSiteBaseURL(siteConfig.SiteUrl), urlconfig.Activate(), token, locale...),
 		"Lang":           lang,
 		"T":              i18n.Func(lang),
 	})
-	if err != nil {
-		return "", err
-	}
-	return buf.String(), nil
 }
 
 func generatePasswordResetEmailBody(username, token string, locale ...string) (string, error) {
 	siteConfig := hotdataserve.GetSiteSettingsConfigCache()
 	lang := emailBodyLang(locale...)
-	var buf bytes.Buffer
-	err := passwordResetTmpl.Execute(&buf, map[string]any{
+	return renderMail("passwordReset", map[string]any{
 		"Username":  username,
+		"SiteName":  siteConfig.SiteName,
 		"ResetLink": buildEmailActionURL(emailSiteBaseURL(siteConfig.SiteUrl), urlconfig.ResetPassword(), token, locale...),
 		"Lang":      lang,
 		"T":         i18n.Func(lang),
 	})
-	if err != nil {
-		return "", err
-	}
-	return buf.String(), nil
 }
 
 func generateRegistrationInvitationEmailBody(code string, locale ...string) (string, error) {
 	siteConfig := hotdataserve.GetSiteSettingsConfigCache()
 	lang := emailBodyLang(locale...)
-	var buf bytes.Buffer
-	err := registrationInvitationTmpl.Execute(&buf, map[string]any{
+	return renderMail("registrationInvitation", map[string]any{
 		"SiteName":       siteConfig.SiteName,
 		"InvitationLink": buildInvitationURL(emailSiteBaseURL(siteConfig.SiteUrl), code, locale...),
 		"Lang":           lang,
 		"T":              i18n.Func(lang),
 	})
-	if err != nil {
-		return "", err
-	}
-	return buf.String(), nil
 }
 
 func emailSiteBaseURL(siteURL string) string {

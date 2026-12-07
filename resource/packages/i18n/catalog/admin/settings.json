@@ -208,6 +208,18 @@
       "fr": {"text":"Avatars intégrés","sourceRevision":"404def308187cf0c9063d768cd85adcf62d821baad964941aa56931f94895205","reviewed":true}
     }
   },
+  "builtinFile": {
+    "source": "下载默认模板",
+    "context": "模板管理",
+    "translations": {
+      "en": {"text":"Download default template","sourceRevision":"55d6fbedf2a2f2d2134567d13f4baa918a43c6705861651e3ef557606fddb623","reviewed":true},
+      "ja": {"text":"既定テンプレートをダウンロード","sourceRevision":"55d6fbedf2a2f2d2134567d13f4baa918a43c6705861651e3ef557606fddb623","reviewed":true},
+      "it": {"text":"Scarica modello predefinito","sourceRevision":"55d6fbedf2a2f2d2134567d13f4baa918a43c6705861651e3ef557606fddb623","reviewed":true},
+      "ru": {"text":"Скачать стандартный шаблон","sourceRevision":"55d6fbedf2a2f2d2134567d13f4baa918a43c6705861651e3ef557606fddb623","reviewed":true},
+      "ko": {"text":"기본 템플릿 다운로드","sourceRevision":"55d6fbedf2a2f2d2134567d13f4baa918a43c6705861651e3ef557606fddb623","reviewed":true},
+      "fr": {"text":"Télécharger le modèle par défaut","sourceRevision":"55d6fbedf2a2f2d2134567d13f4baa918a43c6705861651e3ef557606fddb623","reviewed":true}
+    }
+  },
   "cancel": {
     "source": "取消",
     "translations": {
@@ -263,6 +275,18 @@
       "fr": {"text":"Contenu et métadonnées","sourceRevision":"0ceb87dc257f54156b0ac36495fd968179176387c0f43d9b02a61b260807fc0b","reviewed":true}
     }
   },
+  "currentFile": {
+    "source": "下载当前模板",
+    "context": "模板管理",
+    "translations": {
+      "en": {"text":"Download current template","sourceRevision":"26d962941c2147fd3cbf6c8f58d3489a1d63179537d789d5291e7bf5663a2cf7","reviewed":true},
+      "ja": {"text":"現在のテンプレートをダウンロード","sourceRevision":"26d962941c2147fd3cbf6c8f58d3489a1d63179537d789d5291e7bf5663a2cf7","reviewed":true},
+      "it": {"text":"Scarica modello corrente","sourceRevision":"26d962941c2147fd3cbf6c8f58d3489a1d63179537d789d5291e7bf5663a2cf7","reviewed":true},
+      "ru": {"text":"Скачать текущий шаблон","sourceRevision":"26d962941c2147fd3cbf6c8f58d3489a1d63179537d789d5291e7bf5663a2cf7","reviewed":true},
+      "ko": {"text":"현재 템플릿 다운로드","sourceRevision":"26d962941c2147fd3cbf6c8f58d3489a1d63179537d789d5291e7bf5663a2cf7","reviewed":true},
+      "fr": {"text":"Télécharger le modèle actuel","sourceRevision":"26d962941c2147fd3cbf6c8f58d3489a1d63179537d789d5291e7bf5663a2cf7","reviewed":true}
+    }
+  },
   "customAvatars": {
     "source": "自定义头像",
     "translations": {
@@ -272,6 +296,30 @@
       "ru": {"text":"Пользовательские аватары","sourceRevision":"57d6adb87aa5a09397c5d208234525f9f4f0a658fccef0562b22158b77ad7fbb","reviewed":true},
       "ko": {"text":"사용자 정의 avatars","sourceRevision":"57d6adb87aa5a09397c5d208234525f9f4f0a658fccef0562b22158b77ad7fbb","reviewed":true},
       "fr": {"text":"Avatars personnalisés","sourceRevision":"57d6adb87aa5a09397c5d208234525f9f4f0a658fccef0562b22158b77ad7fbb","reviewed":true}
+    }
+  },
+  "customFile": {
+    "source": "使用自定义模板",
+    "context": "模板管理",
+    "translations": {
+      "en": {"text":"Using custom template","sourceRevision":"1205f6363ecb2db0d1f0ec0315922ab33f19fcdf1aa56864d06ff37caf82f003","reviewed":true},
+      "ja": {"text":"カスタムテンプレートを使用中","sourceRevision":"1205f6363ecb2db0d1f0ec0315922ab33f19fcdf1aa56864d06ff37caf82f003","reviewed":true},
+      "it": {"text":"Modello personalizzato in uso","sourceRevision":"1205f6363ecb2db0d1f0ec0315922ab33f19fcdf1aa56864d06ff37caf82f003","reviewed":true},
+      "ru": {"text":"Используется свой шаблон","sourceRevision":"1205f6363ecb2db0d1f0ec0315922ab33f19fcdf1aa56864d06ff37caf82f003","reviewed":true},
+      "ko": {"text":"사용자 지정 템플릿 사용 중","sourceRevision":"1205f6363ecb2db0d1f0ec0315922ab33f19fcdf1aa56864d06ff37caf82f003","reviewed":true},
+      "fr": {"text":"Modèle personnalisé utilisé","sourceRevision":"1205f6363ecb2db0d1f0ec0315922ab33f19fcdf1aa56864d06ff37caf82f003","reviewed":true}
+    }
+  },
+  "defaultFile": {
+    "source": "使用默认模板",
+    "context": "模板管理",
+    "translations": {
+      "en": {"text":"Using default template","sourceRevision":"cae70088d3c8d19857afc92c0c2cbb52632f959a8431f154244a47ca5d0086ee","reviewed":true},
+      "ja": {"text":"既定のテンプレートを使用中","sourceRevision":"cae70088d3c8d19857afc92c0c2cbb52632f959a8431f154244a47ca5d0086ee","reviewed":true},
+      "it": {"text":"Modello predefinito in uso","sourceRevision":"cae70088d3c8d19857afc92c0c2cbb52632f959a8431f154244a47ca5d0086ee","reviewed":true},
+      "ru": {"text":"Используется стандартный шаблон","sourceRevision":"cae70088d3c8d19857afc92c0c2cbb52632f959a8431f154244a47ca5d0086ee","reviewed":true},
+      "ko": {"text":"기본 템플릿 사용 중","sourceRevision":"cae70088d3c8d19857afc92c0c2cbb52632f959a8431f154244a47ca5d0086ee","reviewed":true},
+      "fr": {"text":"Modèle par défaut utilisé","sourceRevision":"cae70088d3c8d19857afc92c0c2cbb52632f959a8431f154244a47ca5d0086ee","reviewed":true}
     }
   },
   "defaultLocale": {
@@ -704,6 +752,18 @@
       "fr": {"text":"Supprimer de la bibliothèque d’avatar","sourceRevision":"7a0bfef6682b2eb0b3c2e4dc5debb5e4d0fcc4749e3aa102813b3a8bbd7676c2","reviewed":true}
     }
   },
+  "resetFile": {
+    "source": "恢复默认模板",
+    "context": "模板管理",
+    "translations": {
+      "en": {"text":"Restore default template","sourceRevision":"b86a689231689679cd49c53a9924ccd2ee04b574ab72d63ac48d8d17f5e3ec0a","reviewed":true},
+      "ja": {"text":"既定に戻す","sourceRevision":"b86a689231689679cd49c53a9924ccd2ee04b574ab72d63ac48d8d17f5e3ec0a","reviewed":true},
+      "it": {"text":"Ripristina modello predefinito","sourceRevision":"b86a689231689679cd49c53a9924ccd2ee04b574ab72d63ac48d8d17f5e3ec0a","reviewed":true},
+      "ru": {"text":"Восстановить стандартный шаблон","sourceRevision":"b86a689231689679cd49c53a9924ccd2ee04b574ab72d63ac48d8d17f5e3ec0a","reviewed":true},
+      "ko": {"text":"기본 템플릿 복원","sourceRevision":"b86a689231689679cd49c53a9924ccd2ee04b574ab72d63ac48d8d17f5e3ec0a","reviewed":true},
+      "fr": {"text":"Rétablir le modèle par défaut","sourceRevision":"b86a689231689679cd49c53a9924ccd2ee04b574ab72d63ac48d8d17f5e3ec0a","reviewed":true}
+    }
+  },
   "resources": {
     "source": "资源",
     "translations": {
@@ -882,6 +942,18 @@
       "fr": {"text":"Partenaires","sourceRevision":"4810d5a4c73a445cf60bafc3a9d57037a92ac551e21f547aee910397e021a0b1","reviewed":true}
     }
   },
+  "testFile": {
+    "source": "发送到我的验证邮箱",
+    "context": "模板管理",
+    "translations": {
+      "en": {"text":"Send to my verified email","sourceRevision":"bf6791b23060d8bcbfb75ccae789865f1b370884c7397debd10ab7905f9e9f2f","reviewed":true},
+      "ja": {"text":"確認済みの自分のアドレスに送信","sourceRevision":"bf6791b23060d8bcbfb75ccae789865f1b370884c7397debd10ab7905f9e9f2f","reviewed":true},
+      "it": {"text":"Invia al mio indirizzo verificato","sourceRevision":"bf6791b23060d8bcbfb75ccae789865f1b370884c7397debd10ab7905f9e9f2f","reviewed":true},
+      "ru": {"text":"Отправить на мою подтверждённую почту","sourceRevision":"bf6791b23060d8bcbfb75ccae789865f1b370884c7397debd10ab7905f9e9f2f","reviewed":true},
+      "ko": {"text":"내 인증 이메일로 보내기","sourceRevision":"bf6791b23060d8bcbfb75ccae789865f1b370884c7397debd10ab7905f9e9f2f","reviewed":true},
+      "fr": {"text":"Envoyer à mon adresse vérifiée","sourceRevision":"bf6791b23060d8bcbfb75ccae789865f1b370884c7397debd10ab7905f9e9f2f","reviewed":true}
+    }
+  },
   "text": {
     "source": "文本",
     "translations": {
@@ -957,6 +1029,18 @@
       "ru": {"text":"URL сайта","sourceRevision":"c094a28b4be7e03ff7f91ad3be80134c148aaecab1dfbe3a9c4a66d86ec4a395","reviewed":true},
       "ko": {"text":"사이트 URL","sourceRevision":"c094a28b4be7e03ff7f91ad3be80134c148aaecab1dfbe3a9c4a66d86ec4a395","reviewed":true},
       "fr": {"text":"URL du site","sourceRevision":"c094a28b4be7e03ff7f91ad3be80134c148aaecab1dfbe3a9c4a66d86ec4a395","reviewed":true}
+    }
+  },
+  "variables": {
+    "source": "变量和翻译",
+    "context": "模板管理",
+    "translations": {
+      "en": {"text":"Variables and translations","sourceRevision":"e6f097517e2ddafba573ae80b45470e5f59594a560b7e9fae8535139c82134fb","reviewed":true},
+      "ja": {"text":"変数と翻訳","sourceRevision":"e6f097517e2ddafba573ae80b45470e5f59594a560b7e9fae8535139c82134fb","reviewed":true},
+      "it": {"text":"Variabili e traduzioni","sourceRevision":"e6f097517e2ddafba573ae80b45470e5f59594a560b7e9fae8535139c82134fb","reviewed":true},
+      "ru": {"text":"Переменные и переводы","sourceRevision":"e6f097517e2ddafba573ae80b45470e5f59594a560b7e9fae8535139c82134fb","reviewed":true},
+      "ko": {"text":"변수 및 번역","sourceRevision":"e6f097517e2ddafba573ae80b45470e5f59594a560b7e9fae8535139c82134fb","reviewed":true},
+      "fr": {"text":"Variables et traductions","sourceRevision":"e6f097517e2ddafba573ae80b45470e5f59594a560b7e9fae8535139c82134fb","reviewed":true}
     }
   }
 }
