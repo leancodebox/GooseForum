@@ -169,10 +169,7 @@ export function SensitiveWordsSettingsPage({
   return (
     <AdminPage spacing="relaxed">
       <header className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-semibold">{text("sensitive")}</h2>
-
-        </div>
+        <h2 className="text-lg font-semibold">{text("sensitive")}</h2>
         <Button
           size="sm"
           disabled={!settingsLoaded || loading || saving}
@@ -182,7 +179,7 @@ export function SensitiveWordsSettingsPage({
           {text("save")}
         </Button>
       </header>
-      <fieldset disabled={!settingsLoaded || loading || saving} className="min-w-0 space-y-5 rounded-lg border p-4">
+      <fieldset disabled={!settingsLoaded || loading || saving} className="min-w-0 space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field>
             <FieldLabel htmlFor="detector-method">{text("method")}</FieldLabel>
@@ -223,7 +220,7 @@ export function SensitiveWordsSettingsPage({
                 onChange={(e) => setSettings({ ...settings, url: e.target.value })} />
               <FieldDescription>{text("summary")}</FieldDescription>
             </Field>
-            <details className="min-w-0 rounded-md border px-3 py-2 text-sm">
+            <details className="min-w-0 text-sm">
               <summary className="cursor-pointer font-medium">{text("protocol")}</summary>
               <div className="mt-3 space-y-3">
                 <pre className="overflow-x-auto rounded bg-muted p-3">{`POST  ·  Content-Type: application/json
@@ -259,58 +256,11 @@ export function SensitiveWordsSettingsPage({
           </div>
         )}
       </fieldset>
-      {method === "local" && <section className="overflow-hidden rounded-lg border">
-        <div className="flex flex-col gap-2 border-b bg-muted/20 p-2 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-center gap-3">
-            <span className="font-medium">
-              {text("dictionary")} {filtered.length}
-            </span>
-            <div className="relative">
-              <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
-                className="h-8 pl-8"
-                placeholder={text("search")}
-              />
-            </div>
-          </div>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!settingsLoaded || loading || saving}
-              onClick={async () => {
-                try { setWords(await api.settings.sensitiveWords()); }
-                catch (err) { toast.error(errorMessage(err, text("loadFailed"))); }
-              }}
-            >
-              <RefreshCw data-icon="inline-start" />
-              {text("refresh")}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
-            >
-              {text("previous")}
-            </Button>
-            <span>{page}</span>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page * 50 >= filtered.length}
-              onClick={() => setPage(page + 1)}
-            >
-              {text("next")}
-            </Button>
-          </div>
-        </div>
-        <div className="grid items-end gap-2 border-b p-3 md:grid-cols-[minmax(0,2fr)_140px_minmax(0,2fr)_auto]">
+      {method === "local" && <section className="min-w-0 space-y-4 border-t pt-4">
+        <h3 className="text-sm font-medium">
+          {text("dictionary")} <span className="text-muted-foreground">{filtered.length}</span>
+        </h3>
+        <div className="grid items-end gap-4 md:grid-cols-[minmax(0,2fr)_140px_minmax(0,2fr)_auto]">
           <F
             label={text("word")}
             value={editor.word}
@@ -363,6 +313,32 @@ export function SensitiveWordsSettingsPage({
               </Button>
             ) : null}
           </div>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+            <div className="relative w-full sm:max-w-xs">
+              <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                className="h-8 pl-8"
+                placeholder={text("search")}
+              />
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!settingsLoaded || loading || saving}
+              onClick={async () => {
+                try { setWords(await api.settings.sensitiveWords()); }
+                catch (err) { toast.error(errorMessage(err, text("loadFailed"))); }
+              }}
+            >
+              <RefreshCw data-icon="inline-start" />
+              {text("refresh")}
+            </Button>
         </div>
         <Table>
           <TableHeader>
@@ -430,6 +406,25 @@ export function SensitiveWordsSettingsPage({
             )}
           </TableBody>
         </Table>
+        {(filtered.length > 50 || page > 1) && <div className="flex items-center justify-end gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={page <= 1}
+              onClick={() => setPage(page - 1)}
+            >
+              {text("previous")}
+            </Button>
+            <span>{page}</span>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={page * 50 >= filtered.length}
+              onClick={() => setPage(page + 1)}
+            >
+              {text("next")}
+            </Button>
+        </div>}
       </section>}
     </AdminPage>
   );
