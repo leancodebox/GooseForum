@@ -205,12 +205,13 @@ describe('API client', () => {
     const client = createGooseClient({ baseURL: 'https://forum.example', fetch: fetchMock })
 
     await client.api.auth.register({
+      accepted: true,
       username: 'invited-user', email: 'invited@example.com', password: 'password123',
       captchaId: 'captcha', captchaCode: 'answer', invitationCode: 'gf_inv_link', locale: 'en',
     })
 
     expect(fetchMock.mock.calls[0]?.[1]?.body).toBe(JSON.stringify({
-      userName: 'invited-user', email: 'invited@example.com', passWord: 'password123',
+      accepted: true, userName: 'invited-user', email: 'invited@example.com', passWord: 'password123',
       locale: 'en', captchaId: 'captcha', captchaCode: 'answer', invitationCode: 'gf_inv_link',
     }))
   })

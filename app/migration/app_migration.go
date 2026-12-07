@@ -385,6 +385,15 @@ func runVersionedDataMigrations() error {
 		}
 		currentVersion = 33
 	}
+	if currentVersion < 34 {
+		if err := datamigration.MoveRegistrationAgreements(dbconnect.Connect()); err != nil {
+			return err
+		}
+		if err := syncMigrationVersion(34); err != nil {
+			return err
+		}
+		currentVersion = 34
+	}
 	slog.Info("app migration end", "version", currentVersion)
 	return nil
 }

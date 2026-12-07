@@ -36,6 +36,9 @@ func (flow Flow) ValidateBinding(userID, sessionID, version uint64) error {
 
 func StartFlow(res http.ResponseWriter, req *http.Request, provider string, userID uint64, requestedMode, redirect string, authority ...BindingAuthority) error {
 	mode := "login"
+	if requestedMode == "register" {
+		mode = "register"
+	}
 	if requestedMode == "bind" {
 		if userID == 0 {
 			return errors.New("login is required to bind an OAuth account")

@@ -129,6 +129,7 @@ export function createSiteApi(http: GooseHttpClient): GooseSiteApi {
       login: (input) => post(http, route('authLogin'), input),
       mfaLogin: (code) => post(http, route('authMfaLogin'), { code }),
       register: (input) => postWithMeta(http, route('authRegister'), {
+        accepted: input.accepted,
         userName: input.username,
         email: input.email,
         passWord: input.password,

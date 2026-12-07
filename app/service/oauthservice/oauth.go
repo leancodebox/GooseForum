@@ -49,18 +49,17 @@ type OAuthUserInfo struct {
 
 var oauthRegistrationMu sync.Mutex
 
+var ErrAgreementRequired = errors.New("registration agreement required")
+
 // ProcessOAuthCallback logs in an existing OAuth user or creates a new one.
-func ProcessOAuthCallback(gothUser goth.User, clientIP ...string) (*users.EntityComplete, error) {
+func ProcessOAuthCallback(gothUser goth.User, accepted bool, ip string) (*users.EntityComplete, error) {
 	userInfo := parseOAuthUserInfo(gothUser)
 	if err := validateOAuthUserInfo(userInfo); err != nil {
 		return nil, err
 	}
 	// Recheck the provider identity while serializing first-time callbacks.
 	oauthRegistrationMu.Lock()
-	ip := ""
-	if len(clientIP) > 0 {
-		ip = clientIP[0]
-	}
+
 	// Recover before the existing-binding path or new-signup restrictions.
 	pending, err := users.FindOAuthRegistration(users.OAuthRegistrationKey(userInfo.Provider, userInfo.ID))
 	if err != nil {
@@ -91,6 +90,10 @@ func ProcessOAuthCallback(gothUser goth.User, clientIP ...string) (*users.Entity
 			}
 		}
 		return &user, nil
+	}
+	if !accepted {
+		oauthRegistrationMu.Unlock()
+		return nil, ErrAgreementRequired
 	}
 	email, config, err := registrationservice.Check(userInfo.Email, ip, true)
 	if err != nil {

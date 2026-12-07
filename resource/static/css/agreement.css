@@ -1,0 +1,77 @@
+:root {
+  color-scheme: light;
+  --paper: var(--gf-color-base-100, #fcfbf8);
+  --ink: var(--gf-color-base-content, #202a35);
+  --accent: var(--gf-color-primary, #305ab2);
+  --rule: color-mix(in srgb, var(--ink) 18%, transparent);
+  --gutter: clamp(1.35rem, 5vw, 4.5rem);
+}
+:root[data-theme="gf-dark"] {
+  color-scheme: dark;
+  --paper: var(--gf-color-base-100, #181c22);
+  --ink: var(--gf-color-base-content, #e9ecf1);
+  --accent: var(--gf-color-primary, #94b9ff);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1rem/1.7 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+.masthead {
+  max-width: 72rem;
+  margin-inline: auto;
+  padding: 1.15rem 0;
+  width: calc(100% - 2 * var(--gutter));
+  border-bottom: 1px solid var(--rule);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.25rem;
+}
+.masthead a { text-decoration: none; }
+.brand {
+  min-width: 0;
+  color: var(--accent);
+  font-size: 1.4rem;
+  font-weight: 650;
+  letter-spacing: -.03em;
+}
+.brand img { display: block; max-width: min(10rem, 38vw); height: 2rem; width: auto; object-fit: contain; }
+.brand .wordmark { height: 2.75rem; }
+.related { color: inherit; font-size: .9rem; text-align: end; padding-block: .6rem; }
+.related span { color: var(--accent); margin-inline-start: .25em; }
+.related:hover { text-decoration: underline; text-underline-offset: .25em; }
+main {
+  width: min(42rem, calc(100% - 2 * var(--gutter)));
+  margin: clamp(3.5rem, 8vw, 7rem) auto 6rem;
+}
+article > header { margin-bottom: clamp(1.75rem, 4vw, 2.75rem); }
+article > header::after {
+  content: "";
+  display: block;
+  width: 2.5rem;
+  border-bottom: 3px solid var(--accent);
+  margin-top: 1.5rem;
+}
+h1, h2, h3 { line-height: 1.24; text-wrap: pretty; }
+h1 {
+  margin: 0;
+  font: 600 clamp(2.45rem, 5vw, 4.1rem)/1.15 Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+  letter-spacing: -.035em;
+}
+.language { margin: .6rem 0 0; font-size: .9rem; }
+.prose { font-size: clamp(1rem, 1.4vw, 1.125rem); line-height: 1.9; }
+.prose p { margin: 0 0 1.2em; }
+.prose :is(h2, h3) { margin: 1.75em 0 .65em; letter-spacing: -.02em; }
+.prose > :first-child { margin-top: 0; }
+.prose > :last-child { margin-bottom: 0; }
+.prose a { color: var(--accent); text-underline-offset: .16em; }
+.prose img { max-width: 100%; height: auto; }
+.prose pre, .prose table { max-width: 100%; overflow-x: auto; }
+.prose pre { padding: 1rem; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.prose blockquote { margin-inline: 0; padding-inline-start: 1em; border-inline-start: .18rem solid var(--rule); }
+.prose table { display: block; border-collapse: collapse; }
+.prose th, .prose td { padding: .4rem .75rem; border: 1px solid var(--rule); }

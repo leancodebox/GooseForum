@@ -4,9 +4,13 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/leancodebox/GooseForum/app/bundles/preferences"
+	"github.com/leancodebox/GooseForum/app/bundles/redirectopt"
+	"github.com/leancodebox/GooseForum/app/bundles/setting"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/http/controllers/forum"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
@@ -26,7 +30,15 @@ func ProviderLogin(c *gin.Context) {
 		oauthStartFailure(c, http.StatusNotFound, component.MessageOAuthCallbackFailed)
 		return
 	}
-	if c.Request.Method == http.MethodPost && c.Query("mode") != "bind" {
+	signup := c.Request.Method == http.MethodPost && c.Query("mode") == "login" && c.PostForm("accepted") == "true"
+	if signup {
+		localDev := setting.IsLocal() && c.GetHeader("Origin") != "" && c.GetHeader("Origin") == preferences.GetString("resource.reactDevServer")
+		if !localDev && !redirectopt.SameOrigin(c.Request) {
+			oauthStartFailure(c, http.StatusForbidden, component.MessageRequestInvalidParams)
+			return
+		}
+	}
+	if c.Request.Method == http.MethodPost && c.Query("mode") != "bind" && !signup {
 		oauthStartFailure(c, http.StatusBadRequest, component.MessageRequestInvalidParams)
 		return
 	}
@@ -42,7 +54,14 @@ func ProviderLogin(c *gin.Context) {
 	q := c.Request.URL.Query()
 	q.Set("provider", provider)
 	c.Request.URL.RawQuery = q.Encode()
-	if err := oauthservice.StartFlow(c.Writer, c.Request, provider, component.LoginUserId(c), c.Query("mode"), c.Query("redirect"), authority); err != nil {
+	mode := c.Query("mode")
+	if mode != "bind" {
+		mode = "login"
+	}
+	if signup {
+		mode = "register"
+	}
+	if err := oauthservice.StartFlow(c.Writer, c.Request, provider, component.LoginUserId(c), mode, c.Query("redirect"), authority); err != nil {
 		slog.Error("OAuth start flow failed", "provider", provider, "error", err)
 		oauthStartFailure(c, http.StatusBadRequest, component.MessageOAuthCallbackFailed)
 		return
@@ -51,6 +70,10 @@ func ProviderLogin(c *gin.Context) {
 	if err != nil {
 		slog.Error("OAuth start failed", "provider", provider, "error", err)
 		oauthStartFailure(c, http.StatusInternalServerError, component.MessageOAuthCallbackFailed)
+		return
+	}
+	if signup {
+		c.Redirect(http.StatusSeeOther, authURL)
 		return
 	}
 	if c.Request.Method == http.MethodPost {
@@ -157,7 +180,12 @@ func ProviderCallback(c *gin.Context) {
 		c.Redirect(http.StatusTemporaryRedirect, "/settings?tab=binding")
 	} else {
 		// 登录模式：处理OAuth登录
-		user, err := oauthservice.ProcessOAuthCallback(gothUser, c.ClientIP())
+		user, err := oauthservice.ProcessOAuthCallback(gothUser, flow.Mode == "register", c.ClientIP())
+		if errors.Is(err, oauthservice.ErrAgreementRequired) {
+			completed = true
+			c.Redirect(http.StatusSeeOther, "/login?mode=register&redirect="+url.QueryEscape(flow.Redirect))
+			return
+		}
 		if err != nil {
 			slog.Error("Process OAuth callback failed", "error", err)
 			mapped := registrationError(err).(component.MessageError)

@@ -15,6 +15,7 @@ import (
 )
 
 type pageSnapshot struct {
+	agreements                      pageConfig.AgreementsConfig
 	site                            pageConfig.SiteSettingsConfig
 	chrome                          pageConfig.SiteChromeConfig
 	theme                           pageConfig.SiteThemeConfig
@@ -139,6 +140,8 @@ func loadPageSnapshot(ctx context.Context, onlyIfMissing bool) (*pageSnapshot, *
 	for _, row := range rows {
 		next.inputs[row.PageType] = row.Config
 		switch row.PageType {
+		case pageConfig.RegistrationAgreements:
+			next.agreements = decodePage(row, fallback.agreements)
 		case pageConfig.SiteSettings:
 			next.site = decodePage(row, fallback.site)
 		case pageConfig.SiteChrome:
@@ -226,6 +229,14 @@ func currentPageConfigs() *pageSnapshot {
 func RawPageConfig(pageType string) (string, bool) {
 	value, found := currentPageConfigs().inputs[pageType]
 	return value, found
+}
+
+func RegistrationAgreement(kind, locale string) (pageConfig.Agreement, string) {
+	snapshot := currentPageConfigs()
+	return snapshot.agreements.AgreementFor(kind, locale, snapshot.site.DefaultLocale)
+}
+func EditableRegistrationAgreements() map[string]pageConfig.AgreementPair {
+	return currentPageConfigs().agreements.EditableAgreements()
 }
 
 func SponsorsConfigCache() pageConfig.SponsorsConfig {

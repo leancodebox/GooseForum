@@ -39,7 +39,7 @@ func TestInvalidRegistrationCaptchaCannotExhaustSignupQuota(t *testing.T) {
 	email := fmt.Sprintf("quota-target-%d@example.com", stamp)
 	request := func(captcha string) component.ResultStruct {
 		t.Helper()
-		body := fmt.Sprintf(`{"userName":%q,"email":%q,"passWord":"password123","captchaId":"id","captchaCode":%q}`, username, email, captcha)
+		body := fmt.Sprintf(`{"accepted":true,"userName":%q,"email":%q,"passWord":"password123","captchaId":"id","captchaCode":%q}`, username, email, captcha)
 		context, response := mfaAPIContext(body, nil)
 		Register(context)
 		var result component.ResultStruct
@@ -90,7 +90,7 @@ func TestRegistrationUsesServerCaptchaPolicy(t *testing.T) {
 				t.Fatal(err)
 			}
 			hotdataserve.ClearSecuritySettingsConfigCache()
-			req, rec := mfaAPIContext(fmt.Sprintf(`{"userName":%q,"email":%q,"passWord":"password123","provider":"none"}`, user.Username, user.Email), nil)
+			req, rec := mfaAPIContext(fmt.Sprintf(`{"accepted":true,"userName":%q,"email":%q,"passWord":"password123","provider":"none"}`, user.Username, user.Email), nil)
 			Register(req)
 			var result component.ResultStruct
 			if err := json.Unmarshal(rec.Body.Bytes(), &result); err != nil {

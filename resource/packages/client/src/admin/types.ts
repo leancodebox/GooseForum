@@ -162,6 +162,8 @@ export interface AdminOptRecord {
   createdAt: string
 }
 
+export interface AgreementDocument { title: string; body: string }
+export type AgreementTranslations = Record<string, Record<"terms" | "privacy", AgreementDocument>>
 export interface SiteSettings { maxConcurrentEventPolls?:number; defaultLocale?:string; siteName:string;siteUrl:string;siteLogo:string;disableDefaultAvatar?:boolean;defaultAvatarFile?:string;avatarPool?:Array<{file:string;enabled:boolean}> | null;siteEmail:string;siteDescription:string;siteKeywords:string;externalLinks?:string }
 export interface SiteChromeItem { id:string;enabled:boolean;type:'link'|'text'|string;label:string;i18nLabel:string;url:string;icon?:string }
 export interface SiteChromeGroup { id:string;title:string;i18nLabel:string;items:SiteChromeItem[] }
@@ -418,6 +420,9 @@ export interface GooseAdminApi {
     posting(): Promise<PostingSettings>
     savePosting(settings: PostingSettings): Promise<unknown>
     announcement(): Promise<AnnouncementConfig>
+    agreements(): Promise<{agreements: AgreementTranslations; defaultLocale: string}>
+    saveAgreement(locale: string, kind: "terms" | "privacy", document: AgreementDocument): Promise<unknown>
+    previewAgreement(content: string, signal?: AbortSignal): Promise<string>
     previewAnnouncement(content: string, signal?: AbortSignal): Promise<string>
     saveAnnouncement(settings: AnnouncementConfig): Promise<unknown>
     httpNotify(): Promise<HttpNotifySettings>

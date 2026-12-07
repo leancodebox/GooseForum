@@ -19,10 +19,14 @@ func PreviewPostMarkdown(req component.BetterRequest[postMarkdownPreviewReq]) co
 	return component.SuccessResponse(markdown2html.PostMarkdownToHTMLVersion(req.Params.Content, req.Params.SourceVersion))
 }
 
-type announcementMarkdownPreviewReq struct {
+type markdownPreviewReq struct {
 	Content string `json:"content"`
 }
 
-func PreviewAnnouncementMarkdown(req component.BetterRequest[announcementMarkdownPreviewReq]) component.Response {
+func PreviewAnnouncementMarkdown(req component.BetterRequest[markdownPreviewReq]) component.Response {
 	return component.SuccessResponse(markdown2html.MarkdownToHTML(req.Params.Content))
+}
+
+func PreviewAgreementMarkdown(req component.BetterRequest[markdownPreviewReq]) component.Response {
+	return component.SuccessResponse(markdown2html.PostMarkdownToHTML(req.Params.Content))
 }

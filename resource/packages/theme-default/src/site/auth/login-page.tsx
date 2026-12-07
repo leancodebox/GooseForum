@@ -175,6 +175,7 @@ export function LoginPageView({ layout, page }: LoginPageViewProps) {
       const captchaFields = await readCaptcha(captchaCode)
       if (!captchaFields) return
       const result = await runtime.api.auth.register({
+        accepted: registerForm.agree,
         username,
         email,
         password: registerForm.password,
@@ -423,7 +424,16 @@ export function LoginPageView({ layout, page }: LoginPageViewProps) {
                           checked={registerForm.agree}
                           onCheckedChange={(checked) => setRegisterForm((current) => ({ ...current, agree: checked === true }))}
                         />
-                        <FieldLabel htmlFor="register-terms">{t('agreeTerms')}</FieldLabel>
+                        <FieldLabel htmlFor="register-terms" className="block min-w-0 leading-relaxed">
+                          {t('agreeTerms', { terms: '{terms}', privacy: '{privacy}' }).split(/(\{terms\}|\{privacy\})/).map(part => {
+                            if (part !== '{terms}' && part !== '{privacy}') return part
+                            const kind = part === '{terms}' ? 'terms' : 'privacy'
+                            return <a key={part} className="text-primary underline underline-offset-2" target="_blank" rel="noopener"
+                              href={`/${kind}?lang=${runtime.locale}`}>
+                              {page.agreementTitles?.[runtime.locale]?.[kind] || t(kind === 'terms' ? 'termsLink' : 'privacyLink')}
+                            </a>
+                          })}
+                        </FieldLabel>
                       </Field>
                       <SubmitButton pending={pending === 'register'}>{t('createAccount')}</SubmitButton>
                     </FieldGroup>
@@ -468,7 +478,14 @@ export function LoginPageView({ layout, page }: LoginPageViewProps) {
                 <GlassCommonsIllustration compact={page.oauthProviders.length > 2} />
                 <h2 id="auth-other-methods" className="flex w-full max-w-sm items-center gap-3 px-6 text-xs font-medium text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border"><span className="shrink-0">{t('continueWith')}</span></h2>
                 <div className="grid w-full max-w-sm grid-cols-1 gap-2 px-6">
-                  {page.oauthProviders.map((provider) => (
+                  {page.oauthProviders.map((provider) => mode === 'register' ? (
+                    <form key={provider.key} method="post" action={provider.loginUrl}>
+                      <input type="hidden" name="accepted" value={String(registerForm.agree)} />
+                      <Button variant="outline" className="w-full" type="submit" onClick={event => {
+                        if (!registerForm.agree) { event.preventDefault(); setError(t('validation.termsRequired')) }
+                      }}>{provider.displayName}</Button>
+                    </form>
+                  ) : (
                     <Button key={provider.key} asChild variant="outline" className="h-auto min-h-9 w-full justify-center gap-2 whitespace-normal border-slate-200/80 bg-white/80 px-3 py-2 backdrop-blur-sm hover:bg-white/85 dark:border-white/15 dark:bg-white/5 dark:hover:bg-white/10">
                       <a href={provider.loginUrl}>
                         {provider.key === 'github'

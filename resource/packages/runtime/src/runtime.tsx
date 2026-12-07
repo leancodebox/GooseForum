@@ -144,6 +144,7 @@ export function isAdminPath(pathname: string) {
 export type AreaNavigation = (url: URL, mode: "push" | "replace" | "pop", leavingIndex: number) => boolean;
 
 export function isSiteSpaPath(pathname: string) {
+  if (/^\/(terms|privacy)\/?$/.test(pathname)) return false;
   if (pathname.startsWith("/api/") || pathname.startsWith("/file/")) return false;
   if (pathname.startsWith("/oauth2/") && pathname !== "/oauth2/consent") return false;
   return !isAdminPath(pathname) &&

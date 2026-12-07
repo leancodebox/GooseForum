@@ -5236,3 +5236,99 @@ test('inherits question mode from the main category at publication and filters t
   await page.getByLabel('Topic type').selectOption('unsolved')
   await expect(page).toHaveURL(/qa=unsolved/)
 })
+
+test('reading registration agreements keeps the form and consent unchanged', async ({ page }) => {
+  await page.route('**/__goose_page/login**', route => route.fulfill({ json: {
+    ...homePage, component: 'auth.login', url: '/login?mode=register&lang=en',
+    props: { initialMode: 'register', redirectUrl: '/', oauthProviders: [], registrationCaptcha: 'none',
+      agreementTitles: { en: { terms: 'Terms of service', privacy: 'Privacy policy' } } },
+  } }))
+  for (const [path, title] of [['terms', 'Terms of service'], ['privacy', 'Privacy policy']]) {
+    await page.context().route(`**/${path}?lang=en`, route => route.fulfill({
+      contentType: 'text/html',
+      body: `<h1>${title}</h1><p data-content-variant="post">Community rules</p>`,
+    }))
+  }
+  await page.goto('/login?mode=register&lang=en')
+  await page.getByLabel('Username', { exact: true }).fill('reader')
+  const opened = page.waitForEvent('popup')
+  await page.getByRole('link', { name: 'Terms of service' }).click()
+  const terms = await opened
+  await expect(terms.getByRole('heading', { name: 'Terms of service' })).toBeVisible()
+  await expect(terms.locator('[data-content-variant="post"]')).toHaveText('Community rules')
+  await terms.close()
+  await expect(page.getByLabel('Username', { exact: true })).toHaveValue('reader')
+  await expect(page.locator('#register-terms')).not.toBeChecked()
+  await page.locator('label[for="register-terms"]').click({ position: { x: 2, y: 5 } })
+  await expect(page.locator('#register-terms')).toBeChecked()
+  const privacyOpened = page.waitForEvent('popup')
+  await page.getByRole('link', { name: 'Privacy policy' }).click()
+  const privacy = await privacyOpened
+  await expect(privacy.getByRole('heading', { name: 'Privacy policy' })).toBeVisible()
+  await expect(privacy.locator('[data-content-variant="post"]')).toHaveText('Community rules')
+  await privacy.close()
+  await expect(page.locator('#register-terms')).toBeChecked()
+})
+
+test('edits registration agreements on their own settings page', async ({ page }) => {
+  const agreements = {
+    en: { terms: { title: 'Terms', body: 'Terms text' }, privacy: { title: 'Privacy', body: 'Privacy text' } },
+    ja: { terms: { title: '利用規約', body: '本文' }, privacy: { title: 'プライバシー', body: '本文' } },
+  }
+  await page.route('**/api/admin/registration-agreements', route => route.fulfill({ json: {
+    code: 0, result: { defaultLocale: 'en', agreements },
+  } }))
+  await page.route('**/api/admin/save-registration-agreement', route => route.fulfill({ json: { code: 0 } }))
+  await page.goto('/admin/settings/registration-agreements?lang=en')
+  await expect(page.getByRole('heading', { name: 'Registration agreements' })).toBeVisible()
+  await page.getByLabel('Agreement language').selectOption('ja')
+  await page.getByRole('button', { name: 'プライバシー' }).click()
+  await page.getByLabel('Document title').fill('個人情報の取扱い')
+  const saved = page.waitForRequest('**/api/admin/save-registration-agreement')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  expect((await saved).postDataJSON()).toEqual({
+    locale: 'ja', kind: 'privacy', document: { title: '個人情報の取扱い', body: '本文' },
+  })
+})
+
+test('keeps agreement text selection across visual, source and preview modes', async ({ page }) => {
+  const body = '第一段\n\n**服务条款**和[隐私政策](https://example.org/privacy)'
+  await page.route('**/api/admin/registration-agreements', route => route.fulfill({ json: {
+    code: 0, result: { defaultLocale: 'zh', agreements: { zh: {
+      terms: { title: '服务条款', body }, privacy: { title: '隐私政策', body: '' },
+    } } },
+  } }))
+  await page.route('**/api/admin/agreement-preview', route => route.fulfill({ json: { code: 0, result: '<p>服务条款</p>' } }))
+  await page.goto('/admin/settings/registration-agreements?lang=en')
+  const mode = (name: string) => page.getByRole('radio', { name, exact: true })
+  await mode('Markdown').click()
+  const source = page.locator('textarea')
+  const start = body.indexOf('服务') + 1
+  await source.evaluate((field, start) => {
+    field.focus()
+    field.setSelectionRange(start, start + 2, 'backward')
+  }, start)
+  await mode('Visual').click()
+  await expect.poll(() => page.evaluate(() => window.getSelection()?.toString())).toBe('务条')
+  await mode('Preview').click()
+  await mode('Markdown').click()
+  await expect.poll(() => source.evaluate(field => [field.selectionStart, field.selectionEnd, field.selectionDirection])).toEqual([start, start + 2, 'backward'])
+  // The destination is invisible in visual mode. Its nearest visible
+  // boundary is immediately after the link label.
+  await source.evaluate(field => {
+    const position = field.value.indexOf("example.org") + 3
+    field.focus()
+    field.setSelectionRange(position, position)
+  })
+  await mode('Visual').click()
+  await expect.poll(() => page.evaluate(() => {
+    const selection = window.getSelection()
+    if (!selection?.isCollapsed || !selection.anchorNode) return ''
+    const range = selection.getRangeAt(0).cloneRange()
+    const paragraph = selection.anchorNode.parentElement?.closest('p')
+    if (!paragraph) return ''
+    range.setStart(paragraph, 0)
+    return range.toString()
+  })).toBe('服务条款和隐私政策')
+
+})

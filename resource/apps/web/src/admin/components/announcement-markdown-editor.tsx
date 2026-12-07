@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useRef,
   useState,
   type ChangeEvent,
@@ -93,6 +94,41 @@ export function AnnouncementMarkdownEditor({
   const textarea = useRef<HTMLTextAreaElement>(null);
   const visual = useRef<VisualMarkdownEditorHandle>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const modeSelection = useRef<{ anchor: number; head: number } | undefined>(undefined);
+
+  function switchMode(next: string) {
+    if (next !== "preview" && next !== "visual" && next !== "markdown") return;
+    if (!preview) {
+      const field = textarea.current;
+      if (mode === "markdown" && field) {
+        const { selectionStart, selectionEnd, selectionDirection } = field;
+        modeSelection.current = selectionDirection === "backward"
+          ? { anchor: selectionEnd, head: selectionStart }
+          : { anchor: selectionStart, head: selectionEnd };
+      } else {
+        modeSelection.current = visual.current?.markdownSelection();
+      }
+    }
+    if (next !== "preview") setMode(next);
+    setPreview(next === "preview");
+  }
+
+  useEffect(() => {
+    const selection = modeSelection.current;
+    if (preview || !selection) return;
+    // Restore after the toggle and the mounted editor finish their focus effects.
+    const frame = requestAnimationFrame(() => {
+      modeSelection.current = undefined;
+      if (mode === "visual") visual.current?.restoreMarkdownSelection(selection);
+      else if (textarea.current) {
+        const { anchor, head } = selection;
+        textarea.current.focus();
+        textarea.current.setSelectionRange(Math.min(anchor, head), Math.max(anchor, head), head < anchor ? "backward" : "forward");
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [mode, preview]);
+
   const pendingSelection = useRef<Selection | undefined>(undefined);
 
   const sourceEditorOpen = sourceEditor !== undefined && sourceEditor.original === value && !disabled;
@@ -394,13 +430,7 @@ export function AnnouncementMarkdownEditor({
           size="sm"
           spacing={0}
           className="ml-auto"
-          onValueChange={(next) => {
-            if (next === "preview") setPreview(true);
-            if (next === "visual" || next === "markdown") {
-              setMode(next);
-              setPreview(false);
-            }
-          }}
+          onValueChange={switchMode}
         >
           <ToggleGroupItem value="visual" disabled={disabled || uploading}>
             {text("announcementEditorVisual")}

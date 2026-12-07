@@ -199,6 +199,7 @@ export interface LoginInput {
 }
 
 export interface RegisterInput {
+  accepted: boolean
   username: string
   email: string
   password: string

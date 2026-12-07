@@ -46,7 +46,7 @@ func TestRegistrationIssuesSessionOnlyWithoutRequiredEmailVerification(t *testin
 			hotdataserve.ClearSecuritySettingsConfigCache()
 			suffix := time.Now().UnixNano()
 			email := fmt.Sprintf("register-%d@example.com", suffix)
-			payload, err := json.Marshal(vo.RegReq{Username: fmt.Sprintf("register-%d", suffix), Email: email, Password: "password123", CaptchaId: "id", CaptchaCode: "valid", Locale: "en"})
+			payload, err := json.Marshal(vo.RegReq{Accepted: true, Username: fmt.Sprintf("register-%d", suffix), Email: email, Password: "password123", CaptchaId: "id", CaptchaCode: "valid", Locale: "en"})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -118,7 +118,7 @@ func TestRegistrationInvitationCommitsExactlyOnce(t *testing.T) {
 	}
 	stamp := time.Now().UnixNano()
 	email := fmt.Sprintf("invited-%d@example.com", stamp)
-	payload, err := json.Marshal(vo.RegReq{Username: fmt.Sprintf("invited-%d", stamp), Email: email, Password: "password123", InvitationCode: code, CaptchaId: "id", CaptchaCode: "valid"})
+	payload, err := json.Marshal(vo.RegReq{Accepted: true, Username: fmt.Sprintf("invited-%d", stamp), Email: email, Password: "password123", InvitationCode: code, CaptchaId: "id", CaptchaCode: "valid"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -148,7 +148,7 @@ func TestRegistrationInvitationCommitsExactlyOnce(t *testing.T) {
 		db.Where("user_id = ?", user.Id).Delete(&userStatistics.Entity{})
 		db.Unscoped().Delete(&user)
 	})
-	secondPayload, _ := json.Marshal(vo.RegReq{Username: fmt.Sprintf("invitedsecond%d", stamp), Email: fmt.Sprintf("invited-second-%d@example.com", stamp), Password: "password123", InvitationCode: code, CaptchaId: "id", CaptchaCode: "valid"})
+	secondPayload, _ := json.Marshal(vo.RegReq{Accepted: true, Username: fmt.Sprintf("invitedsecond%d", stamp), Email: fmt.Sprintf("invited-second-%d@example.com", stamp), Password: "password123", InvitationCode: code, CaptchaId: "id", CaptchaCode: "valid"})
 	secondContext, secondResponse := mfaAPIContext(string(secondPayload), nil)
 	Register(secondContext)
 	var secondResult component.ResultStruct
@@ -174,7 +174,7 @@ func TestInviteOnlyRegistrationRequiresCode(t *testing.T) {
 	verifyImageCaptcha = func(_, answer string) bool { return answer == "valid" }
 	t.Cleanup(func() { verifyImageCaptcha = previousCaptcha })
 	stamp := time.Now().UnixNano()
-	payload, _ := json.Marshal(vo.RegReq{Username: "requiresinvite", Email: fmt.Sprintf("requiresinvite%d@example.com", stamp), Password: "password123", CaptchaId: "id", CaptchaCode: "valid"})
+	payload, _ := json.Marshal(vo.RegReq{Accepted: true, Username: "requiresinvite", Email: fmt.Sprintf("requiresinvite%d@example.com", stamp), Password: "password123", CaptchaId: "id", CaptchaCode: "valid"})
 	c, response := mfaAPIContext(string(payload), nil)
 	Register(c)
 	var result component.ResultStruct
@@ -183,5 +183,16 @@ func TestInviteOnlyRegistrationRequiresCode(t *testing.T) {
 	}
 	if result.MessageCode != component.MessageAuthInvitationRequired {
 		t.Fatalf("invite-only registration = %+v, want invitation required", result)
+	}
+}
+
+func TestRegisterRequiresAgreement(t *testing.T) {
+	for _, body := range []string{`{"userName":"tester","email":"tester@example.com","passWord":"password123"}`, `{"accepted":false,"userName":"tester","email":"tester@example.com","passWord":"password123"}`} {
+		c, response := mfaAPIContext(body, nil)
+		Register(c)
+		var result component.ResultStruct
+		if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil || result.MessageCode != component.MessageRequestInvalidParams {
+			t.Fatalf("registration response: %s", response.Body)
+		}
 	}
 }

@@ -158,7 +158,7 @@ func TestPasswordRegistrationMissingMailDoesNotCreateAccount(t *testing.T) {
 		hotdataserve.ClearSecuritySettingsConfigCache()
 	})
 	email := fmt.Sprintf("register-missing-mail-%d@example.com", time.Now().UnixNano())
-	body := fmt.Sprintf(`{"userName":"mail-check","email":%q,"passWord":"password123","captchaId":"id","captchaCode":"code"}`, email)
+	body := fmt.Sprintf(`{"accepted":true,"userName":"mail-check","email":%q,"passWord":"password123","captchaId":"id","captchaCode":"code"}`, email)
 	c, response := mfaAPIContext(body, nil)
 	Register(c)
 	var result component.ResultStruct

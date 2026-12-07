@@ -50,6 +50,7 @@ export interface ErrorPageProps {
 export type RegistrationCaptchaProvider = 'image' | 'none' | 'altcha' | 'hcaptcha' | 'recaptcha_v2' | 'recaptcha_v3'
 
 export interface LoginPageProps {
+  agreementTitles?: Record<string, { terms: string; privacy: string }>
   registrationCaptcha?: RegistrationCaptchaProvider
   captchaSiteKey?: string
   initialMode: 'login' | 'register' | 'forgot'

@@ -1034,6 +1034,30 @@ func fillSponsorsConfigDefaults(config *pageConfig.SponsorsConfig) {
 	}
 }
 
+func GetRegistrationAgreements(req component.BetterRequest[component.Null]) component.Response {
+	return component.SuccessResponse(component.DataMap{
+		"agreements":    hotdataserve.EditableRegistrationAgreements(),
+		"defaultLocale": i18n.Normalize(hotdataserve.GetSiteSettingsConfigCache().DefaultLocale),
+	})
+}
+
+type saveAgreementReq struct {
+	Locale   string                `json:"locale"`
+	Kind     string                `json:"kind" validate:"oneof=terms privacy"`
+	Document *pageConfig.Agreement `json:"document" validate:"required"`
+}
+
+func SaveRegistrationAgreement(req component.BetterRequest[saveAgreementReq]) component.Response {
+	p := req.Params
+	if !slices.Contains(i18n.SupportedLocales, p.Locale) || (strings.TrimSpace(p.Document.Body) != "" && strings.TrimSpace(p.Document.Title) == "") {
+		return component.FailResponseCode(component.MessageRequestInvalidParams, nil)
+	}
+	if err := pageConfig.SaveAgreement(p.Locale, p.Kind, *p.Document); err != nil {
+		return component.FailResponseCode(component.MessageOperationFailed, nil)
+	}
+	return pageConfigSaved()
+}
+
 // GetSiteSettings 获取站点设置
 func GetSiteSettings(req component.BetterRequest[component.Null]) component.Response {
 

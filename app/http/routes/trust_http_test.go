@@ -74,7 +74,7 @@ func TestTrustHTTPContract(t *testing.T) {
 	if err := db.AutoMigrate(&users.EntityComplete{}, &authsessions.Token{}, &authsessions.Log{}, &role.Entity{}, &rolePermissionRs.Entity{}, &pageConfig.Entity{}, &trusthistory.History{}, &accessGroups.Entity{}, &accessGroupMembers.Entity{}, &categoryGroupPermissions.Entity{}, &category.Entity{}, &topics.Entity{}, &posts.Entity{}, &postRevisions.Entity{}, &topicCategoryIndex.Entity{}, &moderators.Entity{}, &userStatistics.Entity{}, &dailyStats.Entity{}, &fileUsage.Entity{}, &topicUserStat.Entity{}, &topicUserAction.Entity{}, &userActivities.Entity{}, &userPoints.Entity{}, &pointsRecord.Entity{}, &userBadges.Entity{}); err != nil {
 		t.Fatal(err)
 	}
-	for _, key := range []string{pageConfig.TrustSettings, pageConfig.SecuritySettings} {
+	for _, key := range []string{pageConfig.TrustSettings, pageConfig.SecuritySettings, pageConfig.RegistrationAgreements} {
 		old := pageConfig.GetByPageType(key)
 		t.Cleanup(func() {
 			if old.Id != 0 {
@@ -673,6 +673,22 @@ func TestTrustHTTPContract(t *testing.T) {
 		request(t, "GET", "/api/trust-level", "", nil, 401, "auth.required")
 		for _, route := range []struct{ method, path string }{{"GET", "get-trust-settings"}, {"POST", "save-trust-settings"}, {"GET", "user-trust-level"}, {"POST", "set-user-trust-level"}, {"GET", "user-trust-level-history"}} {
 			request(t, route.method, "/api/admin/"+route.path, token, map[string]any{}, 403, "permission.denied")
+		}
+	})
+	t.Run("registration-agreement-management", func(t *testing.T) {
+		doc := map[string]string{"title": "Updated terms", "body": "Updated text"}
+		input := map[string]any{"locale": "en", "kind": "terms", "document": doc}
+		request(t, "GET", "/api/admin/registration-agreements", token, nil, 403, "permission.denied")
+		request(t, "POST", "/api/admin/save-registration-agreement", token, input, 403, "permission.denied")
+		request(t, "POST", "/api/admin/agreement-preview", token, map[string]string{"content": "test"}, 403, "permission.denied")
+		request(t, "POST", "/api/admin/save-registration-agreement", adminToken, input, 200, "")
+		terms, lang := hotdataserve.RegistrationAgreement("terms", "en")
+		if lang != "en" || terms.Title != doc["title"] || terms.Body != doc["body"] {
+			t.Fatalf("registration agreement after save: %+v", terms)
+		}
+		settings := request(t, "GET", "/api/admin/site-settings", adminToken, nil, 200, "")["result"].(map[string]any)
+		if _, exists := settings["agreements"]; exists {
+			t.Fatal("agreements leaked into site settings")
 		}
 	})
 	t.Run("markdown-preview-follows-published-renderers", func(t *testing.T) {

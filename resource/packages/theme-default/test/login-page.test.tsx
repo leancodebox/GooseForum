@@ -198,7 +198,7 @@ describe('LoginPageView', () => {
     await user.click(screen.getByLabelText('I have read and agree to the terms and privacy policy'))
     await user.click(screen.getByRole('button', { name: 'Create account' }))
 
-    await waitFor(() => expect(auth.register).toHaveBeenCalledWith(expect.objectContaining({ invitationCode: 'gf_inv_link' })))
+    await waitFor(() => expect(auth.register).toHaveBeenCalledWith(expect.objectContaining({ accepted: true, invitationCode: 'gf_inv_link' })))
   })
 
   async function submitRegistration(user: ReturnType<typeof userEvent.setup>) {
@@ -240,6 +240,16 @@ describe('LoginPageView', () => {
 
     expect(await screen.findByRole('heading', { name: 'Log in to your account' })).toBeTruthy()
     expect(screen.getByLabelText('Username or email')).toBeTruthy()
+  })
+
+  it('switches custom agreement titles and destinations with the form language', async () => {
+    const { user } = renderLogin({ page: { ...loginPage, initialMode: 'register', agreementTitles: {
+      zh: { terms: '社区条款', privacy: '隐私说明' }, en: { terms: 'Community terms', privacy: 'Privacy notice' },
+    } } })
+    expect(screen.getByRole('link', { name: '社区条款' }).getAttribute('href')).toBe('/terms?lang=zh')
+    await user.click(screen.getByRole('button', { name: '切换语言' }))
+    await user.click(screen.getByRole('button', { name: 'English' }))
+    expect((await screen.findByRole('link', { name: 'Community terms' })).getAttribute('href')).toBe('/terms?lang=en')
   })
 
   it('honors the initial page mode from the payload', async () => {

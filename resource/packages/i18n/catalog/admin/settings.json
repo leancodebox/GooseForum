@@ -21,6 +21,28 @@
       "fr": {"text":"Ajouter","sourceRevision":"752f72d69f94884fc6d70f7d148a58ce8b7e8f621f1dce57bb2c40249ccb4016","reviewed":true}
     }
   },
+  "agreementLanguage": {
+    "source": "协议语言",
+    "translations": {
+      "en": {"text":"Agreement language","sourceRevision":"acdde2635c7fe164df96f8e6cf791e81bd345a6f45fd04b579276af69a7ec506","reviewed":true},
+      "ja": {"text":"規約の言語","sourceRevision":"acdde2635c7fe164df96f8e6cf791e81bd345a6f45fd04b579276af69a7ec506","reviewed":true},
+      "it": {"text":"Lingua del documento","sourceRevision":"acdde2635c7fe164df96f8e6cf791e81bd345a6f45fd04b579276af69a7ec506","reviewed":true},
+      "ru": {"text":"Язык документа","sourceRevision":"acdde2635c7fe164df96f8e6cf791e81bd345a6f45fd04b579276af69a7ec506","reviewed":true},
+      "ko": {"text":"약관 언어","sourceRevision":"acdde2635c7fe164df96f8e6cf791e81bd345a6f45fd04b579276af69a7ec506","reviewed":true},
+      "fr": {"text":"Langue du document","sourceRevision":"acdde2635c7fe164df96f8e6cf791e81bd345a6f45fd04b579276af69a7ec506","reviewed":true}
+    }
+  },
+  "agreementTitle": {
+    "source": "协议标题",
+    "translations": {
+      "en": {"text":"Document title","sourceRevision":"e24f1bd55a3957f6ff3bd6d680cfea17ce457f79f3493aab132ccf82d21136e2","reviewed":true},
+      "ja": {"text":"文書タイトル","sourceRevision":"e24f1bd55a3957f6ff3bd6d680cfea17ce457f79f3493aab132ccf82d21136e2","reviewed":true},
+      "it": {"text":"Titolo del documento","sourceRevision":"e24f1bd55a3957f6ff3bd6d680cfea17ce457f79f3493aab132ccf82d21136e2","reviewed":true},
+      "ru": {"text":"Название документа","sourceRevision":"e24f1bd55a3957f6ff3bd6d680cfea17ce457f79f3493aab132ccf82d21136e2","reviewed":true},
+      "ko": {"text":"문서 제목","sourceRevision":"e24f1bd55a3957f6ff3bd6d680cfea17ce457f79f3493aab132ccf82d21136e2","reviewed":true},
+      "fr": {"text":"Titre du document","sourceRevision":"e24f1bd55a3957f6ff3bd6d680cfea17ce457f79f3493aab132ccf82d21136e2","reviewed":true}
+    }
+  },
   "assignAvatar": {
     "source": "自动分配",
     "translations": {

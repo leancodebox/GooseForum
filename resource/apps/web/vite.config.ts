@@ -86,6 +86,7 @@ export default defineConfig(({ command, mode }) => {
       },
       proxy: {
         '/__goose_page': pagePayloadProxy(backendOrigin, backendProxy),
+        '^/(terms|privacy)/?(?:\\?|$)': backendProxy,
         '/api': backendProxy,
         '/file': backendProxy,
         '/oauth2': backendProxy,

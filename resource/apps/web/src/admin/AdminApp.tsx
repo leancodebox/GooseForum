@@ -36,7 +36,7 @@ import { prepareAdminListData, type AdminListData } from './list-data'
 import { errorMessage } from './error-message'
 import { AdminPermission, hasAdminPermission } from './access'
 
-import { DashboardPage, CategoriesManagementPage, AccessGroupsManagementPage, RolesManagementPage, UsersManagementPage, RegistrationInvitationsPage, PostsManagementPage, LinksManagementPage, SponsorsManagementPage, BadgesManagementPage, FileResourcesManagementPage, OptRecordsManagementPage, SiteInfoManagementPage, SiteChromeManagementPage, StoragePage, MailSettingsPage, SecuritySettingsPage, PostingSettingsPage, AnnouncementSettingsPage, HttpNotifySettingsPage, SensitiveWordsSettingsPage, OAuthSettingsPage, OIDCProviderSettingsPage, prepareAdminPage } from './page-registry'
+import { DashboardPage, CategoriesManagementPage, AccessGroupsManagementPage, RolesManagementPage, UsersManagementPage, RegistrationInvitationsPage, PostsManagementPage, LinksManagementPage, SponsorsManagementPage, BadgesManagementPage, FileResourcesManagementPage, OptRecordsManagementPage, RegistrationAgreementsPage, SiteInfoManagementPage, SiteChromeManagementPage, StoragePage, MailSettingsPage, SecuritySettingsPage, PostingSettingsPage, AnnouncementSettingsPage, HttpNotifySettingsPage, SensitiveWordsSettingsPage, OAuthSettingsPage, OIDCProviderSettingsPage, prepareAdminPage } from './page-registry'
 
 const SettingsSectionLayout = lazy(() => import('./components/settings-section-layout').then(module => ({ default: module.SettingsSectionLayout })))
 const Toaster = lazy(() => import('@gooseforum/ui/components/sonner').then(module => ({ default: module.Toaster })))
@@ -297,6 +297,8 @@ export function AdminApp({ page, api, initialListData, navigateArea }: { navigat
           ? <OptRecordsManagementPage api={api} text={auditText} locale={locale} />
         : pathname === '/admin/auth-logs'
           ? <AuthLogsPage key={page.layout.viewer.id} api={api} locale={locale} />
+        : pathname === '/admin/settings/registration-agreements'
+          ? <RegistrationAgreementsPage title={text('registrationAgreements')} editorText={contentSettingsText} api={api} text={settingsText} />
         : pathname === '/admin/settings/site-info'
           ? <SiteInfoManagementPage api={api} text={settingsText} onDefaultLocaleSaved={setDefaultLocale} />
         : pathname === '/admin/settings/site-chrome'

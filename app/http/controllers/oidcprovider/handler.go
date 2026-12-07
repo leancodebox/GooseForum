@@ -20,6 +20,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	core "github.com/leancodebox/GooseForum/app/bundles/oidcprovider"
+	"github.com/leancodebox/GooseForum/app/bundles/redirectopt"
 	"github.com/leancodebox/GooseForum/app/models/forum/oidcProviderStore"
 )
 
@@ -376,7 +377,7 @@ func (h *Handler) ConsentDetails(c *gin.Context) {
 func (h *Handler) ConsentDecision(c *gin.Context) {
 	setNoStore(c)
 	c.Header("Referrer-Policy", "no-referrer")
-	if !sameOrigin(c.Request) {
+	if !redirectopt.SameOrigin(c.Request) {
 		writeOAuthError(c, core.NewOAuthError("invalid_request", "request origin is not allowed"), false)
 		return
 	}
@@ -431,25 +432,6 @@ func (h *Handler) ConsentDecision(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, consentResultJSON{RedirectURL: location})
-}
-
-func sameOrigin(request *http.Request) bool {
-	origin := request.Header.Get("Origin")
-	if origin == "" {
-		return false
-	}
-	parsed, err := url.Parse(origin)
-	if err != nil || parsed.Scheme == "" || parsed.Host == "" || parsed.User != nil || parsed.Path != "" {
-		return false
-	}
-	scheme := "http"
-	if request.TLS != nil {
-		scheme = "https"
-	}
-	if forwarded := request.Header.Get("X-Forwarded-Proto"); forwarded == "https" || forwarded == "http" {
-		scheme = forwarded
-	}
-	return strings.EqualFold(parsed.Scheme, scheme) && strings.EqualFold(parsed.Host, request.Host)
 }
 
 func (h *Handler) createInteraction(c *gin.Context, req core.AuthorizeRequest, auth core.Authentication, purpose string) (string, error) {

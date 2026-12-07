@@ -39,6 +39,7 @@ export const BadgesManagementPage = preparedPage('admin:/admin/badges', loadBadg
 export const FileResourcesManagementPage = preparedPage('admin:/admin/files/resources', loadFilesPage)
 export const OptRecordsManagementPage = preparedPage('admin:/admin/opt-records', loadAuditPage)
 export const AuthLogsPage = preparedPage('admin:/admin/auth-logs', loadAuthLogsPage)
+export const RegistrationAgreementsPage = preparedPage('admin:/admin/settings/registration-agreements', () => import('./pages/registration-agreements-page').then(m => ({default: m.RegistrationAgreementsPage})))
 export const SiteInfoManagementPage = preparedPage('admin:/admin/settings/site-info', loadSiteInfoPage)
 export const SiteChromeManagementPage = preparedPage('admin:/admin/settings/site-chrome', loadSiteChromePage)
 export const StoragePage = preparedPage('admin:/admin/settings/storage', () => import('./pages/storage-page').then(m => ({default: m.StoragePage})))

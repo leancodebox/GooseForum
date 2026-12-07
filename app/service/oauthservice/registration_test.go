@@ -47,11 +47,15 @@ func TestRegistrationClosedKeepsExistingOAuthLogin(t *testing.T) {
 	if err := conn.Create(&userOAuth.Entity{UserId: u.Id, Provider: "registration-test", ProviderUid: "existing"}).Error; err != nil {
 		t.Fatal(err)
 	}
-	found, err := ProcessOAuthCallback(goth.User{Provider: "registration-test", UserID: "existing"}, "192.0.2.1")
+	found, err := ProcessOAuthCallback(goth.User{Provider: "registration-test", UserID: "existing"}, false, "192.0.2.1")
 	if err != nil || found.Id != u.Id {
 		t.Fatalf("existing login: user=%+v error=%v", found, err)
 	}
-	_, err = ProcessOAuthCallback(goth.User{Provider: "registration-test", UserID: "new", Email: "new@example.com"}, "192.0.2.1")
+	_, err = ProcessOAuthCallback(goth.User{Provider: "registration-test", UserID: "new", Email: "new@example.com"}, false, "192.0.2.1")
+	if !errors.Is(err, ErrAgreementRequired) {
+		t.Fatalf("missing agreement: %v", err)
+	}
+	_, err = ProcessOAuthCallback(goth.User{Provider: "registration-test", UserID: "new", Email: "new@example.com"}, true, "192.0.2.1")
 	if !errors.Is(err, registrationservice.ErrClosed) {
 		t.Fatalf("new account: %v", err)
 	}
@@ -71,7 +75,7 @@ func TestRegistrationClosedRepairsPendingAccountWithExistingBinding(t *testing.T
 	if err := conn.Create(&userOAuth.Entity{UserId: u.Id, Provider: "registration-test", ProviderUid: "repair"}).Error; err != nil {
 		t.Fatal(err)
 	}
-	found, err := ProcessOAuthCallback(goth.User{Provider: "registration-test", UserID: "repair", Name: "Recovered profile"}, "192.0.2.11")
+	found, err := ProcessOAuthCallback(goth.User{Provider: "registration-test", UserID: "repair", Name: "Recovered profile"}, true, "192.0.2.11")
 	if err != nil || found.Id != u.Id || found.Nickname != "Recovered profile" {
 		t.Fatalf("repair: user=%+v error=%v", found, err)
 	}
@@ -87,7 +91,7 @@ func TestRegistrationClosedRepairsPendingAccountWithExistingBinding(t *testing.T
 func TestOAuthNewAccountCannotBypassRequiredDomain(t *testing.T) {
 	withRegistrationConfig(t, `{"enableSignup":true,"allowedDomains":["example.com"]}`)
 	for _, email := range []string{"", "user@sub.example.com", "user@other.test"} {
-		_, err := ProcessOAuthCallback(goth.User{Provider: "registration-test", UserID: "blocked", Email: email}, "192.0.2.2")
+		_, err := ProcessOAuthCallback(goth.User{Provider: "registration-test", UserID: "blocked", Email: email}, true, "192.0.2.2")
 		if !errors.Is(err, registrationservice.ErrDomain) && !errors.Is(err, registrationservice.ErrEmailRequired) {
 			t.Fatalf("email=%q error=%v", email, err)
 		}
@@ -101,7 +105,7 @@ func TestOAuthEmailConflictDoesNotAutomaticallyBind(t *testing.T) {
 	if err := conn.Create(u).Error; err != nil {
 		t.Fatal(err)
 	}
-	_, err := ProcessOAuthCallback(goth.User{Provider: "registration-test", UserID: "foreign", NickName: "registration-test-foreign", Email: "OWNER@example.com"}, "192.0.2.3")
+	_, err := ProcessOAuthCallback(goth.User{Provider: "registration-test", UserID: "foreign", NickName: "registration-test-foreign", Email: "OWNER@example.com"}, true, "192.0.2.3")
 	if !errors.Is(err, users.ErrEmailExists) {
 		t.Fatalf("email conflict: %v", err)
 	}
@@ -118,7 +122,7 @@ func TestOAuthDomainPolicyRequiresVerifiedMailbox(t *testing.T) {
 		if verified {
 			uid, email, name = "verified", "verified@example.com", "registration-test-verified"
 		}
-		user, err := ProcessOAuthCallback(goth.User{Provider: "registration-test", UserID: uid, NickName: name, Email: email, RawData: map[string]any{"email_verified": verified}}, "192.0.2.4")
+		user, err := ProcessOAuthCallback(goth.User{Provider: "registration-test", UserID: uid, NickName: name, Email: email, RawData: map[string]any{"email_verified": verified}}, true, "192.0.2.4")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -152,14 +156,14 @@ func withOAuthRegistrationMail(t *testing.T, raw string) {
 func TestOAuthRegistrationWithUnverifiedEmailRequiresConfiguredMail(t *testing.T) {
 	withRegistrationConfig(t, `{"enableSignup":true,"enableEmailVerification":true,"registrationIPLimit":0,"registrationEmailLimit":0,"registrationGlobalLimit":0}`)
 	withOAuthRegistrationMail(t, `{"enableMail":false}`)
-	_, err := ProcessOAuthCallback(goth.User{Provider: "registration-test", UserID: "no-mail", NickName: "registration-test-no-mail", Email: "no-mail@example.com"}, "192.0.2.200")
+	_, err := ProcessOAuthCallback(goth.User{Provider: "registration-test", UserID: "no-mail", NickName: "registration-test-no-mail", Email: "no-mail@example.com"}, true, "192.0.2.200")
 	if !errors.Is(err, registrationservice.ErrMailUnavailable) {
 		t.Fatalf("missing mail error: %v", err)
 	}
 	if users.ExistEmail("no-mail@example.com") || userOAuth.GetByProviderAndUID("registration-test", "no-mail") != nil {
 		t.Fatal("registration wrote an unusable account")
 	}
-	verified, err := ProcessOAuthCallback(goth.User{Provider: "registration-test", UserID: "trusted-mail", NickName: "registration-test-trusted-mail", Email: "trusted-mail@example.com", RawData: map[string]any{"email_verified": true}}, "192.0.2.200")
+	verified, err := ProcessOAuthCallback(goth.User{Provider: "registration-test", UserID: "trusted-mail", NickName: "registration-test-trusted-mail", Email: "trusted-mail@example.com", RawData: map[string]any{"email_verified": true}}, true, "192.0.2.200")
 	if err != nil || verified.IsActivated != users.ActivationSuccess {
 		t.Fatalf("verified provider needlessly blocked: %v", err)
 	}

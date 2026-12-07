@@ -121,14 +121,20 @@ type ErrorPageProps struct {
 	Params      component.MessageParams `json:"params,omitempty"`
 }
 
+type agreementTitles struct {
+	Terms   string `json:"terms"`
+	Privacy string `json:"privacy"`
+}
+
 type LoginPageProps struct {
-	RegistrationCaptcha string                 `json:"registrationCaptcha,omitempty"`
-	CaptchaSiteKey      string                 `json:"captchaSiteKey,omitempty"`
-	InitialMode         string                 `json:"initialMode"`
-	RedirectURL         string                 `json:"redirectUrl"`
-	OAuthProviders      []OAuthProviderPayload `json:"oauthProviders"`
-	InviteOnly          bool                   `json:"inviteOnly,omitempty"`
-	InvitationCode      string                 `json:"invitationCode,omitempty"`
+	AgreementTitles     map[string]agreementTitles `json:"agreementTitles"`
+	RegistrationCaptcha string                     `json:"registrationCaptcha,omitempty"`
+	CaptchaSiteKey      string                     `json:"captchaSiteKey,omitempty"`
+	InitialMode         string                     `json:"initialMode"`
+	RedirectURL         string                     `json:"redirectUrl"`
+	OAuthProviders      []OAuthProviderPayload     `json:"oauthProviders"`
+	InviteOnly          bool                       `json:"inviteOnly,omitempty"`
+	InvitationCode      string                     `json:"invitationCode,omitempty"`
 }
 
 type OAuthProviderPayload struct {
@@ -992,7 +998,13 @@ func buildLoginPageProps(c *gin.Context) LoginPageProps {
 	if cfg := securityConfig.RegistrationCaptcha; cfg != nil {
 		provider, siteKey = cfg.Provider, cfg.SiteKey
 	}
-	return LoginPageProps{
+	titles := make(map[string]agreementTitles, len(i18n.SupportedLocales))
+	for _, lang := range i18n.SupportedLocales {
+		terms, _ := hotdataserve.RegistrationAgreement("terms", lang)
+		privacy, _ := hotdataserve.RegistrationAgreement("privacy", lang)
+		titles[lang] = agreementTitles{Terms: terms.Title, Privacy: privacy.Title}
+	}
+	return LoginPageProps{AgreementTitles: titles,
 		RegistrationCaptcha: provider, CaptchaSiteKey: siteKey,
 		InitialMode: mode, RedirectURL: redirectURL, OAuthProviders: providerPayloads,
 		InviteOnly: securityConfig.InviteOnly, InvitationCode: invitationCode,

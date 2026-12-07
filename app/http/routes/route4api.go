@@ -69,6 +69,8 @@ func viewRoute(ginApp *gin.Engine) {
 	viewRouteApp.GET("/categories", forum.Categories)
 	viewRouteApp.GET("/members", forum.Members)
 	viewRouteApp.GET("/links", forum.Links)
+	viewRouteApp.GET("/terms", forum.Agreement)
+	viewRouteApp.GET("/privacy", forum.Agreement)
 	viewRouteApp.GET("/sponsors", forum.Sponsors)
 	viewRouteApp.GET("/messages", middleware.CheckLogin, forum.Messages)
 	viewRouteApp.GET("/drafts", middleware.CheckLogin, forum.Drafts)
@@ -263,6 +265,9 @@ func apiRoute(ginApp *gin.Engine, stopEventPolls <-chan struct{}) {
 	adminApi.Group("", middleware.CheckPermission(permission.SiteManager)).
 		GET("server-version", UpButterReq(api.ServerVersion)).
 		GET("site-settings", UpButterReq(api.GetSiteSettings)).
+		GET("registration-agreements", UpButterReq(api.GetRegistrationAgreements)).
+		POST("save-registration-agreement", UpJsonReq(api.SaveRegistrationAgreement)).
+		POST("agreement-preview", UpJsonReq(api.PreviewAgreementMarkdown)).
 		POST("save-site-settings", UpButterReq(api.SaveSiteSettings)).
 		GET("oauth-settings", UpButterReq(api.GetOAuthSettings)).
 		POST("save-oauth-settings", UpButterReq(api.SaveOAuthSettings)).

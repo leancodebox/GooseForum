@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="{{.Lang}}" data-theme="{{.Theme.Current}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="{{.Theme.ThemeColor}}">
+  <title>{{.Title}} · {{.Site}}</title>
+  <link rel="stylesheet" href="/static/css/agreement.css">
+  {{with .Theme.Href}}<link rel="stylesheet" href="{{.}}">{{end}}
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="/" aria-label="{{.Site}}">
+      {{if and (eq .BrandType "image") .BrandImage}}
+        <img src="{{.BrandImage}}" alt="{{.Site}}">
+      {{else if eq .BrandType "text"}}
+        {{or .BrandText .Site}}
+      {{else}}
+        <img class="wordmark" src="/static/brand/gooseforum-{{if eq .Theme.Current "gf-dark"}}dark{{else}}light{{end}}.svg" alt="GooseForum" width="134" height="44">
+      {{end}}
+    </a>
+    <a class="related" href="/{{.OtherKind}}?lang={{.Requested}}">{{.OtherTitle}} <span aria-hidden="true">→</span></a>
+  </header>
+  <main>
+    <article>
+      <header>
+        <h1>{{.Title}}</h1>
+        {{if ne .Lang .Requested}}<p class="language">{{.Lang}}</p>{{end}}
+      </header>
+      <div class="prose" data-content-variant="post">{{SafeHTML .Body}}</div>
+    </article>
+  </main>
+</body>
+</html>

@@ -868,6 +868,17 @@
       "fr": {"text":"Journal des opérations","sourceRevision":"6b6f7b79988d966ab9681d641d2d8c5f8171256e0c569a46915224bec4361785","reviewed":true}
     }
   },
+  "registrationAgreements": {
+    "source": "注册协议",
+    "translations": {
+      "en": {"text":"Registration agreements","sourceRevision":"2297c291e6a8bf7c073e32ee5ca70d5e7c392370cbaeae63198e565dc5222f67","reviewed":true},
+      "ja": {"text":"登録時の規約","sourceRevision":"2297c291e6a8bf7c073e32ee5ca70d5e7c392370cbaeae63198e565dc5222f67","reviewed":true},
+      "it": {"text":"Condizioni di registrazione","sourceRevision":"2297c291e6a8bf7c073e32ee5ca70d5e7c392370cbaeae63198e565dc5222f67","reviewed":true},
+      "ru": {"text":"Соглашения при регистрации","sourceRevision":"2297c291e6a8bf7c073e32ee5ca70d5e7c392370cbaeae63198e565dc5222f67","reviewed":true},
+      "ko": {"text":"가입 약관","sourceRevision":"2297c291e6a8bf7c073e32ee5ca70d5e7c392370cbaeae63198e565dc5222f67","reviewed":true},
+      "fr": {"text":"Conditions d’inscription","sourceRevision":"2297c291e6a8bf7c073e32ee5ca70d5e7c392370cbaeae63198e565dc5222f67","reviewed":true}
+    }
+  },
   "registrationInvitations": {
     "source": "注册邀请码",
     "translations": {

@@ -1,3 +1,4 @@
+import { readMarkdownSelection, visualSelection, type MarkdownSelection } from "../lib/markdown-selection";
 import { markdownPresentationClasses } from "../lib/markdown-presentation";
 import { galleryDragPlugin, galleryNodeView, groupAdjacentImages, type GalleryLabels } from "../lib/gallery-editor";
 import { codeBlockHighlighting, type CodeBlockHighlighter } from "../lib/code-block-highlighting";
@@ -262,6 +263,8 @@ function sourceNodeView(factory: () => CodeBlockNodeView | undefined): NodeViewC
 }
 
 export interface VisualMarkdownEditorHandle {
+  markdownSelection(): MarkdownSelection | undefined;
+  restoreMarkdownSelection(selection: MarkdownSelection): void;
   groupImages(mode: "grid" | "carousel"): boolean;
   insertMention(id: string, username: string): void;
   focus(): void;
@@ -481,6 +484,16 @@ export const VisualMarkdownEditor = forwardRef<
   useImperativeHandle(
     ref,
     () => ({
+      markdownSelection: () => {
+        const view = viewRef.current;
+        return view ? readMarkdownSelection(view.state, valueRef.current) : undefined;
+      },
+      restoreMarkdownSelection: selection => {
+        const view = viewRef.current;
+        if (!view) return;
+        view.dispatch(view.state.tr.setSelection(visualSelection(view.state, valueRef.current, selection)).scrollIntoView());
+        view.focus();
+      },
       groupImages: (mode) => {
         const view = viewRef.current;
         if (!view || versionRef.current === 0 || !view.editable) return false;

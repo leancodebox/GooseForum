@@ -14,6 +14,7 @@
     "class-variance-authority": "^0.7.1",
     "cn": "^0.3.3",
     "date-fns": "^4.4.0",
+    "diff": "8.0.4",
     "highlight.js": "11.12.0",
     "katex": "0.18.2",
     "lucide-react": "^1.73.0",
