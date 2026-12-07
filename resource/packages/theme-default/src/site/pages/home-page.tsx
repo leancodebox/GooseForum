@@ -32,7 +32,7 @@ export function HomePageView({
   pageUrl: string;
 }) {
   const { t } = useTranslation("site.home");
-  const { mode, switchMode, topics, pagination, loading, error, loadMore, sentinel } = useTopicList(page, pageUrl);
+  const list = useTopicList(page, pageUrl);
   const runtime = useGooseRuntime();
   const latestPublicID = usePublicTopicMax();
   const hasNewTopics = page.publicMaxTopicId !== undefined && latestPublicID !== undefined && latestPublicID > page.publicMaxTopicId;
@@ -94,9 +94,9 @@ export function HomePageView({
             </ListFilter>
             <QuestionFilter pageUrl={pageUrl} />
             <TopicListModeSwitch
-              mode={mode}
+              mode={list.mode}
               t={t}
-              onClick={switchMode}
+              onClick={list.switchMode}
             />
         </TopicListToolbar>
         {hasNewTopics ? (
@@ -107,11 +107,11 @@ export function HomePageView({
           </div>
         ) : null}
         <TopicTable
-          topics={topics}
+          topics={list.topics}
           showPinned={page.sort === "" || page.sort === "latest"}
           t={t}
         />
-        {!topics.length ? (
+        {!list.topics.length ? (
           <Empty className="min-h-48 border-0">
             <EmptyHeader>
               <EmptyMedia variant="icon">
@@ -123,15 +123,15 @@ export function HomePageView({
           </Empty>
         ) : null}
         <TopicListFooter
-          mode={mode}
-          pagination={pagination}
-          loading={loading}
-          error={error}
+          mode={list.mode}
+          pagination={list.pagination}
+          loading={list.loading}
+          error={list.error}
           t={t}
-          onLoad={loadMore}
+          onLoad={list.loadMore}
           pageUrl={pageUrl}
         />
-        <div ref={sentinel} />
+        <div ref={list.sentinel} />
       </SiteListPanel>
     </div>
   );

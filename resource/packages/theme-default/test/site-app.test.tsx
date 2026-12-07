@@ -173,7 +173,7 @@ describe("SiteApp navigation lifecycle", () => {
     const login = { ...page("auth.login", { initialMode: "login", redirectUrl: "/", oauthProviders: [] }, "/login"), layout: home.layout };
     const source: PageSource<AnyPagePayload> = {
       api: { auth: { captcha: vi.fn().mockResolvedValue({ captchaId: "id", captchaImg: "" }) } } as unknown as GooseSiteApi,
-      load: vi.fn((url: URL) => Promise.resolve(url.pathname === "/login" ? login : home)),
+      load: vi.fn(async url => url.pathname === "/login" ? login : home),
     };
     const user = userEvent.setup();
     render(<SiteApp pageSource={source} initialPage={home} />);
@@ -271,8 +271,8 @@ describe("SiteApp navigation lifecycle", () => {
     };
     const source: PageSource<AnyPagePayload> = {
       api: { attachments: { policy: vi.fn().mockResolvedValue({ enabled: true, maxFileSizeKb: 5120, maxFilesPerPost: 5, extensions: [".txt"] }) } } as unknown as GooseSiteApi,
-      load: vi.fn((url: URL) =>
-        Promise.resolve(url.pathname === "/categories" ? categories : home),
+      load: vi.fn(async (url: URL) =>
+        url.pathname === "/categories" ? categories : home,
       ),
     };
     const user = userEvent.setup();
@@ -324,8 +324,8 @@ describe("SiteApp navigation lifecycle", () => {
       },
       "/",
     );
-    const load = vi.fn((url: URL) =>
-      Promise.resolve(url.pathname === "/publish" ? publish : home),
+    const load = vi.fn(async (url: URL) =>
+      url.pathname === "/publish" ? publish : home,
     );
     const source: PageSource<AnyPagePayload> = {
       api: { attachments: { policy: vi.fn().mockResolvedValue({ enabled: true, maxFileSizeKb: 5120, maxFilesPerPost: 5, extensions: [".txt"] }) } } as unknown as GooseSiteApi,

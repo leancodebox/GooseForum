@@ -31,6 +31,7 @@ import { Field, FieldGroup, FieldLabel } from '@gooseforum/ui/components/field'
 import { Input } from '@gooseforum/ui/components/input'
 import { Spinner } from '@gooseforum/ui/components/spinner'
 import { Tabs, TabsList, TabsTrigger } from '@gooseforum/ui/components/tabs'
+import type { AuthProof } from './auth-challenge'
 import { useGooseRuntime, useLatestRequest } from '@gooseforum/runtime'
 import { useServerErrorMessage } from '@gooseforum/runtime/i18n/server-error'
 import { AuthBrand } from './auth-brand'
@@ -61,8 +62,8 @@ export function LoginPageView({ layout, page }: LoginPageViewProps) {
   const provider = mode === 'forgot' && configuredProvider === 'none' ? 'image' : configuredProvider
   const needsToken = provider !== 'none' && provider !== 'image'
   const needsImage = !mfa && provider === 'image'
-  const proof = useRef<(() => Promise<string>) | null>(null)
-  const setProof = useCallback((next: (() => Promise<string>) | null) => { proof.current = next }, [])
+  const proof = useRef<AuthProof | null>(null)
+  const setProof = useCallback((next: AuthProof | null) => { proof.current = next }, [])
   const [challengeAttempt, setChallengeAttempt] = useState(0)
   const [captchaLoading, setCaptchaLoading] = useState(false)
   const [pending, setPending] = useState<Mode | null>(null)

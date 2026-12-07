@@ -2117,7 +2117,7 @@ describe("AppShell and static pages", () => {
         ],
       },
     };
-    const save = vi.fn().mockImplementation((value: unknown) => Promise.resolve(value));
+    const save = vi.fn(async (value: unknown) => value);
     const themePage = payload("theme.preview", props);
     themePage.layout = {
       ...themePage.layout,

@@ -6,7 +6,7 @@ import { preparedPage, prepareGoosePage } from "@gooseforum/runtime/prepared-pag
 afterEach(cleanup);
 
 it("renders a prepared page synchronously without committing a fallback", async () => {
-  const loader = vi.fn(() => Promise.resolve({
+  const loader = vi.fn(async () => ({
     default: ({ title }: { title: string }) => <h1>{title}</h1>,
   }));
   const Page = preparedPage("test.prepared", loader);

@@ -13,7 +13,7 @@ export default function AltchaChallenge({ action, setProof }: { action: AuthActi
     const widget = ref.current!
     function onState(event: Event) {
       const { state, payload } = (event as CustomEvent<{ state: string; payload?: string }>).detail
-      setProof(state === 'verified' && payload ? () => Promise.resolve(payload) : null)
+      setProof(state === 'verified' && payload ? () => payload : null)
     }
     widget.addEventListener('statechange', onState)
     return () => {

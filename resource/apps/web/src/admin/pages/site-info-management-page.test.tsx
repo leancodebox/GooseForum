@@ -20,8 +20,8 @@ it("saves the uploaded object key and preserves it while assignment is disabled"
     callback(new Blob(["encoded"], { type }));
   });
   const saveSite = vi.fn().mockResolvedValue("success");
-  const uploadImage = vi.fn().mockImplementation((file: File) => Promise.resolve({ objectName: "2026/" + file.name }));
-  const api = { settings: { site: vi.fn().mockResolvedValue({ defaultLocale: "ja", builtinAvatarFiles: ["/static/pic/1.webp", "/static/pic/2.webp"], defaultAvatarFile: "legacy.png" }), saveSite }, pages: { uploadImage } } as unknown as GooseAdminApi;
+  const uploadImage = vi.fn(async (file: File) => ({ objectName: "2026/" + file.name }));
+  const api = { settings: { site: async () => ({ defaultLocale: "ja", builtinAvatarFiles: ["/static/pic/1.webp", "/static/pic/2.webp"], defaultAvatarFile: "legacy.png" }), saveSite }, pages: { uploadImage } } as unknown as GooseAdminApi;
   const user = userEvent.setup();
   render(<SiteInfoManagementPage api={api} text={adminText("zh", "admin.settings")} />);
   const toggle = await screen.findByRole("switch", { name: text.assignAvatar });

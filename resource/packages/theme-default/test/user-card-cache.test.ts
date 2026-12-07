@@ -21,7 +21,7 @@ it('coalesces requests and does not cache an invalidated in-flight response', as
 })
 
 it('bounds the card cache and keeps recently used cards', async () => {
-  const api = { users: { card: vi.fn((userId: number) => Promise.resolve({ userId } as UserCardPayload)) } } as unknown as GooseSiteApi
+  const api = { users: { card: vi.fn(async (userId: number) => ({ userId } as UserCardPayload)) } } as unknown as GooseSiteApi
   for (let userId = 1; userId <= 128; userId++) await loadUserCard(api, userId)
   expect(getCachedUserCard(1)?.userId).toBe(1)
   await loadUserCard(api, 129)

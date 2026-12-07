@@ -747,7 +747,7 @@ function ChromeRow({
       {...listeners}
       style={{
         transform: CSS.Transform.toString(transform),
-        transition: transition,
+        transition,
         opacity: isDragging ? 0.35 : undefined,
       }}
       className={`group relative flex cursor-grab ${horizontal ? "h-7 max-w-56" : "h-8"} items-center gap-2 rounded-md px-2 text-[13px] font-medium text-foreground/75 transition-colors hover:bg-accent hover:text-foreground active:cursor-grabbing ${item.enabled ? "" : "opacity-40"}`}

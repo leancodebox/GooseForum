@@ -130,7 +130,7 @@ describe("topic list keep-alive state", () => {
       hasNext: false,
       nextUrl: "",
     });
-    const runtime = createRuntime(() => Promise.resolve(payload(secondPage, "/?page=2")));
+    const runtime = createRuntime(async () => payload(secondPage, "/?page=2"));
     const view = (mode: "visible" | "hidden", page: HomeProps) => (
       <GooseRuntimeProvider runtime={runtime}>
         <Activity mode={mode}>
@@ -236,15 +236,15 @@ describe("topic list keep-alive state", () => {
 });
 
 function TopicListState({ page }: { page: HomeProps }) {
-  const { sentinel, topics, loadMore, switchMode } = useTopicList(page, "/");
+  const list = useTopicList(page, "/");
   return (
     <div>
-      <div ref={sentinel} />
-      <output data-testid="topics">{topics.map((item) => item.id).join(",")}</output>
-      <button type="button" onClick={() => void loadMore()}>
+      <div ref={list.sentinel} />
+      <output data-testid="topics">{list.topics.map((item) => item.id).join(",")}</output>
+      <button type="button" onClick={() => void list.loadMore()}>
         load more
       </button>
-      <button type="button" onClick={() => switchMode()}>
+      <button type="button" onClick={() => list.switchMode()}>
         switch mode
       </button>
     </div>

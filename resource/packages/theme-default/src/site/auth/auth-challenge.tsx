@@ -4,7 +4,8 @@ import HCaptcha from '@hcaptcha/react-hcaptcha'
 import ReCAPTCHA from 'react-google-recaptcha'
 import { GoogleReCaptchaProvider, useGoogleReCaptcha } from 'react-google-recaptcha-v3'
 
-export type SetAuthProof = (getProof: (() => Promise<string>) | null) => void
+export type AuthProof = () => string | Promise<string>
+export type SetAuthProof = (getProof: AuthProof | null) => void
 
 export type AuthAction = LoginPageProps['initialMode']
 
@@ -28,7 +29,7 @@ interface Props {
 export default function AuthChallenge({ provider, siteKey, setProof, action, onError }: Props) {
   useEffect(() => () => { setProof(null) }, [setProof])
   function setToken(token: string | null) {
-    setProof(token ? () => Promise.resolve(token) : null)
+    setProof(token ? () => token : null)
   }
   function fail() {
     setToken(null)

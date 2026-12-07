@@ -32,7 +32,7 @@ export function CategoryPageView({
   pageUrl: string;
 }) {
   const { t } = useTranslation("site.home");
-  const { mode, switchMode, topics, pagination, loading, error, loadMore, sentinel } = useTopicList(page, pageUrl);
+  const list = useTopicList(page, pageUrl);
 
   function tabLabel(key: string, fallback?: string) {
     if (key === "latest") return t("latestReplies");
@@ -99,18 +99,18 @@ export function CategoryPageView({
             </ListFilter>
             <QuestionFilter pageUrl={pageUrl} />
             <TopicListModeSwitch
-              mode={mode}
+              mode={list.mode}
               t={t}
-              onClick={switchMode}
+              onClick={list.switchMode}
             />
         </TopicListToolbar>
         <TopicTable
-          topics={topics}
+          topics={list.topics}
           showCategories={false}
           showHot={false}
           t={t}
         />
-        {!topics.length ? (
+        {!list.topics.length ? (
           <Empty className="min-h-48 border-0">
             <EmptyHeader>
               <EmptyMedia variant="icon">
@@ -124,15 +124,15 @@ export function CategoryPageView({
           </Empty>
         ) : null}
         <TopicListFooter
-          mode={mode}
-          pagination={pagination}
-          loading={loading}
-          error={error}
+          mode={list.mode}
+          pagination={list.pagination}
+          loading={list.loading}
+          error={list.error}
           t={t}
-          onLoad={loadMore}
+          onLoad={list.loadMore}
           pageUrl={pageUrl}
         />
-        <div ref={sentinel} />
+        <div ref={list.sentinel} />
       </SiteListPanel>
     </div>
   );
