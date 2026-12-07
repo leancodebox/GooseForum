@@ -124,7 +124,7 @@ export function SiteStatusNotice({ api, initialDeployment, viewerId, admin = fal
         window.clearTimeout(timeout)
         request = undefined
         if (!stopped && !isHidden() && (!initialized || canPoll())) {
-          timer = window.setTimeout(check, delay)
+          timer = window.setTimeout(() => void check(), delay)
         }
       }
     }
