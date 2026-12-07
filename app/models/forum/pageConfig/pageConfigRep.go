@@ -47,10 +47,14 @@ func SaveConfig(pageType string, config string) error {
 func SaveSiteConfig(settings SiteSettingsConfig) error {
 	return saveMergedConfig(SiteSettings, jsonopt.Encode(settings), func(raw string) (string, error) {
 		next := settings
-		if next.AvatarPool == nil || next.DefaultLocale == "" || next.MaxConcurrentEventPolls == 0 {
+		if next.SiteIcon == nil || next.AvatarPool == nil || next.DefaultLocale == "" || next.MaxConcurrentEventPolls == 0 {
 			previous, err := jsonopt.DecodeE[SiteSettingsConfig](raw)
 			if err != nil {
 				return "", err
+			}
+			// Older admin clients send only the logo URL when saving unrelated settings.
+			if next.SiteIcon == nil && next.SiteLogo == previous.SiteLogo {
+				next.SiteIcon = previous.SiteIcon
 			}
 			if next.MaxConcurrentEventPolls == 0 {
 				next.MaxConcurrentEventPolls = previous.MaxConcurrentEventPolls

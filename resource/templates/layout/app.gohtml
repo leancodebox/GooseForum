@@ -34,7 +34,7 @@
     {{end}}
     {{if .Payload.Meta.JSONLD}}<script type="application/ld+json" data-goose-jsonld="page">{{json .Payload.Meta.JSONLD}}</script>{{end}}
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="apple-touch-icon" sizes="180x180" href="/static/pic/icons/apple-touch-icon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{or .Payload.Layout.Site.TouchIcon "/static/pic/icons/apple-touch-icon.png"}}">
     <link rel="icon" href="/favicon.ico">
     {{if .Payload.Layout.Site.ExternalLinks}}{{SafeHTML .Payload.Layout.Site.ExternalLinks}}{{end}}
     <noscript><link rel="stylesheet" href="/static/css/avatar-tones.css"></noscript>

@@ -47,22 +47,32 @@ func TestLegacySiteSavePreservesPoolAndExplicitEmptyClearsIt(t *testing.T) {
 			t.Error(err)
 		}
 	})
-	initial := SiteSettingsConfig{MaxConcurrentEventPolls: 2048, DefaultLocale: "it", DisableDefaultAvatar: true, AvatarPool: []AvatarOption{{File: "example.png", Enabled: true}}}
+	icons := SiteIconImages{Favicon: "/32.png", Touch: "/180.png", Small: "/192.png", Large: "/512.png"}
+	initial := SiteSettingsConfig{SiteLogo: icons.Large, SiteIcon: &icons, MaxConcurrentEventPolls: 2048, DefaultLocale: "it", DisableDefaultAvatar: true, AvatarPool: []AvatarOption{{File: "example.png", Enabled: true}}}
 	if err := SaveSiteConfig(initial); err != nil {
 		t.Fatal(err)
 	}
-	if err := SaveSiteConfig(SiteSettingsConfig{SiteName: "updated"}); err != nil {
+	if err := SaveSiteConfig(SiteSettingsConfig{SiteName: "updated", SiteLogo: icons.Large}); err != nil {
 		t.Fatal(err)
 	}
 	got := GetConfigByPageType(SiteSettings, SiteSettingsConfig{})
 	if got.MaxConcurrentEventPolls != 2048 || got.DefaultLocale != "it" || !got.DisableDefaultAvatar || len(got.AvatarPool) != 1 || got.AvatarPool[0] != initial.AvatarPool[0] || got.SiteName != "updated" {
 		t.Fatalf("legacy save: %+v", got)
 	}
+	if got.SiteIcon == nil || *got.SiteIcon != icons {
+		t.Fatalf("legacy save lost site icons: %+v", got.SiteIcon)
+	}
+	got.SiteLogo = "/static/pic/icon.webp"
+	got.SiteIcon = nil
 	got.AvatarPool = []AvatarOption{}
 	if err := SaveSiteConfig(got); err != nil {
 		t.Fatal(err)
 	}
-	if pool := GetConfigByPageType(SiteSettings, SiteSettingsConfig{}).AvatarPool; pool == nil || len(pool) != 0 {
+	reset := GetConfigByPageType(SiteSettings, SiteSettingsConfig{})
+	if reset.SiteIcon != nil || reset.SiteLogo != got.SiteLogo {
+		t.Fatalf("icon reset failed: %+v", reset)
+	}
+	if pool := reset.AvatarPool; pool == nil || len(pool) != 0 {
 		t.Fatalf("explicit empty pool = %#v", pool)
 	}
 }

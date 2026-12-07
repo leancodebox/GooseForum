@@ -956,6 +956,43 @@ test('requests role and permission labels in the page language', async ({ page }
   await expect.poll(() => requests).toEqual(expect.arrayContaining(['role-list?lang=ja', 'get-permission-list?lang=ja']))
 })
 
+test('replaces and restores the site icon through its preview', async ({ page }) => {
+  await page.route('**/api/admin/site-settings', route => route.fulfill({ json: { code: 0, result: {
+    siteLogo: '/old-logo.png', disableDefaultAvatar: true, builtinAvatarFiles: [],
+  } } }))
+  await page.route('**/api/admin/save-site-settings', route => route.fulfill({ json: { code: 0 } }))
+  const sizes: number[] = []
+  await page.route("**/api/admin/img-upload/init", route => route.fulfill({ json: { code: 0, result: { mode: "proxy" } } }))
+  await page.route('**/api/admin/img-upload', route => {
+    const body = route.request().postDataBuffer()!
+    const header = body.indexOf(Buffer.from('89504e470d0a1a0a', 'hex'))
+    expect(header).toBeGreaterThan(-1)
+    const size = body.readUInt32BE(header + 16)
+    expect(body.readUInt32BE(header + 20)).toBe(size)
+    sizes.push(size)
+    return route.fulfill({ json: { code: 0, result: { url: '/icons/' + size + '.png' } } })
+  })
+  await page.goto('/admin/settings/site-info?lang=en')
+  const icon = page.getByRole('button', { name: /Site icon/ })
+  const chooser = page.waitForEvent('filechooser')
+  await icon.click()
+  await (await chooser).setFiles(fileURLToPath(new URL('../static/pic/icons/icon-512.png', import.meta.url)))
+  await page.getByRole('dialog').getByRole('button', { name: /upload/i }).click()
+  await expect(icon.locator('img')).toHaveAttribute('src', '/icons/512.png')
+  expect(sizes).toEqual([32, 180, 192, 512])
+  const save = page.getByRole('button', { name: 'Save', exact: true })
+  let request = page.waitForRequest('**/api/admin/save-site-settings')
+  await save.click()
+  expect((await request).postDataJSON().settings.siteIcon.touch).toBe('/icons/180.png')
+  await page.getByRole('button', { name: 'Restore default' }).click()
+  await expect(icon.locator('img')).toHaveAttribute('src', '/static/pic/icon.webp')
+  request = page.waitForRequest('**/api/admin/save-site-settings')
+  await save.click()
+  const settings = (await request).postDataJSON().settings
+  expect(settings.siteIcon).toBeUndefined()
+  expect(settings.siteLogo).toBe('/static/pic/icon.webp')
+})
+
 test('selects and saves the default site language', async ({ page }) => {
   await page.route('**/api/admin/site-settings', route => route.fulfill({ json: { code: 0, result: {
     defaultLocale: 'en', disableDefaultAvatar: true, builtinAvatarFiles: [],

@@ -40,7 +40,12 @@ var seoXMLCache = localcache.New[string]("seo-xml", cacheconfig.Current().SEOXML
 // image itself to be managed through the site settings.
 func RenderFavicon(c *gin.Context) {
 	c.Header("Cache-Control", "no-cache")
-	c.Redirect(http.StatusTemporaryRedirect, faviconLocation(hotdataserve.GetSiteSettingsConfigCache().SiteLogo))
+	site := hotdataserve.GetSiteSettingsConfigCache()
+	icon := site.SiteLogo
+	if site.SiteIcon != nil && site.SiteIcon.Favicon != "" {
+		icon = site.SiteIcon.Favicon
+	}
+	c.Redirect(http.StatusTemporaryRedirect, faviconLocation(icon))
 }
 
 func faviconLocation(siteLogo string) string {

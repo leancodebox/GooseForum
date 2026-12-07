@@ -715,6 +715,18 @@
       "fr": {"text":"Ressources","sourceRevision":"9558acf38ada50b3a72d5591a2fcf1d1ea1be79652604eeacc40b139359dcff0","reviewed":true}
     }
   },
+  "restoreIcon": {
+    "source": "恢复默认",
+    "context": "恢复内置站点图标",
+    "translations": {
+      "en": {"text":"Restore default","sourceRevision":"d07b8f2ff1726034877b3d63ec0ab708d19e2a0de37463f278ccd96276bc6bbb","reviewed":true},
+      "ja": {"text":"初期設定に戻す","sourceRevision":"d07b8f2ff1726034877b3d63ec0ab708d19e2a0de37463f278ccd96276bc6bbb","reviewed":true},
+      "it": {"text":"Ripristina predefinita","sourceRevision":"d07b8f2ff1726034877b3d63ec0ab708d19e2a0de37463f278ccd96276bc6bbb","reviewed":true},
+      "ru": {"text":"Восстановить по умолчанию","sourceRevision":"d07b8f2ff1726034877b3d63ec0ab708d19e2a0de37463f278ccd96276bc6bbb","reviewed":true},
+      "ko": {"text":"기본값 복원","sourceRevision":"d07b8f2ff1726034877b3d63ec0ab708d19e2a0de37463f278ccd96276bc6bbb","reviewed":true},
+      "fr": {"text":"Rétablir par défaut","sourceRevision":"d07b8f2ff1726034877b3d63ec0ab708d19e2a0de37463f278ccd96276bc6bbb","reviewed":true}
+    }
+  },
   "save": {
     "source": "保存",
     "translations": {
@@ -845,6 +857,18 @@
       "ru": {"text":"Настройте идентификацию, публичный URL, контакты и метаданные.","sourceRevision":"cc46fd52f1d3ec81e10c12092a5d95017776767ac4df5de7dae14542c4e4bc7a","reviewed":true},
       "ko": {"text":"정체성, 공개 URL, 연락처 및 메타데이터 구성","sourceRevision":"cc46fd52f1d3ec81e10c12092a5d95017776767ac4df5de7dae14542c4e4bc7a","reviewed":true},
       "fr": {"text":"Configurer l’identité, l’URL publique, le contact et les métadonnées.","sourceRevision":"cc46fd52f1d3ec81e10c12092a5d95017776767ac4df5de7dae14542c4e4bc7a","reviewed":true}
+    }
+  },
+  "siteIcon": {
+    "source": "站点图标",
+    "context": "站点安装和标签页图标",
+    "translations": {
+      "en": {"text":"Site icon","sourceRevision":"964048a6a01f8971438b7aa533070be060aef3418ef0c792ec3c4f9d9ca53ccc","reviewed":true},
+      "ja": {"text":"サイトアイコン","sourceRevision":"964048a6a01f8971438b7aa533070be060aef3418ef0c792ec3c4f9d9ca53ccc","reviewed":true},
+      "it": {"text":"Icona del sito","sourceRevision":"964048a6a01f8971438b7aa533070be060aef3418ef0c792ec3c4f9d9ca53ccc","reviewed":true},
+      "ru": {"text":"Значок сайта","sourceRevision":"964048a6a01f8971438b7aa533070be060aef3418ef0c792ec3c4f9d9ca53ccc","reviewed":true},
+      "ko": {"text":"사이트 아이콘","sourceRevision":"964048a6a01f8971438b7aa533070be060aef3418ef0c792ec3c4f9d9ca53ccc","reviewed":true},
+      "fr": {"text":"Icône du site","sourceRevision":"964048a6a01f8971438b7aa533070be060aef3418ef0c792ec3c4f9d9ca53ccc","reviewed":true}
     }
   },
   "sponsors": {

@@ -119,10 +119,18 @@ type AvatarOption struct {
 
 const DefaultMaxConcurrentEventPolls = 1024
 
+type SiteIconImages struct {
+	Favicon string `json:"favicon"`
+	Touch   string `json:"touch"`
+	Small   string `json:"small"`
+	Large   string `json:"large"`
+}
+
 type SiteSettingsConfig struct {
-	MaxConcurrentEventPolls int            `json:"maxConcurrentEventPolls,omitempty" binding:"omitempty,min=1"`
-	DefaultLocale           string         `json:"defaultLocale"`
-	AvatarPool              []AvatarOption `json:"avatarPool"`
+	SiteIcon                *SiteIconImages `json:"siteIcon,omitempty"`
+	MaxConcurrentEventPolls int             `json:"maxConcurrentEventPolls,omitempty" binding:"omitempty,min=1"`
+	DefaultLocale           string          `json:"defaultLocale"`
+	AvatarPool              []AvatarOption  `json:"avatarPool"`
 	// 站点基本信息
 	SiteName             string `json:"siteName"`
 	DisableDefaultAvatar bool   `json:"disableDefaultAvatar"`

@@ -234,6 +234,7 @@ export interface SitePayload {
   description: string
   logo: string
   favicon: string
+  touchIcon?: string
   externalLinks?: string
   brandType: string
   brandText: string

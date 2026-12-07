@@ -12,6 +12,10 @@ func MaxConcurrentEventPolls() int { return currentPageConfigs().site.MaxConcurr
 
 func GetSiteSettingsConfigCache() pageConfig.SiteSettingsConfig {
 	v := currentPageConfigs().site
+	if v.SiteIcon != nil {
+		icon := *v.SiteIcon
+		v.SiteIcon = &icon
+	}
 	v.AvatarPool = slices.Clone(v.AvatarPool)
 	return v
 }

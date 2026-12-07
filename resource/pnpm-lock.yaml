@@ -259,6 +259,9 @@ importers:
       '@tanstack/react-table':
         specifier: ^9.3.1
         version: 9.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      cropperjs:
+        specifier: ^2.3.1
+        version: 2.3.1
       date-fns:
         specifier: ^4.4.0
         version: 4.4.0

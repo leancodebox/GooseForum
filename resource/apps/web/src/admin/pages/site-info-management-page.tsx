@@ -2,6 +2,7 @@ import { useAdminPageReady } from '../page-ready'
 import { localeMenuOrder, localeLabels } from "@gooseforum/client/i18n/locale";
 import { defaultAvatarFile } from "../default-avatar-file";
 import { errorMessage } from "../error-message";
+import { SiteIconField } from "../components/site-icon-field";
 import { AdminPage } from '../components/admin-page'
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { GooseAdminApi, SiteSettings } from "@gooseforum/client";
@@ -61,6 +62,7 @@ export function SiteInfoManagementPage({
   const [builtins, setBuiltins] = useState<string[]>([]);
   const [form, setForm] = useState(empty);
   const [loading, setLoading] = useState(true);
+  const [uploadingIcon, setUploadingIcon] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [avatarsExpanded, setAvatarsExpanded] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -96,7 +98,7 @@ export function SiteInfoManagementPage({
   const invalidPollLimit = !Number.isSafeInteger(form.maxConcurrentEventPolls) || (form.maxConcurrentEventPolls ?? 0) < 1;
   async function save(e?: React.FormEvent) {
     e?.preventDefault();
-    if (uploadingAvatar || saving || missingSelection || invalidPollLimit) return;
+    if (uploadingIcon || uploadingAvatar || saving || missingSelection || invalidPollLimit) return;
     setSaving(true);
     try {
       await api.settings.saveSite({ ...form, defaultAvatarFile: "", avatarPool: pool });
@@ -125,16 +127,6 @@ export function SiteInfoManagementPage({
       setUploadingAvatar(false);
     }
   }
-  async function upload(file?: File) {
-    if (!file) return;
-    try {
-      const r = await api.pages.uploadImage(file);
-      setForm((current) => ({ ...current, siteLogo: r.url || "" }));
-      toast.success(text("saved"));
-    } catch (r) {
-      toast.error(errorMessage(r, text("saveFailed")));
-    }
-  }
   return (
     <AdminPage>
       <header className="flex items-center justify-between">
@@ -144,7 +136,7 @@ export function SiteInfoManagementPage({
         </div>
         <Button
           size="sm"
-          disabled={saving || loading || uploadingAvatar || missingSelection || invalidPollLimit}
+          disabled={saving || loading || uploadingIcon || uploadingAvatar || missingSelection || invalidPollLimit}
           onClick={() => void save()}
         >
           {saving ? (
@@ -226,45 +218,9 @@ export function SiteInfoManagementPage({
                   />
                 </Field>
                 <Field>
-                  <FieldLabel>{text("logo")}</FieldLabel>
-                  <div className="flex gap-3">
-                    <span className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-lg border bg-muted">
-                      {form.siteLogo ? (
-                        <img
-                          src={form.siteLogo}
-                          alt="Logo"
-                          className="size-full object-cover"
-                        />
-                      ) : (
-                        <Upload className="size-8 text-muted-foreground" />
-                      )}
-                    </span>
-                    <div className="flex flex-1 flex-col gap-2">
-                      <Input
-                        value={form.siteLogo}
-                        onChange={(e) =>
-                          setForm({ ...form, siteLogo: e.target.value })
-                        }
-                      />
-                      <Button
-                        asChild
-                        variant="outline"
-                        size="sm"
-                        className="self-start"
-                      >
-                        <label>
-                          <input
-                            className="sr-only"
-                            type="file"
-                            accept="image/*"
-                            onChange={(e) => void upload(e.target.files?.[0])}
-                          />
-                          <Upload data-icon="inline-start" />
-                          {text("upload")}
-                        </label>
-                      </Button>
-                    </div>
-                  </div>
+                  <FieldLabel>{text("siteIcon")}</FieldLabel>
+                  <SiteIconField form={form} api={api} text={text} disabled={saving || uploadingIcon}
+                    onBusy={setUploadingIcon} onChange={change => setForm(current => ({ ...current, ...change }))} />
                 </Field>
               </FieldGroup>
             </FieldSet>

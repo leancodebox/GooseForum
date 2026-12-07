@@ -178,6 +178,7 @@ type SitePayload struct {
 	Name          string `json:"name"`
 	Description   string `json:"description"`
 	Logo          string `json:"logo"`
+	TouchIcon     string `json:"touchIcon,omitempty"`
 	Favicon       string `json:"favicon"`
 	ExternalLinks string `json:"externalLinks,omitempty"`
 	BrandType     string `json:"brandType"`
@@ -727,13 +728,21 @@ func buildLayout(c *gin.Context, activeKey string) LayoutPayload {
 	brandText := chrome.BrandText
 	brandImage := chrome.BrandImage
 
+	favicon, touchIcon := siteConfig.SiteLogo, ""
+	if icon := siteConfig.SiteIcon; icon != nil {
+		if icon.Favicon != "" {
+			favicon = icon.Favicon
+		}
+		touchIcon = icon.Touch
+	}
 	return LayoutPayload{
 		Site: SitePayload{
 			DefaultLocale: i18n.Normalize(siteConfig.DefaultLocale),
 			Name:          siteConfig.SiteName,
 			Description:   siteConfig.SiteDescription,
 			Logo:          siteConfig.SiteLogo,
-			Favicon:       siteConfig.SiteLogo,
+			Favicon:       favicon,
+			TouchIcon:     touchIcon,
 			ExternalLinks: siteConfig.ExternalLinks,
 			BrandType:     brandType,
 			BrandText:     brandText,
