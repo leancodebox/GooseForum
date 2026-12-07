@@ -5,6 +5,7 @@ import (
 	"errors"
 	"iter"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -17,6 +18,7 @@ import (
 )
 
 type SiteEventsQuery struct {
+	ViewerID      *uint64 `form:"viewerId"`
 	Notifications *bool   `form:"notifications"`
 	PublicMax     *uint64 `form:"publicMaxTopicId"`
 	Reports       *bool   `form:"moderationReports"`
@@ -63,6 +65,14 @@ func (stream SiteEventsController) GetSiteEvents(c *gin.Context) {
 	}
 	ctx := c.Request.Context()
 	userID := c.GetUint64("userId")
+	// A tab may still belong to a previous viewer after another tab changes the login cookie.
+	if q.ViewerID != nil {
+		if *q.ViewerID != userID {
+			c.Status(http.StatusConflict)
+			return
+		}
+		c.Header("X-Goose-Event-Viewer", strconv.FormatUint(userID, 10))
+	}
 	if q.PublicMax != nil || (userID != 0 && (q.Notifications != nil || q.Reports != nil)) {
 		event, err := stream.waitForSiteEvent(ctx, userID, q)
 		if ctx.Err() != nil {

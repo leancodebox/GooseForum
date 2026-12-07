@@ -1,9 +1,12 @@
 package api
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"testing"
 
+	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/clientbroadcast"
 )
 
@@ -20,5 +23,20 @@ func TestCategorySubscriptionBound(t *testing.T) {
 	broad := appendEventCategoryScopes(slices.Clone(base), slices.Values(ids))
 	if !slices.Equal(broad, append(base, clientbroadcast.AllCategories())) {
 		t.Fatal("large category scope retained individual subscriptions")
+	}
+}
+
+func TestSiteEventsRejectsStaleViewer(t *testing.T) {
+	router := gin.New()
+	router.GET("/events", func(c *gin.Context) {
+		c.Set("userId", uint64(7))
+		(SiteEventsController{}).GetSiteEvents(c)
+	})
+	for _, path := range []string{"/events?viewerId=0", "/events?viewerId=8&notifications=false"} {
+		response := httptest.NewRecorder()
+		router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, path, nil))
+		if response.Code != http.StatusConflict || response.Body.Len() != 0 {
+			t.Fatalf("%s: got status %d with body %q", path, response.Code, response.Body.String())
+		}
 	}
 }

@@ -1,12 +1,14 @@
 import { Button } from "@gooseforum/ui/components/button"
 import { RefreshCw } from "lucide-react"
 import { useEffect, useState } from 'react'
-import type { GooseSiteApi, UnreadStatusPayload } from '@gooseforum/client'
+import type { GooseSiteApi, SiteEventsPayload, UnreadStatusPayload } from '@gooseforum/client'
 import { announceUnreadStatus, unreadStatusEvent, announcePublicTopicMax } from '@gooseforum/runtime'
+import { coordinateSiteEvents } from './site-event-coordination'
 
-export function SiteStatusNotice({ api, initialDeployment, admin = false }: {
+export function SiteStatusNotice({ api, initialDeployment, viewerId, admin = false }: {
   api: GooseSiteApi
   initialDeployment?: string
+  viewerId?: number
   admin?: boolean
 }) {
   const [available, setAvailable] = useState('')
@@ -26,6 +28,10 @@ export function SiteStatusNotice({ api, initialDeployment, admin = false }: {
     let baseline = initialDeployment
     let stopped = false
     let unreadGeneration = 0
+    let lastUnreadActionAt = 0
+    let applyingPollUnread = false
+    let suspended = false
+    const now = () => performance.timeOrigin + performance.now()
     let initialized = false
     let notifications: boolean | undefined
     let publicMaxTopicId: number | undefined
@@ -35,57 +41,79 @@ export function SiteStatusNotice({ api, initialDeployment, admin = false }: {
       if (typeof detail?.notifications === 'boolean') notifications = detail.notifications
       if (typeof detail?.moderationReports === 'boolean') moderationReports = detail.moderationReports
       unreadGeneration++
+      if (!applyingPollUnread) lastUnreadActionAt = now()
     }
     let retryWindow = 3_000
     let nextSnapshot = 0
     let timer: number | undefined
     let request: AbortController | undefined
-    const isHidden = () => document.visibilityState === 'hidden'
+    function applyEvents(events: SiteEventsPayload, acceptUnread: boolean) {
+      let receivedUpdate = false
+      const unread: Partial<UnreadStatusPayload> = {}
+      for (const event of events) {
+        switch (event.type) {
+          case 'status.snapshot': {
+            const { deploymentId, publicMaxTopicId: maximum } = event.data
+            if (deploymentId) {
+              baseline ??= deploymentId
+              if (deploymentId !== baseline) setAvailable(deploymentId)
+            }
+            if (typeof maximum === 'number') publicMaxTopicId = maximum
+            Object.assign(unread, event.data.unread)
+            receivedUpdate ||= Boolean(event.data.unread)
+            break
+          }
+          case 'topics.publicMaxChanged':
+            publicMaxTopicId = event.data.publicMaxTopicId
+            break
+          case 'notifications.changed':
+          case 'moderation.changed':
+            Object.assign(unread, event.data)
+            receivedUpdate = true
+            break
+        }
+      }
+      if (publicMaxTopicId !== undefined) announcePublicTopicMax(publicMaxTopicId)
+      if (acceptUnread && Object.keys(unread).length) {
+        applyingPollUnread = true
+        announceUnreadStatus(unread)
+        applyingPollUnread = false
+      }
+      return receivedUpdate
+    }
+
+    const sharing = coordinateSiteEvents(viewerId, () => {
+      nextSnapshot = 0
+      void check()
+    }, ({ startedAt, events }) => {
+      if (!suspended) applyEvents(events, startedAt > lastUnreadActionAt)
+    })
+    const canPoll = () => sharing?.canPoll() ?? true
+    const isHidden = () => suspended || document.visibilityState === 'hidden'
     const check = async () => {
-      if (stopped || request || isHidden()) return
+      if (stopped || request || isHidden() || (initialized && !canPoll())) return
       window.clearTimeout(timer)
       const initializing = !initialized
       let delay = 3_000
       const generation = unreadGeneration
+      const startedAt = now()
       const controller = new AbortController()
       request = controller
       const timeout = window.setTimeout(() => controller.abort(), initializing ? 10_000 : 35_000)
       try {
         const calibrate = Date.now() >= nextSnapshot
         const events = initializing
-          ? [{ type: 'status.snapshot' as const, data: await api.status(controller.signal) }]
-          : await api.events(calibrate ? undefined : notifications, controller.signal, calibrate ? undefined : { publicMaxTopicId, moderationReports })
+          ? [{ channel: 'site' as const, type: 'status.snapshot' as const, data: await api.status(controller.signal) }]
+          : await api.events(calibrate ? undefined : notifications, controller.signal, calibrate && !sharing ? undefined : {
+              ...(calibrate ? undefined : { publicMaxTopicId, moderationReports }),
+              ...(sharing ? { viewerId } : undefined),
+            })
         if (stopped || controller.signal.aborted) return
         initialized = true
         retryWindow = 3_000
-        let receivedUpdate = false
-        const unread: Partial<UnreadStatusPayload> = {}
-        for (const event of events) {
-          switch (event.type) {
-            case 'status.snapshot': {
-              const { deploymentId, publicMaxTopicId: maximum } = event.data
-              if (!initializing) nextSnapshot = Date.now() + 25_000
-              if (deploymentId) {
-                baseline ??= deploymentId
-                if (deploymentId !== baseline) setAvailable(deploymentId)
-              }
-              if (typeof maximum === 'number') publicMaxTopicId = maximum
-              Object.assign(unread, event.data.unread)
-              receivedUpdate ||= Boolean(event.data.unread)
-              break
-            }
-            case 'topics.publicMaxChanged':
-              publicMaxTopicId = event.data.publicMaxTopicId
-              break
-            case 'notifications.changed':
-            case 'moderation.changed':
-              Object.assign(unread, event.data)
-              receivedUpdate = true
-              break
-          }
-        }
-        if (publicMaxTopicId !== undefined) announcePublicTopicMax(publicMaxTopicId)
-        if (generation === unreadGeneration && Object.keys(unread).length) announceUnreadStatus(unread)
+        if (!initializing && events.some(event => event.type === 'status.snapshot')) nextSnapshot = Date.now() + 25_000
+        const receivedUpdate = applyEvents(events, generation === unreadGeneration)
+        if (!initializing) sharing?.publish({ startedAt, events })
         delay = initializing ? 0 : (receivedUpdate || publicMaxTopicId !== undefined) ? 100 : 30_000
       } catch {
         if (!stopped && !isHidden()) {
@@ -95,7 +123,7 @@ export function SiteStatusNotice({ api, initialDeployment, admin = false }: {
       } finally {
         window.clearTimeout(timeout)
         request = undefined
-        if (!stopped && !isHidden()) {
+        if (!stopped && !isHidden() && (!initialized || canPoll())) {
           timer = window.setTimeout(check, delay)
         }
       }
@@ -104,27 +132,42 @@ export function SiteStatusNotice({ api, initialDeployment, admin = false }: {
       if (isHidden()) {
         window.clearTimeout(timer)
         request?.abort()
+        sharing?.pause()
       } else {
+        sharing?.resume()
         void check()
       }
+    }
+    const pageHide = () => {
+      suspended = true
+      visible()
+    }
+    const pageShow = () => {
+      suspended = false
+      visible()
     }
     const preloadFailed = () => { setAvailable('resource-load-failed'); setDismissed('') }
     window.addEventListener(unreadStatusEvent, invalidateUnread)
     document.addEventListener('visibilitychange', visible)
+    window.addEventListener('pagehide', pageHide)
+    window.addEventListener('pageshow', pageShow)
     window.addEventListener('online', visible)
     window.addEventListener('vite:preloadError', preloadFailed)
     // Skip the initial fetch if this effect is cleaned up in the same turn.
-    void Promise.resolve().then(check)
+    void Promise.resolve().then(() => { if (!stopped) visible() })
     return () => {
       stopped = true
       request?.abort()
+      sharing?.close()
       window.clearTimeout(timer)
       window.removeEventListener(unreadStatusEvent, invalidateUnread)
       document.removeEventListener('visibilitychange', visible)
+      window.removeEventListener('pagehide', pageHide)
+      window.removeEventListener('pageshow', pageShow)
       window.removeEventListener('online', visible)
       window.removeEventListener('vite:preloadError', preloadFailed)
     }
-  }, [api, initialDeployment])
+  }, [api, initialDeployment, viewerId])
   if (!available || available === dismissed) return null
   const refresh = () => {
     // Main-site editors already guard full reloads via beforeunload. Admin

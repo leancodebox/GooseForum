@@ -232,7 +232,7 @@ export type SiteEvent =
 export type SiteEventsPayload = SiteEvent[]
 
 export interface GooseSiteApi {
-  events(notifications?: boolean, signal?: AbortSignal, known?: { publicMaxTopicId?: number; moderationReports?: boolean }): Promise<SiteEventsPayload>
+  events(notifications?: boolean, signal?: AbortSignal, known?: { publicMaxTopicId?: number; moderationReports?: boolean; viewerId?: number }): Promise<SiteEventsPayload>
   status(signal?: AbortSignal): Promise<SiteStatusPayload>
  attachments: { policy(): Promise<AttachmentPolicy>; upload(file: File): Promise<AttachmentInfo>; cancel(id: number): Promise<boolean> }
   accessGroups: {

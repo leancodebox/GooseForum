@@ -584,3 +584,16 @@ it('reads the events response directly and handles an empty HTTP 503', async () 
   await expect(client.api.events(false)).resolves.toEqual(event)
   await expect(client.api.events(true)).rejects.toMatchObject({ status: 503 })
 })
+
+it('requires viewer confirmation before delivering events requested for sharing', async () => {
+  const events = [{ channel: 'me', type: 'notifications.changed', data: { notifications: true } }]
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(jsonResponse(events))
+    .mockResolvedValueOnce(Response.json(events, { headers: { 'X-Goose-Event-Viewer': '8' } }))
+    .mockResolvedValueOnce(Response.json(events, { headers: { 'X-Goose-Event-Viewer': '7' } }))
+  const { api } = createGooseClient({ fetch })
+  const known = { viewerId: 7 }
+  await expect(api.events(undefined, undefined, known)).rejects.toBeInstanceOf(GooseProtocolError)
+  await expect(api.events(undefined, undefined, known)).rejects.toBeInstanceOf(GooseProtocolError)
+  await expect(api.events(undefined, undefined, known)).resolves.toEqual(events)
+})

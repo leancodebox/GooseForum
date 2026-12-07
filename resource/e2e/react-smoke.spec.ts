@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, fulfillSiteSnapshot, test } from './fixtures'
+import { expect, fulfillSiteEvents, fulfillSiteSnapshot, test } from './fixtures'
 import { generateKeyPairSync } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
@@ -4132,7 +4132,7 @@ test('a pending notification request updates the sidebar dot and reconnects', as
     const known = new URL(route.request().url()).searchParams.get('notifications')
     if (known === String(notifications)) await new Promise<void>(resolve => { release = resolve })
     if (known === null) return fulfillSiteSnapshot(route, { deploymentId: 'e2e', unread: { notifications, messages: false } })
-    await route.fulfill({ json: [{ channel: 'me', type: 'notifications.changed', data: { notifications } }] })
+    await fulfillSiteEvents(route, [{ channel: 'me', type: 'notifications.changed', data: { notifications } }])
   })
   await page.goto('/?lang=en')
   const link = page.locator('a[href="/notifications"]').filter({ hasText: 'Notifications' }).first()
@@ -4144,6 +4144,64 @@ test('a pending notification request updates the sidebar dot and reconnects', as
     release!()
     release = undefined
     await expect(dot).toHaveCount(value ? 1 : 0)
+  }
+})
+
+test('visible tabs share event updates and take over when the polling tab closes', async ({ page, context }) => {
+  // Keep both pages visible to exercise the same path as two side-by-side windows.
+  await context.addInitScript(() => {
+    Object.defineProperty(document, 'visibilityState', { get: () => 'visible' })
+  })
+  const follower = await context.newPage()
+  for (const tab of [page, follower]) {
+    await tab.route('**/__goose_page/**', route => route.fulfill({ json: {
+      ...homePage, layout: { ...homePage.layout, viewer: adminPage.layout.viewer },
+    } }))
+  }
+  await follower.route('**/api/forum/status*', route => fulfillSiteSnapshot(route, {
+    deploymentId: 'e2e', unread: { notifications: false },
+  }))
+
+  let leaderPolls = 0
+  let followerPolls = 0
+  let sendUpdate: (() => void) | undefined
+  let finishLeaderPoll: (() => void) | undefined
+  await page.route('**/api/forum/events*', async route => {
+    leaderPolls++
+    if (leaderPolls === 1) return fulfillSiteSnapshot(route, {
+      deploymentId: 'e2e', unread: { notifications: false },
+    })
+    if (leaderPolls === 2) {
+      await new Promise<void>(resolve => { sendUpdate = resolve })
+      return fulfillSiteEvents(route, [{ channel: 'me', type: 'notifications.changed', data: { notifications: true } }])
+    }
+    await new Promise<void>(resolve => { finishLeaderPoll = resolve })
+    await route.abort().catch(() => {})
+  })
+  await follower.route('**/api/forum/events*', route => {
+    followerPolls++
+    return fulfillSiteSnapshot(route, { deploymentId: 'e2e', unread: { notifications: false } })
+  })
+
+  try {
+    await page.goto('/?lang=en')
+    await expect.poll(() => Boolean(sendUpdate)).toBe(true)
+    await follower.goto('/?lang=en')
+    const dot = follower.locator('a[href="/notifications"]').filter({ hasText: 'Notifications' }).first().locator('.bg-destructive')
+    await expect(follower.locator('a[href="/notifications"]').first()).toBeAttached()
+    await expect.poll(() => follower.evaluate(async () =>
+      (await navigator.locks.query()).pending?.some(lock => lock.name.startsWith('goose:site-events:')),
+    )).toBe(true)
+    expect(followerPolls).toBe(0)
+    sendUpdate!()
+    await expect(dot).toHaveCount(1)
+    await expect.poll(() => Boolean(finishLeaderPoll)).toBe(true)
+    await page.close()
+    await expect.poll(() => followerPolls).toBeGreaterThan(0)
+    await expect(dot).toHaveCount(0)
+  } finally {
+    sendUpdate?.()
+    finishLeaderPoll?.()
   }
 })
 

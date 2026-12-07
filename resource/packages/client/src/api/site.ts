@@ -20,6 +20,10 @@ export function createSiteApi(http: GooseHttpClient): GooseSiteApi {
       const url = appendQuery(route('siteEvents'), { notifications, ...known })
       const response = await http.fetch(url, { signal, cache: 'no-store', headers: { Accept: 'application/json' } })
       if (!response.ok) throw new GooseClientError(`Site events returned HTTP ${response.status}`, { status: response.status })
+      // Older nodes may ignore viewerId during a rolling release.
+      if (known?.viewerId !== undefined && response.headers.get('X-Goose-Event-Viewer') !== String(known.viewerId)) {
+        throw new GooseProtocolError('Site events did not confirm the requested viewer', { status: response.status })
+      }
       const payload = await response.json()
       if (!Array.isArray(payload)) {
         throw new GooseProtocolError('Expected an array of site events', { status: response.status })

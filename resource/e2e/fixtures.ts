@@ -2,9 +2,16 @@ import { test as base, expect, type Route } from '@playwright/test'
 import { fileURLToPath } from 'node:url'
 import { renderMarkdown } from '../packages/markdown/src/index'
 
+export function fulfillSiteEvents(route: Route, events: object[]) {
+  const viewerId = new URL(route.request().url()).searchParams.get('viewerId')
+  return route.fulfill({ json: events, headers: viewerId === null ? undefined : { 'X-Goose-Event-Viewer': viewerId } })
+}
+
 export function fulfillSiteSnapshot(route: Route, snapshot: object) {
-  const events = new URL(route.request().url()).pathname === '/api/forum/events'
-  return route.fulfill({ json: events ? [{ channel: 'site', type: 'status.snapshot', data: snapshot }] : { code: 0, result: snapshot } })
+  if (new URL(route.request().url()).pathname === '/api/forum/events') {
+    return fulfillSiteEvents(route, [{ channel: 'site', type: 'status.snapshot', data: snapshot }])
+  }
+  return route.fulfill({ json: { code: 0, result: snapshot } })
 }
 
 // These UI tests run Vite without Go. Individual tests override routes as needed.

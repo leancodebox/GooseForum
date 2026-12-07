@@ -15,9 +15,9 @@ let activeAdmin = isAdminPath(location.pathname)
 let pending: AbortController | undefined
 let activeStyle = document.querySelector<HTMLLinkElement>('#goose-layout-style')
 
-function render(content: ReactNode) {
+function render(content: ReactNode, viewerId?: number) {
   flushSync(() => root.render(<StrictMode><HeaderHost>{content}</HeaderHost><div id="goose-site-status">
-    <SiteStatusNotice api={browserPageSource.api} initialDeployment={deployment} admin={activeAdmin} />
+    {content && <SiteStatusNotice api={browserPageSource.api} initialDeployment={deployment} viewerId={viewerId} admin={activeAdmin} />}
   </div></StrictMode>))
 }
 
@@ -140,7 +140,7 @@ async function openArea(url: URL, mode: 'initial' | 'push' | 'replace' | 'pop') 
       if (mode === 'initial' && !anchor) return
       restoreScroll(mode === 'pop' ? index : undefined, url.hash, anchor)
     }
-    render(content(navigateArea, contentReady))
+    render(content(navigateArea, contentReady), page.layout.viewer.isAuthenticated ? page.layout.viewer.id : 0)
     if (admin) contentReady()
     if (changingArea) await fadeArea('in', request.signal)
   } catch (error) {
