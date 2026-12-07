@@ -3248,6 +3248,40 @@ test('uses shared Markdown presentation in announcement editing and preview', as
   await expect(published.locator('.gf-table-scroll td').last()).toHaveCSS('text-align', 'right')
 })
 
+test('keeps Markdown styles in the active layout when opening admin from the home announcement', async ({ page, isMobile }) => {
+  const adminPath = '/admin/settings/announcement'
+  await page.route(url => url.pathname === '/__goose_page/', route => route.fulfill({ json: {
+    ...homePage,
+    props: { ...homePage.props, announcement: {
+      enabled: true, publishedAt: 1, html: '<p>Published notice</p>',
+    } },
+    layout: { ...homePage.layout, viewer: adminPage.layout.viewer, sidebar: {
+      ...homePage.layout.sidebar,
+      groups: [{ key: 'staff', title: 'Staff', items: [{ key: 'announcement-admin', label: 'Manage announcements', url: adminPath }] }],
+    } },
+  } }))
+  await page.goto('/?lang=en')
+  await expect(page.getByText('Published notice')).toBeVisible()
+  const initialDocument = await page.evaluateHandle(() => document)
+  if (isMobile) await page.getByRole('button', { name: 'Open menu', exact: true }).click()
+  const sidebar = isMobile ? page.getByRole('dialog') : page.locator('#goose-desktop-sidebar')
+  await sidebar.getByRole('link', { name: 'Manage announcements' }).click()
+
+  await expect(page).toHaveURL(new RegExp(`${adminPath}$`))
+  const editor = page.getByRole('textbox', { name: 'Edit the announcement directly' })
+  await expect(editor).toBeVisible()
+  expect(await page.evaluate(original => document === original, initialDocument)).toBe(true)
+  await expect(editor).toHaveCSS('line-height', '24px')
+  const markdownSheets = () => page.evaluate(() => Array.from(document.styleSheets)
+    .filter(sheet => Array.from(sheet.cssRules).some(rule => rule.cssText.includes('.typeset-announcement {')))
+    .map(sheet => (sheet.ownerNode as HTMLElement).id))
+  expect(await markdownSheets()).toEqual(['goose-layout-style'])
+
+  await page.goBack()
+  await expect(page.getByText('Published notice')).toBeVisible()
+  expect(await markdownSheets()).toEqual(['goose-layout-style'])
+})
+
 test('manages ordered announcements with visual editing and preserves drafts across modes', async ({ page }, testInfo) => {
   await page.route('**/api/admin/announcement', route => route.fulfill({ json: { code: 0, result: {
     enabled: true, content: '', items: [
