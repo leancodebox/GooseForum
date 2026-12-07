@@ -130,7 +130,7 @@ export function SiteApp({
     initialTheme ?? detectBrowserTheme(),
   );
   const themeRef = useRef(theme);
-  const themeTransition = useMemo(createThemeTransition, []);
+  const [themeTransition] = useState(createThemeTransition);
   useEffect(() => () => themeTransition.cancel(), [themeTransition]);
   const [themePreference, setThemePreferenceState] = useState(detectBrowserThemePreference);
   const themePreferenceRef = useRef(themePreference);

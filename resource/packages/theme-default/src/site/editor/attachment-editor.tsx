@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AttachmentInfo, AttachmentPolicy } from "@gooseforum/client";
 import { useGooseRuntime } from "@gooseforum/runtime";
@@ -30,7 +30,8 @@ export function AttachmentEditor({ files, onChange, onBusy, disabled }: Attachme
   const [uploading, setUploading] = useState(false);
   const [failed, setFailed] = useState<File>();
   const [error, setError] = useState("");
-  const latestFiles = useRef(files); latestFiles.current = files;
+  const latestFiles = useRef(files);
+  useLayoutEffect(() => { latestFiles.current = files; }, [files]);
   const active = useRef(true);
   useEffect(() => {
     active.current = true;

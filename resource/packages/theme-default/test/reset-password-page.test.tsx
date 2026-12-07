@@ -49,7 +49,7 @@ describe('ResetPasswordPageView', () => {
     const { resetPassword } = renderReset({ token: '' })
 
     expect(screen.getByText('重置链接缺少 token，请重新从邮件打开。')).toBeTruthy()
-    expect((screen.getByRole('button', { name: '保存新密码' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: '保存新密码' }).disabled).toBe(true)
     expect(resetPassword).not.toHaveBeenCalled()
   })
 

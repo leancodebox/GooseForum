@@ -29,7 +29,7 @@ describe("topic list keep-alive state", () => {
     render(<GooseI18nProvider locale="zh"><GooseRuntimeProvider runtime={createRuntime()}>
       <SearchPageView page={page} /><SearchPageView page={page} />
     </GooseRuntimeProvider></GooseI18nProvider>);
-    const inputs = screen.getAllByRole("textbox") as HTMLInputElement[];
+    const inputs = screen.getAllByRole<HTMLInputElement>("textbox");
     expect(inputs[0].id).not.toBe(inputs[1].id);
     for (const input of inputs) {
       expect(input.labels?.[0].control).toBe(input);
@@ -130,7 +130,7 @@ describe("topic list keep-alive state", () => {
       hasNext: false,
       nextUrl: "",
     });
-    const runtime = createRuntime(async () => payload(secondPage, "/?page=2"));
+    const runtime = createRuntime(() => Promise.resolve(payload(secondPage, "/?page=2")));
     const view = (mode: "visible" | "hidden", page: HomeProps) => (
       <GooseRuntimeProvider runtime={runtime}>
         <Activity mode={mode}>
@@ -231,20 +231,20 @@ describe("topic list keep-alive state", () => {
     rendered.rerender(view("hidden"));
     rendered.rerender(view("visible"));
 
-    expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("unfinished");
+    expect(screen.getByRole<HTMLInputElement>("textbox").value).toBe("unfinished");
   });
 });
 
 function TopicListState({ page }: { page: HomeProps }) {
-  const list = useTopicList(page, "/");
+  const { sentinel, topics, loadMore, switchMode } = useTopicList(page, "/");
   return (
     <div>
-      <div ref={list.sentinel} />
-      <output data-testid="topics">{list.topics.map((item) => item.id).join(",")}</output>
-      <button type="button" onClick={() => void list.loadMore()}>
+      <div ref={sentinel} />
+      <output data-testid="topics">{topics.map((item) => item.id).join(",")}</output>
+      <button type="button" onClick={() => void loadMore()}>
         load more
       </button>
-      <button type="button" onClick={() => list.switchMode()}>
+      <button type="button" onClick={() => switchMode()}>
         switch mode
       </button>
     </div>

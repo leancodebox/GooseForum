@@ -22,6 +22,7 @@ export function adminPageNamespaces(path: string) {
     "/admin/files/resources": ["admin.assets"],
     "/admin/opt-records": ["admin.audit", "admin.audit-extra"],
     "/admin/auth-logs": ["admin.audit"],
+    "/admin/settings/storage": ["admin.shell"],
     "/admin/settings/site-info": ["admin.settings"],
     "/admin/settings/registration-agreements": ["admin.settings", "admin.content-settings"],
     "/admin/settings/site-chrome": ["admin.settings"],

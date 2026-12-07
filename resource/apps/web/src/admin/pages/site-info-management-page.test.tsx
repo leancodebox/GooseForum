@@ -20,15 +20,15 @@ it("saves the uploaded object key and preserves it while assignment is disabled"
     callback(new Blob(["encoded"], { type }));
   });
   const saveSite = vi.fn().mockResolvedValue("success");
-  const uploadImage = vi.fn().mockImplementation(async (file: File) => ({ objectName: "2026/" + file.name }));
-  const api = { settings: { site: async () => ({ defaultLocale: "ja", builtinAvatarFiles: ["/static/pic/1.webp", "/static/pic/2.webp"], defaultAvatarFile: "legacy.png" }), saveSite }, pages: { uploadImage } } as unknown as GooseAdminApi;
+  const uploadImage = vi.fn().mockImplementation((file: File) => Promise.resolve({ objectName: "2026/" + file.name }));
+  const api = { settings: { site: vi.fn().mockResolvedValue({ defaultLocale: "ja", builtinAvatarFiles: ["/static/pic/1.webp", "/static/pic/2.webp"], defaultAvatarFile: "legacy.png" }), saveSite }, pages: { uploadImage } } as unknown as GooseAdminApi;
   const user = userEvent.setup();
   render(<SiteInfoManagementPage api={api} text={adminText("zh", "admin.settings")} />);
   const toggle = await screen.findByRole("switch", { name: text.assignAvatar });
   const limit = screen.getByRole("spinbutton", { name: text.maxConcurrentEventPolls });
   expect((limit as HTMLInputElement).value).toBe("1024");
   await user.clear(limit);
-  expect((screen.getByRole("button", { name: text.save }) as HTMLButtonElement).disabled).toBe(true);
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: text.save }).disabled).toBe(true);
   await user.type(limit, "2048");
   const manage = screen.getByRole("button", { name: text.manageAvatars });
   expect(manage.getAttribute("aria-expanded")).toBe("false");
@@ -54,7 +54,7 @@ it("saves the uploaded object key and preserves it while assignment is disabled"
   await user.click(toggle);
   for (const button of screen.getAllByRole("button", { name: new RegExp(text.removeAvatar) })) await user.click(button);
   expect(screen.getByRole("alert").textContent).toBe(text.selectAvatar);
-  expect((screen.getByRole("button", { name: text.save }) as HTMLButtonElement).disabled).toBe(true);
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: text.save }).disabled).toBe(true);
   await user.click(screen.getByRole("button", { name: text.enableAll }));
   await user.click(screen.getByRole("button", { name: text.save }));
   expect(saveSite.mock.lastCall?.[0].avatarPool).toHaveLength(2);

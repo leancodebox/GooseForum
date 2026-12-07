@@ -87,6 +87,6 @@ describe('OIDCConsentPageView', () => {
 
     expect(await screen.findByText('无法处理授权请求')).toBeTruthy()
     expect(second.redirect).not.toHaveBeenCalled()
-    expect((screen.getByRole('button', { name: '拒绝' }) as HTMLButtonElement).disabled).toBe(false)
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: '拒绝' }).disabled).toBe(false)
   })
 })

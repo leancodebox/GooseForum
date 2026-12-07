@@ -116,15 +116,17 @@ export function AnnouncementMarkdownEditor({
   useEffect(() => {
     const selection = modeSelection.current;
     if (preview || !selection) return;
-    // Restore after the toggle and the mounted editor finish their focus effects.
+    if (mode === "markdown" && textarea.current) {
+      const { anchor, head } = selection;
+      textarea.current.focus();
+      textarea.current.setSelectionRange(Math.min(anchor, head), Math.max(anchor, head), head < anchor ? "backward" : "forward");
+      modeSelection.current = undefined;
+      return;
+    }
+    // The visual editor finishes mounting and focusing its ProseMirror view first.
     const frame = requestAnimationFrame(() => {
       modeSelection.current = undefined;
-      if (mode === "visual") visual.current?.restoreMarkdownSelection(selection);
-      else if (textarea.current) {
-        const { anchor, head } = selection;
-        textarea.current.focus();
-        textarea.current.setSelectionRange(Math.min(anchor, head), Math.max(anchor, head), head < anchor ? "backward" : "forward");
-      }
+      visual.current?.restoreMarkdownSelection(selection);
     });
     return () => cancelAnimationFrame(frame);
   }, [mode, preview]);

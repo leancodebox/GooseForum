@@ -30,8 +30,6 @@ import {
   ToggleGroupItem,
 } from "@gooseforum/ui/components/toggle-group"
 
-export const description = "An interactive area chart"
-
 const chartData = [
   { date: "2024-04-01", desktop: 222, mobile: 150 },
   { date: "2024-04-02", desktop: 97, mobile: 180 },
@@ -247,7 +245,7 @@ export function ChartAreaInteractive() {
               axisLine={false}
               tickMargin={8}
               minTickGap={32}
-              tickFormatter={(value) => {
+              tickFormatter={(value: string) => {
                 const date = new Date(value)
                 return date.toLocaleDateString("en-US", {
                   month: "short",

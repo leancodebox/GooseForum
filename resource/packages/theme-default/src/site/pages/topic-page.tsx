@@ -288,7 +288,7 @@ export function TopicPageView({
   const composerDirty = JSON.stringify(composerValues) !== JSON.stringify(composerBase);
   const composerDirtyRef = useRef(false);
   const allowComposerLeave = useRef(false);
-  composerDirtyRef.current = composerDirty;
+  useLayoutEffect(() => { composerDirtyRef.current = composerDirty; }, [composerDirty]);
   const registerNavigationBlocker = runtime.registerNavigationBlocker;
   useEffect(() => { allowComposerLeave.current = false; }, [composerValues]);
   useEffect(() => {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type {
   PublishCategoryPayload,
   PublishPageProps,
@@ -62,12 +62,12 @@ export function PublishPageView({ page, layout }: { page: PublishPageProps; layo
   const mainCategoryConfirmed = useRef(false);
   const leaveResolver = useRef<((allow: boolean) => void) | null>(null);
   const allowNavigation = useRef(false);
-  const initialMain = useRef(page.topic.categoryIds?.[0] || 0);
-  const savedSnapshot = useRef(snapshot(title, content, categoryIds, sourceVersion));
+  const [initialMain] = useState(page.topic.categoryIds?.[0] || 0);
+  const savedSnapshot = snapshot(base.title, base.content, base.categoryIds, base.sourceVersion);
   const currentSnapshot = snapshot(title, content, categoryIds, sourceVersion);
-  const hasChanges = attachmentBusy || currentSnapshot !== savedSnapshot.current || JSON.stringify(attachments) !== JSON.stringify(base.attachments || []);
+  const hasChanges = attachmentBusy || currentSnapshot !== savedSnapshot || JSON.stringify(attachments) !== JSON.stringify(base.attachments || []);
   const hasChangesRef = useRef(hasChanges);
-  hasChangesRef.current = hasChanges;
+  useLayoutEffect(() => { hasChangesRef.current = hasChanges; }, [hasChanges]);
   useEffect(() => { if (hasChanges) allowNavigation.current = false; }, [currentSnapshot, hasChanges]);
   const selected = useMemo(
     () =>
@@ -147,7 +147,7 @@ export function PublishPageView({ page, layout }: { page: PublishPageProps; layo
     if (
       status === 1 &&
       page.topic.topicStatus === 1 &&
-      initialMain.current !== categoryIds[0] &&
+      initialMain !== categoryIds[0] &&
       !mainCategoryConfirmed.current
     ) {
       setConfirmMainCategory(true);
@@ -177,7 +177,6 @@ export function PublishPageView({ page, layout }: { page: PublishPageProps; layo
       const unchanged = !submission || await localDraft.writer!.submitted(submission, canonical);
       setVersion(result.version);
       setBase(canonical);
-      savedSnapshot.current = snapshot(canonical.title, canonical.content, canonical.categoryIds, canonical.sourceVersion);
       allowNavigation.current = unchanged;
       if (unchanged) setContent(canonical.content);
       setMessage(
@@ -471,7 +470,7 @@ export function PublishPageView({ page, layout }: { page: PublishPageProps; layo
               {t("mainCategoryChangeDescription", {
                 current:
                   page.categories.find(
-                    (category) => category.id === initialMain.current,
+                    (category) => category.id === initialMain,
                   )?.name || "",
                 next: selected[0]?.name || "",
               })}

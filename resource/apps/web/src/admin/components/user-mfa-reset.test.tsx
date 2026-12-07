@@ -14,7 +14,7 @@ it('requires a reason and explicit confirmation before resetting MFA', async () 
   const api = { users: { mfaStatus: vi.fn().mockResolvedValue({ enabled: true }), resetMFA } } as unknown as GooseAdminApi
   render(<UserMFAReset userId={7} username="alice" api={api} text={key => messages[key]} disabled={false} />)
   const user = userEvent.setup()
-  await waitFor(() => expect((screen.getByRole('button', { name: messages.mfaReset }) as HTMLButtonElement).disabled).toBe(false))
+  await waitFor(() => expect(screen.getByRole<HTMLButtonElement>('button', { name: messages.mfaReset }).disabled).toBe(false))
   await user.click(screen.getByRole('button', { name: messages.mfaReset }))
   const buttons = screen.getAllByRole('button', { name: messages.mfaReset })
   expect((buttons.at(-1) as HTMLButtonElement).disabled).toBe(true)

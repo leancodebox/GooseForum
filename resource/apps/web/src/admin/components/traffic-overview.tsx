@@ -175,7 +175,7 @@ export function TrafficOverview({
                   <ChartTooltipContent
                     indicator="line"
                     labelFormatter={(value) =>
-                      longDateFormatter.format(parseISO(String(value)))
+                      typeof value === "string" ? longDateFormatter.format(parseISO(value)) : value
                     }
                   />
                 }

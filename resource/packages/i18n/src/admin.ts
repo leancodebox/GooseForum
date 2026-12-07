@@ -35,7 +35,7 @@ export function adminText<N extends AdminNamespace>(locale: Locale, namespace: N
     }
     return typeof options.defaultValue === 'string' ? options.defaultValue : key
   }
-  return translate as AdminText<N>
+  return translate
 }
 
 function lookup(dictionary: unknown, key: string): string | undefined {

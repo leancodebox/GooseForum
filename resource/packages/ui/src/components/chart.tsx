@@ -201,7 +201,9 @@ function ChartTooltipContent({
           .map((item, index) => {
             const key = chartKey(nameKey ?? item.name ?? item.dataKey)
             const itemConfig = getPayloadConfigFromPayload(config, item, key)
-            const indicatorColor = color ?? item.payload?.fill ?? item.color
+            const data: unknown = item.payload
+            const fill = data && typeof data === "object" && "fill" in data ? data.fill : undefined
+            const indicatorColor = color ?? (typeof fill === "string" ? fill : item.color)
 
             return (
               <div
@@ -212,7 +214,7 @@ function ChartTooltipContent({
                 )}
               >
                 {formatter && item?.value !== undefined && item.name ? (
-                  formatter(item.value, item.name, item, index, item.payload)
+                  formatter(item.value, item.name, item, index, payload)
                 ) : (
                   <>
                     {itemConfig?.icon ? (

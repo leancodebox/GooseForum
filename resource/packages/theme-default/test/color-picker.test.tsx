@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { ColorPicker } from "@gooseforum/ui/components/color-picker";
 import { colorPalette, hexChannels, hslHex, rgbHex } from "@gooseforum/ui/lib/color";
 
@@ -20,7 +20,7 @@ it("converts hex and HSL channels and builds a varied valid palette", () => {
   expect(colorPalette.flat().every((color) => !!hexChannels(color))).toBe(true);
 });
 it("previews choices, validates input, restores the original color and remembers selections without submitting the parent form", async () => {
-  const submit = vi.fn((event) => event.preventDefault());
+  const submit = vi.fn((event: FormEvent<HTMLFormElement>) => event.preventDefault());
   function Fixture() {
     const [value, setValue] = useState("#123456");
     return (

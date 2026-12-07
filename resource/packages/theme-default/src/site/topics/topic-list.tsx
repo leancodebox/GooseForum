@@ -99,20 +99,6 @@ export function useTopicList<T extends TopicPage>(page: T, pageUrl: string) {
   }, [beginRequest, page, pageUrl]);
 
   useEffect(() => {
-    const unseenById = new Map(
-      page.topics.map((topic) => [topic.id, topic.unseen]),
-    );
-    setTopics((current) => {
-      const next = current.map((topic) =>
-        unseenById.has(topic.id) && topic.unseen !== unseenById.get(topic.id)
-          ? { ...topic, unseen: unseenById.get(topic.id) }
-          : topic,
-      );
-      return next.some((topic, index) => topic !== current[index]) ? next : current;
-    });
-  }, [page.topics]);
-
-  useEffect(() => {
     paginationRef.current = pagination;
   }, [pagination]);
 

@@ -114,7 +114,7 @@ export function ThemePreviewPageView({
   const [error, setError] = useState("");
   const originalTheme = useRef(runtime.theme);
   const requestedTheme = useRef(themeName);
-  const themeTransition = useMemo(createThemeTransition, []);
+  const [themeTransition] = useState(createThemeTransition);
   const canManage = layout.viewer.adminPermissions.includes(managerPermission);
   const active = theme(draft, themeName, page.defaults);
   const defaults = theme(page.defaults, themeName, page.defaults);

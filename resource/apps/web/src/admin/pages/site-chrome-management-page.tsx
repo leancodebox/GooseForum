@@ -614,12 +614,12 @@ function PreviewSection({
   onEditGroup?: () => void;
   onDeleteGroup?: () => void;
 }) {
-  const drop = useDroppable({
+  const { setNodeRef } = useDroppable({
     id: `chrome-container-${scope.key}-${scope.key === "sidebar" ? scope.groupIndex : 0}`,
     data: { type: "chrome-container", scope } satisfies ChromeDragData,
   });
   return (
-    <section ref={drop.setNodeRef} className={hideTitle ? undefined : "mt-2"}>
+    <section ref={setNodeRef} className={hideTitle ? undefined : "mt-2"}>
       {!hideTitle ? <div
         className="mb-1 flex h-5 items-center justify-between px-2 text-[10px] font-bold uppercase tracking-wide text-muted-foreground"
       >
@@ -739,16 +739,16 @@ function ChromeRow({
   visibilityLabel?: string;
   dragData?: ChromeDragData;
 }) {
-  const s = useSortable({ id: item.id, data: dragData });
+  const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id: item.id, data: dragData });
   return (
     <div
-      ref={s.setNodeRef}
-      {...s.attributes}
-      {...s.listeners}
+      ref={setNodeRef}
+      {...attributes}
+      {...listeners}
       style={{
-        transform: CSS.Transform.toString(s.transform),
-        transition: s.transition,
-        opacity: s.isDragging ? 0.35 : undefined,
+        transform: CSS.Transform.toString(transform),
+        transition: transition,
+        opacity: isDragging ? 0.35 : undefined,
       }}
       className={`group relative flex cursor-grab ${horizontal ? "h-7 max-w-56" : "h-8"} items-center gap-2 rounded-md px-2 text-[13px] font-medium text-foreground/75 transition-colors hover:bg-accent hover:text-foreground active:cursor-grabbing ${item.enabled ? "" : "opacity-40"}`}
     >

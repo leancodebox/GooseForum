@@ -448,7 +448,10 @@ function ConnectionForm({
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const data = new FormData(e.currentTarget)
-    const val = (k: string) => String(data.get(k) ?? '')
+    const val = (k: string) => {
+      const value = data.get(k)
+      return typeof value === 'string' ? value : ''
+    }
     const location: StorageLocation = {
       ...Object.fromEntries(fields.map((k) => [k, val(k)])),
       region: val('region'),

@@ -29,7 +29,7 @@ export function formatMessage(message: string, locale: string, params: Record<st
       formatter = new MessageFormat(message, locale)
       cache.set(message, formatter)
     }
-    return String(formatter.format(params as Parameters<Formatter['format']>[0]))
+    return String(formatter.format(params))
   } catch {
     return message
   }

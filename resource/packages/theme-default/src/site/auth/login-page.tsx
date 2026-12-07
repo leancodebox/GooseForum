@@ -62,6 +62,7 @@ export function LoginPageView({ layout, page }: LoginPageViewProps) {
   const needsToken = provider !== 'none' && provider !== 'image'
   const needsImage = !mfa && provider === 'image'
   const proof = useRef<(() => Promise<string>) | null>(null)
+  const setProof = useCallback((next: (() => Promise<string>) | null) => { proof.current = next }, [])
   const [challengeAttempt, setChallengeAttempt] = useState(0)
   const [captchaLoading, setCaptchaLoading] = useState(false)
   const [pending, setPending] = useState<Mode | null>(null)
@@ -248,9 +249,9 @@ export function LoginPageView({ layout, page }: LoginPageViewProps) {
   const tokenChallenge = needsToken && (
     <Suspense fallback={<Spinner />}>
       {provider === 'altcha'
-        ? <AltchaChallenge key={mode + challengeAttempt} action={mode} proof={proof} />
+        ? <AltchaChallenge key={mode + challengeAttempt} action={mode} setProof={setProof} />
         : <AuthChallenge key={mode + challengeAttempt} action={mode} provider={provider} siteKey={page.captchaSiteKey ?? ''}
-          proof={proof} onError={() => setError(t('validation.captchaLoadFailed'))} />}
+          setProof={setProof} onError={() => setError(t('validation.captchaLoadFailed'))} />}
       {error && <Button type="button" variant="ghost" size="sm" onClick={() => { setError(''); setChallengeAttempt((n) => n + 1) }}>
         {t('refreshCaptcha')}
       </Button>}

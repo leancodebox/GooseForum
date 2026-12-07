@@ -950,7 +950,7 @@ describe("AppShell and static pages", () => {
       await waitFor(() => expect(list).toHaveBeenCalledWith("all", 91, 20));
       await user.click(screen.getByRole("button", { name: "全部已读" }));
       resolveList({ items: [], nextCursor: 0, hasNext: false, unreadCount: 0 });
-      await waitFor(() => expect((screen.getByRole("button", { name: "加载更多" }) as HTMLButtonElement).disabled).toBe(false));
+      await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "加载更多" }).disabled).toBe(false));
     } finally {
       vi.stubGlobal("IntersectionObserver", existingIntersectionObserver);
     }
@@ -2117,7 +2117,7 @@ describe("AppShell and static pages", () => {
         ],
       },
     };
-    const save = vi.fn().mockImplementation(async (value) => value);
+    const save = vi.fn().mockImplementation((value: unknown) => Promise.resolve(value));
     const themePage = payload("theme.preview", props);
     themePage.layout = {
       ...themePage.layout,
@@ -2157,7 +2157,7 @@ describe("AppShell and static pages", () => {
     await user.click(screen.getByRole('button', { name: 'Canvas color' }));
     await user.click(screen.getByRole('button', { name: '#ffffff' }));
     await user.click(screen.getByRole('button', { name: '完成' }));
-    expect((screen.getByLabelText('Canvas value') as HTMLInputElement).value).toBe('#ffffff');
+    expect(screen.getByLabelText<HTMLInputElement>('Canvas value').value).toBe('#ffffff');
     expect(screen.getByText("未保存")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "保存草稿" }));
     await waitFor(() =>

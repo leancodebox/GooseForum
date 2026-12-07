@@ -102,7 +102,7 @@ export function OIDCProviderSettingsPage({
       ]);
       if (a.status === "fulfilled") setStatus(a.value);
       if (b.status === "fulfilled") setClients(b.value);
-      const failure =
+      const failure: unknown =
         a.status === "rejected"
           ? a.reason
           : b.status === "rejected"

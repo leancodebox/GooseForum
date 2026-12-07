@@ -1,19 +1,19 @@
 import type { LoginPageProps } from '@gooseforum/client'
-import { useEffect, type RefObject } from 'react'
+import { useEffect } from 'react'
 import HCaptcha from '@hcaptcha/react-hcaptcha'
 import ReCAPTCHA from 'react-google-recaptcha'
 import { GoogleReCaptchaProvider, useGoogleReCaptcha } from 'react-google-recaptcha-v3'
 
-export type AuthProof = RefObject<(() => Promise<string>) | null>
+export type SetAuthProof = (getProof: (() => Promise<string>) | null) => void
 
 export type AuthAction = LoginPageProps['initialMode']
 
-function ScoreChallenge({ proof, action }: { proof: AuthProof; action: AuthAction }) {
+function ScoreChallenge({ setProof, action }: { setProof: SetAuthProof; action: AuthAction }) {
   const { executeRecaptcha } = useGoogleReCaptcha()
   useEffect(() => {
-    proof.current = executeRecaptcha ? () => executeRecaptcha(action) : null
-    return () => { proof.current = null }
-  }, [executeRecaptcha, proof, action])
+    setProof(executeRecaptcha ? () => executeRecaptcha(action) : null)
+    return () => { setProof(null) }
+  }, [executeRecaptcha, setProof, action])
   return null
 }
 
@@ -21,14 +21,14 @@ interface Props {
   action: AuthAction
   provider: 'hcaptcha' | 'recaptcha_v2' | 'recaptcha_v3'
   siteKey: string
-  proof: AuthProof
+  setProof: SetAuthProof
   onError: () => void
 }
 
-export default function AuthChallenge({ provider, siteKey, proof, action, onError }: Props) {
-  useEffect(() => () => { proof.current = null }, [proof])
+export default function AuthChallenge({ provider, siteKey, setProof, action, onError }: Props) {
+  useEffect(() => () => { setProof(null) }, [setProof])
   function setToken(token: string | null) {
-    proof.current = token ? async () => token : null
+    setProof(token ? () => Promise.resolve(token) : null)
   }
   function fail() {
     setToken(null)
@@ -41,5 +41,5 @@ export default function AuthChallenge({ provider, siteKey, proof, action, onErro
   if (provider === 'recaptcha_v2') {
     return <ReCAPTCHA sitekey={siteKey} onChange={setToken} onExpired={() => setToken(null)} onErrored={fail} />
   }
-  return <GoogleReCaptchaProvider reCaptchaKey={siteKey}><ScoreChallenge proof={proof} action={action} /></GoogleReCaptchaProvider>
+  return <GoogleReCaptchaProvider reCaptchaKey={siteKey}><ScoreChallenge setProof={setProof} action={action} /></GoogleReCaptchaProvider>
 }
