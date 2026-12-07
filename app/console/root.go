@@ -12,9 +12,10 @@ import (
 
 // rootCmd represents the base command when called without any subcommands
 var rootCmd = &cobra.Command{
-	Use:   "gooseforum",
-	Short: "GooseForum command line tools",
-	Long:  `GooseForum`,
+	Use:           "gooseforum",
+	SilenceErrors: true,
+	Short:         "GooseForum command line tools",
+	Long:          `GooseForum`,
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 		if err := sharedcache.ConfigureFromPreferences(); err != nil {
 			return err
@@ -36,7 +37,7 @@ func init() {
 
 // Execute adds all child commands to the root command and sets flags appropriately.
 // This is called by main.main(). It only needs to happen once to the rootCmd.
-func Execute() {
+func Execute() error {
 	defer closer.CloseAll() // 执行所有注册的关闭逻辑
-	cobra.CheckErr(rootCmd.Execute())
+	return rootCmd.Execute()
 }

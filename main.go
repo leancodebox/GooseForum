@@ -4,6 +4,7 @@ package main
 import (
 	_ "github.com/leancodebox/GooseForum/app/bundles/logging"
 	"github.com/leancodebox/GooseForum/app/console"
+	"github.com/spf13/cobra"
 )
 
 // --go:generate go run generatetool/generatetool.go
@@ -13,5 +14,5 @@ import (
 //go:generate pnpm --dir resource build
 func main() {
 	// 注册静态资源
-	console.Execute()
+	cobra.CheckErr(console.Execute())
 }

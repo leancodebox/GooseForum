@@ -2,8 +2,10 @@ package console
 
 import (
 	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -131,5 +133,24 @@ func TestShutdownSignalsPollsBeforeDrainingHTTP(t *testing.T) {
 	}
 	if got := <-status; got != http.StatusServiceUnavailable {
 		t.Fatalf("waiting handler status: %d", got)
+	}
+}
+
+func TestServeReportsOccupiedPort(t *testing.T) {
+	listener, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	_, port, err := net.SplitHostPort(listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	previous := preferences.GetString("server.port")
+	preferences.Set("server.port", port)
+	defer preferences.Set("server.port", previous)
+	err = CmdServe.RunE(CmdServe, nil)
+	if err == nil || !strings.Contains(err.Error(), "端口 "+port+" 已被占用") {
+		t.Fatalf("unexpected startup error: %v", err)
 	}
 }

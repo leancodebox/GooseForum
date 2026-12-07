@@ -12,6 +12,7 @@ import (
 	"os/signal"
 	"runtime"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
@@ -36,20 +37,20 @@ import (
 
 // CmdServe represents the available web sub-command.
 var CmdServe = &cobra.Command{
-	Use:   "serve",
-	Short: "Start web server",
-	Run:   runWeb,
-	Args:  cobra.NoArgs,
+	Use:          "serve",
+	Short:        "Start web server",
+	RunE:         runWeb,
+	SilenceUsage: true,
+	Args:         cobra.NoArgs,
 }
 
-func runWeb(_ *cobra.Command, _ []string) {
+func runWeb(_ *cobra.Command, _ []string) error {
 	var m runtime.MemStats
 	runtime.ReadMemStats(&m)
 	slog.Info("GooseForum:start")
 	slog.Info(fmt.Sprintf("GooseForum:useMem %d KB", m.Alloc/1024/8))
 
-	startDebugServices()
-	ginServe()
+	return ginServe()
 }
 
 func startDebugServices() {
@@ -85,13 +86,17 @@ func pprofMux() *http.ServeMux {
 	return mux
 }
 
-func ginServe() {
-	preferences.OpenConfigChangeEvent()
+func ginServe() error {
 	port := preferences.GetString("server.port", 8080)
 	serverRuntime, err := newServeRuntime(port)
 	if err != nil {
-		panic(err)
+		if errors.Is(err, syscall.EADDRINUSE) {
+			return fmt.Errorf("端口 %s 已被占用，请检查是否已有 GooseForum 实例在运行，或修改 server.port", port)
+		}
+		return err
 	}
+	preferences.OpenConfigChangeEvent()
+	startDebugServices()
 	serverRuntime.start()
 
 	slog.Info("GooseForum:listen " + port)
@@ -100,6 +105,7 @@ func ginServe() {
 	fmt.Println("if in local you can http://localhost:" + port)
 
 	serverRuntime.wait()
+	return nil
 }
 
 type serveRuntime struct {
@@ -118,15 +124,19 @@ func newServeRuntime(port string) (*serveRuntime, error) {
 	if err != nil {
 		return nil, err
 	}
-	startupGate := middleware.NewStartupGate()
-	engine.Use(middleware.SecurityHeader, startupGate.Handler)
-	stopEventPolls := make(chan struct{})
-	routes.RegisterByGin(engine, stopEventPolls)
 	host := ``
 	if setting.IsLocal() {
 		host = `127.0.0.1`
 	}
 	address := fmt.Sprintf("%v:%v", host, port)
+	listener, err := net.Listen("tcp", address)
+	if err != nil {
+		return nil, fmt.Errorf("listen on %s: %w", address, err)
+	}
+	startupGate := middleware.NewStartupGate()
+	engine.Use(middleware.SecurityHeader, startupGate.Handler)
+	stopEventPolls := make(chan struct{})
+	routes.RegisterByGin(engine, stopEventPolls)
 	srv := &http.Server{
 		Addr:              address,
 		Handler:           engine,
@@ -135,10 +145,6 @@ func newServeRuntime(port string) (*serveRuntime, error) {
 		WriteTimeout:      serverTimeout("server.writeTimeoutSeconds", 60),
 		IdleTimeout:       serverTimeout("server.idleTimeoutSeconds", 120),
 		MaxHeaderBytes:    1 << 20,
-	}
-	listener, err := net.Listen("tcp", address)
-	if err != nil {
-		return nil, fmt.Errorf("listen on %s: %w", address, err)
 	}
 	return &serveRuntime{
 		server:         srv,
