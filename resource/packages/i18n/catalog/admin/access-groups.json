@@ -32,6 +32,18 @@
       "fr": {"text":"Ajouter un membre","sourceRevision":"f975438e715d90308a8a4b36236fd826259fe092dd857ef3c20c95dc80c9d23e","reviewed":true}
     }
   },
+  "allCategories": {
+    "source": "全部分类",
+    "context": "访问组管理",
+    "translations": {
+      "en": {"text":"All categories","sourceRevision":"ad7bc38156b25462a97eafc0d03ee6f5124ab6e83ce148f82963ef70a1d4a03b","reviewed":true},
+      "ja": {"text":"すべてのカテゴリー","sourceRevision":"ad7bc38156b25462a97eafc0d03ee6f5124ab6e83ce148f82963ef70a1d4a03b","reviewed":true},
+      "it": {"text":"Tutte le categorie","sourceRevision":"ad7bc38156b25462a97eafc0d03ee6f5124ab6e83ce148f82963ef70a1d4a03b","reviewed":true},
+      "ru": {"text":"Все категории","sourceRevision":"ad7bc38156b25462a97eafc0d03ee6f5124ab6e83ce148f82963ef70a1d4a03b","reviewed":true},
+      "ko": {"text":"모든 카테고리","sourceRevision":"ad7bc38156b25462a97eafc0d03ee6f5124ab6e83ce148f82963ef70a1d4a03b","reviewed":true},
+      "fr": {"text":"Toutes les catégories","sourceRevision":"ad7bc38156b25462a97eafc0d03ee6f5124ab6e83ce148f82963ef70a1d4a03b","reviewed":true}
+    }
+  },
   "application": {
     "source": "申请加入",
     "translations": {
@@ -120,6 +132,18 @@
       "fr": {"text":"Autorisations de catégorie","sourceRevision":"1731ec1388d08e91c5d9b4e37bd98f72f07952ecfffa0c5e4c6d0921d917cfb6","reviewed":true}
     }
   },
+  "categoryVisibility": {
+    "source": "分类可见性",
+    "context": "访问组管理",
+    "translations": {
+      "en": {"text":"Category visibility","sourceRevision":"769c06e1e498c80cc86f6a9f492c5944a486eb3ae220d8407b0f8dca970f776f","reviewed":true},
+      "ja": {"text":"カテゴリーの公開範囲","sourceRevision":"769c06e1e498c80cc86f6a9f492c5944a486eb3ae220d8407b0f8dca970f776f","reviewed":true},
+      "it": {"text":"Visibilità della categoria","sourceRevision":"769c06e1e498c80cc86f6a9f492c5944a486eb3ae220d8407b0f8dca970f776f","reviewed":true},
+      "ru": {"text":"Видимость категории","sourceRevision":"769c06e1e498c80cc86f6a9f492c5944a486eb3ae220d8407b0f8dca970f776f","reviewed":true},
+      "ko": {"text":"카테고리 공개 범위","sourceRevision":"769c06e1e498c80cc86f6a9f492c5944a486eb3ae220d8407b0f8dca970f776f","reviewed":true},
+      "fr": {"text":"Visibilité de la catégorie","sourceRevision":"769c06e1e498c80cc86f6a9f492c5944a486eb3ae220d8407b0f8dca970f776f","reviewed":true}
+    }
+  },
   "communityLeaderAndAbove": {
     "source": "社区骨干及以上",
     "translations": {
@@ -162,6 +186,18 @@
       "ru": {"text":"Создание тем","sourceRevision":"eb3df7b924319a1cc82786784318e92ca6b03bdc3bed94428202ef99b8bccbac","reviewed":true},
       "ko": {"text":"글 쓰기","sourceRevision":"eb3df7b924319a1cc82786784318e92ca6b03bdc3bed94428202ef99b8bccbac","reviewed":true},
       "fr": {"text":"Créer des sujets","sourceRevision":"eb3df7b924319a1cc82786784318e92ca6b03bdc3bed94428202ef99b8bccbac","reviewed":true}
+    }
+  },
+  "customGroups": {
+    "source": "自定义组",
+    "context": "访问组管理",
+    "translations": {
+      "en": {"text":"Custom groups","sourceRevision":"abdd5035a4d64de01f003e413f9c1d80f6d74065c15b517a5e4d8cb9504722aa","reviewed":true},
+      "ja": {"text":"カスタムグループ","sourceRevision":"abdd5035a4d64de01f003e413f9c1d80f6d74065c15b517a5e4d8cb9504722aa","reviewed":true},
+      "it": {"text":"Gruppi personalizzati","sourceRevision":"abdd5035a4d64de01f003e413f9c1d80f6d74065c15b517a5e4d8cb9504722aa","reviewed":true},
+      "ru": {"text":"Пользовательские группы","sourceRevision":"abdd5035a4d64de01f003e413f9c1d80f6d74065c15b517a5e4d8cb9504722aa","reviewed":true},
+      "ko": {"text":"사용자 지정 그룹","sourceRevision":"abdd5035a4d64de01f003e413f9c1d80f6d74065c15b517a5e4d8cb9504722aa","reviewed":true},
+      "fr": {"text":"Groupes personnalisés","sourceRevision":"abdd5035a4d64de01f003e413f9c1d80f6d74065c15b517a5e4d8cb9504722aa","reviewed":true}
     }
   },
   "delete": {
@@ -285,6 +321,18 @@
       "fr": {"text":"subventions de catégorie","sourceRevision":"785aeeb034ddb162e0c92e48240bd0661cdbcc269c85cc9f1bcc61e1c1d95f9a","reviewed":true}
     }
   },
+  "grantedCategories": {
+    "source": "已授权分类",
+    "context": "访问组管理",
+    "translations": {
+      "en": {"text":"Granted categories","sourceRevision":"2ae30eb9d9943ec4307dee01934996be1257729f678ed7b51f07f2e6142d6daf","reviewed":true},
+      "ja": {"text":"権限付与済みカテゴリー","sourceRevision":"2ae30eb9d9943ec4307dee01934996be1257729f678ed7b51f07f2e6142d6daf","reviewed":true},
+      "it": {"text":"Categorie autorizzate","sourceRevision":"2ae30eb9d9943ec4307dee01934996be1257729f678ed7b51f07f2e6142d6daf","reviewed":true},
+      "ru": {"text":"Категории с разрешением","sourceRevision":"2ae30eb9d9943ec4307dee01934996be1257729f678ed7b51f07f2e6142d6daf","reviewed":true},
+      "ko": {"text":"권한이 부여된 카테고리","sourceRevision":"2ae30eb9d9943ec4307dee01934996be1257729f678ed7b51f07f2e6142d6daf","reviewed":true},
+      "fr": {"text":"Catégories autorisées","sourceRevision":"2ae30eb9d9943ec4307dee01934996be1257729f678ed7b51f07f2e6142d6daf","reviewed":true}
+    }
+  },
   "groupDeleted": {
     "source": "访问组已删除",
     "translations": {
@@ -305,6 +353,18 @@
       "ru": {"text":"Выберите, как пользователи могут попасть в эту группу.","sourceRevision":"da4bc54abf2e9c68813fa1bbf63e9689fc028e40ed4023d7bd0eea2ce8d9c004","reviewed":true},
       "ko": {"text":"사용자가 이 그룹에 가입하는 방식을 선택하세요.","sourceRevision":"da4bc54abf2e9c68813fa1bbf63e9689fc028e40ed4023d7bd0eea2ce8d9c004","reviewed":true},
       "fr": {"text":"Choisissez comment les utilisateurs peuvent rejoindre ce groupe.","sourceRevision":"da4bc54abf2e9c68813fa1bbf63e9689fc028e40ed4023d7bd0eea2ce8d9c004","reviewed":true}
+    }
+  },
+  "groupGrant": {
+    "source": "本组授权",
+    "context": "访问组管理",
+    "translations": {
+      "en": {"text":"Group grant","sourceRevision":"61f565c9f1ea55c876536bfd5572ae1df7c7a1b8fd53ada794a6e80735f376dd","reviewed":true},
+      "ja": {"text":"このグループへの付与","sourceRevision":"61f565c9f1ea55c876536bfd5572ae1df7c7a1b8fd53ada794a6e80735f376dd","reviewed":true},
+      "it": {"text":"Permesso del gruppo","sourceRevision":"61f565c9f1ea55c876536bfd5572ae1df7c7a1b8fd53ada794a6e80735f376dd","reviewed":true},
+      "ru": {"text":"Разрешение группы","sourceRevision":"61f565c9f1ea55c876536bfd5572ae1df7c7a1b8fd53ada794a6e80735f376dd","reviewed":true},
+      "ko": {"text":"그룹 권한","sourceRevision":"61f565c9f1ea55c876536bfd5572ae1df7c7a1b8fd53ada794a6e80735f376dd","reviewed":true},
+      "fr": {"text":"Droit accordé au groupe","sourceRevision":"61f565c9f1ea55c876536bfd5572ae1df7c7a1b8fd53ada794a6e80735f376dd","reviewed":true}
     }
   },
   "groupName": {
@@ -525,6 +585,42 @@
       "ru": {"text":"Участники","sourceRevision":"e5d59c5ab15e9da8a8fb37c3614cd140b8134502ef6ecb3e7be0590ca965c0dc","reviewed":true},
       "ko": {"text":"회원","sourceRevision":"e5d59c5ab15e9da8a8fb37c3614cd140b8134502ef6ecb3e7be0590ca965c0dc","reviewed":true},
       "fr": {"text":"Membres","sourceRevision":"e5d59c5ab15e9da8a8fb37c3614cd140b8134502ef6ecb3e7be0590ca965c0dc","reviewed":true}
+    }
+  },
+  "noCategories": {
+    "source": "暂无分类",
+    "context": "访问组管理",
+    "translations": {
+      "en": {"text":"No categories","sourceRevision":"f44137499525cb9f081519e5906ec038d0c7ee8452fe9b9036865323a43ae878","reviewed":true},
+      "ja": {"text":"カテゴリーはありません","sourceRevision":"f44137499525cb9f081519e5906ec038d0c7ee8452fe9b9036865323a43ae878","reviewed":true},
+      "it": {"text":"Nessuna categoria","sourceRevision":"f44137499525cb9f081519e5906ec038d0c7ee8452fe9b9036865323a43ae878","reviewed":true},
+      "ru": {"text":"Нет категорий","sourceRevision":"f44137499525cb9f081519e5906ec038d0c7ee8452fe9b9036865323a43ae878","reviewed":true},
+      "ko": {"text":"카테고리 없음","sourceRevision":"f44137499525cb9f081519e5906ec038d0c7ee8452fe9b9036865323a43ae878","reviewed":true},
+      "fr": {"text":"Aucune catégorie","sourceRevision":"f44137499525cb9f081519e5906ec038d0c7ee8452fe9b9036865323a43ae878","reviewed":true}
+    }
+  },
+  "noGrant": {
+    "source": "未单独授权",
+    "context": "访问组管理",
+    "translations": {
+      "en": {"text":"No explicit grant","sourceRevision":"e80b6a502268015393b1406177c302f5b23eb07e7c5db93cad8ec8b3345c513e","reviewed":true},
+      "ja": {"text":"個別の付与なし","sourceRevision":"e80b6a502268015393b1406177c302f5b23eb07e7c5db93cad8ec8b3345c513e","reviewed":true},
+      "it": {"text":"Nessun permesso esplicito","sourceRevision":"e80b6a502268015393b1406177c302f5b23eb07e7c5db93cad8ec8b3345c513e","reviewed":true},
+      "ru": {"text":"Нет явного разрешения","sourceRevision":"e80b6a502268015393b1406177c302f5b23eb07e7c5db93cad8ec8b3345c513e","reviewed":true},
+      "ko": {"text":"명시적 권한 없음","sourceRevision":"e80b6a502268015393b1406177c302f5b23eb07e7c5db93cad8ec8b3345c513e","reviewed":true},
+      "fr": {"text":"Aucun droit explicite","sourceRevision":"e80b6a502268015393b1406177c302f5b23eb07e7c5db93cad8ec8b3345c513e","reviewed":true}
+    }
+  },
+  "noGrantedCategories": {
+    "source": "本组暂无分类授权",
+    "context": "访问组管理",
+    "translations": {
+      "en": {"text":"This group has no category grants","sourceRevision":"b6fb4b35cfd0296c339e2ced0f8214c23bb88881611d841143220a0fd5ef185a","reviewed":true},
+      "ja": {"text":"このグループに付与されたカテゴリー権限はありません","sourceRevision":"b6fb4b35cfd0296c339e2ced0f8214c23bb88881611d841143220a0fd5ef185a","reviewed":true},
+      "it": {"text":"Questo gruppo non ha permessi sulle categorie","sourceRevision":"b6fb4b35cfd0296c339e2ced0f8214c23bb88881611d841143220a0fd5ef185a","reviewed":true},
+      "ru": {"text":"У группы нет разрешений для категорий","sourceRevision":"b6fb4b35cfd0296c339e2ced0f8214c23bb88881611d841143220a0fd5ef185a","reviewed":true},
+      "ko": {"text":"이 그룹에 부여된 카테고리 권한이 없습니다","sourceRevision":"b6fb4b35cfd0296c339e2ced0f8214c23bb88881611d841143220a0fd5ef185a","reviewed":true},
+      "fr": {"text":"Aucun droit sur les catégories pour ce groupe","sourceRevision":"b6fb4b35cfd0296c339e2ced0f8214c23bb88881611d841143220a0fd5ef185a","reviewed":true}
     }
   },
   "noGroups": {

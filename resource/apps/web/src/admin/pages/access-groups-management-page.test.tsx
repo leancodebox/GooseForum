@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { GooseAdminApi } from '@gooseforum/client'
@@ -30,4 +30,21 @@ it('uses translated system names in the list, details and search, and preserves 
   rerender(<AccessGroupsManagementPage api={api} text={createAccessGroupText('zh')} onNavigate={onNavigate} />)
   expect(screen.getByRole('heading', { name: '稳定成员及以上' })).toBeTruthy()
   expect(overview).toHaveBeenCalledTimes(1)
+})
+
+it('keeps the group selected while a refresh is in flight', async () => {
+  const result = { categories: [], groups: ['Alpha', 'Beta'].map((name, i) => ({
+    id: i + 1, name, members: [], grants: [], status: 1, joinMode: 'invite_only',
+  })) }
+  let finishRefresh!: (value: typeof result) => void
+  const pending = new Promise<typeof result>(resolve => { finishRefresh = resolve })
+  const overview = vi.fn().mockResolvedValueOnce(result).mockReturnValueOnce(pending)
+  await prepareAdminTranslations('en', ['admin.access-groups'])
+  render(<AccessGroupsManagementPage api={{accessGroups: {overview}} as unknown as GooseAdminApi}
+    text={createAccessGroupText('en')} onNavigate={vi.fn()} />)
+  const list = within(await screen.findByRole('navigation', {name: 'Groups'}))
+  await userEvent.click(screen.getByRole('button', {name: 'Refresh'}))
+  await userEvent.click(list.getByRole('button', {name: /Beta/}))
+  await act(async () => { finishRefresh(result); await pending })
+  expect(screen.getByRole('heading', {name: 'Beta'})).toBeTruthy()
 })
