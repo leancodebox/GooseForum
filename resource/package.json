@@ -51,7 +51,7 @@
     "@axe-core/playwright": "^4.13.0",
     "@eslint/js": "^10.0.1",
     "@formatjs/icu-messageformat-parser": "3.5.23",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@vitest/coverage-v8": "4.1.12",
     "@vitest/eslint-plugin": "^1.6.28",
     "eslint": "^10.15.0",

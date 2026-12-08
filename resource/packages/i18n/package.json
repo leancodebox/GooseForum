@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@gooseforum/client": "workspace:*",
-    "i18next": "^27.2.2",
+    "i18next": "^27.2.11",
     "intl-messageformat": "^12.2.1"
   }
 }

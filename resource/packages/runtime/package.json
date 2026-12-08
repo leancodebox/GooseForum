@@ -9,13 +9,13 @@
   "dependencies": {
     "@gooseforum/client": "workspace:*",
     "@gooseforum/i18n": "workspace:*",
-    "i18next": "^27.2.2",
+    "i18next": "^27.2.11",
     "idb": "^8.0.4",
     "react": "^19.3.1",
     "react-i18next": "^18.0.3"
   },
   "devDependencies": {
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.3",
     "typescript": "~6.0.3"
   },
   "exports": {

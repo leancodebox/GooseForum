@@ -8,12 +8,12 @@ const resourceRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const outputRoot = join(resourceRoot, 'static/dist/react')
 const manifestPath = join(outputRoot, '.vite/manifest.json')
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
-// Account security, drafts, announcements, and OIDC bring the site baseline to
-// 212.5 KiB (shell) / 235.7 KiB (home); keep roughly 4% growth headroom.
+// Radix UI 1.8.4 brings the site shell and Chinese homepage to about 221 and
+// 246.3 KiB gzip respectively.
 const scenarios = {
   'site shell': {
     roots: ['index.html', 'src/site/entry.tsx'],
-    budget: 220 * 1024,
+    budget: 222 * 1024,
   },
   'home route (zh)': {
     roots: [
@@ -26,7 +26,7 @@ const scenarios = {
       '../../packages/i18n/generated/zh/site.contentCommon.json',
       '../../packages/i18n/generated/zh/shared.serverMessages.json',
     ],
-    budget: 245 * 1024,
+    budget: 247 * 1024,
   },
   'admin shell': {
     roots: ['index.html', 'src/admin/entry.tsx'],
