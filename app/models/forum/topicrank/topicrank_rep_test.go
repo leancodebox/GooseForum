@@ -19,10 +19,7 @@ func TestForumUpsertsAcrossDialects(t *testing.T) {
 	}{
 		{name: "sqlite", open: sqlite.Open},
 		{name: "postgres", dsnEnv: "GOOSEFORUM_POSTGRES_TEST_DSN", open: postgres.Open},
-		{name: "mysql", dsnEnv: "GOOSEFORUM_MYSQL_TEST_DSN", open: func(dsn string) gorm.Dialector {
-			// The fixture uses second-precision columns for the model's CURRENT_TIMESTAMP default.
-			return mysql.New(mysql.Config{DSN: dsn, DisableDatetimePrecision: true})
-		}},
+		{name: "mysql", dsnEnv: "GOOSEFORUM_MYSQL_TEST_DSN", open: mysql.Open},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

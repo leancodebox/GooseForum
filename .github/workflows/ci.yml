@@ -121,10 +121,11 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: Verify invitation concurrency and forum upserts on MySQL
+      - name: Verify schema migration, invitation concurrency and forum upserts on MySQL
         env:
           GOOSEFORUM_MYSQL_TEST_DSN: root:root@tcp(localhost:3306)/gooseforum?parseTime=true&charset=utf8mb4&collation=utf8mb4_unicode_ci
         run: |
+          go test ./app/migration -run '^TestMySQLSchemaMigration$'
           go test ./app/models/forum/invitations -run TestMySQLReservationAllowsOnlyOneWinner -count=3
           go test ./app/models/forum/topicrank -run '^TestForumUpsertsAcrossDialects$/^mysql$'
 

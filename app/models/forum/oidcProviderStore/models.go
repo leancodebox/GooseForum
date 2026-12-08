@@ -112,7 +112,7 @@ type InteractionEntity struct {
 	AuthTime       time.Time  `gorm:"column:auth_time;not null"`
 	AuthFresh      bool       `gorm:"column:auth_fresh;not null;default:false"`
 	PreviousAuthID string     `gorm:"column:previous_auth_id;type:varchar(64);not null;default:''"`
-	StartedAt      time.Time  `gorm:"column:started_at;not null;default:CURRENT_TIMESTAMP"`
+	StartedAt      time.Time  `gorm:"column:started_at;not null;precision:0;default:CURRENT_TIMESTAMP"`
 	ExpiresAt      time.Time  `gorm:"column:expires_at;not null;index:idx_oidc_interactions_expiry"`
 	Used           bool       `gorm:"column:used;not null;default:false"`
 	UsedAt         *time.Time `gorm:"column:used_at"`
