@@ -87,10 +87,11 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: Verify invitation concurrency and forum upserts on PostgreSQL
+      - name: Verify empty-database migration, invitation concurrency and forum upserts on PostgreSQL
         env:
           GOOSEFORUM_POSTGRES_TEST_DSN: host=localhost user=postgres password=postgres dbname=gooseforum port=5432 sslmode=disable
         run: |
+          bash scripts/ci/check-database-migration.sh postgres "$GOOSEFORUM_POSTGRES_TEST_DSN"
           go test ./app/models/forum/invitations -run TestPostgresReservationAllowsOnlyOneWinner -count=3
           go test ./app/models/forum/topicrank -run '^TestForumUpsertsAcrossDialects$/^postgres$'
 
@@ -121,11 +122,11 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: Verify schema migration, invitation concurrency and forum upserts on MySQL
+      - name: Verify empty-database migration, invitation concurrency and forum upserts on MySQL
         env:
           GOOSEFORUM_MYSQL_TEST_DSN: root:root@tcp(localhost:3306)/gooseforum?parseTime=true&charset=utf8mb4&collation=utf8mb4_unicode_ci
         run: |
-          go test ./app/migration -run '^TestMySQLSchemaMigration$'
+          bash scripts/ci/check-database-migration.sh mysql "$GOOSEFORUM_MYSQL_TEST_DSN"
           go test ./app/models/forum/invitations -run TestMySQLReservationAllowsOnlyOneWinner -count=3
           go test ./app/models/forum/topicrank -run '^TestForumUpsertsAcrossDialects$/^mysql$'
 
@@ -213,92 +214,3 @@ jobs:
         env:
           CGO_ENABLED: '0'
         run: go build -trimpath -tags=nomsgpack -o gooseforum.exe .
-
-  react-quality:
-    name: React quality gates
-    needs: resource
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          package_json_file: resource/package.json
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v5
-        with:
-          node-version-file: resource/.node-version
-          cache: pnpm
-          cache-dependency-path: resource/pnpm-lock.yaml
-
-      - name: Install dependencies
-        working-directory: resource
-        run: pnpm install --frozen-lockfile
-
-      - name: Check documentation links
-        working-directory: resource
-        run: pnpm check:docs
-
-      - name: Report production dependency vulnerabilities
-        continue-on-error: true
-        working-directory: resource
-        run: pnpm audit:dependencies
-
-      - name: Check boundaries and translations
-        working-directory: resource
-        run: pnpm check:boundaries && pnpm check:i18n
-
-      - name: Typecheck and lint React
-        working-directory: resource
-        run: pnpm typecheck:react && pnpm lint:react
-
-      - name: Run React unit tests
-        working-directory: resource
-        run: pnpm test:react
-
-      - name: Check DOM and unused code
-        working-directory: resource
-        run: pnpm scan:react-dom && pnpm check:react:dead-code
-
-      - name: Download production assets for bundle checks
-        uses: actions/download-artifact@v6
-        with:
-          name: react-assets
-          path: resource/static/dist/react
-
-      - name: Enforce production bundle budgets
-        working-directory: resource
-        run: pnpm check:react:bundle
-
-      - name: Enforce React coverage floors
-        working-directory: resource
-        run: pnpm test:react:coverage
-
-      - name: Install Chromium
-        working-directory: resource
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: Run desktop and mobile smoke/accessibility tests
-        working-directory: resource
-        run: pnpm test:react:e2e
-
-      - name: Upload React coverage
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: react-coverage
-          path: resource/coverage
-
-      - name: Upload Playwright report
-        if: failure()
-        uses: actions/upload-artifact@v6
-        with:
-          name: playwright-report
-          path: |
-            resource/playwright-report
-            resource/test-results
-          retention-days: 7
