@@ -183,126 +183,130 @@ export function ColorPicker({
         </Button>
       </DialogTrigger>
       <DialogContent
-        className="max-h-[85dvh] overflow-y-auto p-4 sm:max-w-lg sm:p-5"
+        className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg"
         showCloseButton={false}
       >
         <DialogDescription className="sr-only">
           {t.palette} · {t.channels} · {t.value}
         </DialogDescription>
-        <div className="flex flex-col gap-4">
-          <div className="flex items-center justify-between gap-2">
-            <DialogTitle>{label}</DialogTitle>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t.reset}
-              onClick={() => {
-                onChange(original);
-                setDraft(original);
-                setHex(cssColorHex(original) || "#ffffff");
-                setInvalid(false);
-              }}
-            >
-              <RotateCcw />
-            </Button>
-          </div>
-          <div className="grid grid-cols-2 overflow-hidden rounded-md border">
-            {[
-              ["previous", original],
-              ["current", value],
-            ].map(([key, color]) => (
-              <div key={key} className="flex flex-col">
-                <span className="h-8" style={{ backgroundColor: color }} />
-                <span className="bg-muted px-2 py-1 text-center text-xs text-muted-foreground">
-                  {t[key as "previous" | "current"]}
-                </span>
-              </div>
-            ))}
-          </div>
-          <Tabs defaultValue="palette" className="gap-3">
-            <TabsList className="w-full">
-              <TabsTrigger value="palette">{t.palette}</TabsTrigger>
-              <TabsTrigger value="channels">{t.channels}</TabsTrigger>
-            </TabsList>
-            <TabsContent value="palette" className="flex flex-col gap-3">
-              <div className="flex flex-col gap-1.5">
-                <div className="grid grid-cols-10 gap-1">
-                  {colorPalette.flat().map((color) => (
-                    <button
-                      type="button"
-                      key={color}
-                      aria-label={color}
-                      aria-pressed={hex === color}
-                      title={color}
-                      className="relative h-5 w-full rounded-sm border border-foreground/10 outline-none hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
-                      style={{ backgroundColor: color }}
-                      onClick={() => choose(color)}
-                    >
-                      {hex === color ? (
-                        <Check className="absolute inset-0 m-auto size-3.5 text-white drop-shadow-[0_1px_1px_black]" />
-                      ) : null}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {recent.length ? (
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-xs font-medium text-muted-foreground">
-                    {t.recent}
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-2.5">
+          <DialogTitle>{label}</DialogTitle>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t.reset}
+            onClick={() => {
+              onChange(original);
+              setDraft(original);
+              setHex(cssColorHex(original) || "#ffffff");
+              setInvalid(false);
+            }}
+          >
+            <RotateCcw />
+          </Button>
+        </div>
+        <div className="min-h-0 overflow-y-auto overscroll-contain px-4 py-3">
+          <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-2 overflow-hidden rounded-md border">
+              {[
+                ["previous", original],
+                ["current", value],
+              ].map(([key, color]) => (
+                <div key={key} className="flex flex-col">
+                  <span className="h-5" style={{ backgroundColor: color }} />
+                  <span className="bg-muted px-2 py-1 text-center text-xs text-muted-foreground">
+                    {t[key as "previous" | "current"]}
                   </span>
+                </div>
+              ))}
+            </div>
+            <Tabs defaultValue="palette" className="gap-3">
+              <TabsList className="w-full">
+                <TabsTrigger value="palette">{t.palette}</TabsTrigger>
+                <TabsTrigger value="channels">{t.channels}</TabsTrigger>
+              </TabsList>
+              <TabsContent value="palette" className="flex flex-col gap-3">
+                <div className="flex flex-col gap-1.5">
                   <div className="grid grid-cols-10 gap-1">
-                    {recent.map((color) => (
+                    {colorPalette.flat().map((color) => (
                       <button
                         type="button"
                         key={color}
+                        aria-label={color}
+                        aria-pressed={hex === color}
                         title={color}
-                        aria-label={`${t.recent} ${color}`}
-                        className="aspect-square rounded-sm border border-foreground/10 focus-visible:ring-2 focus-visible:ring-ring"
+                        className="relative h-5 w-full rounded-sm border border-foreground/10 outline-none hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
                         style={{ backgroundColor: color }}
                         onClick={() => choose(color)}
-                      />
+                      >
+                        {hex === color ? (
+                          <Check className="absolute inset-0 m-auto size-3.5 text-white drop-shadow-[0_1px_1px_black]" />
+                        ) : null}
+                      </button>
                     ))}
                   </div>
                 </div>
-              ) : null}
-            </TabsContent>
-            <TabsContent value="channels">
-              <fieldset className="flex min-h-36 flex-col justify-center gap-4">
-                <legend className="mb-2 text-xs font-medium text-muted-foreground">
-                  {t.channels}
-                </legend>
-                {["R", "G", "B"].map((channel, index) => (
-                  <label
-                    key={channel}
-                    className="flex items-center gap-2 text-xs"
-                  >
-                    <span className="w-3">{channel}</span>
-                    <input
-                      aria-label={channel}
-                      type="range"
-                      min={0}
-                      max={255}
-                      value={channels[index]}
-                      className="h-4 min-w-0 flex-1 cursor-pointer accent-primary"
-                      onChange={(event) =>
-                        choose(
-                          rgbHex(
-                            channels.map((value, i) =>
-                              i === index ? Number(event.target.value) : value,
-                            ),
-                          ),
-                        )
-                      }
-                    />
-                    <span className="w-7 text-right tabular-nums">
-                      {channels[index]}
+                {recent.length ? (
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {t.recent}
                     </span>
-                  </label>
-                ))}
-              </fieldset>
-            </TabsContent>
-          </Tabs>
+                    <div className="grid grid-cols-10 gap-1">
+                      {recent.map((color) => (
+                        <button
+                          type="button"
+                          key={color}
+                          title={color}
+                          aria-label={`${t.recent} ${color}`}
+                          className="h-6 rounded-sm border border-foreground/10 focus-visible:ring-2 focus-visible:ring-ring"
+                          style={{ backgroundColor: color }}
+                          onClick={() => choose(color)}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+              </TabsContent>
+              <TabsContent value="channels">
+                <fieldset className="flex min-h-36 flex-col justify-center gap-4">
+                  <legend className="mb-2 text-xs font-medium text-muted-foreground">
+                    {t.channels}
+                  </legend>
+                  {["R", "G", "B"].map((channel, index) => (
+                    <label
+                      key={channel}
+                      className="flex items-center gap-2 text-xs"
+                    >
+                      <span className="w-3">{channel}</span>
+                      <input
+                        aria-label={channel}
+                        type="range"
+                        min={0}
+                        max={255}
+                        value={channels[index]}
+                        className="h-4 min-w-0 flex-1 cursor-pointer accent-primary"
+                        onChange={(event) =>
+                          choose(
+                            rgbHex(
+                              channels.map((value, i) =>
+                                i === index ? Number(event.target.value) : value,
+                              ),
+                            ),
+                          )
+                        }
+                      />
+                      <span className="w-7 text-right tabular-nums">
+                        {channels[index]}
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
+              </TabsContent>
+            </Tabs>
+          </div>
+        </div>
+        <div className="flex shrink-0 flex-col gap-2 border-t px-4 py-3">
           <div className="flex flex-col gap-1.5">
             <label htmlFor={fieldId} className="text-xs font-medium">
               {t.value}
