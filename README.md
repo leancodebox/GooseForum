@@ -6,7 +6,7 @@
   <p>
     <a href="https://github.com/leancodebox/GooseForum/releases"><img src="https://img.shields.io/github/release/leancodebox/GooseForum.svg" alt="GitHub release"></a>
     <a href="https://github.com/avelino/awesome-go"><img src="https://awesome.re/mentioned-badge-flat.svg" alt="Mentioned in Awesome Go"></a>
-    <a href="https://golang.org"><img src="https://img.shields.io/badge/Go-1.26+-blue.svg" alt="Go version"></a>
+    <a href="https://golang.org"><img src="https://img.shields.io/badge/Go-1.27.4+-blue.svg" alt="Go version"></a>
     <a href="https://tailwindcss.com"><img src="https://img.shields.io/badge/TailwindCSS-4-blue.svg" alt="TailwindCSS"></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/leancodebox/GooseForum.svg" alt="License"></a>
     <a href="https://github.com/leancodebox/GooseForum/stargazers"><img src="https://img.shields.io/github/stars/leancodebox/GooseForum.svg?style=social" alt="GitHub stars"></a>
@@ -17,24 +17,23 @@
 
 ![GooseForum interface preview](https://github.com/leancodebox/assert/blob/main/gooseforum-readme-poster.webp?raw=true)
 
-GooseForum is an open-source forum for discussions, shared knowledge, and ongoing connections. From the first topic to managing content, members, and your community’s look, it gives you the tools to build and run a community on your own server.
+GooseForum is an open-source, self-hosted forum for community discussions, Q&A, and knowledge sharing.
 
 [Try the demo](https://gooseforum.online/) · [Download the latest release](https://github.com/leancodebox/GooseForum/releases)
 
 ## Features
 
-- **Make room for discussion**: Markdown topics, replies, categories, and drafts keep sharing and conversations organized.
-- **Stay connected**: Notifications, private messages, and user profiles help conversations continue beyond a topic.
-- **Run your community**: A built-in admin console with role and permission management.
-- **Make it your own**: Customize your logo, brand copy, and footer, then preview and publish light and dark themes in the theme workbench.
-- **Join from any screen**: Desktop and mobile layouts, smooth navigation, and accessible pages when JavaScript is unavailable.
-- **Host it yourself**: A single executable, SQLite by default, optional MySQL or PostgreSQL, and scheduled SQLite backups.
+- **Discussions and Q&A** — Write Markdown topics and replies, and upload attachments. In Q&A categories, accept replies as answers and filter topics by solved status.
+- **Community interaction** — Follow conversations through notifications, private messages, and profiles. The public site adapts to desktop and mobile and serves HTML pages directly.
+- **Community administration** — Configure categories, roles, and access permissions, and manage registration, content, and accounts from the admin console. Two-factor authentication is supported.
+- **Site appearance** — Customize your logo, brand copy, and footer, and preview and publish light and dark themes in the theme workbench.
+- **Self-hosting** — A single executable bundles the frontend. Use SQLite with scheduled backups, or configure MySQL or PostgreSQL.
 
 ## Quick Start
 
 ### Download and Run
 
-Download the latest prebuilt binary from [GitHub Releases](https://github.com/leancodebox/GooseForum/releases), then start it:
+Download the archive for your operating system and CPU architecture from [GitHub Releases](https://github.com/leancodebox/GooseForum/releases). The following example uses Linux x86-64.
 
 ```bash
 tar -zxvf GooseForum_Linux_x86_64.tar.gz
@@ -42,24 +41,23 @@ chmod +x ./GooseForum
 ./GooseForum serve
 ```
 
-Open `http://localhost:5234`. The first registered user automatically becomes the administrator.
+Open [http://localhost:5234](http://localhost:5234). On a fresh installation, the first account registered becomes the administrator and can open `/admin`.
 
 ### Build from Source
 
 Requirements:
 
-- Go 1.27+
-- Node.js 24 (exact version in `resource/.node-version`)
-- pnpm (exact version in `resource/package.json` → `packageManager`)
+- Go 1.27.4 or later, as specified in [go.mod](go.mod)
+- Node.js 24, with the exact version in [resource/.node-version](resource/.node-version)
+- pnpm, with the exact version in the `packageManager` field of [resource/package.json](resource/package.json)
 
 ```bash
 git clone https://github.com/leancodebox/GooseForum.git
 cd GooseForum
 
-cd resource && pnpm install --frozen-lockfile && pnpm build && cd ..
-go mod tidy
-go build -ldflags="-w -s" .
-
+pnpm --dir resource install --frozen-lockfile
+pnpm --dir resource build
+go build -ldflags="-w -s" -o GooseForum .
 ./GooseForum serve
 ```
 
@@ -80,7 +78,7 @@ connection = "sqlite"
 path = "./storage/database/sqlite.db"
 ```
 
-See [configuration documentation](docs/configuration.md) for MySQL/PostgreSQL, mail, backup, security, and site settings.
+For production, serve the forum over HTTPS behind a reverse proxy, set `server.url` to the full public URL, and back up `config.toml` alongside the databases. Manage site settings such as registration and mail in the admin console. See the [configuration guide](docs/configuration.md) for database connections, backups, and security.
 
 ### Admin Commands
 
@@ -90,56 +88,38 @@ See [configuration documentation](docs/configuration.md) for MySQL/PostgreSQL, m
 ./GooseForum set-user-password <userId> <password>
 ```
 
-## Development
+## Local Development
 
-The backend uses Go, Gin, and GORM; the frontend uses React 19, TypeScript, Vite, and TailwindCSS. Server payloads drive navigation, with GoHTML fallback pages for SEO and access without JavaScript.
+The backend uses Go, Gin, and GORM. The public site and admin console use React, TypeScript, Vite, and Tailwind CSS. Go serves both page data and HTML.
+
+Install the frontend dependencies first. On a fresh checkout, run `go run . --help` to generate `config.toml`, then set `env = "local"` under `[app]`. Run these commands from the repository root in separate terminals.
 
 ```bash
-# Backend with hot reload
+# Terminal 1: run the Go backend with hot reload
 air
 
-# Public site and admin console
-cd resource && pnpm dev
+# Terminal 2: start Vite
+pnpm --dir resource dev
 ```
 
-The admin console is served by the React admin entry under `/admin`; it does not require a separate frontend service.
+Open [http://localhost:3011](http://localhost:3011) for the public site or visit `/admin` on the same port for the admin console. Vite proxies backend requests to `http://127.0.0.1:5234` by default.
 
 ## Project Structure
 
-```text
-GooseForum/
-├── app/                    # Backend code
-│   ├── console/            # CLI commands
-│   ├── http/               # Controllers, middleware, routes
-│   ├── models/             # GORM models
-│   └── service/            # Business services
-├── resource/               # React 19 frontend, templates, static assets
-│   ├── src/site/           # Public site
-│   ├── src/admin/          # Admin console
-│   ├── src/runtime/        # Payload runtime and shared browser helpers
-│   └── templates/          # GoHTML fallback templates
-├── docs/                   # Configuration documentation
-├── main.go
-└── config.toml
-```
-
-## Deployment Notes
-
-For production, place GooseForum behind a reverse proxy such as Nginx or Caddy, enable HTTPS, and configure database backups.
-
-Minimal container image:
-
-```dockerfile
-FROM alpine:latest
-RUN apk --no-cache add ca-certificates
-WORKDIR /root/
-COPY GooseForum .
-CMD ["./GooseForum", "serve"]
-```
+| Directory | Purpose |
+| --- | --- |
+| `app/` | HTTP routes, services, data models, and CLI |
+| `resource/apps/web/` | Public site and admin entry points |
+| `resource/packages/` | Frontend packages for the default theme, client, runtime, and shared UI |
+| `resource/templates/` | Go HTML templates |
+| `docs/` | Configuration and feature documentation |
 
 ## Documentation
 
 - [Configuration](docs/configuration.md)
+- [Frontend workspace](resource/README.md)
+- [Registration controls](docs/registration-controls.md)
+- [Two-factor authentication](docs/two-factor-authentication.md)
 
 ## License
 
