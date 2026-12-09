@@ -10,7 +10,11 @@ func TestBuildMode(t *testing.T) {
 		{version: "dev", want: "development"},
 		{version: "dev-dirty", want: "development"},
 		{version: "v1.2.3-snapshot", want: "snapshot"},
+		{version: "0.2.152-SNAPSHOT-84b8209", want: "snapshot"},
 		{version: "v1.2.3", want: "release"},
+		{version: "0.2.152", want: "release"},
+		{version: "0.2.152-rc.1", want: "release"},
+		{version: "v-custom", want: "custom"},
 		{version: "custom-build", want: "custom"},
 	}
 
@@ -29,8 +33,8 @@ func TestGetUsesConfiguredBuildInfo(t *testing.T) {
 		Version, Commit, BuildDate = oldVersion, oldCommit, oldBuildDate
 	})
 
-	Version = "v1.2.3"
-	Commit = "abc123"
+	Version = "0.2.152"
+	Commit = "84b82094"
 	BuildDate = "2026-06-05T00:00:00Z"
 
 	info := Get()

@@ -4,6 +4,8 @@ package buildinfo
 import (
 	"runtime/debug"
 	"strings"
+
+	"github.com/Masterminds/semver/v3"
 )
 
 var (
@@ -65,11 +67,13 @@ func buildMode(version string) string {
 	switch {
 	case version == "dev" || version == "dev-dirty":
 		return "development"
-	case strings.Contains(version, "snapshot"):
+	case strings.Contains(strings.ToLower(version), "snapshot"):
 		return "snapshot"
-	case strings.HasPrefix(version, "v"):
-		return "release"
-	default:
-		return "custom"
 	}
+
+	// GoReleaser's Version omits the tag's leading v.
+	if _, err := semver.StrictNewVersion(strings.TrimPrefix(version, "v")); err == nil {
+		return "release"
+	}
+	return "custom"
 }
