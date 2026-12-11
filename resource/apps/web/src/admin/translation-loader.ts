@@ -10,6 +10,8 @@ export async function prepareAdminTranslations(locale: AuthLocale, namespaces: r
 export function adminPageNamespaces(path: string) {
   const pages: Record<string, readonly AdminNamespace[]> = {
     "/admin": ["admin.dashboard"],
+    "/admin/themes": ["admin.shell"],
+    "/admin/cluster": ["admin.shell"],
     "/admin/categories": ["admin.shell", "admin.access-groups", "admin.settings"],
     "/admin/access-groups": ["admin.access-groups"],
     "/admin/roles": ["admin.roles"],

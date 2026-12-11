@@ -18,7 +18,9 @@ export function createAdminApi(http: GooseHttpClient): GooseAdminApi {
         body.append('file', file)
         return http.request('/api/admin/appearance/install', { method: 'POST', body })
       },
-      change: (action, digest, generation) => post(http, '/api/admin/appearance/' + action, { digest, generation }),
+      profile: digest => http.request('/api/admin/appearance/profile?digest=' + encodeURIComponent(digest)),
+      saveProfile: input => post(http, '/api/admin/appearance/profile', input),
+      change: (action, digest, generation, previousRevision) => post(http, '/api/admin/appearance/' + action, { digest, generation, previousRevision }),
     },
     storage: {
       overview: () => http.request(storagePath + '/settings'),

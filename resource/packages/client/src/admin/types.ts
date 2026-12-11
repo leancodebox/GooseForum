@@ -385,13 +385,41 @@ export interface StorageChange {
   credentials: Partial<Record<StorageSecret, string>>
   clearSessionToken: boolean
 }
+export type ThemeValues = Record<string, unknown>
+export interface ThemeField {
+  key: string
+  label: string
+  type: 'text' | 'textarea' | 'select' | 'color' | 'image' | 'switch' | 'number' | 'list'
+  description?: string
+  required?: boolean
+  default?: unknown
+  options?: { label: string; value: string }[]
+  min?: number
+  max?: number
+  maxLength?: number
+  minItems?: number
+  maxItems?: number
+  fields?: ThemeField[]
+}
+export interface ThemeProfile {
+  copyFrom?: string
+  compatible?: ThemeValues
+  fields: ThemeField[]
+  active: boolean
+  generation: number
+  revision: number
+  digest: string
+  values: ThemeValues
+}
 export interface ThemeCatalog {
+  settingsHash?: string
+  previousRevision?: number
   fallback?: boolean
   generation: number
   revision: number
   active: string
   previous: string
-  packages: Array<{ id: string; name: string; version: string; digest: string; shared?: boolean }>
+  packages: Array<{ id: string; name: string; version: string; digest: string; shared?: boolean; hasFields?: boolean; needsSetup?: boolean; invalidFields?: boolean }>
 }
 
 export interface GooseAdminApi {
@@ -399,7 +427,9 @@ export interface GooseAdminApi {
     list(): Promise<ThemeCatalog>
     resync(): Promise<ThemeCatalog>
     install(file: File, generation: number): Promise<ThemeCatalog>
-    change(action: 'activate' | 'rollback' | 'remove', digest: string, generation: number): Promise<ThemeCatalog>
+    profile(digest: string): Promise<ThemeProfile>
+    saveProfile(input: Pick<ThemeProfile, 'digest' | 'generation' | 'values'> & { mode: 'save' | 'publish' }): Promise<ThemeCatalog>
+    change(action: 'activate' | 'rollback' | 'remove', digest: string, generation: number, previousRevision?: number): Promise<ThemeCatalog>
   }
   storage: {
     overview(): Promise<StorageOverview>
@@ -424,6 +454,8 @@ export interface GooseAdminApi {
       observedAt: string
       nodes: Array<{
         theme?: {
+          settingsHash?: string
+          profiles?: boolean
           id: string
           version?: string
           digest: string

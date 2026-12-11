@@ -2,6 +2,7 @@ package sitebundle
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
 
@@ -11,19 +12,25 @@ import (
 
 // Status is immutable after publication and can be read by the heartbeat without I/O.
 type Status struct {
-	Generation uint64   `json:"generation"`
-	Target     uint64   `json:"target"`
-	Revision   uint64   `json:"revision"`
-	ID         string   `json:"id"`
-	Version    string   `json:"version,omitempty"`
-	Digest     string   `json:"digest"`
-	Ready      int      `json:"ready"`
-	Total      int      `json:"total"`
-	Error      string   `json:"error,omitempty"`
-	Missing    []string `json:"missing,omitempty"`
+	SettingsHash string   `json:"settingsHash,omitempty"`
+	Profiles     bool     `json:"profiles"`
+	Generation   uint64   `json:"generation"`
+	Target       uint64   `json:"target"`
+	Revision     uint64   `json:"revision"`
+	ID           string   `json:"id"`
+	Version      string   `json:"version,omitempty"`
+	Digest       string   `json:"digest"`
+	Ready        int      `json:"ready"`
+	Total        int      `json:"total"`
+	Error        string   `json:"error,omitempty"`
+	Missing      []string `json:"missing,omitempty"`
 }
 
 func (s *Status) observe(next *snapshot) {
+	s.Profiles = true
+	if !next.Fallback {
+		s.SettingsHash = next.SettingsHash
+	}
 	s.Generation = next.Generation
 	s.Target = next.Revision
 	s.Total = len(next.Packages)
@@ -76,10 +83,17 @@ func (m *Manager) ensure(ctx context.Context, c Catalog, p Package) (*Bundle, er
 	return b, nil
 }
 
+func (p *Package) describe(b *Bundle) {
+	p.HasFields = len(b.Fields) > 0
+	p.InvalidFields = b.InvalidFields
+	_, err := settings(b.Fields, nil)
+	p.NeedsSetup = err != nil
+}
+
 func (m *Manager) syncPackages(ctx context.Context, s, old *snapshot) {
 	// Prioritize the active theme when rebuilding an empty local cache.
 	for _, active := range []bool{true, false} {
-		for _, p := range s.Packages {
+		for i, p := range s.Packages {
 			if (p.Digest == s.Active) != active {
 				continue
 			}
@@ -91,17 +105,32 @@ func (m *Manager) syncPackages(ctx context.Context, s, old *snapshot) {
 				continue
 			}
 			s.status.Ready++
+			if !p.HasFields {
+				s.Packages[i].describe(b)
+			}
 			if active {
 				s.current = b
 			}
 		}
 	}
+	if s.current != nil && s.SettingsHash != "" {
+		r, err := s.release()
+		if err != nil {
+			s.current = nil
+			s.status.Error = "settings"
+		} else {
+			s.current.Settings = json.RawMessage(r.SettingsJSON)
+		}
+	}
 	if s.Active != Builtin && s.current == nil {
 		s.Fallback = true
-		s.status.Error = "active"
+		if s.status.Error != "settings" {
+			s.status.Error = "active"
+		}
 		if old != nil {
 			s.current = old.current
 			s.status.Revision = old.status.Revision
+			s.status.SettingsHash = old.status.SettingsHash
 		}
 	}
 }

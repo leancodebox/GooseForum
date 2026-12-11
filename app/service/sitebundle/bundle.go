@@ -30,10 +30,13 @@ type Manifest struct {
 
 type Bundle struct {
 	Manifest
-	Revision uint64
-	Digest   string
-	Prefix   string
-	dir      string
+	Fields        []Field
+	InvalidFields bool
+	Settings      json.RawMessage
+	Revision      uint64
+	Digest        string
+	Prefix        string
+	dir           string
 }
 
 var (
@@ -76,6 +79,9 @@ func readBundle(dir, digest string) (*Bundle, error) {
 			return nil, ErrInvalid
 		}
 	}
+	fields, ok := parseFields(data)
+	b.Fields, b.InvalidFields = fields, !ok
+	b.Settings = json.RawMessage("{}")
 	return b, nil
 }
 

@@ -1,0 +1,134 @@
+package sitebundle
+
+import (
+	"archive/zip"
+	"bytes"
+	"errors"
+	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
+	"github.com/leancodebox/GooseForum/app/models/forum/themecatalog"
+	"testing"
+)
+
+func TestProfilePublishing(t *testing.T) {
+	db := dbconnect.Connect()
+	if err := db.AutoMigrate(&themecatalog.Entity{}, &themecatalog.Profile{}, &themecatalog.Release{}); err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	w := zip.NewWriter(&buf)
+	for name, data := range map[string]string{
+		"theme.json":     `{"format":1,"id":"magazine","version":"1.0.0","name":"Test","pageMajor":1,"entry":"assets/main.js","fields":[{"key":"columns","type":"number","label":"Columns","min":1,"max":4,"required":true}]}`,
+		"assets/main.js": "export default 1",
+	} {
+		f, err := w.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = f.Write([]byte(data)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	m := Manager{dir: t.TempDir()}
+	other := Manager{dir: t.TempDir()}
+	for _, node := range []*Manager{&m, &other} {
+		s := &snapshot{Catalog: Catalog{Active: Builtin}}
+		if _, err := node.install(s, bytes.NewReader(buf.Bytes())); err != nil {
+			t.Fatal(err)
+		}
+		node.live.Store(s)
+	}
+	d := m.Overview().Packages[0].Digest
+	t.Cleanup(func() {
+		db.Delete(&themecatalog.Entity{}, 1)
+		db.Where("digest = ?", d).Delete(&themecatalog.Profile{})
+		db.Where("revision >= ?", 0).Delete(&themecatalog.Release{})
+	})
+	ctx := t.Context()
+	commit := func(action, digest string, values Values) {
+		t.Helper()
+		if err := m.commit(ctx, 0, m.Overview().Generation, action, digest, nil, values); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !m.Overview().Packages[0].NeedsSetup || !errors.Is(m.commit(ctx, 0, 0, "activate", d, nil, nil), ErrInvalid) {
+		t.Fatal("missing required value")
+	}
+	commit("save", d, Values{"columns": 2.0})
+	if m.Overview().Revision != 0 || m.Overview().Packages[0].NeedsSetup {
+		t.Fatal("draft published or still blocked")
+	}
+	commit("activate", d, nil)
+	if err := other.reload(ctx); err != nil {
+		t.Fatal(err)
+	}
+	old := m.Current()
+	commit("publish", d, Values{"columns": 3.0})
+	if err := other.commit(ctx, 0, 2, "publish", d, nil, Values{"columns": 3.0}); !errors.Is(err, themecatalog.ErrConflict) {
+		t.Fatalf("stale no-op: %v", err)
+	}
+	if err := other.commit(ctx, 0, 2, "publish", d, nil, Values{"columns": 4.0}); !errors.Is(err, themecatalog.ErrConflict) {
+		t.Fatalf("obsolete writer: %v", err)
+	}
+	if err := other.reload(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if string(old.Settings) != `{"columns":2}` || string(other.Current().Settings) != `{"columns":3}` || other.Status().SettingsHash != m.Overview().SettingsHash {
+		t.Fatal("inconsistent live snapshot")
+	}
+	commit("publish", d, Values{"columns": 3.0})
+	if m.Overview().Generation != 3 {
+		t.Fatal("duplicate save")
+	}
+	commit("rollback", d, nil)
+	p, err := m.Profile(d)
+	if err != nil || p.Revision != 3 || string(p.Values) != `{"columns":2}` {
+		t.Fatalf("rollback: %+v %v", p, err)
+	}
+	commit("activate", Builtin, nil)
+	commit("activate", d, nil)
+	if err := other.reload(ctx); err != nil || string(other.Current().Settings) != `{"columns":2}` {
+		t.Fatalf("switch back: %v", err)
+	}
+	if err := db.Where("revision = ?", m.Overview().Revision).Delete(&themecatalog.Release{}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := other.reload(ctx); err != nil || other.Status().Error != "settings" || other.Current() == nil {
+		t.Fatal("last known good snapshot not retained")
+	}
+}
+
+func TestFieldContract(t *testing.T) {
+	old := []Field{{Key: "show", Type: "switch"}, {Key: "color", Type: "color"}, {Key: "caption", Type: "text"}}
+	next := []Field{{Key: "show", Type: "switch"}, {Key: "color", Type: "color"}, {Key: "caption", Type: "number"}}
+	copied := compatibleValues(old, next, Values{"show": false, "color": "broken", "caption": "1"})
+	if len(copied) != 1 || copied["show"] != false {
+		t.Fatalf("copied incompatible values: %v", copied)
+	}
+	fields, ok := parseFields([]byte(`{"fields":[
+ {"key":"caption","label":"Text","type":"textarea","default":"a"},
+ {"key":"visible","label":"Show","type":"switch","default":true},
+ {"key":"color","label":"Color","type":"color","default":"#Aa0000"},
+ {"key":"mode","label":"Mode","type":"select","options":[{"value":"wide","label":"Wide"}]},
+ {"key":"slides","label":"Slides","type":"list","fields":[{"key":"title","type":"text","label":"Title","required":true,"maxLength":2},{"key":"cover","type":"image","label":"Cover"}]}
+ ]}`))
+	if !ok {
+		t.Fatal("valid schema rejected")
+	}
+	got, err := settings(fields, Values{"caption": nil, "visible": false, "slides": []any{Values{"title": "标题"}}})
+	if err != nil || got != `{"color":"#aa0000","slides":[{"title":"标题"}],"visible":false}` {
+		t.Fatalf("%s %v", got, err)
+	}
+	for _, v := range []Values{{"unknown": true}, {"mode": "bad"}, {"slides": []any{Values{}}}, {"slides": []any{Values{"title": "x", "cover": "../img"}}}, {"visible": "true"}} {
+		if _, err = settings(fields, v); !errors.Is(err, ErrInvalid) {
+			t.Fatalf("accepted %v", v)
+		}
+	}
+	for _, s := range []string{`{"fields":[],"fields":[]}`, `{"fields":[{"key":"a","type":"text","label":"a"},{"key":"a","type":"text","label":"a"}]}`, `{"fields":[{"key":"a","label":"A","type":"switch","default":"false"}]}`} {
+		if _, ok := parseFields([]byte(s)); ok {
+			t.Fatal(s)
+		}
+	}
+}

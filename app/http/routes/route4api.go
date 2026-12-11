@@ -194,6 +194,8 @@ func apiRoute(ginApp *gin.Engine, stopEventPolls <-chan struct{}) {
 	adminApi.GET("cluster/nodes", middleware.NoUpdateUserActivity, middleware.CheckPermission(permission.Admin), UpButterReq(api.ClusterNodes))
 	appearance := adminApi.Group("appearance", middleware.CheckPermission(permission.Admin))
 	appearance.GET("", api.ThemeOverview)
+	appearance.GET("profile", api.ThemeProfile)
+	appearance.POST("profile", api.SaveThemeProfile)
 	appearance.POST("install", api.InstallTheme)
 	appearance.POST("resync", middleware.NoUpdateUserActivity, UpButterReq(api.ResyncThemes))
 	appearance.POST("activate", UpJsonReq(api.ChangeTheme))

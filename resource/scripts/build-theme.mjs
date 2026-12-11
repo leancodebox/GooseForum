@@ -18,6 +18,7 @@ const theme = {
   entry: entry.file,
   styles: [stylesheet, ...(entry.css ?? [])],
   useSiteColors: true,
+  fields: [{ key: 'footerNote', type: 'text', label: '侧栏页脚附言', maxLength: 100 }],
 }
 await writeFile(new URL('theme.json', dir), JSON.stringify(theme, null, 2) + '\n')
 const archive = new URL('../official-site.zip', dir)

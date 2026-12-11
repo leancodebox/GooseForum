@@ -28,20 +28,25 @@ const Builtin = "default"
 var ErrInvalid = errors.New("invalid theme package")
 
 type Package struct {
-	Shared  bool   `json:"shared,omitempty"`
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Version string `json:"version"`
-	Digest  string `json:"digest"`
+	HasFields     bool   `json:"hasFields,omitempty"`
+	NeedsSetup    bool   `json:"needsSetup,omitempty"`
+	InvalidFields bool   `json:"invalidFields,omitempty"`
+	Shared        bool   `json:"shared,omitempty"`
+	ID            string `json:"id"`
+	Name          string `json:"name"`
+	Version       string `json:"version"`
+	Digest        string `json:"digest"`
 }
 
 type Catalog struct {
-	Generation uint64    `json:"generation"`
-	Revision   uint64    `json:"revision"`
-	Active     string    `json:"active"`
-	Previous   string    `json:"previous"`
-	Fallback   bool      `json:"fallback,omitempty"`
-	Packages   []Package `json:"packages"`
+	PreviousRevision *uint64   `json:"previousRevision,omitempty"`
+	SettingsHash     string    `json:"settingsHash,omitempty"`
+	Generation       uint64    `json:"generation"`
+	Revision         uint64    `json:"revision"`
+	Active           string    `json:"active"`
+	Previous         string    `json:"previous"`
+	Fallback         bool      `json:"fallback,omitempty"`
+	Packages         []Package `json:"packages"`
 }
 
 type snapshot struct {
@@ -97,6 +102,12 @@ func (m *Manager) reload(ctx context.Context) error {
 			s.current, err = m.install(s, file)
 			if err == nil {
 				s.Active = s.current.Digest
+				if len(s.current.Fields) > 0 {
+					if data, e := settings(s.current.Fields, nil); e == nil {
+						s.current.Settings = json.RawMessage(data)
+						s.SettingsHash = hash(data)
+					}
+				}
 			}
 		}
 		if err != nil {
@@ -244,14 +255,19 @@ func (m *Manager) install(s *snapshot, reader io.Reader) (*Bundle, error) {
 	if err != nil {
 		return nil, err
 	}
+	if b.InvalidFields {
+		return nil, ErrInvalid
+	}
 	if !slices.ContainsFunc(s.Packages, func(p Package) bool { return p.Digest == b.Digest }) {
-		s.Packages = append(s.Packages, Package{ID: b.ID, Name: b.Name, Version: b.Version, Digest: b.Digest})
+		p := Package{ID: b.ID, Name: b.Name, Version: b.Version, Digest: b.Digest}
+		p.describe(b)
+		s.Packages = append(s.Packages, p)
 	}
 	return b, nil
 }
 
 func Change(ctx context.Context, userID, generation uint64, action, digest string, upload io.Reader) (Catalog, error) {
-	err := Site.commit(ctx, userID, generation, action, digest, upload)
+	err := Site.commit(ctx, userID, generation, action, digest, upload, nil)
 	if err != nil {
 		return Catalog{}, err
 	}
@@ -260,7 +276,8 @@ func Change(ctx context.Context, userID, generation uint64, action, digest strin
 	return Site.Overview(), nil
 }
 
-func (m *Manager) commit(ctx context.Context, userID, generation uint64, action, digest string, upload io.Reader) error {
+func (m *Manager) commit(ctx context.Context, userID, generation uint64, action, digest string, upload io.Reader, values Values) error {
+	var update themecatalog.Update
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	next := *m.live.Load()
@@ -298,27 +315,38 @@ func (m *Manager) commit(ctx context.Context, userID, generation uint64, action,
 			return ErrInvalid
 		}
 		next.Packages = slices.Delete(next.Packages, index, index+1)
-	case "activate", "rollback":
+		update.Remove = digest
+	case "activate", "rollback", "save", "publish":
 		if action == "rollback" && (digest == "" || digest != next.Previous) {
 			return themecatalog.ErrConflict
 		}
-		next.Revision++
-		candidate, err := m.open(next.Catalog, digest)
+		if err := next.publish(m, action, digest, values, &update); err != nil {
+			return err
+		}
+		if update.Profile == nil && len(update.Releases) == 0 {
+			row, err := themecatalog.Read()
+			if err != nil {
+				return err
+			}
+			if row.Generation != generation {
+				return themecatalog.ErrConflict
+			}
+			return nil
+		}
+		for i, p := range next.Packages {
+			if p.Digest == digest {
+				next.Packages[i].NeedsSetup = false
+			}
+		}
+	default:
+		return ErrInvalid
+	}
+	if generation == 0 && next.SettingsHash != "" && len(update.Releases) == 0 {
+		initial, err := next.release()
 		if err != nil {
 			return err
 		}
-		if next.Fallback {
-			next.Previous = Builtin
-			if digest == Builtin {
-				next.Previous = ""
-			}
-		} else if digest != next.Active {
-			next.Previous = next.Active
-		}
-		next.Active, next.current = digest, candidate
-		next.Fallback = false
-	default:
-		return ErrInvalid
+		update.Releases = []themecatalog.Release{initial}
 	}
 	next.Generation++
 	// Fallback describes this process, not the requested release.
@@ -328,7 +356,7 @@ func (m *Manager) commit(ctx context.Context, userID, generation uint64, action,
 	if err != nil {
 		return err
 	}
-	if err = themecatalog.Save(generation, string(data)); err != nil {
+	if err = update.Save(generation, string(data)); err != nil {
 		return err
 	}
 	next.status.observe(&next)

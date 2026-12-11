@@ -271,6 +271,12 @@ function ShellNavigation({
 }) {
   const pageIcons = use(PageNavigationIcons);
   const listId = useId();
+  const [footerNote] = useState(() => {
+    const bundle = typeof document !== "undefined" && document.getElementById("goose-site-bundle")?.textContent;
+    if (!bundle) return "";
+    const note = JSON.parse(bundle).settings?.footerNote;
+    return typeof note === "string" ? note : "";
+  });
   const [opening, startOpening] = useTransition();
   const focusRevealedLink = useRef(false);
   useLayoutEffect(() => {
@@ -354,6 +360,7 @@ function ShellNavigation({
             <span key={item}>{item}</span>
           ))}
         </div>
+        {footerNote && <p className="mt-1 wrap-anywhere">{footerNote}</p>}
       </footer>
     </nav>
   );

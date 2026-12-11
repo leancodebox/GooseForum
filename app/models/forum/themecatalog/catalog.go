@@ -28,8 +28,67 @@ func Read() (Entity, error) {
 	return row, err
 }
 
-func Save(expected uint64, catalog string) error {
-	db := dbconnect.Connect()
+type Profile struct {
+	Digest     string `gorm:"primaryKey;size:64"`
+	ValuesJSON string `gorm:"size:262144;not null"`
+}
+
+func (Profile) TableName() string { return "site_theme_profile" }
+
+type Release struct {
+	Revision     uint64 `gorm:"primaryKey;autoIncrement:false"`
+	Digest       string `gorm:"size:64;not null"`
+	ValuesJSON   string `gorm:"size:262144;not null"`
+	SettingsJSON string `gorm:"size:262144;not null"`
+	SettingsHash string `gorm:"size:64;not null"`
+}
+
+func (Release) TableName() string { return "site_theme_release" }
+
+func Values(digest string) (string, error) {
+	var row Profile
+	err := dbconnect.Connect().Where("digest = ?", digest).Take(&row).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return "{}", nil
+	}
+	return row.ValuesJSON, err
+}
+func Published(revision uint64) (Release, error) {
+	var row Release
+	err := dbconnect.Connect().Where("revision = ?", revision).Take(&row).Error
+	return row, err
+}
+
+type Update struct {
+	Profile  *Profile
+	Remove   string
+	Releases []Release
+}
+
+func (u Update) Save(expected uint64, catalog string) error {
+	return dbconnect.Connect().Transaction(func(db *gorm.DB) error {
+		if err := advance(db, expected, catalog); err != nil {
+			return err
+		}
+		if u.Remove != "" {
+			return db.Where("digest = ?", u.Remove).Delete(&Profile{}).Error
+		}
+		if u.Profile != nil {
+			if err := db.Clauses(clause.OnConflict{UpdateAll: true}).Create(u.Profile).Error; err != nil {
+				return err
+			}
+		}
+		if len(u.Releases) == 0 {
+			return nil
+		}
+		// The catalog CAS serializes writers. Replace the two retained snapshots together.
+		if err := db.Where("revision >= ?", 0).Delete(&Release{}).Error; err != nil {
+			return err
+		}
+		return db.Create(&u.Releases).Error
+	})
+}
+func advance(db *gorm.DB, expected uint64, catalog string) error {
 	row := Entity{ID: 1, Generation: expected + 1, Catalog: catalog}
 	var result *gorm.DB
 	if expected == 0 {

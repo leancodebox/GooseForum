@@ -121,6 +121,8 @@ func defaultSchemaModels() []any {
 		&optRecord.Entity{},
 		&pageConfig.Entity{},
 		&themecatalog.Entity{},
+		&themecatalog.Profile{},
+		&themecatalog.Release{},
 		&pointsRecord.Entity{},
 		&reports.Entity{},
 		&sensitiveWord.Entity{},

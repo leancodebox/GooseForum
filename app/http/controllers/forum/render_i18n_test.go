@@ -28,6 +28,7 @@ func TestServerTemplatesParse(t *testing.T) {
 
 func TestExternalSiteEntryIsolatedFromAdmin(t *testing.T) {
 	bundle := &sitebundle.Bundle{
+		Settings: []byte(`{"label":"</script><script>bad()</script>"}`),
 		Prefix:   "/site-assets/test/",
 		Manifest: sitebundle.Manifest{ID: "plain", Version: "1.0.0", Entry: "assets/main.js", Styles: []string{"assets/site.css"}},
 	}
@@ -37,6 +38,9 @@ func TestExternalSiteEntryIsolatedFromAdmin(t *testing.T) {
 			t.Fatal(err)
 		}
 		html := response.Body.String()
+		if strings.Contains(html, "<script>bad()") || name == "app_shell.gohtml" && !strings.Contains(html, `"settings":{"label":"\u003c/script\u003e`) {
+			t.Fatalf("unsafe or missing theme settings: %s", html)
+		}
 		for _, token := range []string{bundle.Prefix + bundle.Entry, bundle.Prefix + bundle.Styles[0], `"id":"plain"`} {
 			if strings.Contains(html, token) != (name == "app_shell.gohtml") {
 				t.Fatalf("%s unexpected resource selection for %s", name, token)

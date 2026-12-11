@@ -1617,6 +1617,30 @@
       "fr": {"text":"Conflit de version. Actualisez la page.","sourceRevision":"e895b32621a32bc51087129f9b91a9095b259dc33692908b4539a97222a70809","reviewed":true}
     }
   },
+  "themeCopy": {
+    "source": "复制兼容设置",
+    "context": "主题设置",
+    "translations": {
+      "en": {"text":"Copy compatible settings","sourceRevision":"3a49c88a1e1f2efa3ee38ecd9f97f052dab856e28fa0a2856ef8f6f2aaa3986c","reviewed":true},
+      "ja": {"text":"互換性のある設定をコピー","sourceRevision":"3a49c88a1e1f2efa3ee38ecd9f97f052dab856e28fa0a2856ef8f6f2aaa3986c","reviewed":true},
+      "it": {"text":"Copia impostazioni compatibili","sourceRevision":"3a49c88a1e1f2efa3ee38ecd9f97f052dab856e28fa0a2856ef8f6f2aaa3986c","reviewed":true},
+      "ru": {"text":"Скопировать совместимые настройки","sourceRevision":"3a49c88a1e1f2efa3ee38ecd9f97f052dab856e28fa0a2856ef8f6f2aaa3986c","reviewed":true},
+      "ko": {"text":"호환되는 설정 복사","sourceRevision":"3a49c88a1e1f2efa3ee38ecd9f97f052dab856e28fa0a2856ef8f6f2aaa3986c","reviewed":true},
+      "fr": {"text":"Copier les réglages compatibles","sourceRevision":"3a49c88a1e1f2efa3ee38ecd9f97f052dab856e28fa0a2856ef8f6f2aaa3986c","reviewed":true}
+    }
+  },
+  "themeDown": {
+    "source": "下移",
+    "context": "主题设置",
+    "translations": {
+      "en": {"text":"Move down","sourceRevision":"a430d36d8aac544f02a9cc2225201bc6dbfcb5338c30dc6353347988f303ab0f","reviewed":true},
+      "ja": {"text":"下へ","sourceRevision":"a430d36d8aac544f02a9cc2225201bc6dbfcb5338c30dc6353347988f303ab0f","reviewed":true},
+      "it": {"text":"Sposta giù","sourceRevision":"a430d36d8aac544f02a9cc2225201bc6dbfcb5338c30dc6353347988f303ab0f","reviewed":true},
+      "ru": {"text":"Вниз","sourceRevision":"a430d36d8aac544f02a9cc2225201bc6dbfcb5338c30dc6353347988f303ab0f","reviewed":true},
+      "ko": {"text":"아래로","sourceRevision":"a430d36d8aac544f02a9cc2225201bc6dbfcb5338c30dc6353347988f303ab0f","reviewed":true},
+      "fr": {"text":"Descendre","sourceRevision":"a430d36d8aac544f02a9cc2225201bc6dbfcb5338c30dc6353347988f303ab0f","reviewed":true}
+    }
+  },
   "themeInvalid": {
     "source": "主题包无效、缺失或不兼容",
     "translations": {
@@ -1626,6 +1650,18 @@
       "ru": {"text":"Пакет повреждён, отсутствует или несовместим","sourceRevision":"cd10aaeb1aeae0c1d81369652006b3de5a3677bc5e838c4d70a982f9bbbf9bdf","reviewed":true},
       "ko": {"text":"테마가 없거나 유효하지 않거나 호환되지 않습니다","sourceRevision":"cd10aaeb1aeae0c1d81369652006b3de5a3677bc5e838c4d70a982f9bbbf9bdf","reviewed":true},
       "fr": {"text":"Thème absent, non valide ou incompatible","sourceRevision":"cd10aaeb1aeae0c1d81369652006b3de5a3677bc5e838c4d70a982f9bbbf9bdf","reviewed":true}
+    }
+  },
+  "themeLeave": {
+    "source": "放弃未保存的设置？",
+    "context": "主题设置",
+    "translations": {
+      "en": {"text":"Discard unsaved settings?","sourceRevision":"e8b16965df8cffe49f8ecba8107b4d47c347a16bd7aeff120fa23792d4014a6c","reviewed":true},
+      "ja": {"text":"未保存の設定を破棄しますか？","sourceRevision":"e8b16965df8cffe49f8ecba8107b4d47c347a16bd7aeff120fa23792d4014a6c","reviewed":true},
+      "it": {"text":"Scartare le impostazioni non salvate?","sourceRevision":"e8b16965df8cffe49f8ecba8107b4d47c347a16bd7aeff120fa23792d4014a6c","reviewed":true},
+      "ru": {"text":"Отменить несохранённые настройки?","sourceRevision":"e8b16965df8cffe49f8ecba8107b4d47c347a16bd7aeff120fa23792d4014a6c","reviewed":true},
+      "ko": {"text":"저장하지 않은 설정을 삭제할까요?","sourceRevision":"e8b16965df8cffe49f8ecba8107b4d47c347a16bd7aeff120fa23792d4014a6c","reviewed":true},
+      "fr": {"text":"Abandonner les réglages non enregistrés ?","sourceRevision":"e8b16965df8cffe49f8ecba8107b4d47c347a16bd7aeff120fa23792d4014a6c","reviewed":true}
     }
   },
   "themeLegacy": {
@@ -1650,6 +1686,54 @@
       "fr": {"text":"En attente","sourceRevision":"0b4d41449c6b7821a9073e698083f8bec08dc9312dcb3e3df2126fe1e8ba949b","reviewed":true}
     }
   },
+  "themePublic": {
+    "source": "生效的设置对所有访客公开，请勿填写密钥。",
+    "context": "主题设置",
+    "translations": {
+      "en": {"text":"Published settings are public. Do not enter secrets.","sourceRevision":"042c0fdf79ac028e5dfceb7d150f0601e012ad7e57a50780e341bb81032326aa","reviewed":true},
+      "ja": {"text":"公開した設定は誰でも閲覧できます。機密情報を入力しないでください。","sourceRevision":"042c0fdf79ac028e5dfceb7d150f0601e012ad7e57a50780e341bb81032326aa","reviewed":true},
+      "it": {"text":"Le impostazioni pubblicate sono visibili a tutti. Non inserire segreti.","sourceRevision":"042c0fdf79ac028e5dfceb7d150f0601e012ad7e57a50780e341bb81032326aa","reviewed":true},
+      "ru": {"text":"Опубликованные настройки видны всем. Не вводите секретные данные.","sourceRevision":"042c0fdf79ac028e5dfceb7d150f0601e012ad7e57a50780e341bb81032326aa","reviewed":true},
+      "ko": {"text":"게시된 설정은 모두에게 공개됩니다. 비밀 정보를 입력하지 마세요.","sourceRevision":"042c0fdf79ac028e5dfceb7d150f0601e012ad7e57a50780e341bb81032326aa","reviewed":true},
+      "fr": {"text":"Les réglages publiés sont publics. Ne saisissez pas de secrets.","sourceRevision":"042c0fdf79ac028e5dfceb7d150f0601e012ad7e57a50780e341bb81032326aa","reviewed":true}
+    }
+  },
+  "themePublish": {
+    "source": "保存并发布",
+    "context": "主题设置",
+    "translations": {
+      "en": {"text":"Save and publish","sourceRevision":"be663e17342b3129f3ce5d1853f6b9dcf7e64d21bf7d676fcf80d7452eb9d363","reviewed":true},
+      "ja": {"text":"保存して公開","sourceRevision":"be663e17342b3129f3ce5d1853f6b9dcf7e64d21bf7d676fcf80d7452eb9d363","reviewed":true},
+      "it": {"text":"Salva e pubblica","sourceRevision":"be663e17342b3129f3ce5d1853f6b9dcf7e64d21bf7d676fcf80d7452eb9d363","reviewed":true},
+      "ru": {"text":"Сохранить и опубликовать","sourceRevision":"be663e17342b3129f3ce5d1853f6b9dcf7e64d21bf7d676fcf80d7452eb9d363","reviewed":true},
+      "ko": {"text":"저장 및 게시","sourceRevision":"be663e17342b3129f3ce5d1853f6b9dcf7e64d21bf7d676fcf80d7452eb9d363","reviewed":true},
+      "fr": {"text":"Enregistrer et publier","sourceRevision":"be663e17342b3129f3ce5d1853f6b9dcf7e64d21bf7d676fcf80d7452eb9d363","reviewed":true}
+    }
+  },
+  "themeReset": {
+    "source": "恢复默认",
+    "context": "主题设置",
+    "translations": {
+      "en": {"text":"Reset to defaults","sourceRevision":"5c8858325d1e145363d27c3360ffe3321667233c7e9cd8b009bd2c181a9be191","reviewed":true},
+      "ja": {"text":"初期設定に戻す","sourceRevision":"5c8858325d1e145363d27c3360ffe3321667233c7e9cd8b009bd2c181a9be191","reviewed":true},
+      "it": {"text":"Ripristina predefiniti","sourceRevision":"5c8858325d1e145363d27c3360ffe3321667233c7e9cd8b009bd2c181a9be191","reviewed":true},
+      "ru": {"text":"Вернуть настройки по умолчанию","sourceRevision":"5c8858325d1e145363d27c3360ffe3321667233c7e9cd8b009bd2c181a9be191","reviewed":true},
+      "ko": {"text":"기본값으로 재설정","sourceRevision":"5c8858325d1e145363d27c3360ffe3321667233c7e9cd8b009bd2c181a9be191","reviewed":true},
+      "fr": {"text":"Rétablir les valeurs par défaut","sourceRevision":"5c8858325d1e145363d27c3360ffe3321667233c7e9cd8b009bd2c181a9be191","reviewed":true}
+    }
+  },
+  "themeRestore": {
+    "source": "将恢复该版本的设置，覆盖此主题包当前保存的设置。",
+    "context": "主题设置",
+    "translations": {
+      "en": {"text":"Restoring this release overwrites the settings saved for this package.","sourceRevision":"104f41889a7be4f064b4b17761cf6fe1f884bc2a002dfe9822ee8b8b750cdbe8","reviewed":true},
+      "ja": {"text":"このリリースの設定でパッケージの保存済み設定を上書きします。","sourceRevision":"104f41889a7be4f064b4b17761cf6fe1f884bc2a002dfe9822ee8b8b750cdbe8","reviewed":true},
+      "it": {"text":"Il ripristino sovrascriverà le impostazioni salvate per questo pacchetto.","sourceRevision":"104f41889a7be4f064b4b17761cf6fe1f884bc2a002dfe9822ee8b8b750cdbe8","reviewed":true},
+      "ru": {"text":"Восстановление заменит сохранённые настройки этого пакета.","sourceRevision":"104f41889a7be4f064b4b17761cf6fe1f884bc2a002dfe9822ee8b8b750cdbe8","reviewed":true},
+      "ko": {"text":"이 버전의 설정으로 패키지의 저장된 설정을 덮어씁니다.","sourceRevision":"104f41889a7be4f064b4b17761cf6fe1f884bc2a002dfe9822ee8b8b750cdbe8","reviewed":true},
+      "fr": {"text":"La restauration remplacera les réglages enregistrés pour ce paquet.","sourceRevision":"104f41889a7be4f064b4b17761cf6fe1f884bc2a002dfe9822ee8b8b750cdbe8","reviewed":true}
+    }
+  },
   "themeRetry": {
     "source": "重新同步",
     "translations": {
@@ -1659,6 +1743,18 @@
       "ru": {"text":"Синхронизировать","sourceRevision":"71a5d6972249898c4b1b0efc455d748bd420a58578d4fe249dea492904eadf0e","reviewed":true},
       "ko": {"text":"다시 동기화","sourceRevision":"71a5d6972249898c4b1b0efc455d748bd420a58578d4fe249dea492904eadf0e","reviewed":true},
       "fr": {"text":"Resynchroniser","sourceRevision":"71a5d6972249898c4b1b0efc455d748bd420a58578d4fe249dea492904eadf0e","reviewed":true}
+    }
+  },
+  "themeSetup": {
+    "source": "需要配置",
+    "context": "主题设置",
+    "translations": {
+      "en": {"text":"Setup required","sourceRevision":"3008b33a0efa594aa1a88714ebb589689a9493aeb79101ca9497c21a292038af","reviewed":true},
+      "ja": {"text":"設定が必要です","sourceRevision":"3008b33a0efa594aa1a88714ebb589689a9493aeb79101ca9497c21a292038af","reviewed":true},
+      "it": {"text":"Configurazione necessaria","sourceRevision":"3008b33a0efa594aa1a88714ebb589689a9493aeb79101ca9497c21a292038af","reviewed":true},
+      "ru": {"text":"Требуется настройка","sourceRevision":"3008b33a0efa594aa1a88714ebb589689a9493aeb79101ca9497c21a292038af","reviewed":true},
+      "ko": {"text":"설정 필요","sourceRevision":"3008b33a0efa594aa1a88714ebb589689a9493aeb79101ca9497c21a292038af","reviewed":true},
+      "fr": {"text":"Configuration requise","sourceRevision":"3008b33a0efa594aa1a88714ebb589689a9493aeb79101ca9497c21a292038af","reviewed":true}
     }
   },
   "themeSwitchHint": {
@@ -1705,6 +1801,18 @@
       "fr": {"text":"Version cible","sourceRevision":"13eddfadcd6133b8c289ce1f9b9b8543d00f429e5fca91f7a2e1daf77752b3d7","reviewed":true}
     }
   },
+  "themeUp": {
+    "source": "上移",
+    "context": "主题设置",
+    "translations": {
+      "en": {"text":"Move up","sourceRevision":"bb0de129e2e8460a91840301f1b40fc987e252fabe08e551bf2f49d321fd9448","reviewed":true},
+      "ja": {"text":"上へ","sourceRevision":"bb0de129e2e8460a91840301f1b40fc987e252fabe08e551bf2f49d321fd9448","reviewed":true},
+      "it": {"text":"Sposta su","sourceRevision":"bb0de129e2e8460a91840301f1b40fc987e252fabe08e551bf2f49d321fd9448","reviewed":true},
+      "ru": {"text":"Вверх","sourceRevision":"bb0de129e2e8460a91840301f1b40fc987e252fabe08e551bf2f49d321fd9448","reviewed":true},
+      "ko": {"text":"위로","sourceRevision":"bb0de129e2e8460a91840301f1b40fc987e252fabe08e551bf2f49d321fd9448","reviewed":true},
+      "fr": {"text":"Monter","sourceRevision":"bb0de129e2e8460a91840301f1b40fc987e252fabe08e551bf2f49d321fd9448","reviewed":true}
+    }
+  },
   "themeUploadHint": {
     "source": "选择可信来源的 ZIP，最大 25 MB。安装后可手动启用。",
     "translations": {
@@ -1714,6 +1822,18 @@
       "ru": {"text":"Выберите проверенный ZIP до 25 МБ. Активируйте после установки.","sourceRevision":"0a6a8a849978cb9ed90d9bf93b9e27eb3edeaaea8d6e159f2d24897ca86cabca","reviewed":true},
       "ko": {"text":"신뢰할 수 있는 ZIP(최대 25MB)을 선택하고 설치 후 활성화하세요.","sourceRevision":"0a6a8a849978cb9ed90d9bf93b9e27eb3edeaaea8d6e159f2d24897ca86cabca","reviewed":true},
       "fr": {"text":"Choisissez un ZIP fiable de 25 Mo maximum. Activez-le après installation.","sourceRevision":"0a6a8a849978cb9ed90d9bf93b9e27eb3edeaaea8d6e159f2d24897ca86cabca","reviewed":true}
+    }
+  },
+  "themeValue": {
+    "source": "请检查设置值",
+    "context": "主题设置",
+    "translations": {
+      "en": {"text":"Check the setting value","sourceRevision":"2ffe08efdf31313b0edb320ca1c26572287f05bad94851470cea5ec5848bd890","reviewed":true},
+      "ja": {"text":"設定値を確認してください","sourceRevision":"2ffe08efdf31313b0edb320ca1c26572287f05bad94851470cea5ec5848bd890","reviewed":true},
+      "it": {"text":"Controlla il valore","sourceRevision":"2ffe08efdf31313b0edb320ca1c26572287f05bad94851470cea5ec5848bd890","reviewed":true},
+      "ru": {"text":"Проверьте значение","sourceRevision":"2ffe08efdf31313b0edb320ca1c26572287f05bad94851470cea5ec5848bd890","reviewed":true},
+      "ko": {"text":"설정값을 확인하세요","sourceRevision":"2ffe08efdf31313b0edb320ca1c26572287f05bad94851470cea5ec5848bd890","reviewed":true},
+      "fr": {"text":"Vérifiez la valeur","sourceRevision":"2ffe08efdf31313b0edb320ca1c26572287f05bad94851470cea5ec5848bd890","reviewed":true}
     }
   },
   "trust": {

@@ -1,7 +1,9 @@
 package api
 
 import (
+	jsonv2 "encoding/json/v2"
 	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"path"
@@ -45,22 +47,79 @@ func InstallTheme(c *gin.Context) {
 }
 
 type ChangeThemeRequest struct {
-	Generation *uint64 `json:"generation" binding:"required"`
-	Digest     string  `json:"digest" binding:"required"`
+	PreviousRevision *uint64 `json:"previousRevision"`
+	Generation       *uint64 `json:"generation" binding:"required"`
+	Digest           string  `json:"digest" binding:"required"`
 }
 
 func ChangeTheme(req component.BetterRequest[ChangeThemeRequest]) component.Response {
 	c := req.GinContext
 	action := path.Base(c.FullPath())
-	if action != "remove" && req.Params.Digest != sitebundle.Builtin && !cluster.Nodes(c.Request.Context()).ThemeReady(*req.Params.Generation, req.Params.Digest) {
+	current := sitebundle.Site.Overview()
+	if action == "rollback" && current.PreviousRevision != nil && (req.Params.PreviousRevision == nil || *current.PreviousRevision != *req.Params.PreviousRevision) {
+		return themeResult(c, current, themecatalog.ErrConflict)
+	}
+	if action != "remove" && req.Params.Digest != sitebundle.Builtin && !themeReady(c, *req.Params.Generation, req.Params.Digest, current.HasFields(req.Params.Digest)) {
 		return component.BuildResponse(http.StatusPreconditionFailed, component.FailDataCode(component.MessageOperationFailed, nil))
 	}
 	catalog, err := sitebundle.Change(c.Request.Context(), req.UserId, *req.Params.Generation, action, req.Params.Digest, nil)
 	return themeResult(c, catalog, err)
 }
 
+func themeReady(c *gin.Context, generation uint64, digest string, profiles bool) bool {
+	nodes := cluster.Nodes(c.Request.Context())
+	if !nodes.ThemeReady(generation, digest) {
+		return false
+	}
+	if profiles {
+		for _, n := range nodes.Nodes {
+			if n.State == "ready" && (n.Theme == nil || !n.Theme.Profiles) {
+				return false
+			}
+		}
+	}
+	return true
+}
+func ThemeProfile(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	p, err := sitebundle.Site.Profile(c.Query("digest"))
+	if err == nil {
+		c.JSON(200, component.SuccessData(p))
+		return
+	}
+	res := themeResult(c, sitebundle.Catalog{}, err)
+	c.JSON(res.Code, res.Data)
+}
+func SaveThemeProfile(c *gin.Context) {
+	var req struct {
+		Generation *uint64           `json:"generation"`
+		Digest     string            `json:"digest"`
+		Mode       string            `json:"mode"`
+		Values     sitebundle.Values `json:"values"`
+	}
+	data, err := io.ReadAll(http.MaxBytesReader(c.Writer, c.Request.Body, 128<<10))
+	if err != nil || jsonv2.Unmarshal(data, &req, jsonv2.RejectUnknownMembers(true)) != nil || req.Generation == nil {
+		c.JSON(400, component.FailDataCode(component.MessageRequestInvalidParams, nil))
+		return
+	}
+	if *req.Generation != sitebundle.Site.Overview().Generation {
+		c.JSON(409, component.FailDataCode(component.MessageOperationFailed, nil))
+		return
+	}
+	if req.Mode == "publish" && !themeReady(c, *req.Generation, req.Digest, true) {
+		c.JSON(412, component.FailDataCode(component.MessageOperationFailed, nil))
+		return
+	}
+	catalog, err := sitebundle.SaveProfile(c.Request.Context(), c.GetUint64("userId"), *req.Generation, req.Mode, req.Digest, req.Values)
+	result := themeResult(c, catalog, err)
+	c.JSON(result.Code, result.Data)
+}
+
 func themeResult(c *gin.Context, catalog sitebundle.Catalog, err error) component.Response {
+	var field *sitebundle.FieldError
 	switch {
+	case errors.As(err, &field):
+		return component.BuildResponse(422, component.FailDataCode(component.MessageRequestInvalidParams, component.MessageParams{"path": field.Path, "code": field.Code}))
 	case err == nil:
 		slog.Info("site theme change", "action", c.FullPath(), "user", c.GetUint64("userId"), "generation", catalog.Generation, "active", catalog.Active)
 		return component.SuccessResponse(catalog)
