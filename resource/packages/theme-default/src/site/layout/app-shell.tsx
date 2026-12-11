@@ -39,6 +39,7 @@ import { Button } from "@gooseforum/ui/components/button";
 import { CategoryNavIcon } from "@gooseforum/ui/components/category-icon";
 import { PageNavigationIcons, NavigationIconContent, preloadNavigationIcons } from "@gooseforum/ui/components/navigation-icon";
 import { authLocales, localeLabels } from "@gooseforum/runtime/i18n/auth";
+import { SidebarPlugin } from "./sidebar-plugin";
 import { cn } from "@gooseforum/ui/lib/utils";
 import { GooseLink, GooseNavigationProvider, useGooseRuntime } from "@gooseforum/runtime";
 import { logout } from "@gooseforum/runtime/account";
@@ -347,6 +348,7 @@ function ShellNavigation({
           <NavList items={categories} onNavigate={onNavigate} compact />
         </NavSection>
       ) : null}
+      <SidebarPlugin />
       <footer className="px-2 text-xs leading-5 text-muted-foreground">
         <div className="flex flex-wrap gap-x-3">
           {(footer.links || []).map((link) => (

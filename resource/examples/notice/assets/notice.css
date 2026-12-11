@@ -1,0 +1,11 @@
+.gf-sidebar-notice {
+  border-inline-start: 3px solid var(--primary);
+  padding: 0.625rem 0.75rem;
+  font-size: 0.875rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.gf-sidebar-notice[data-compact] {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+}

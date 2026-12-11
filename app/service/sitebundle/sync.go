@@ -12,22 +12,25 @@ import (
 
 // Status is immutable after publication and can be read by the heartbeat without I/O.
 type Status struct {
-	SettingsHash string   `json:"settingsHash,omitempty"`
-	Profiles     bool     `json:"profiles"`
-	Generation   uint64   `json:"generation"`
-	Target       uint64   `json:"target"`
-	Revision     uint64   `json:"revision"`
-	ID           string   `json:"id"`
-	Version      string   `json:"version,omitempty"`
-	Digest       string   `json:"digest"`
-	Ready        int      `json:"ready"`
-	Total        int      `json:"total"`
-	Error        string   `json:"error,omitempty"`
-	Missing      []string `json:"missing,omitempty"`
+	PluginRuntime bool     `json:"pluginRuntime"`
+	PluginAssets  []string `json:"pluginAssets,omitempty"`
+	SettingsHash  string   `json:"settingsHash,omitempty"`
+	Profiles      bool     `json:"profiles"`
+	Generation    uint64   `json:"generation"`
+	Target        uint64   `json:"target"`
+	Revision      uint64   `json:"revision"`
+	ID            string   `json:"id"`
+	Version       string   `json:"version,omitempty"`
+	Digest        string   `json:"digest"`
+	Ready         int      `json:"ready"`
+	Total         int      `json:"total"`
+	Error         string   `json:"error,omitempty"`
+	Missing       []string `json:"missing,omitempty"`
 }
 
 func (s *Status) observe(next *snapshot) {
 	s.Profiles = true
+	s.PluginRuntime = true
 	if !next.Fallback {
 		s.SettingsHash = next.SettingsHash
 	}
@@ -84,6 +87,7 @@ func (m *Manager) ensure(ctx context.Context, c Catalog, p Package) (*Bundle, er
 }
 
 func (p *Package) describe(b *Bundle) {
+	p.HasSlots = len(b.Slots) > 0
 	p.HasFields = len(b.Fields) > 0
 	p.InvalidFields = b.InvalidFields
 	_, err := settings(b.Fields, nil)
@@ -105,6 +109,7 @@ func (m *Manager) syncPackages(ctx context.Context, s, old *snapshot) {
 				continue
 			}
 			s.status.Ready++
+			s.Packages[i].HasSlots = len(b.Slots) > 0
 			if !p.HasFields {
 				s.Packages[i].describe(b)
 			}
@@ -113,18 +118,23 @@ func (m *Manager) syncPackages(ctx context.Context, s, old *snapshot) {
 			}
 		}
 	}
+	m.syncPlugins(ctx, s)
 	if s.current != nil && s.SettingsHash != "" {
 		r, err := s.release()
 		if err != nil {
 			s.current = nil
 			s.status.Error = "settings"
+		} else if !s.hasPluginAssets(r) {
+			s.current = nil
+			s.status.Error = "activePlugin"
 		} else {
 			s.current.Settings = json.RawMessage(r.SettingsJSON)
+			s.current.PublishedSlots = json.RawMessage(r.SlotsJSON)
 		}
 	}
 	if s.Active != Builtin && s.current == nil {
 		s.Fallback = true
-		if s.status.Error != "settings" {
+		if s.status.Error != "settings" && s.status.Error != "activePlugin" {
 			s.status.Error = "active"
 		}
 		if old != nil {

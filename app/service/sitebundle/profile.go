@@ -100,7 +100,7 @@ func (s *snapshot) release() (themecatalog.Release, error) {
 }
 
 func validRelease(r themecatalog.Release) bool {
-	return json.Valid([]byte(r.SettingsJSON)) && json.Valid([]byte(r.ValuesJSON)) && (r.SettingsHash == hash(r.SettingsJSON) || r.SettingsHash == "" && r.SettingsJSON == "{}")
+	return json.Valid([]byte(r.SettingsJSON)) && json.Valid([]byte(r.ValuesJSON)) && (r.SettingsHash == releaseHash(r) || r.SettingsHash == "" && r.SettingsJSON == "{}" && r.SlotsJSON == "")
 }
 
 func (s *snapshot) publish(m *Manager, action, digest string, values Values, u *themecatalog.Update) error {
@@ -113,7 +113,9 @@ func (s *snapshot) publish(m *Manager, action, digest string, values Values, u *
 		return themecatalog.ErrConflict
 	}
 	r := themecatalog.Release{Digest: digest, SettingsJSON: "{}", ValuesJSON: "{}"}
-	if action == "rollback" && s.PreviousRevision != nil {
+	rollback := action == "rollback" && s.PreviousRevision != nil
+	var stored string
+	if rollback {
 		r, err = themecatalog.Published(*s.PreviousRevision)
 		if err != nil {
 			return err
@@ -125,7 +127,7 @@ func (s *snapshot) publish(m *Manager, action, digest string, values Values, u *
 			u.Profile = &themecatalog.Profile{Digest: digest, ValuesJSON: r.ValuesJSON}
 		}
 	} else if b != nil && len(b.Fields) > 0 {
-		stored, err := themecatalog.Values(digest)
+		stored, err = themecatalog.Values(digest)
 		if err != nil {
 			return err
 		}
@@ -147,16 +149,24 @@ func (s *snapshot) publish(m *Manager, action, digest string, values Values, u *
 			return err
 		}
 		r.SettingsHash = hash(r.SettingsJSON)
-		if editing && (action == "save" || r.SettingsHash == s.SettingsHash) {
-			if stored == r.ValuesJSON {
-				u.Profile = nil
-			}
-			return nil
-		}
 	} else if b != nil && b.InvalidFields {
 		return ErrInvalid
 	}
 
+	if action != "save" {
+		if err := s.prepareSlots(b, &r, u, rollback); err != nil {
+			return err
+		}
+	}
+	if action == "plugins" && s.SettingsHash == "" && r.SlotsJSON == "" && r.SettingsJSON == "{}" {
+		return nil
+	}
+	if action == "save" || ((action == "publish" || action == "plugins") && r.SettingsHash == s.SettingsHash) {
+		if stored == r.ValuesJSON {
+			u.Profile = nil
+		}
+		return nil
+	}
 	if !s.Fallback {
 		old, err := s.release()
 		if err != nil {
@@ -179,6 +189,7 @@ func (s *snapshot) publish(m *Manager, action, digest string, values Values, u *
 	if b != nil {
 		b.Revision = s.Revision
 		b.Settings = json.RawMessage(r.SettingsJSON)
+		b.PublishedSlots = json.RawMessage(r.SlotsJSON)
 	}
 	return nil
 }

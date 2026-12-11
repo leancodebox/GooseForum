@@ -261,12 +261,29 @@ func (m *Manager) commitPlugin(ctx context.Context, user uint64, e PluginEdit, p
 		return PluginView{}, ErrInvalid
 	}
 	if archive != nil {
+		if err = m.cachePlugin(p, archive); err != nil {
+			return PluginView{}, err
+		}
 		if err = storeArchive(ctx, user, p.Digest, archive); err != nil {
 			return PluginView{}, err
 		}
 	}
 	u := themecatalog.Update{Plugins: &themecatalog.Plugins{Theme: b.ID, Data: string(data)}}
-	if next.Generation == 0 && next.SettingsHash != "" {
+	if archive == nil && next.Active == e.Digest {
+		if next.Fallback {
+			// The published snapshot is intact. Allow disabling the missing asset;
+			// publish still checks every plugin left in the candidate release.
+			if next.status.Error != "activePlugin" || e.Enabled || !slices.Contains(next.status.Missing, e.Plugin) {
+				return PluginView{}, ErrPluginPending
+			}
+			next.Fallback = false
+			next.status.Error = "plugins"
+		}
+		if err = next.publish(m, "plugins", e.Digest, nil, &u); err != nil {
+			return PluginView{}, err
+		}
+	}
+	if next.Generation == 0 && next.SettingsHash != "" && len(u.Releases) == 0 {
 		initial, err := next.release()
 		if err != nil {
 			return PluginView{}, err

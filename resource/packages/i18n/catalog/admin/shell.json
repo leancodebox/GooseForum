@@ -1119,15 +1119,15 @@
     }
   },
   "pluginStage": {
-    "source": "仅保存配置，主站暂不加载插件。",
-    "context": "主题设置",
+    "source": "插件使用主站权限运行。请只安装可信来源的插件。",
+    "context": "主题插件安装提示",
     "translations": {
-      "en": {"text":"Configuration only. Plugins do not run on the site yet.","sourceRevision":"70c594232f1bac145899478829e548ccd3e73931735e290c4dd7123dd0ae24b6","reviewed":true},
-      "ja": {"text":"設定のみ保存します。サイトではまだ実行されません。","sourceRevision":"70c594232f1bac145899478829e548ccd3e73931735e290c4dd7123dd0ae24b6","reviewed":true},
-      "it": {"text":"Solo configurazione. I plugin non sono ancora eseguiti sul sito.","sourceRevision":"70c594232f1bac145899478829e548ccd3e73931735e290c4dd7123dd0ae24b6","reviewed":true},
-      "ru": {"text":"Только настройки. Плагины пока не запускаются на сайте.","sourceRevision":"70c594232f1bac145899478829e548ccd3e73931735e290c4dd7123dd0ae24b6","reviewed":true},
-      "ko": {"text":"설정만 저장합니다. 사이트에서는 아직 실행되지 않습니다.","sourceRevision":"70c594232f1bac145899478829e548ccd3e73931735e290c4dd7123dd0ae24b6","reviewed":true},
-      "fr": {"text":"Configuration uniquement. Les extensions ne sont pas encore exécutées.","sourceRevision":"70c594232f1bac145899478829e548ccd3e73931735e290c4dd7123dd0ae24b6","reviewed":true}
+      "en": {"text":"Plugins run with site privileges. Install only trusted plugins.","sourceRevision":"fa5bff7c1023ed4a10d891c8b76ec5d3318d48e90d7878726676d08cf55b828e","reviewed":true},
+      "ja": {"text":"プラグインはサイトの権限で実行されます。信頼できるものだけをインストールしてください。","sourceRevision":"fa5bff7c1023ed4a10d891c8b76ec5d3318d48e90d7878726676d08cf55b828e","reviewed":true},
+      "it": {"text":"I plugin operano con i privilegi del sito. Installa solo plugin affidabili.","sourceRevision":"fa5bff7c1023ed4a10d891c8b76ec5d3318d48e90d7878726676d08cf55b828e","reviewed":true},
+      "ru": {"text":"Плагины работают с правами сайта. Устанавливайте только проверенные плагины.","sourceRevision":"fa5bff7c1023ed4a10d891c8b76ec5d3318d48e90d7878726676d08cf55b828e","reviewed":true},
+      "ko": {"text":"플러그인은 사이트 권한으로 실행됩니다. 신뢰할 수 있는 플러그인만 설치하세요.","sourceRevision":"fa5bff7c1023ed4a10d891c8b76ec5d3318d48e90d7878726676d08cf55b828e","reviewed":true},
+      "fr": {"text":"Les extensions utilisent les droits du site. Installez uniquement des extensions fiables.","sourceRevision":"fa5bff7c1023ed4a10d891c8b76ec5d3318d48e90d7878726676d08cf55b828e","reviewed":true}
     }
   },
   "pluginTheme": {

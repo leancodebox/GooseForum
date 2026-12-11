@@ -32,13 +32,14 @@ type Bundle struct {
 	Slots        []Slot
 	InvalidSlots bool
 	Manifest
-	Fields        []Field
-	InvalidFields bool
-	Settings      json.RawMessage
-	Revision      uint64
-	Digest        string
-	Prefix        string
-	dir           string
+	Fields         []Field
+	InvalidFields  bool
+	Settings       json.RawMessage
+	PublishedSlots json.RawMessage
+	Revision       uint64
+	Digest         string
+	Prefix         string
+	dir            string
 }
 
 var (

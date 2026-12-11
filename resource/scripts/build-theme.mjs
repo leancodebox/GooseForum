@@ -41,7 +41,7 @@ console.log(archive.pathname)
 
 const plugin = new URL('../notice/', dir)
 await mkdir(new URL('assets/', plugin), { recursive: true })
-const pluginFiles = ['plugin.json', 'assets/notice.js']
+const pluginFiles = ['plugin.json', 'assets/notice.js', 'assets/notice.css']
 for (const file of pluginFiles) {
   const target = new URL(file, plugin)
   await writeFile(target, await readFile(new URL('../examples/notice/' + file, import.meta.url)))

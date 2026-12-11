@@ -1,12 +1,16 @@
 # 主站主题包与主题专属插件
 
-## P6.2 插件管理 Beta
+## P6.3 插件运行与验收（Beta）
 
-在 resource/ 运行 `pnpm build:theme`，到 /admin/themes 安装 dist/official-site.zip 0.3.0，进入该版本的「插件 Beta」安装 dist/notice.zip。点击「设置」，填写公告、勾选启用并保存，重新打开检查状态。示例源码见 [notice](../resource/examples/notice/plugin.json)。内嵌版没有插件点。无需切换线上主题即可测试。
+1. 在 resource/ 执行 `pnpm build:theme`，在 /admin/themes 安装 dist/official-site.zip **0.4.0**。旧版 0.3.0 只有声明，没有侧栏加载器。内嵌版不提供插件点。
+2. 在新版本的「插件 Beta」里安装 dist/notice.zip **1.1.0**，设置公告内容、紧凑布局并启用。启用此主题后整页刷新，侧栏页脚上方出现公告。主站同源执行 JS，插件 CSS 作用于整个文档，只安装可信来源的包。管理页面不加载插件。
+3. 改公告、停用、回滚、切到内嵌再切回，检查侧栏内容、节点 revision 和配置摘要。旧标签页继续使用原快照。执行 `TEST_THEME_ZIPS=1 go test ./app/service/sitebundle -run TestExamplePlugin -count=1` 可用上述产物验证独立缓存、静态路由与版本恢复。
 
-本阶段只管理声明和启停意图，不执行插件脚本。管理接口在 /api/admin/appearance 下：GET plugins?digest=主题摘要，POST plugins/install 使用 multipart 的 digest、generation、file，POST plugins 使用 JSON 的 digest、generation、plugin（插件摘要）、enabled、slotValues、values。插件包走私有附件存储，site_theme_plugins 按主题 ID 保存目录，按主题摘要隔离位置和插件设置；管理写入推进 generation 并广播，线上 revision 不变。插件资源分发、发布快照与加载留给 P6.3。
+[示例插件声明](../resource/examples/notice/plugin.json)与[侧栏加载器](../resource/packages/theme-default/src/site/layout/sidebar-plugin.tsx)约定 sidebar 的 contract 为 1。插件 ES 模块导出 `mount(container, {settings, slotSettings, signal})`，可异步返回清理函数。每个挂载实例独立，卸载时中止 signal、移除容器与样式并调用清理函数。脚本加载或挂载失败时只移除该插件。其他主题自行定义挂载接口。当前只注入有启用插件的位置；未注入时按空位置处理。
 
-每主题最多 64 个插件包，单位置同时启用一个，multiple 暂不开放多选。不同主题的包拒绝安装。位置或协议不兼容时列入待处理，不能启用。下文面向完整方案，未交付部分以阶段范围为准。
+管理接口在 /api/admin/appearance 下：GET plugins?digest=主题摘要，POST plugins/install 使用 multipart 的 digest、generation、file，POST plugins 使用 JSON 的 digest、generation、plugin（插件摘要）、enabled、slotValues、values。插件包走私有附件存储，site_theme_plugins 按主题 ID 保存目录，按主题摘要隔离位置和插件设置。兼容性检查以 theme、slot、contract 为准。每主题最多 64 个插件包，单位置同时启用一个，multiple 暂不开放多选。
+
+升级全部节点后再发布。心跳 pluginRuntime 和 pluginAssets 表示运行时支持与已预取的摘要。发布前确认目标资源已就绪，未就绪时返回 412，可手动重新同步。site_theme_release 增加 slots_json 和 bindings_json；公开配置与启用位置共同计算 settingsHash。管理写入推进 generation，仅公开内容变化推进 revision。回滚同时恢复插件绑定及配置。后文完整方案中的扩展事项不代表已实现。
 
 ## 当前可用的主题管理（P0～P5）
 

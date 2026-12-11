@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"path"
+	"slices"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
@@ -59,22 +60,33 @@ func ChangeTheme(req component.BetterRequest[ChangeThemeRequest]) component.Resp
 	if action == "rollback" && current.PreviousRevision != nil && (req.Params.PreviousRevision == nil || *current.PreviousRevision != *req.Params.PreviousRevision) {
 		return themeResult(c, current, themecatalog.ErrConflict)
 	}
-	if action != "remove" && req.Params.Digest != sitebundle.Builtin && !themeReady(c, *req.Params.Generation, req.Params.Digest, current.HasFields(req.Params.Digest)) {
+	if action != "remove" && req.Params.Digest != sitebundle.Builtin && !themeReady(c, *req.Params.Generation, req.Params.Digest, current.HasFields(req.Params.Digest), nil) {
 		return component.BuildResponse(http.StatusPreconditionFailed, component.FailDataCode(component.MessageOperationFailed, nil))
 	}
 	catalog, err := sitebundle.Change(c.Request.Context(), req.UserId, *req.Params.Generation, action, req.Params.Digest, nil)
 	return themeResult(c, catalog, err)
 }
 
-func themeReady(c *gin.Context, generation uint64, digest string, profiles bool) bool {
+func themeReady(c *gin.Context, generation uint64, digest string, profiles bool, edit *sitebundle.PluginEdit) bool {
 	nodes := cluster.Nodes(c.Request.Context())
 	if !nodes.ThemeReady(generation, digest) {
 		return false
 	}
-	if profiles {
+	required, err := sitebundle.Site.RequiredPlugins(digest, path.Base(c.FullPath()) == "rollback", edit)
+	if err != nil {
+		return false
+	}
+	if profiles || len(required) > 0 {
 		for _, n := range nodes.Nodes {
 			if n.State == "ready" && (n.Theme == nil || !n.Theme.Profiles) {
 				return false
+			}
+			if n.State == "ready" {
+				for _, d := range required {
+					if !n.Theme.PluginRuntime || !slices.Contains(n.Theme.PluginAssets, d) {
+						return false
+					}
+				}
 			}
 		}
 	}
@@ -106,7 +118,7 @@ func SaveThemeProfile(c *gin.Context) {
 		c.JSON(409, component.FailDataCode(component.MessageOperationFailed, nil))
 		return
 	}
-	if req.Mode == "publish" && !themeReady(c, *req.Generation, req.Digest, true) {
+	if req.Mode == "publish" && !themeReady(c, *req.Generation, req.Digest, true, nil) {
 		c.JSON(412, component.FailDataCode(component.MessageOperationFailed, nil))
 		return
 	}
@@ -148,6 +160,15 @@ func ThemePlugins(c *gin.Context) {
 			c.JSON(400, component.FailDataCode(component.MessageRequestInvalidParams, nil))
 			return
 		}
+		current := sitebundle.Site.Overview()
+		if current.Generation != *e.Generation {
+			c.JSON(409, component.FailDataCode(component.MessageOperationFailed, nil))
+			return
+		}
+		if data == nil && e.Digest == current.Active && !themeReady(c, *e.Generation, e.Digest, true, &e) {
+			c.JSON(412, component.FailDataCode(component.MessageOperationFailed, nil))
+			return
+		}
 		view, err = sitebundle.ChangePlugin(c.Request.Context(), c.GetUint64("userId"), e, data)
 		if err == nil {
 			slog.Info("theme plugin change", "user", c.GetUint64("userId"), "theme", e.Digest, "generation", view.Generation)
@@ -164,6 +185,8 @@ func ThemePlugins(c *gin.Context) {
 func themeResult(c *gin.Context, catalog sitebundle.Catalog, err error) component.Response {
 	var field *sitebundle.FieldError
 	switch {
+	case errors.Is(err, sitebundle.ErrPluginPending):
+		return component.BuildResponse(412, component.FailDataCode(component.MessageOperationFailed, nil))
 	case errors.As(err, &field):
 		return component.BuildResponse(422, component.FailDataCode(component.MessageRequestInvalidParams, component.MessageParams{"path": field.Path, "code": field.Code}))
 	case err == nil:

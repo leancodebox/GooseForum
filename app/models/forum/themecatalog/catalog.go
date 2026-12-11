@@ -40,6 +40,8 @@ type Release struct {
 	Digest       string `gorm:"size:64;not null"`
 	ValuesJSON   string `gorm:"size:262144;not null"`
 	SettingsJSON string `gorm:"size:262144;not null"`
+	SlotsJSON    string `gorm:"size:4194304"`
+	BindingsJSON string `gorm:"size:4194304"`
 	SettingsHash string `gorm:"size:64;not null"`
 }
 

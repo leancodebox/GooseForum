@@ -487,6 +487,8 @@ export interface GooseAdminApi {
         theme?: {
           settingsHash?: string
           profiles?: boolean
+          pluginRuntime?: boolean
+          pluginAssets?: string[]
           id: string
           version?: string
           digest: string

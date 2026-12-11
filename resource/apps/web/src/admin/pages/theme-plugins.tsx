@@ -65,6 +65,7 @@ export function ThemePlugins({ api, theme, t, close, onChange }: {
       const code = params?.code
       if (code === 'pluginTheme' || code === 'pluginSlot' || code === 'pluginContract' || code === 'pluginBusy') setError(t(code))
       else if (status === 409) setError(t('themeConflict'))
+      else if (status === 412) setError(t('themePending'))
       else if (archive) setError(t('pluginInvalid'))
       else setError(t(status === 422 ? 'themeValue' : 'saveFailed'))
       setInvalid(params?.path ?? '')

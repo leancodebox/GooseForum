@@ -5,7 +5,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
@@ -85,7 +87,7 @@ func TestExamplePlugin(t *testing.T) {
 		t.Skip("run pnpm build:theme and set TEST_THEME_ZIPS=1")
 	}
 	db := dbconnect.Connect()
-	if err := db.AutoMigrate(&themecatalog.Entity{}, &themecatalog.Plugins{}); err != nil {
+	if err := db.AutoMigrate(&themecatalog.Entity{}, &themecatalog.Plugins{}, &themecatalog.Profile{}, &themecatalog.Release{}); err != nil {
 		t.Fatal(err)
 	}
 	m := Manager{dir: t.TempDir()}
@@ -120,7 +122,15 @@ func TestExamplePlugin(t *testing.T) {
 	if err = db.Create(&row).Error; err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { db.Delete(&row); db.Delete(&themecatalog.Entity{}, 1) })
+	t.Cleanup(func() {
+		db.Delete(&row)
+		db.Delete(&themecatalog.Entity{}, 1)
+		db.Where("revision >= ?", 0).Delete(&themecatalog.Release{})
+		db.Where("digest = ?", b.Digest).Delete(&themecatalog.Profile{})
+	})
+	if err = m.cachePlugin(p, data); err != nil {
+		t.Fatal(err)
+	}
 	gen := uint64(0)
 	edit := PluginEdit{Generation: &gen, Digest: b.Digest, Plugin: p.Digest, Enabled: true, SlotValues: Values{"compact": true}, Values: Values{"message": "hello"}}
 	if duplicate, err := m.commitPlugin(t.Context(), 0, edit, p, data); err != nil || duplicate.Generation != 0 || len(duplicate.Packages) != 1 {
@@ -142,5 +152,94 @@ func TestExamplePlugin(t *testing.T) {
 	view, err := m.Plugins(edit)
 	if err != nil || view.Generation != 1 || !view.Config.Bindings[p.Digest].Enabled || m.Overview().Revision != 0 {
 		t.Fatalf("reload: %+v %v", view, err)
+	}
+	other := Manager{dir: t.TempDir()}
+	if _, err = f.Seek(0, 0); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = other.install(&snapshot{}, f); err != nil {
+		t.Fatal(err)
+	}
+	if err = other.cachePlugin(p, data[:len(data)-1]); !errors.Is(err, ErrInvalid) {
+		t.Fatal("accepted corrupted archive")
+	}
+	if err = other.cachePlugin(p, data); err != nil {
+		t.Fatal(err)
+	}
+	syncPeer := func() {
+		t.Helper()
+		if err := other.reload(t.Context()); err != nil || other.Overview().Fallback || other.Status().SettingsHash != m.Overview().SettingsHash {
+			t.Fatalf("sync: %+v %v", other.Status(), err)
+		}
+	}
+	syncPeer()
+	for _, asset := range append([]string{p.Entry}, p.Styles...) {
+		resp := httptest.NewRecorder()
+		other.ServeHTTP(resp, httptest.NewRequest("GET", "/site-assets/"+p.Digest+"/"+asset, nil))
+		if resp.Code != 200 || resp.Body.Len() == 0 {
+			t.Fatalf("not staged: %s", asset)
+		}
+	}
+	change := func(action, digest string) {
+		t.Helper()
+		if err := m.commit(t.Context(), 0, m.Overview().Generation, action, digest, nil, nil); err != nil {
+			t.Fatal(err)
+		}
+		syncPeer()
+	}
+	change("activate", b.Digest)
+	first := string(other.Current().PublishedSlots)
+	if !strings.Contains(first, "hello") || !strings.Contains(first, p.Digest) || !strings.Contains(first, "notice.css") {
+		t.Fatal(first)
+	}
+	update := func(enabled bool, message string) {
+		t.Helper()
+		gen = m.Overview().Generation
+		edit.Enabled = enabled
+		edit.Values["message"] = message
+		if _, err = m.commitPlugin(t.Context(), 0, edit, Plugin{}, nil); err != nil {
+			t.Fatal(err)
+		}
+		syncPeer()
+	}
+	update(true, "second")
+	if other.Status().Revision != 2 || !strings.Contains(string(other.Current().PublishedSlots), "second") {
+		t.Fatal("edit missing")
+	}
+	change("rollback", b.Digest)
+	restored, err := other.Plugins(edit)
+	if err != nil || string(other.Current().PublishedSlots) != first || restored.Config.Bindings[p.Digest].Values["message"] != "hello" {
+		t.Fatal("rollback lost plugin state")
+	}
+	update(false, "hello")
+	update(false, "draft")
+	if other.Status().Revision != 4 || len(other.Current().PublishedSlots) != 0 {
+		t.Fatal("disabled change went live")
+	}
+	change("rollback", b.Digest)
+	change("activate", Builtin)
+	if other.Current() != nil {
+		t.Fatal("plugin leaked to builtin")
+	}
+	change("activate", b.Digest)
+	if string(other.Current().PublishedSlots) != first {
+		t.Fatal("switch lost plugin")
+	}
+	// Simulate a cold node with a valid release but no local plugin cache.
+	failed := *m.live.Load()
+	failed.Fallback = true
+	failed.current = nil
+	failed.status.Error = "activePlugin"
+	failed.status.PluginAssets = nil
+	failed.status.Missing = []string{p.Digest}
+	m.live.Store(&failed)
+	gen = failed.Generation
+	edit.Enabled = true
+	if _, err = m.commitPlugin(t.Context(), 0, edit, Plugin{}, nil); !errors.Is(err, ErrPluginPending) {
+		t.Fatalf("allowed unavailable asset: %v", err)
+	}
+	update(false, "hello")
+	if m.Overview().Fallback || m.Current() == nil || len(m.Current().PublishedSlots) != 0 {
+		t.Fatal("cannot recover by disabling missing plugin")
 	}
 }

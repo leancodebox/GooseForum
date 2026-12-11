@@ -28,6 +28,7 @@ const Builtin = "default"
 var ErrInvalid = errors.New("invalid theme package")
 
 type Package struct {
+	HasSlots      bool   `json:"hasSlots,omitempty"`
 	HasFields     bool   `json:"hasFields,omitempty"`
 	NeedsSetup    bool   `json:"needsSetup,omitempty"`
 	InvalidFields bool   `json:"invalidFields,omitempty"`
@@ -139,7 +140,7 @@ func (m *Manager) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		// Another node may already have emitted HTML for a staged release.
 		digest, _, ok := strings.Cut(strings.TrimPrefix(r.URL.Path, "/site-assets/"), "/")
-		if ok && validDigest(digest) && slices.ContainsFunc(s.Packages, func(p Package) bool { return p.Digest == digest }) {
+		if ok && validDigest(digest) && (slices.Contains(s.status.PluginAssets, digest) || slices.ContainsFunc(s.Packages, func(p Package) bool { return p.Digest == digest })) {
 			b := Bundle{Prefix: "/site-assets/" + digest + "/", dir: filepath.Join(m.dir, digest)}
 			b.ServeHTTP(w, r)
 			return

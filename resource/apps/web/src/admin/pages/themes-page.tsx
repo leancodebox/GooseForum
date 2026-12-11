@@ -220,6 +220,7 @@ function ThemeSync({ api, locale, catalog, onChange }: {
           <div className="min-w-0 wrap-anywhere">{node.name} <code className="text-xs text-muted-foreground">{node.instanceId.slice(0, 8)}</code></div>
           {theme && <div className="text-xs text-muted-foreground wrap-anywhere">{theme.id} {theme.version} · r{theme.revision} · {t('themeAssets')} {theme.ready}/{theme.total}
             {theme.generation !== catalog.generation && ' · ' + t('themePending')}
+            {' · ' + t('plugins') + ' ' + (theme.pluginRuntime ? theme.pluginAssets?.length ?? 0 : t('notAvailable'))}
             {!theme.profiles && catalog.settingsHash && ' · ' + t('notAvailable')}
           </div>}
           <Badge variant={theme?.error || node.state === 'lost' ? 'destructive' : 'secondary'}>{state[node.state]} {theme?.error}</Badge>
