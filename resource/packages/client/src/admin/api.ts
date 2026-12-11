@@ -20,6 +20,15 @@ export function createAdminApi(http: GooseHttpClient): GooseAdminApi {
       },
       profile: digest => http.request('/api/admin/appearance/profile?digest=' + encodeURIComponent(digest)),
       saveProfile: input => post(http, '/api/admin/appearance/profile', input),
+      plugins: digest => http.request('/api/admin/appearance/plugins?digest=' + encodeURIComponent(digest)),
+      installPlugin(digest, generation, file) {
+        const body = new FormData()
+        body.append('file', file)
+        body.append('digest', digest)
+        body.append('generation', String(generation))
+        return http.request('/api/admin/appearance/plugins/install', { method: 'POST', body })
+      },
+      savePlugin: edit => post(http, '/api/admin/appearance/plugins', edit),
       change: (action, digest, generation, previousRevision) => post(http, '/api/admin/appearance/' + action, { digest, generation, previousRevision }),
     },
     storage: {

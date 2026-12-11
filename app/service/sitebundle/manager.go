@@ -204,7 +204,7 @@ func (m *Manager) unpack(reader io.Reader, c Catalog, expected string) (*Bundle,
 			return nil, err
 		}
 		defer os.RemoveAll(stage)
-		if err = extract(data, stage); err != nil {
+		if err = extract(data, stage, "theme.json"); err != nil {
 			return nil, err
 		}
 		b, err = readBundle(stage, digest)
@@ -255,7 +255,7 @@ func (m *Manager) install(s *snapshot, reader io.Reader) (*Bundle, error) {
 	if err != nil {
 		return nil, err
 	}
-	if b.InvalidFields {
+	if b.InvalidFields || b.InvalidSlots {
 		return nil, ErrInvalid
 	}
 	if !slices.ContainsFunc(s.Packages, func(p Package) bool { return p.Digest == b.Digest }) {
@@ -349,6 +349,10 @@ func (m *Manager) commit(ctx context.Context, userID, generation uint64, action,
 		update.Releases = []themecatalog.Release{initial}
 	}
 	next.Generation++
+	return m.persist(&next, generation, update)
+}
+
+func (m *Manager) persist(next *snapshot, generation uint64, update themecatalog.Update) error {
 	// Fallback describes this process, not the requested release.
 	stored := next.Catalog
 	stored.Fallback = false
@@ -359,7 +363,7 @@ func (m *Manager) commit(ctx context.Context, userID, generation uint64, action,
 	if err = update.Save(generation, string(data)); err != nil {
 		return err
 	}
-	next.status.observe(&next)
-	m.live.Store(&next)
+	next.status.observe(next)
+	m.live.Store(next)
 	return nil
 }

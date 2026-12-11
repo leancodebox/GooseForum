@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { RefreshCw, RotateCcw, Settings, Trash2, Upload } from 'lucide-react'
 import { ThemeSettings } from './theme-settings'
+import { ThemePlugins } from './theme-plugins'
 import type { GooseAdminApi } from '@gooseforum/client'
 import type { AuthLocale } from '@gooseforum/runtime/i18n/auth'
 import { Badge } from '@gooseforum/ui/components/badge'
@@ -19,6 +20,7 @@ type Action = { kind: 'install' } | { kind: 'activate' | 'remove'; theme: Theme 
 export default function ThemesPage({ api, locale }: { api: GooseAdminApi; locale: AuthLocale }) {
   const t = createAdminText(locale)
   const [catalog, setCatalog] = useState<Catalog>()
+  const [plugins, setPlugins] = useState<Theme>()
   const [action, setAction] = useState<Action>()
   const [editing, setEditing] = useState(() => new URLSearchParams(window.location.search).get('digest'))
   const target = catalog?.packages.find(p => p.digest === editing && p.hasFields)
@@ -108,6 +110,9 @@ export default function ThemesPage({ api, locale }: { api: GooseAdminApi; locale
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="ghost" onClick={() => setPlugins(theme)}>
+              {t('plugins')} <Badge variant="secondary">Beta</Badge>
+            </Button>
             {theme.invalidFields && <Badge variant="destructive">{t('themeInvalid')}</Badge>}
             {theme.hasFields && <Button size="sm" variant="outline" disabled={catalog.fallback} onClick={() => edit(theme.digest)}>
               <Settings />{theme.needsSetup ? t('themeSetup') : t('settings')}
@@ -124,6 +129,7 @@ export default function ThemesPage({ api, locale }: { api: GooseAdminApi; locale
         </li>
       })}
     </ul>}
+    {plugins && <ThemePlugins api={api} t={t} theme={plugins} close={() => setPlugins(undefined)} onChange={setCatalog} />}
     {catalog && target && <ThemeSettings api={api} t={t} catalog={catalog} theme={target} close={next => {
       if (next) setCatalog(next)
       edit(null)

@@ -115,6 +115,52 @@ func SaveThemeProfile(c *gin.Context) {
 	c.JSON(result.Code, result.Data)
 }
 
+func ThemePlugins(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	var e sitebundle.PluginEdit
+	var view sitebundle.PluginView
+	var err error
+	if c.Request.Method == "GET" {
+		e.Digest = c.Query("digest")
+		view, err = sitebundle.Site.Plugins(e)
+	} else {
+		var data []byte
+		if path.Base(c.FullPath()) == "install" {
+			c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, sitebundle.MaxSize+(1<<20))
+			file, _, openErr := c.Request.FormFile("file")
+			if openErr != nil {
+				c.JSON(400, component.FailDataCode(component.MessageRequestInvalidParams, nil))
+				return
+			}
+			defer file.Close()
+			e.Digest = c.PostForm("digest")
+			gen, parseErr := strconv.ParseUint(c.PostForm("generation"), 10, 64)
+			if parseErr != nil {
+				c.JSON(400, component.FailDataCode(component.MessageRequestInvalidParams, nil))
+				return
+			}
+			e.Generation = &gen
+			data, err = io.ReadAll(io.LimitReader(file, sitebundle.MaxSize+1))
+		} else {
+			err = jsonv2.UnmarshalRead(http.MaxBytesReader(c.Writer, c.Request.Body, 256<<10), &e, jsonv2.RejectUnknownMembers(true))
+		}
+		if err != nil || e.Generation == nil {
+			c.JSON(400, component.FailDataCode(component.MessageRequestInvalidParams, nil))
+			return
+		}
+		view, err = sitebundle.ChangePlugin(c.Request.Context(), c.GetUint64("userId"), e, data)
+		if err == nil {
+			slog.Info("theme plugin change", "user", c.GetUint64("userId"), "theme", e.Digest, "generation", view.Generation)
+		}
+	}
+	if err != nil {
+		response := themeResult(c, sitebundle.Catalog{}, err)
+		c.JSON(response.Code, response.Data)
+		return
+	}
+	c.JSON(200, component.SuccessData(view))
+}
+
 func themeResult(c *gin.Context, catalog sitebundle.Catalog, err error) component.Response {
 	var field *sitebundle.FieldError
 	switch {

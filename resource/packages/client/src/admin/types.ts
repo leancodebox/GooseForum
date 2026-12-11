@@ -411,6 +411,34 @@ export interface ThemeProfile {
   digest: string
   values: ThemeValues
 }
+export interface PluginSlot {
+  id: string
+  name: string
+  contract: number
+  fields?: ThemeField[]
+}
+export interface ThemePlugin extends PluginSlot {
+  slot: string
+  version: string
+  digest: string
+}
+export interface PluginView {
+  generation: number
+  slots: PluginSlot[] | null
+  packages: ThemePlugin[] | null
+  config: {
+    slots: Record<string, ThemeValues>
+    bindings: Record<string, { enabled: boolean; values: ThemeValues }>
+  }
+}
+export interface PluginEdit {
+  generation: number
+  digest: string
+  plugin: string
+  enabled: boolean
+  values: ThemeValues
+  slotValues: ThemeValues
+}
 export interface ThemeCatalog {
   settingsHash?: string
   previousRevision?: number
@@ -428,6 +456,9 @@ export interface GooseAdminApi {
     resync(): Promise<ThemeCatalog>
     install(file: File, generation: number): Promise<ThemeCatalog>
     profile(digest: string): Promise<ThemeProfile>
+    plugins(digest: string): Promise<PluginView>
+    installPlugin(digest: string, generation: number, file: File): Promise<PluginView>
+    savePlugin(edit: PluginEdit): Promise<PluginView>
     saveProfile(input: Pick<ThemeProfile, 'digest' | 'generation' | 'values'> & { mode: 'save' | 'publish' }): Promise<ThemeCatalog>
     change(action: 'activate' | 'rollback' | 'remove', digest: string, generation: number, previousRevision?: number): Promise<ThemeCatalog>
   }

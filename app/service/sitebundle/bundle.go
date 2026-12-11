@@ -29,6 +29,8 @@ type Manifest struct {
 }
 
 type Bundle struct {
+	Slots        []Slot
+	InvalidSlots bool
 	Manifest
 	Fields        []Field
 	InvalidFields bool
@@ -81,6 +83,7 @@ func readBundle(dir, digest string) (*Bundle, error) {
 	}
 	fields, ok := parseFields(data)
 	b.Fields, b.InvalidFields = fields, !ok
+	b.Slots, b.InvalidSlots = parseSlots(data)
 	b.Settings = json.RawMessage("{}")
 	return b, nil
 }
@@ -89,7 +92,7 @@ func validAsset(name string) bool {
 	return fs.ValidPath(name) && assetPattern.MatchString(name)
 }
 
-func extract(data []byte, dir string) error {
+func extract(data []byte, dir, manifest string) error {
 	archive, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 	if err != nil || len(archive.File) > 2000 {
 		return ErrInvalid
@@ -100,11 +103,11 @@ func extract(data []byte, dir string) error {
 		if f.FileInfo().IsDir() && fs.ValidPath(strings.TrimSuffix(name, "/")) && strings.HasPrefix(name, "assets/") {
 			continue
 		}
-		if !f.Mode().IsRegular() || (name != "theme.json" && !validAsset(name)) {
+		if !f.Mode().IsRegular() || (name != manifest && !validAsset(name)) {
 			return ErrInvalid
 		}
 		limit := remaining
-		if name == "theme.json" {
+		if name == manifest {
 			limit = min(limit, 256<<10)
 		}
 		if f.UncompressedSize64 > uint64(limit) {

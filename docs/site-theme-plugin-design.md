@@ -1,5 +1,13 @@
 # 主站主题包与主题专属插件
 
+## P6.2 插件管理 Beta
+
+在 resource/ 运行 `pnpm build:theme`，到 /admin/themes 安装 dist/official-site.zip 0.3.0，进入该版本的「插件 Beta」安装 dist/notice.zip。点击「设置」，填写公告、勾选启用并保存，重新打开检查状态。示例源码见 [notice](../resource/examples/notice/plugin.json)。内嵌版没有插件点。无需切换线上主题即可测试。
+
+本阶段只管理声明和启停意图，不执行插件脚本。管理接口在 /api/admin/appearance 下：GET plugins?digest=主题摘要，POST plugins/install 使用 multipart 的 digest、generation、file，POST plugins 使用 JSON 的 digest、generation、plugin（插件摘要）、enabled、slotValues、values。插件包走私有附件存储，site_theme_plugins 按主题 ID 保存目录，按主题摘要隔离位置和插件设置；管理写入推进 generation 并广播，线上 revision 不变。插件资源分发、发布快照与加载留给 P6.3。
+
+每主题最多 64 个插件包，单位置同时启用一个，multiple 暂不开放多选。不同主题的包拒绝安装。位置或协议不兼容时列入待处理，不能启用。下文面向完整方案，未交付部分以阶段范围为准。
+
 ## 当前可用的主题管理（P0～P5）
 
 在 resource/ 执行 `pnpm build:theme`（需要 zip 命令），产物为 `resource/dist/official-site.zip`。常规 `pnpm build` 仍生成随 Go 发布的官方资源。管理员进入 /admin/themes 安装 ZIP 后单独启用，下一次整页加载即可看到新主题。可回滚到上一次发布，或选择官方内嵌主题。使用中和回滚目标受删除保护。删除从目录移除记录，磁盘包保留供后续清理。

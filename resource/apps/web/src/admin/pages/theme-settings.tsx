@@ -92,7 +92,7 @@ export function ThemeSettings({ api, catalog, theme, t, close }: {
   </Dialog>
 }
 
-function Fields({ fields, values, onChange, prefix = '', invalid, upload, t }: {
+export function Fields({ fields, values, onChange, prefix = '', invalid, upload, t }: {
   fields: ThemeField[]
   values: ThemeValues
   onChange: (values: ThemeValues) => void

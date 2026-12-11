@@ -59,7 +59,23 @@ func Published(revision uint64) (Release, error) {
 	return row, err
 }
 
+type Plugins struct {
+	Theme string `gorm:"primaryKey;size:64"`
+	Data  string `gorm:"size:4194304;not null"`
+}
+
+func (Plugins) TableName() string { return "site_theme_plugins" }
+func PluginData(theme string) (string, error) {
+	var row Plugins
+	err := dbconnect.Connect().Where("theme = ?", theme).Take(&row).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return "{}", nil
+	}
+	return row.Data, err
+}
+
 type Update struct {
+	Plugins  *Plugins
 	Profile  *Profile
 	Remove   string
 	Releases []Release
@@ -72,6 +88,11 @@ func (u Update) Save(expected uint64, catalog string) error {
 		}
 		if u.Remove != "" {
 			return db.Where("digest = ?", u.Remove).Delete(&Profile{}).Error
+		}
+		if u.Plugins != nil {
+			if err := db.Clauses(clause.OnConflict{UpdateAll: true}).Create(u.Plugins).Error; err != nil {
+				return err
+			}
 		}
 		if u.Profile != nil {
 			if err := db.Clauses(clause.OnConflict{UpdateAll: true}).Create(u.Profile).Error; err != nil {

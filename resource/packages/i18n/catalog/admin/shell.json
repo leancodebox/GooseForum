@@ -1022,6 +1022,138 @@
       "fr": {"text":"Ouvrir le site","sourceRevision":"519509d0bc4a6916223d9c07697e8ab271c37b97f95fa093ac89cc067a28ff8b","reviewed":true}
     }
   },
+  "pluginBusy": {
+    "source": "此位置或插件已启用其他版本",
+    "context": "主题设置",
+    "translations": {
+      "en": {"text":"Slot or plugin already in use","sourceRevision":"542f8c58f3f6757eafb06273c858ea593876812d2071be37fb3d2f2cc305ee60","reviewed":true},
+      "ja": {"text":"この枠またはプラグインは使用中です","sourceRevision":"542f8c58f3f6757eafb06273c858ea593876812d2071be37fb3d2f2cc305ee60","reviewed":true},
+      "it": {"text":"Spazio o plugin già in uso","sourceRevision":"542f8c58f3f6757eafb06273c858ea593876812d2071be37fb3d2f2cc305ee60","reviewed":true},
+      "ru": {"text":"Слот или плагин уже используется","sourceRevision":"542f8c58f3f6757eafb06273c858ea593876812d2071be37fb3d2f2cc305ee60","reviewed":true},
+      "ko": {"text":"슬롯 또는 플러그인 사용 중","sourceRevision":"542f8c58f3f6757eafb06273c858ea593876812d2071be37fb3d2f2cc305ee60","reviewed":true},
+      "fr": {"text":"Emplacement ou extension déjà utilisé","sourceRevision":"542f8c58f3f6757eafb06273c858ea593876812d2071be37fb3d2f2cc305ee60","reviewed":true}
+    }
+  },
+  "pluginContract": {
+    "source": "插件点协议版本不匹配",
+    "context": "主题设置",
+    "translations": {
+      "en": {"text":"Slot contract mismatch","sourceRevision":"b5a56bb613280d993487bff4bdc45ff6b3e33b5d132e632ccffc847be52bfde5","reviewed":true},
+      "ja": {"text":"枠の契約バージョンが異なります","sourceRevision":"b5a56bb613280d993487bff4bdc45ff6b3e33b5d132e632ccffc847be52bfde5","reviewed":true},
+      "it": {"text":"Contratto dello spazio incompatibile","sourceRevision":"b5a56bb613280d993487bff4bdc45ff6b3e33b5d132e632ccffc847be52bfde5","reviewed":true},
+      "ru": {"text":"Версия контракта не совпадает","sourceRevision":"b5a56bb613280d993487bff4bdc45ff6b3e33b5d132e632ccffc847be52bfde5","reviewed":true},
+      "ko": {"text":"슬롯 규약 버전 불일치","sourceRevision":"b5a56bb613280d993487bff4bdc45ff6b3e33b5d132e632ccffc847be52bfde5","reviewed":true},
+      "fr": {"text":"Version du contrat incompatible","sourceRevision":"b5a56bb613280d993487bff4bdc45ff6b3e33b5d132e632ccffc847be52bfde5","reviewed":true}
+    }
+  },
+  "pluginEmpty": {
+    "source": "此主题未开放插件点",
+    "context": "主题设置",
+    "translations": {
+      "en": {"text":"No plugin slots in this theme","sourceRevision":"726736deb0430915fef1fd67f8b88338bb11921464eb552c90eb029e61f5c4b7","reviewed":true},
+      "ja": {"text":"このテーマにはプラグイン枠がありません","sourceRevision":"726736deb0430915fef1fd67f8b88338bb11921464eb552c90eb029e61f5c4b7","reviewed":true},
+      "it": {"text":"Questo tema non ha spazi per plugin","sourceRevision":"726736deb0430915fef1fd67f8b88338bb11921464eb552c90eb029e61f5c4b7","reviewed":true},
+      "ru": {"text":"В этой теме нет слотов для плагинов","sourceRevision":"726736deb0430915fef1fd67f8b88338bb11921464eb552c90eb029e61f5c4b7","reviewed":true},
+      "ko": {"text":"이 테마에는 플러그인 슬롯이 없습니다","sourceRevision":"726736deb0430915fef1fd67f8b88338bb11921464eb552c90eb029e61f5c4b7","reviewed":true},
+      "fr": {"text":"Aucun emplacement dans ce thème","sourceRevision":"726736deb0430915fef1fd67f8b88338bb11921464eb552c90eb029e61f5c4b7","reviewed":true}
+    }
+  },
+  "pluginEnable": {
+    "source": "启用插件",
+    "context": "主题设置",
+    "translations": {
+      "en": {"text":"Enable plugin","sourceRevision":"f47edb8f50082892ffa1a98ac625563430a3aa4552ee06ca82c0f8f694f8bf14","reviewed":true},
+      "ja": {"text":"プラグインを有効にする","sourceRevision":"f47edb8f50082892ffa1a98ac625563430a3aa4552ee06ca82c0f8f694f8bf14","reviewed":true},
+      "it": {"text":"Attiva plugin","sourceRevision":"f47edb8f50082892ffa1a98ac625563430a3aa4552ee06ca82c0f8f694f8bf14","reviewed":true},
+      "ru": {"text":"Включить плагин","sourceRevision":"f47edb8f50082892ffa1a98ac625563430a3aa4552ee06ca82c0f8f694f8bf14","reviewed":true},
+      "ko": {"text":"플러그인 활성화","sourceRevision":"f47edb8f50082892ffa1a98ac625563430a3aa4552ee06ca82c0f8f694f8bf14","reviewed":true},
+      "fr": {"text":"Activer l’extension","sourceRevision":"f47edb8f50082892ffa1a98ac625563430a3aa4552ee06ca82c0f8f694f8bf14","reviewed":true}
+    }
+  },
+  "pluginInstall": {
+    "source": "安装插件",
+    "context": "主题设置",
+    "translations": {
+      "en": {"text":"Install plugin","sourceRevision":"4998608eccfe5371f0e2aa7775d9f7845941bddc589e3a02f2591b23668c5360","reviewed":true},
+      "ja": {"text":"プラグインをインストール","sourceRevision":"4998608eccfe5371f0e2aa7775d9f7845941bddc589e3a02f2591b23668c5360","reviewed":true},
+      "it": {"text":"Installa plugin","sourceRevision":"4998608eccfe5371f0e2aa7775d9f7845941bddc589e3a02f2591b23668c5360","reviewed":true},
+      "ru": {"text":"Установить плагин","sourceRevision":"4998608eccfe5371f0e2aa7775d9f7845941bddc589e3a02f2591b23668c5360","reviewed":true},
+      "ko": {"text":"플러그인 설치","sourceRevision":"4998608eccfe5371f0e2aa7775d9f7845941bddc589e3a02f2591b23668c5360","reviewed":true},
+      "fr": {"text":"Installer une extension","sourceRevision":"4998608eccfe5371f0e2aa7775d9f7845941bddc589e3a02f2591b23668c5360","reviewed":true}
+    }
+  },
+  "pluginInvalid": {
+    "source": "插件包无效",
+    "context": "主题设置",
+    "translations": {
+      "en": {"text":"Invalid plugin package","sourceRevision":"2c3819f24355b8e61f84a421d97ab2d1fe50a834d9faf9b97855fa8d74e53669","reviewed":true},
+      "ja": {"text":"無効なプラグインパッケージ","sourceRevision":"2c3819f24355b8e61f84a421d97ab2d1fe50a834d9faf9b97855fa8d74e53669","reviewed":true},
+      "it": {"text":"Pacchetto plugin non valido","sourceRevision":"2c3819f24355b8e61f84a421d97ab2d1fe50a834d9faf9b97855fa8d74e53669","reviewed":true},
+      "ru": {"text":"Недопустимый пакет плагина","sourceRevision":"2c3819f24355b8e61f84a421d97ab2d1fe50a834d9faf9b97855fa8d74e53669","reviewed":true},
+      "ko": {"text":"잘못된 플러그인 패키지","sourceRevision":"2c3819f24355b8e61f84a421d97ab2d1fe50a834d9faf9b97855fa8d74e53669","reviewed":true},
+      "fr": {"text":"Paquet d’extension invalide","sourceRevision":"2c3819f24355b8e61f84a421d97ab2d1fe50a834d9faf9b97855fa8d74e53669","reviewed":true}
+    }
+  },
+  "pluginPending": {
+    "source": "待处理",
+    "context": "主题设置",
+    "translations": {
+      "en": {"text":"Pending","sourceRevision":"ea83587509c8d4f1c00c87d71b02b849db4a33cd187efb2a653365fe2d1d9257","reviewed":true},
+      "ja": {"text":"保留中","sourceRevision":"ea83587509c8d4f1c00c87d71b02b849db4a33cd187efb2a653365fe2d1d9257","reviewed":true},
+      "it": {"text":"In sospeso","sourceRevision":"ea83587509c8d4f1c00c87d71b02b849db4a33cd187efb2a653365fe2d1d9257","reviewed":true},
+      "ru": {"text":"Ожидают","sourceRevision":"ea83587509c8d4f1c00c87d71b02b849db4a33cd187efb2a653365fe2d1d9257","reviewed":true},
+      "ko": {"text":"대기 중","sourceRevision":"ea83587509c8d4f1c00c87d71b02b849db4a33cd187efb2a653365fe2d1d9257","reviewed":true},
+      "fr": {"text":"En attente","sourceRevision":"ea83587509c8d4f1c00c87d71b02b849db4a33cd187efb2a653365fe2d1d9257","reviewed":true}
+    }
+  },
+  "pluginSlot": {
+    "source": "插件点不存在",
+    "context": "主题设置",
+    "translations": {
+      "en": {"text":"Missing slot","sourceRevision":"ec2c35b4da2d66cd48763452578f247e8fc9f1b862e754b9428489c0fc51c848","reviewed":true},
+      "ja": {"text":"プラグイン枠がありません","sourceRevision":"ec2c35b4da2d66cd48763452578f247e8fc9f1b862e754b9428489c0fc51c848","reviewed":true},
+      "it": {"text":"Spazio mancante","sourceRevision":"ec2c35b4da2d66cd48763452578f247e8fc9f1b862e754b9428489c0fc51c848","reviewed":true},
+      "ru": {"text":"Слот отсутствует","sourceRevision":"ec2c35b4da2d66cd48763452578f247e8fc9f1b862e754b9428489c0fc51c848","reviewed":true},
+      "ko": {"text":"슬롯 없음","sourceRevision":"ec2c35b4da2d66cd48763452578f247e8fc9f1b862e754b9428489c0fc51c848","reviewed":true},
+      "fr": {"text":"Emplacement absent","sourceRevision":"ec2c35b4da2d66cd48763452578f247e8fc9f1b862e754b9428489c0fc51c848","reviewed":true}
+    }
+  },
+  "pluginStage": {
+    "source": "仅保存配置，主站暂不加载插件。",
+    "context": "主题设置",
+    "translations": {
+      "en": {"text":"Configuration only. Plugins do not run on the site yet.","sourceRevision":"70c594232f1bac145899478829e548ccd3e73931735e290c4dd7123dd0ae24b6","reviewed":true},
+      "ja": {"text":"設定のみ保存します。サイトではまだ実行されません。","sourceRevision":"70c594232f1bac145899478829e548ccd3e73931735e290c4dd7123dd0ae24b6","reviewed":true},
+      "it": {"text":"Solo configurazione. I plugin non sono ancora eseguiti sul sito.","sourceRevision":"70c594232f1bac145899478829e548ccd3e73931735e290c4dd7123dd0ae24b6","reviewed":true},
+      "ru": {"text":"Только настройки. Плагины пока не запускаются на сайте.","sourceRevision":"70c594232f1bac145899478829e548ccd3e73931735e290c4dd7123dd0ae24b6","reviewed":true},
+      "ko": {"text":"설정만 저장합니다. 사이트에서는 아직 실행되지 않습니다.","sourceRevision":"70c594232f1bac145899478829e548ccd3e73931735e290c4dd7123dd0ae24b6","reviewed":true},
+      "fr": {"text":"Configuration uniquement. Les extensions ne sont pas encore exécutées.","sourceRevision":"70c594232f1bac145899478829e548ccd3e73931735e290c4dd7123dd0ae24b6","reviewed":true}
+    }
+  },
+  "pluginTheme": {
+    "source": "所属主题不匹配",
+    "context": "主题设置",
+    "translations": {
+      "en": {"text":"Theme mismatch","sourceRevision":"fd4043887cf662c6835e6e023d04808d42839a3ef8e5475909ac75cd800e20e8","reviewed":true},
+      "ja": {"text":"テーマが一致しません","sourceRevision":"fd4043887cf662c6835e6e023d04808d42839a3ef8e5475909ac75cd800e20e8","reviewed":true},
+      "it": {"text":"Tema non corrispondente","sourceRevision":"fd4043887cf662c6835e6e023d04808d42839a3ef8e5475909ac75cd800e20e8","reviewed":true},
+      "ru": {"text":"Тема не совпадает","sourceRevision":"fd4043887cf662c6835e6e023d04808d42839a3ef8e5475909ac75cd800e20e8","reviewed":true},
+      "ko": {"text":"테마 불일치","sourceRevision":"fd4043887cf662c6835e6e023d04808d42839a3ef8e5475909ac75cd800e20e8","reviewed":true},
+      "fr": {"text":"Thème incompatible","sourceRevision":"fd4043887cf662c6835e6e023d04808d42839a3ef8e5475909ac75cd800e20e8","reviewed":true}
+    }
+  },
+  "plugins": {
+    "source": "插件",
+    "context": "主题设置",
+    "translations": {
+      "en": {"text":"Plugins","sourceRevision":"65482cef7d8d4dbf047efd09b74c1c54bf317c02afce1b076fe45aa33985fbe6","reviewed":true},
+      "ja": {"text":"プラグイン","sourceRevision":"65482cef7d8d4dbf047efd09b74c1c54bf317c02afce1b076fe45aa33985fbe6","reviewed":true},
+      "it": {"text":"Plugin","sourceRevision":"65482cef7d8d4dbf047efd09b74c1c54bf317c02afce1b076fe45aa33985fbe6","reviewed":true},
+      "ru": {"text":"Плагины","sourceRevision":"65482cef7d8d4dbf047efd09b74c1c54bf317c02afce1b076fe45aa33985fbe6","reviewed":true},
+      "ko": {"text":"플러그인","sourceRevision":"65482cef7d8d4dbf047efd09b74c1c54bf317c02afce1b076fe45aa33985fbe6","reviewed":true},
+      "fr": {"text":"Extensions","sourceRevision":"65482cef7d8d4dbf047efd09b74c1c54bf317c02afce1b076fe45aa33985fbe6","reviewed":true}
+    }
+  },
   "posting": {
     "source": "发帖",
     "translations": {

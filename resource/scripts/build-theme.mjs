@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { glob, readFile, rename, rm, utimes, writeFile } from 'node:fs/promises'
+import { glob, mkdir, readFile, rename, rm, utimes, writeFile } from 'node:fs/promises'
 
 const dir = new URL('../dist/theme/', import.meta.url)
 const manifest = JSON.parse(await readFile(new URL('.vite/manifest.json', dir), 'utf8'))
@@ -19,6 +19,9 @@ const theme = {
   styles: [stylesheet, ...(entry.css ?? [])],
   useSiteColors: true,
   fields: [{ key: 'footerNote', type: 'text', label: '侧栏页脚附言', maxLength: 100 }],
+  slots: [{ id: 'sidebar', name: '侧栏', contract: 1, fields: [
+    { key: 'compact', type: 'switch', label: '紧凑布局', default: false },
+  ] }],
 }
 await writeFile(new URL('theme.json', dir), JSON.stringify(theme, null, 2) + '\n')
 const archive = new URL('../official-site.zip', dir)
@@ -35,3 +38,15 @@ execFileSync('zip', ['-q', '-X', '../official-site.tmp.zip', ...files], {
 })
 await rename(temporary, archive)
 console.log(archive.pathname)
+
+const plugin = new URL('../notice/', dir)
+await mkdir(new URL('assets/', plugin), { recursive: true })
+const pluginFiles = ['plugin.json', 'assets/notice.js']
+for (const file of pluginFiles) {
+  const target = new URL(file, plugin)
+  await writeFile(target, await readFile(new URL('../examples/notice/' + file, import.meta.url)))
+  await utimes(target, timestamp, timestamp)
+}
+await rm(new URL('../notice.zip', plugin), { force: true })
+execFileSync('zip', ['-q', '-X', '../notice.zip', ...pluginFiles], { cwd: plugin, env: { ...process.env, TZ: 'UTC' } })
+console.log(new URL('../notice.zip', plugin).pathname)

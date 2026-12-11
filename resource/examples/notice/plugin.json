@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "notice",
+  "name": "侧栏公告",
+  "version": "1.0.0",
+  "theme": "official-site",
+  "slot": "sidebar",
+  "contract": 1,
+  "entry": "assets/notice.js",
+  "fields": [
+    {"key": "message", "type": "textarea", "label": "公告内容", "required": true, "maxLength": 300}
+  ]
+}
