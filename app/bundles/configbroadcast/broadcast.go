@@ -33,17 +33,22 @@ var ErrRefresh = errors.New("configuration saved but local refresh failed")
 var ErrPublish = errors.New("configuration saved but cross-instance notification failed")
 
 type Domain struct {
-	topic  string
-	reload func(context.Context) error
-	gate   *semaphore.Weighted
+	timeout time.Duration
+	topic   string
+	reload  func(context.Context) error
+	gate    *semaphore.Weighted
 }
 
 func New(topic string, reload func(context.Context) error) *Domain {
-	return &Domain{topic: topic, reload: reload, gate: semaphore.NewWeighted(1)}
+	return NewWithTimeout(topic, reload, 5*time.Second)
+}
+
+func NewWithTimeout(topic string, reload func(context.Context) error, timeout time.Duration) *Domain {
+	return &Domain{topic: topic, reload: reload, gate: semaphore.NewWeighted(1), timeout: timeout}
 }
 
 func (d *Domain) Refresh(ctx context.Context) error {
-	load, cancel := context.WithTimeout(ctx, 5*time.Second)
+	load, cancel := context.WithTimeout(ctx, d.timeout)
 	defer cancel()
 	if err := d.gate.Acquire(load, 1); err != nil {
 		return err

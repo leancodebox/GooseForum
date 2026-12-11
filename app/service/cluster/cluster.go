@@ -15,6 +15,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/bundles/buildinfo"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/redisconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
+	"github.com/leancodebox/GooseForum/app/service/sitebundle"
 	"github.com/leancodebox/GooseForum/resource"
 	"github.com/redis/go-redis/v9"
 )
@@ -25,14 +26,15 @@ const (
 )
 
 type Node struct {
-	Protocol     int       `json:"protocol"`
-	InstanceID   string    `json:"instanceId"`
-	Name         string    `json:"name"`
-	Version      string    `json:"version"`
-	DeploymentID string    `json:"deploymentId"`
-	StartedAt    time.Time `json:"startedAt"`
-	State        string    `json:"state"`
-	AgeSeconds   *int64    `json:"ageSeconds,omitempty"`
+	Theme        *sitebundle.Status `json:"theme,omitempty"`
+	Protocol     int                `json:"protocol"`
+	InstanceID   string             `json:"instanceId"`
+	Name         string             `json:"name"`
+	Version      string             `json:"version"`
+	DeploymentID string             `json:"deploymentId"`
+	StartedAt    time.Time          `json:"startedAt"`
+	State        string             `json:"state"`
+	AgeSeconds   *int64             `json:"ageSeconds,omitempty"`
 }
 
 type Overview struct {
@@ -128,7 +130,9 @@ func (r *registry) report(state string) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
-	data, err := json.Marshal(r.local)
+	local := r.local
+	local.Theme = sitebundle.Site.Status()
+	data, err := json.Marshal(local)
 	if err == nil {
 		_, err = r.client.TxPipelined(ctx, func(p redis.Pipeliner) error {
 			p.HSet(ctx, r.key, r.local.InstanceID, data)
@@ -143,9 +147,29 @@ func (r *registry) report(state string) {
 
 func Nodes(ctx context.Context) Overview { return current.snapshot(ctx) }
 
+// Check only the candidate package. A missing unrelated theme must not block rollback.
+func (v Overview) ThemeReady(generation uint64, digest string) bool {
+	if v.Mode == "memory" || digest == sitebundle.Builtin {
+		return true
+	}
+	if v.Incomplete {
+		return false
+	}
+	for _, node := range v.Nodes {
+		if node.State != "ready" || node.InstanceID == v.InstanceID {
+			continue
+		}
+		if node.Theme == nil || node.Theme.Generation != generation || slices.Contains(node.Theme.Missing, digest) {
+			return false
+		}
+	}
+	return true
+}
+
 func (r *registry) snapshot(ctx context.Context) Overview {
 	r.mu.Lock()
 	local := r.local
+	local.Theme = sitebundle.Site.Status()
 	client, key, retry := r.client, r.key, r.retry
 	r.mu.Unlock()
 	view := Overview{Mode: "memory", InstanceID: local.InstanceID, ObservedAt: time.Now().UTC(), Nodes: []Node{local}}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { RotateCcw, Trash2, Upload } from 'lucide-react'
+import { RefreshCw, RotateCcw, Trash2, Upload } from 'lucide-react'
 import type { GooseAdminApi } from '@gooseforum/client'
 import type { AuthLocale } from '@gooseforum/runtime/i18n/auth'
 import { Badge } from '@gooseforum/ui/components/badge'
@@ -58,6 +58,7 @@ export default function ThemesPage({ api, locale }: { api: GooseAdminApi; locale
     } catch (cause) {
       const status = (cause as { status?: number }).status
       if (status === 409) setError(t('themeConflict'))
+      else if (status === 412) setError(t('themePending'))
       else if (status === 422 || status === 400 || status === 413) setError(t('themeInvalid'))
       else setError(t('saveFailed'))
     } finally {
@@ -66,7 +67,7 @@ export default function ThemesPage({ api, locale }: { api: GooseAdminApi; locale
   }
 
   const labels = { install: t('installTheme'), activate: t('activateTheme'), rollback: t('rollbackTheme'), remove: t('remove') }
-  const builtin = { id: 'default', name: t('builtInTheme'), version: '', digest: 'default' }
+  const builtin: Theme = { id: 'default', name: t('builtInTheme'), version: '', digest: 'default' }
   return <AdminPage className="min-w-0">
     <header className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-xl font-semibold">{t('siteThemes')}</h2>
@@ -87,7 +88,7 @@ export default function ThemesPage({ api, locale }: { api: GooseAdminApi; locale
               {theme.version && <span className="text-muted-foreground">{theme.version}</span>}
               {active && <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">{t('currentTheme')}</Badge>}
               {unavailable && <span role="alert" className="text-destructive">{t('themeInvalid')}</span>}
-              {catalog.fallback && theme === builtin && <Badge variant="secondary">{t('currentTheme')}</Badge>}
+              {!theme.shared && theme !== builtin && <span className="text-xs text-muted-foreground">{t('themeLegacy')}</span>}
               {previous && <Badge variant="secondary">{t('previousTheme')}</Badge>}
             </div>
             <div className="text-xs text-muted-foreground wrap-anywhere">
@@ -104,6 +105,7 @@ export default function ThemesPage({ api, locale }: { api: GooseAdminApi; locale
         </li>
       })}
     </ul>}
+    {catalog && <ThemeSync api={api} locale={locale} catalog={catalog} onChange={setCatalog} />}
     <Dialog open={!!action} onOpenChange={open => { if (!open && !busy) close() }}>
       {action && <DialogContent>
         <DialogHeader>
@@ -122,4 +124,75 @@ export default function ThemesPage({ api, locale }: { api: GooseAdminApi; locale
       </DialogContent>}
     </Dialog>
   </AdminPage>
+}
+
+type Nodes = Awaited<ReturnType<GooseAdminApi['dashboard']['nodes']>>
+
+function ThemeSync({ api, locale, catalog, onChange }: {
+  api: GooseAdminApi
+  locale: AuthLocale
+  catalog: Catalog
+  onChange: (next: Catalog) => void
+}) {
+  const t = createAdminText(locale)
+  const [report, setReport] = useState<Nodes>()
+  const [failed, setFailed] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
+  useEffect(() => {
+    let stopped = false
+    let timer: number
+    async function poll() {
+      try {
+        const nodes = await api.dashboard.nodes()
+        if (stopped) return
+        setReport(nodes)
+        setFailed(false)
+        if (nodes.nodes.some(node => node.theme && node.theme.generation > catalog.generation)) {
+          const fresh = await api.themes.list()
+          if (!stopped && fresh.generation > catalog.generation) onChange(fresh)
+        }
+      } catch {
+        if (!stopped) setFailed(true)
+      }
+      if (!stopped) timer = window.setTimeout(poll, 10000)
+    }
+    void poll()
+    return () => { stopped = true; window.clearTimeout(timer) }
+  }, [api, catalog, onChange])
+
+  async function resync() {
+    setRefreshing(true)
+    try {
+      onChange(await api.themes.resync())
+    } catch {
+      setFailed(true)
+    } finally {
+      setRefreshing(false)
+    }
+  }
+
+  return <section className="mt-2 space-y-2">
+    <div className="flex flex-wrap items-center gap-3">
+      <h3 className="font-semibold">{t('themeSync')}</h3>
+      <span className="text-xs text-muted-foreground">{t('themeTarget')} r{catalog.revision}</span>
+      <Button size="sm" variant="outline" className="ml-auto" disabled={refreshing} onClick={resync}>
+        <RefreshCw className={refreshing ? 'animate-spin' : undefined} />{t('themeRetry')}
+      </Button>
+    </div>
+    {failed && <p role="alert" className="text-sm text-destructive">{t('themeSyncFailed')}</p>}
+    {report?.incomplete && <p role="alert" className="text-sm text-destructive">{t('nodePartial')}</p>}
+    {report && !failed && <ul className="divide-y rounded-md border text-sm">
+      {report.nodes.map(node => {
+        const theme = node.theme
+        const applied = theme && theme.generation === catalog.generation && theme.revision === catalog.revision && theme.digest === catalog.active
+        const state = { starting: t('nodeStarting'), draining: t('nodeDraining'), stopped: t('nodeStopped'), lost: t('nodeLost'),
+          ready: theme?.error ? t('themeSyncFailed') : applied ? t('themeApplied') : t('themePending') }
+        return <li key={node.instanceId} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+          <div className="min-w-0 wrap-anywhere">{node.name} <code className="text-xs text-muted-foreground">{node.instanceId.slice(0, 8)}</code></div>
+          {theme && <div className="text-xs text-muted-foreground wrap-anywhere">{theme.id} {theme.version} · r{theme.revision} · {t('themeAssets')} {theme.ready}/{theme.total}</div>}
+          <Badge variant={theme?.error || node.state === 'lost' ? 'destructive' : 'secondary'}>{state[node.state]} {theme?.error}</Badge>
+        </li>
+      })}
+    </ul>}
+  </section>
 }

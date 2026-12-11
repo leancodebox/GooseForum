@@ -6,8 +6,28 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/leancodebox/GooseForum/app/internal/redistest"
+	"github.com/leancodebox/GooseForum/app/service/sitebundle"
 	"github.com/redis/go-redis/v9"
 )
+
+func TestThemeReady(t *testing.T) {
+	report := &sitebundle.Status{Generation: 5, Missing: []string{"candidate"}}
+	view := Overview{Mode: "redis", InstanceID: "a", Nodes: []Node{{InstanceID: "b", State: "ready", Theme: report}}}
+	if view.ThemeReady(5, "candidate") || view.ThemeReady(6, "previous") {
+		t.Fatal("accepted missing package or stale catalog")
+	}
+	if !view.ThemeReady(5, "previous") || !view.ThemeReady(6, sitebundle.Builtin) {
+		t.Fatal("blocked rollback")
+	}
+	view.Nodes[0].State = "stopped"
+	if !view.ThemeReady(5, "candidate") {
+		t.Fatal("stopped node blocked release")
+	}
+	view.Incomplete = true
+	if view.ThemeReady(5, "candidate") || !view.ThemeReady(5, sitebundle.Builtin) {
+		t.Fatal("incomplete cluster data must allow only built-in recovery")
+	}
+}
 
 func TestLocal(t *testing.T) {
 	r := registry{local: Node{State: "starting", InstanceID: "local"}}

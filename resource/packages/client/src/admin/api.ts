@@ -11,6 +11,7 @@ export function createAdminApi(http: GooseHttpClient): GooseAdminApi {
   return {
     themes: {
       list: () => http.request('/api/admin/appearance'),
+      resync: () => post(http, '/api/admin/appearance/resync'),
       install(file, generation) {
         const body = new FormData()
         body.append('generation', String(generation))

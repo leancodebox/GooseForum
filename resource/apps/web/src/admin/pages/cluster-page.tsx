@@ -68,6 +68,7 @@ export default function ClusterPage({ api, locale }: { api: GooseAdminApi; local
             <TableHead>{t('status')}</TableHead>
             {shared && <TableHead>{t('nodeHeartbeat')}</TableHead>}
             <TableHead>{t('nodeVersion')}</TableHead>
+            <TableHead>{t('themeSync')}</TableHead>
             <TableHead>{t('nodeStart')}</TableHead>
           </TableRow>
         </TableHeader>
@@ -95,6 +96,14 @@ export default function ClusterPage({ api, locale }: { api: GooseAdminApi; local
               <span className="text-muted-foreground lg:hidden">{t('nodeVersion')} </span>
               {node.version}
               <NodeID label={t('nodeDeployment')} value={node.deploymentId} />
+            </TableCell>
+            <TableCell className="whitespace-normal wrap-anywhere max-lg:col-span-2">
+              <span className="text-muted-foreground lg:hidden">{t('themeSync')} </span>
+              {node.theme ? <>
+                {node.theme.id} {node.theme.version} · r{node.theme.revision}
+                <div className="text-xs text-muted-foreground">{t('themeAssets')} {node.theme.ready}/{node.theme.total}</div>
+                {node.theme.error && <span className="text-xs text-destructive">{t('themeSyncFailed')} · {node.theme.error}</span>}
+              </> : '—'}
             </TableCell>
             <TableCell className="whitespace-normal tabular-nums max-lg:col-span-2">
               <span className="text-muted-foreground lg:hidden">{t('nodeStart')} </span>

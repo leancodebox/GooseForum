@@ -391,12 +391,13 @@ export interface ThemeCatalog {
   revision: number
   active: string
   previous: string
-  packages: Array<{ id: string; name: string; version: string; digest: string }>
+  packages: Array<{ id: string; name: string; version: string; digest: string; shared?: boolean }>
 }
 
 export interface GooseAdminApi {
   themes: {
     list(): Promise<ThemeCatalog>
+    resync(): Promise<ThemeCatalog>
     install(file: File, generation: number): Promise<ThemeCatalog>
     change(action: 'activate' | 'rollback' | 'remove', digest: string, generation: number): Promise<ThemeCatalog>
   }
@@ -422,6 +423,17 @@ export interface GooseAdminApi {
       incomplete: boolean
       observedAt: string
       nodes: Array<{
+        theme?: {
+          id: string
+          version?: string
+          digest: string
+          generation: number
+          target: number
+          revision: number
+          ready: number
+          total: number
+          error?: string
+        }
         instanceId: string
         name: string
         version: string

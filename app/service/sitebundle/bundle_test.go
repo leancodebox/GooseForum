@@ -2,9 +2,11 @@ package sitebundle
 
 import (
 	"archive/zip"
+	"bytes"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
@@ -19,11 +21,12 @@ func TestRollbackFromFallback(t *testing.T) {
 	t.Cleanup(func() { db.Delete(&themecatalog.Entity{}, 1) })
 	m := Manager{dir: t.TempDir()}
 	m.live.Store(&snapshot{Catalog: Catalog{Active: "missing", Previous: Builtin, Fallback: true}})
-	c, err := m.Change(0, "rollback", Builtin, nil)
+	err := m.commit(t.Context(), 0, 0, "rollback", Builtin, nil)
+	c := m.Overview()
 	if err != nil || c.Fallback || c.Previous != "" || c.Active != Builtin {
 		t.Fatalf("rollback retained broken release: %+v %v", c, err)
 	}
-	if err := m.load(""); err != nil || m.Overview().Previous != "" {
+	if err := m.reload(t.Context()); err != nil || m.Overview().Previous != "" {
 		t.Fatalf("reload after rollback: %+v %v", m.Overview(), err)
 	}
 }
@@ -78,6 +81,13 @@ func TestLoad(t *testing.T) {
 		t.Fatalf("invalid install left files: %v %v", files, err)
 	}
 	zipPath := makeZip("assets/main.js", "assets/nested/lazy.js")
+	data, err := os.ReadFile(zipPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = m.unpack(bytes.NewReader(data), s.Catalog, strings.Repeat("0", 64)); err != ErrInvalid {
+		t.Fatalf("digest mismatch: %v", err)
+	}
 	b, err := install(zipPath)
 	if err != nil {
 		t.Fatal(err)
@@ -87,6 +97,16 @@ func TestLoad(t *testing.T) {
 	}
 	if _, err = install(zipPath); err != nil || len(s.Packages) != 1 {
 		t.Fatalf("duplicate install: %v", err)
+	}
+	s.Revision = 7
+	s.Active = b.Digest
+	m.syncPackages(t.Context(), s, nil)
+	s.status.observe(s)
+	failed := &snapshot{Catalog: Catalog{Revision: 8, Active: "missing", Packages: []Package{{Digest: "missing"}}}}
+	m.syncPackages(t.Context(), failed, s)
+	failed.status.observe(failed)
+	if failed.current != s.current || failed.status.Revision != 7 || failed.status.Target != 8 || failed.status.Error != "active" {
+		t.Fatalf("failed release lost previous snapshot: %+v", failed.status)
 	}
 	legacy := Manager{dir: t.TempDir()}
 	oldZip := filepath.Join(legacy.dir, b.Digest+".zip")
@@ -117,5 +137,11 @@ func TestLoad(t *testing.T) {
 	b.ServeHTTP(response, httptest.NewRequest("GET", b.Prefix+"assets/main.js", nil))
 	if response.Code != 404 || response.Header().Get("Cache-Control") != "no-store" {
 		t.Fatalf("missing asset: %d", response.Code)
+	}
+	if _, err = legacy.unpack(bytes.NewReader(data), s.Catalog, b.Digest); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = legacy.open(s.Catalog, b.Digest); err != nil {
+		t.Fatalf("repair missing entry: %v", err)
 	}
 }

@@ -10,8 +10,16 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/forum/themecatalog"
+	"github.com/leancodebox/GooseForum/app/service/cluster"
 	"github.com/leancodebox/GooseForum/app/service/sitebundle"
 )
+
+func ResyncThemes(req component.BetterRequest[component.Null]) component.Response {
+	if err := sitebundle.Resync(req.GinContext.Request.Context()); err != nil {
+		return component.FailResponse()
+	}
+	return component.SuccessResponse(sitebundle.Site.Overview())
+}
 
 func ThemeOverview(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
@@ -31,7 +39,7 @@ func InstallTheme(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, component.FailDataCode(component.MessageRequestInvalidParams, nil))
 		return
 	}
-	catalog, err := sitebundle.Site.Change(gen, "install", "", file)
+	catalog, err := sitebundle.Change(c.Request.Context(), c.GetUint64("userId"), gen, "install", "", file)
 	response := themeResult(c, catalog, err)
 	c.JSON(response.Code, response.Data)
 }
@@ -43,7 +51,11 @@ type ChangeThemeRequest struct {
 
 func ChangeTheme(req component.BetterRequest[ChangeThemeRequest]) component.Response {
 	c := req.GinContext
-	catalog, err := sitebundle.Site.Change(*req.Params.Generation, path.Base(c.FullPath()), req.Params.Digest, nil)
+	action := path.Base(c.FullPath())
+	if action != "remove" && req.Params.Digest != sitebundle.Builtin && !cluster.Nodes(c.Request.Context()).ThemeReady(*req.Params.Generation, req.Params.Digest) {
+		return component.BuildResponse(http.StatusPreconditionFailed, component.FailDataCode(component.MessageOperationFailed, nil))
+	}
+	catalog, err := sitebundle.Change(c.Request.Context(), req.UserId, *req.Params.Generation, action, req.Params.Digest, nil)
 	return themeResult(c, catalog, err)
 }
 

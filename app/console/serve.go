@@ -184,11 +184,6 @@ func (r *serveRuntime) start() {
 			r.requestShutdown()
 			return
 		}
-		if err := sitebundle.Initialize(); err != nil {
-			slog.Error("initialize site themes", "err", err)
-			r.requestShutdown()
-			return
-		}
 		if err := filestorage.Initialize(ctx); err != nil {
 			slog.Error("initialize file storage", "err", err)
 			r.requestShutdown()
@@ -196,6 +191,11 @@ func (r *serveRuntime) start() {
 		}
 		if err := filestorage.StartBroadcast(ctx); err != nil {
 			slog.Error("start file storage broadcast", "err", err)
+			r.requestShutdown()
+			return
+		}
+		if err := sitebundle.Initialize(ctx); err != nil {
+			slog.Error("initialize site themes", "err", err)
 			r.requestShutdown()
 			return
 		}

@@ -1,6 +1,8 @@
 package sitebundle
 
 import (
+	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -14,7 +16,9 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
+	"github.com/leancodebox/GooseForum/app/bundles/configbroadcast"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 	"github.com/leancodebox/GooseForum/app/models/forum/themecatalog"
 )
@@ -24,6 +28,7 @@ const Builtin = "default"
 var ErrInvalid = errors.New("invalid theme package")
 
 type Package struct {
+	Shared  bool   `json:"shared,omitempty"`
 	ID      string `json:"id"`
 	Name    string `json:"name"`
 	Version string `json:"version"`
@@ -41,7 +46,8 @@ type Catalog struct {
 
 type snapshot struct {
 	Catalog
-	current, previous *Bundle
+	current *Bundle
+	status  Status
 }
 
 type Manager struct {
@@ -51,16 +57,28 @@ type Manager struct {
 }
 
 var Site Manager
+var changes = configbroadcast.NewWithTimeout("siteTheme.changed", Site.reload, 45*time.Second)
 
-func Initialize() error {
+func Initialize(ctx context.Context) error {
 	Site.dir = preferences.GetString("resource.themeDir", "storage/site-themes")
-	return Site.load(preferences.GetString("resource.siteTheme", ""))
+	return changes.Start(ctx, nil)
 }
 
-func (m *Manager) load(configured string) error {
+func (m *Manager) reload(ctx context.Context) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	old := m.live.Load()
 	row, err := themecatalog.Read()
 	if err != nil {
+		if old != nil {
+			stale := *old
+			stale.status.Error = "catalog"
+			m.live.Store(&stale)
+		}
 		return err
+	}
+	if old != nil && row.Generation < old.Generation {
+		return nil
 	}
 	s := &snapshot{Catalog: Catalog{Active: Builtin, Packages: []Package{}}}
 	if row.Generation != 0 {
@@ -68,15 +86,11 @@ func (m *Manager) load(configured string) error {
 			return err
 		}
 		s.Generation = row.Generation
-		s.current, err = m.open(s.Catalog, s.Active)
-		s.Fallback = err != nil
-		if err != nil {
-			slog.Error("site theme unavailable, using default", "err", err)
+		m.syncPackages(ctx, s, old)
+	} else if configured := preferences.GetString("resource.siteTheme", ""); configured != "" {
+		if old != nil && old.current != nil && old.status.Error == "" {
+			return nil
 		}
-		if s.Previous != "" {
-			s.previous, _ = m.open(s.Catalog, s.Previous)
-		}
-	} else if configured != "" {
 		file, err := os.Open(configured)
 		if err == nil {
 			defer file.Close()
@@ -86,9 +100,11 @@ func (m *Manager) load(configured string) error {
 			}
 		}
 		if err != nil {
+			s.status.Error = "configured"
 			slog.Error("configured theme unavailable, using default", "err", err)
 		}
 	}
+	s.status.observe(s)
 	m.live.Store(s)
 	return nil
 }
@@ -106,15 +122,25 @@ func (m *Manager) Overview() Catalog {
 
 func (m *Manager) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if s := m.live.Load(); s != nil {
-		for _, b := range []*Bundle{s.current, s.previous} {
-			if b != nil && strings.HasPrefix(r.URL.Path, b.Prefix) {
-				b.ServeHTTP(w, r)
-				return
-			}
+		if s.current != nil && strings.HasPrefix(r.URL.Path, s.current.Prefix) {
+			s.current.ServeHTTP(w, r)
+			return
+		}
+		// Another node may already have emitted HTML for a staged release.
+		digest, _, ok := strings.Cut(strings.TrimPrefix(r.URL.Path, "/site-assets/"), "/")
+		if ok && validDigest(digest) && slices.ContainsFunc(s.Packages, func(p Package) bool { return p.Digest == digest }) {
+			b := Bundle{Prefix: "/site-assets/" + digest + "/", dir: filepath.Join(m.dir, digest)}
+			b.ServeHTTP(w, r)
+			return
 		}
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	http.NotFound(w, r)
+}
+
+func validDigest(digest string) bool {
+	raw, err := hex.DecodeString(digest)
+	return err == nil && len(raw) == sha256.Size
 }
 
 func (m *Manager) open(c Catalog, digest string) (*Bundle, error) {
@@ -124,7 +150,7 @@ func (m *Manager) open(c Catalog, digest string) (*Bundle, error) {
 	if !slices.ContainsFunc(c.Packages, func(p Package) bool { return p.Digest == digest }) {
 		return nil, ErrInvalid
 	}
-	if raw, err := hex.DecodeString(digest); err != nil || len(raw) != sha256.Size {
+	if !validDigest(digest) {
 		return nil, ErrInvalid
 	}
 	dir := filepath.Join(m.dir, digest)
@@ -157,9 +183,6 @@ func (m *Manager) unpack(reader io.Reader, c Catalog, expected string) (*Bundle,
 	}
 	dir := filepath.Join(m.dir, digest)
 	b, err := readBundle(dir, digest)
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return nil, err
-	}
 	var stage string
 	if err != nil {
 		if err = os.MkdirAll(m.dir, 0750); err != nil {
@@ -192,11 +215,28 @@ func (m *Manager) unpack(reader io.Reader, c Catalog, expected string) (*Bundle,
 			if existing, loadErr := readBundle(dir, digest); loadErr == nil {
 				return existing, nil
 			}
-			return nil, err
+			// Replace an incomplete cache only after validating the entire download.
+			if err := replaceCache(stage, dir); err != nil {
+				return nil, err
+			}
 		}
 		b.dir = dir
 	}
 	return b, nil
+}
+
+func replaceCache(stage, dir string) error {
+	backup := stage + ".broken"
+	if err := os.Rename(dir, backup); err != nil {
+		return err
+	}
+	if err := os.Rename(stage, dir); err != nil {
+		return errors.Join(err, os.Rename(backup, dir))
+	}
+	if err := os.RemoveAll(backup); err != nil {
+		slog.Warn("remove damaged theme cache", "err", err)
+	}
+	return nil
 }
 
 func (m *Manager) install(s *snapshot, reader io.Reader) (*Bundle, error) {
@@ -210,52 +250,75 @@ func (m *Manager) install(s *snapshot, reader io.Reader) (*Bundle, error) {
 	return b, nil
 }
 
-func (m *Manager) Change(generation uint64, action, digest string, upload io.Reader) (Catalog, error) {
+func Change(ctx context.Context, userID, generation uint64, action, digest string, upload io.Reader) (Catalog, error) {
+	err := Site.commit(ctx, userID, generation, action, digest, upload)
+	if err != nil {
+		return Catalog{}, err
+	}
+	// The commit is durable. A missed notification is repaired by reconciliation.
+	_ = changes.Changed(ctx)
+	return Site.Overview(), nil
+}
+
+func (m *Manager) commit(ctx context.Context, userID, generation uint64, action, digest string, upload io.Reader) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	next := *m.live.Load()
 	if generation != next.Generation {
-		return Catalog{}, themecatalog.ErrConflict
+		return themecatalog.ErrConflict
 	}
 	next.Packages = slices.Clone(next.Packages)
 	switch action {
 	case "install":
 		if upload == nil {
-			return Catalog{}, ErrInvalid
+			return ErrInvalid
 		}
-		if _, err := m.install(&next, upload); err != nil {
-			return Catalog{}, err
+		data, err := io.ReadAll(io.LimitReader(upload, MaxSize+1))
+		if err != nil || len(data) > MaxSize {
+			return ErrInvalid
+		}
+		b, err := m.install(&next, bytes.NewReader(data))
+		if err != nil {
+			return err
+		}
+		if err = storeArchive(ctx, userID, b.Digest, data); err != nil {
+			return err
+		}
+		for i := range next.Packages {
+			if next.Packages[i].Digest == b.Digest {
+				next.Packages[i].Shared = true
+			}
 		}
 	case "remove":
 		if digest == next.Active || digest == next.Previous || digest == Builtin {
-			return Catalog{}, themecatalog.ErrConflict
+			return themecatalog.ErrConflict
 		}
 		index := slices.IndexFunc(next.Packages, func(p Package) bool { return p.Digest == digest })
 		if index < 0 {
-			return Catalog{}, ErrInvalid
+			return ErrInvalid
 		}
 		next.Packages = slices.Delete(next.Packages, index, index+1)
 	case "activate", "rollback":
 		if action == "rollback" && (digest == "" || digest != next.Previous) {
-			return Catalog{}, themecatalog.ErrConflict
+			return themecatalog.ErrConflict
 		}
 		next.Revision++
 		candidate, err := m.open(next.Catalog, digest)
 		if err != nil {
-			return Catalog{}, err
+			return err
 		}
 		if next.Fallback {
-			next.Previous, next.previous = Builtin, nil
+			next.Previous = Builtin
 			if digest == Builtin {
 				next.Previous = ""
 			}
 		} else if digest != next.Active {
-			next.Previous, next.previous = next.Active, next.current
+			next.Previous = next.Active
 		}
 		next.Active, next.current = digest, candidate
 		next.Fallback = false
 	default:
-		return Catalog{}, ErrInvalid
+		return ErrInvalid
 	}
 	next.Generation++
 	// Fallback describes this process, not the requested release.
@@ -263,11 +326,12 @@ func (m *Manager) Change(generation uint64, action, digest string, upload io.Rea
 	stored.Fallback = false
 	data, err := json.Marshal(stored)
 	if err != nil {
-		return Catalog{}, err
+		return err
 	}
 	if err = themecatalog.Save(generation, string(data)); err != nil {
-		return Catalog{}, err
+		return err
 	}
+	next.status.observe(&next)
 	m.live.Store(&next)
-	return next.Catalog, nil
+	return nil
 }

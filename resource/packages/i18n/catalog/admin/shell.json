@@ -1584,6 +1584,28 @@
       "fr": {"text":"Tester la connexion","sourceRevision":"ea784d5297257e182a74439b31ec53fc7741ce4d6d9bf1d942f81f624dde2f12","reviewed":true}
     }
   },
+  "themeApplied": {
+    "source": "已应用",
+    "translations": {
+      "en": {"text":"Applied","sourceRevision":"14d5c1b0ff348ca818ce68c553364019b2d7af47cd596466780bf30936df6fd4","reviewed":true},
+      "ja": {"text":"適用済み","sourceRevision":"14d5c1b0ff348ca818ce68c553364019b2d7af47cd596466780bf30936df6fd4","reviewed":true},
+      "it": {"text":"Applicato","sourceRevision":"14d5c1b0ff348ca818ce68c553364019b2d7af47cd596466780bf30936df6fd4","reviewed":true},
+      "ru": {"text":"Применено","sourceRevision":"14d5c1b0ff348ca818ce68c553364019b2d7af47cd596466780bf30936df6fd4","reviewed":true},
+      "ko": {"text":"적용됨","sourceRevision":"14d5c1b0ff348ca818ce68c553364019b2d7af47cd596466780bf30936df6fd4","reviewed":true},
+      "fr": {"text":"Appliqué","sourceRevision":"14d5c1b0ff348ca818ce68c553364019b2d7af47cd596466780bf30936df6fd4","reviewed":true}
+    }
+  },
+  "themeAssets": {
+    "source": "资源就绪",
+    "translations": {
+      "en": {"text":"Assets ready","sourceRevision":"c3a9fdf4bc4ee98da79f6bce558e5026e8dcee8e36d7c2d6e411b696cd478917","reviewed":true},
+      "ja": {"text":"リソース準備完了","sourceRevision":"c3a9fdf4bc4ee98da79f6bce558e5026e8dcee8e36d7c2d6e411b696cd478917","reviewed":true},
+      "it": {"text":"Risorse pronte","sourceRevision":"c3a9fdf4bc4ee98da79f6bce558e5026e8dcee8e36d7c2d6e411b696cd478917","reviewed":true},
+      "ru": {"text":"Ресурсы готовы","sourceRevision":"c3a9fdf4bc4ee98da79f6bce558e5026e8dcee8e36d7c2d6e411b696cd478917","reviewed":true},
+      "ko": {"text":"리소스 준비됨","sourceRevision":"c3a9fdf4bc4ee98da79f6bce558e5026e8dcee8e36d7c2d6e411b696cd478917","reviewed":true},
+      "fr": {"text":"Ressources prêtes","sourceRevision":"c3a9fdf4bc4ee98da79f6bce558e5026e8dcee8e36d7c2d6e411b696cd478917","reviewed":true}
+    }
+  },
   "themeConflict": {
     "source": "版本冲突，请刷新后重试",
     "translations": {
@@ -1606,6 +1628,39 @@
       "fr": {"text":"Thème absent, non valide ou incompatible","sourceRevision":"cd10aaeb1aeae0c1d81369652006b3de5a3677bc5e838c4d70a982f9bbbf9bdf","reviewed":true}
     }
   },
+  "themeLegacy": {
+    "source": "仅本地，需补传原始 ZIP",
+    "translations": {
+      "en": {"text":"Local only. Upload the original ZIP.","sourceRevision":"9f0a8c7cc058fd7c350f7f3ecbb10efcbc1e4bb868f4e4f4513f405add4fb986","reviewed":true},
+      "ja": {"text":"ローカルのみ。元の ZIP をアップロードしてください","sourceRevision":"9f0a8c7cc058fd7c350f7f3ecbb10efcbc1e4bb868f4e4f4513f405add4fb986","reviewed":true},
+      "it": {"text":"Solo locale. Carica lo ZIP originale.","sourceRevision":"9f0a8c7cc058fd7c350f7f3ecbb10efcbc1e4bb868f4e4f4513f405add4fb986","reviewed":true},
+      "ru": {"text":"Только локально. Загрузите исходный ZIP.","sourceRevision":"9f0a8c7cc058fd7c350f7f3ecbb10efcbc1e4bb868f4e4f4513f405add4fb986","reviewed":true},
+      "ko": {"text":"로컬 전용. 원본 ZIP을 업로드하세요.","sourceRevision":"9f0a8c7cc058fd7c350f7f3ecbb10efcbc1e4bb868f4e4f4513f405add4fb986","reviewed":true},
+      "fr": {"text":"Local uniquement. Importez le ZIP original.","sourceRevision":"9f0a8c7cc058fd7c350f7f3ecbb10efcbc1e4bb868f4e4f4513f405add4fb986","reviewed":true}
+    }
+  },
+  "themePending": {
+    "source": "等待同步",
+    "translations": {
+      "en": {"text":"Pending sync","sourceRevision":"0b4d41449c6b7821a9073e698083f8bec08dc9312dcb3e3df2126fe1e8ba949b","reviewed":true},
+      "ja": {"text":"同期待ち","sourceRevision":"0b4d41449c6b7821a9073e698083f8bec08dc9312dcb3e3df2126fe1e8ba949b","reviewed":true},
+      "it": {"text":"In attesa","sourceRevision":"0b4d41449c6b7821a9073e698083f8bec08dc9312dcb3e3df2126fe1e8ba949b","reviewed":true},
+      "ru": {"text":"Ожидание","sourceRevision":"0b4d41449c6b7821a9073e698083f8bec08dc9312dcb3e3df2126fe1e8ba949b","reviewed":true},
+      "ko": {"text":"동기화 대기","sourceRevision":"0b4d41449c6b7821a9073e698083f8bec08dc9312dcb3e3df2126fe1e8ba949b","reviewed":true},
+      "fr": {"text":"En attente","sourceRevision":"0b4d41449c6b7821a9073e698083f8bec08dc9312dcb3e3df2126fe1e8ba949b","reviewed":true}
+    }
+  },
+  "themeRetry": {
+    "source": "重新同步",
+    "translations": {
+      "en": {"text":"Resync","sourceRevision":"71a5d6972249898c4b1b0efc455d748bd420a58578d4fe249dea492904eadf0e","reviewed":true},
+      "ja": {"text":"再同期","sourceRevision":"71a5d6972249898c4b1b0efc455d748bd420a58578d4fe249dea492904eadf0e","reviewed":true},
+      "it": {"text":"Risincronizza","sourceRevision":"71a5d6972249898c4b1b0efc455d748bd420a58578d4fe249dea492904eadf0e","reviewed":true},
+      "ru": {"text":"Синхронизировать","sourceRevision":"71a5d6972249898c4b1b0efc455d748bd420a58578d4fe249dea492904eadf0e","reviewed":true},
+      "ko": {"text":"다시 동기화","sourceRevision":"71a5d6972249898c4b1b0efc455d748bd420a58578d4fe249dea492904eadf0e","reviewed":true},
+      "fr": {"text":"Resynchroniser","sourceRevision":"71a5d6972249898c4b1b0efc455d748bd420a58578d4fe249dea492904eadf0e","reviewed":true}
+    }
+  },
   "themeSwitchHint": {
     "source": "全站将在下次加载时使用此主题。",
     "translations": {
@@ -1615,6 +1670,39 @@
       "ru": {"text":"Тема применится ко всему сайту при следующей загрузке.","sourceRevision":"1489010b22380fd03b77a7a1254e89e80693fa33b57f4c9649d230a720fb0dd4","reviewed":true},
       "ko": {"text":"다음 로드부터 사이트 전체에 적용됩니다.","sourceRevision":"1489010b22380fd03b77a7a1254e89e80693fa33b57f4c9649d230a720fb0dd4","reviewed":true},
       "fr": {"text":"Ce thème sera actif sur tout le site au prochain chargement.","sourceRevision":"1489010b22380fd03b77a7a1254e89e80693fa33b57f4c9649d230a720fb0dd4","reviewed":true}
+    }
+  },
+  "themeSync": {
+    "source": "主题同步",
+    "translations": {
+      "en": {"text":"Theme sync","sourceRevision":"aa2e3144c0241f5a25c034038113e6ea8362f85146ee72b30be95dd9c61c19fc","reviewed":true},
+      "ja": {"text":"テーマ同期","sourceRevision":"aa2e3144c0241f5a25c034038113e6ea8362f85146ee72b30be95dd9c61c19fc","reviewed":true},
+      "it": {"text":"Sincronizzazione temi","sourceRevision":"aa2e3144c0241f5a25c034038113e6ea8362f85146ee72b30be95dd9c61c19fc","reviewed":true},
+      "ru": {"text":"Синхронизация тем","sourceRevision":"aa2e3144c0241f5a25c034038113e6ea8362f85146ee72b30be95dd9c61c19fc","reviewed":true},
+      "ko": {"text":"테마 동기화","sourceRevision":"aa2e3144c0241f5a25c034038113e6ea8362f85146ee72b30be95dd9c61c19fc","reviewed":true},
+      "fr": {"text":"Synchronisation des thèmes","sourceRevision":"aa2e3144c0241f5a25c034038113e6ea8362f85146ee72b30be95dd9c61c19fc","reviewed":true}
+    }
+  },
+  "themeSyncFailed": {
+    "source": "同步失败",
+    "translations": {
+      "en": {"text":"Sync failed","sourceRevision":"a9a5f4fa2934b0047a80fed773f2a4de1c0aec524db5c40259b39552c40e7bb0","reviewed":true},
+      "ja": {"text":"同期失敗","sourceRevision":"a9a5f4fa2934b0047a80fed773f2a4de1c0aec524db5c40259b39552c40e7bb0","reviewed":true},
+      "it": {"text":"Sincronizzazione non riuscita","sourceRevision":"a9a5f4fa2934b0047a80fed773f2a4de1c0aec524db5c40259b39552c40e7bb0","reviewed":true},
+      "ru": {"text":"Ошибка синхронизации","sourceRevision":"a9a5f4fa2934b0047a80fed773f2a4de1c0aec524db5c40259b39552c40e7bb0","reviewed":true},
+      "ko": {"text":"동기화 실패","sourceRevision":"a9a5f4fa2934b0047a80fed773f2a4de1c0aec524db5c40259b39552c40e7bb0","reviewed":true},
+      "fr": {"text":"Échec de synchronisation","sourceRevision":"a9a5f4fa2934b0047a80fed773f2a4de1c0aec524db5c40259b39552c40e7bb0","reviewed":true}
+    }
+  },
+  "themeTarget": {
+    "source": "目标版本",
+    "translations": {
+      "en": {"text":"Target release","sourceRevision":"13eddfadcd6133b8c289ce1f9b9b8543d00f429e5fca91f7a2e1daf77752b3d7","reviewed":true},
+      "ja": {"text":"対象バージョン","sourceRevision":"13eddfadcd6133b8c289ce1f9b9b8543d00f429e5fca91f7a2e1daf77752b3d7","reviewed":true},
+      "it": {"text":"Versione prevista","sourceRevision":"13eddfadcd6133b8c289ce1f9b9b8543d00f429e5fca91f7a2e1daf77752b3d7","reviewed":true},
+      "ru": {"text":"Целевая версия","sourceRevision":"13eddfadcd6133b8c289ce1f9b9b8543d00f429e5fca91f7a2e1daf77752b3d7","reviewed":true},
+      "ko": {"text":"대상 버전","sourceRevision":"13eddfadcd6133b8c289ce1f9b9b8543d00f429e5fca91f7a2e1daf77752b3d7","reviewed":true},
+      "fr": {"text":"Version cible","sourceRevision":"13eddfadcd6133b8c289ce1f9b9b8543d00f429e5fca91f7a2e1daf77752b3d7","reviewed":true}
     }
   },
   "themeUploadHint": {
