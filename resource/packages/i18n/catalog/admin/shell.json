@@ -736,6 +736,90 @@
       "fr": {"text":"Nom de la catégorie","sourceRevision":"74f33c67002a746e15e2fb0c5df2f3cbc378c4a3fc2a1dff0cec0be47731ff65","reviewed":true}
     }
   },
+  "navAppearance": {
+    "source": "外观与扩展",
+    "context": "后台侧栏分组标题",
+    "translations": {
+      "en": {"text":"Appearance & extensions","sourceRevision":"615c52f264f86158c3e6011ffac86c19e32e9d9372e5f7717d54b42dbb51c6c1","reviewed":true},
+      "ja": {"text":"外観と拡張機能","sourceRevision":"615c52f264f86158c3e6011ffac86c19e32e9d9372e5f7717d54b42dbb51c6c1","reviewed":true},
+      "it": {"text":"Aspetto ed estensioni","sourceRevision":"615c52f264f86158c3e6011ffac86c19e32e9d9372e5f7717d54b42dbb51c6c1","reviewed":true},
+      "ru": {"text":"Оформление и расширения","sourceRevision":"615c52f264f86158c3e6011ffac86c19e32e9d9372e5f7717d54b42dbb51c6c1","reviewed":true},
+      "ko": {"text":"디자인 및 확장 기능","sourceRevision":"615c52f264f86158c3e6011ffac86c19e32e9d9372e5f7717d54b42dbb51c6c1","reviewed":true},
+      "fr": {"text":"Apparence et extensions","sourceRevision":"615c52f264f86158c3e6011ffac86c19e32e9d9372e5f7717d54b42dbb51c6c1","reviewed":true}
+    }
+  },
+  "navCommunity": {
+    "source": "社区管理",
+    "context": "后台侧栏分组标题",
+    "translations": {
+      "en": {"text":"Community","sourceRevision":"03d205b772bcf8fc6bf15bc37d9bafcc74bdf0eb12414e32c3a76f5dda5062db","reviewed":true},
+      "ja": {"text":"コミュニティ管理","sourceRevision":"03d205b772bcf8fc6bf15bc37d9bafcc74bdf0eb12414e32c3a76f5dda5062db","reviewed":true},
+      "it": {"text":"Comunità","sourceRevision":"03d205b772bcf8fc6bf15bc37d9bafcc74bdf0eb12414e32c3a76f5dda5062db","reviewed":true},
+      "ru": {"text":"Сообщество","sourceRevision":"03d205b772bcf8fc6bf15bc37d9bafcc74bdf0eb12414e32c3a76f5dda5062db","reviewed":true},
+      "ko": {"text":"커뮤니티 관리","sourceRevision":"03d205b772bcf8fc6bf15bc37d9bafcc74bdf0eb12414e32c3a76f5dda5062db","reviewed":true},
+      "fr": {"text":"Communauté","sourceRevision":"03d205b772bcf8fc6bf15bc37d9bafcc74bdf0eb12414e32c3a76f5dda5062db","reviewed":true}
+    }
+  },
+  "navIntegrations": {
+    "source": "集成服务",
+    "context": "后台侧栏分组标题",
+    "translations": {
+      "en": {"text":"Integrations","sourceRevision":"5e59c569afea2ffd983462ebd5da83aecf54a6b44722e9a00a7f40b37304edd4","reviewed":true},
+      "ja": {"text":"外部連携","sourceRevision":"5e59c569afea2ffd983462ebd5da83aecf54a6b44722e9a00a7f40b37304edd4","reviewed":true},
+      "it": {"text":"Integrazioni","sourceRevision":"5e59c569afea2ffd983462ebd5da83aecf54a6b44722e9a00a7f40b37304edd4","reviewed":true},
+      "ru": {"text":"Интеграции","sourceRevision":"5e59c569afea2ffd983462ebd5da83aecf54a6b44722e9a00a7f40b37304edd4","reviewed":true},
+      "ko": {"text":"연동 서비스","sourceRevision":"5e59c569afea2ffd983462ebd5da83aecf54a6b44722e9a00a7f40b37304edd4","reviewed":true},
+      "fr": {"text":"Intégrations","sourceRevision":"5e59c569afea2ffd983462ebd5da83aecf54a6b44722e9a00a7f40b37304edd4","reviewed":true}
+    }
+  },
+  "navOperations": {
+    "source": "站点运营",
+    "context": "后台侧栏分组标题",
+    "translations": {
+      "en": {"text":"Site operations","sourceRevision":"2a2bba1b14b9af69f0a23638c3107dd09734c45b6310f0c05d64eccb3495b87a","reviewed":true},
+      "ja": {"text":"サイト運営","sourceRevision":"2a2bba1b14b9af69f0a23638c3107dd09734c45b6310f0c05d64eccb3495b87a","reviewed":true},
+      "it": {"text":"Gestione del sito","sourceRevision":"2a2bba1b14b9af69f0a23638c3107dd09734c45b6310f0c05d64eccb3495b87a","reviewed":true},
+      "ru": {"text":"Управление сайтом","sourceRevision":"2a2bba1b14b9af69f0a23638c3107dd09734c45b6310f0c05d64eccb3495b87a","reviewed":true},
+      "ko": {"text":"사이트 운영","sourceRevision":"2a2bba1b14b9af69f0a23638c3107dd09734c45b6310f0c05d64eccb3495b87a","reviewed":true},
+      "fr": {"text":"Gestion du site","sourceRevision":"2a2bba1b14b9af69f0a23638c3107dd09734c45b6310f0c05d64eccb3495b87a","reviewed":true}
+    }
+  },
+  "navSite": {
+    "source": "站点设置",
+    "context": "后台侧栏分组标题",
+    "translations": {
+      "en": {"text":"Site settings","sourceRevision":"cf3d0c024ad6be7b56bafdc7bd576120e225179365609a4e387971a4bc980cc2","reviewed":true},
+      "ja": {"text":"サイト設定","sourceRevision":"cf3d0c024ad6be7b56bafdc7bd576120e225179365609a4e387971a4bc980cc2","reviewed":true},
+      "it": {"text":"Impostazioni del sito","sourceRevision":"cf3d0c024ad6be7b56bafdc7bd576120e225179365609a4e387971a4bc980cc2","reviewed":true},
+      "ru": {"text":"Настройки сайта","sourceRevision":"cf3d0c024ad6be7b56bafdc7bd576120e225179365609a4e387971a4bc980cc2","reviewed":true},
+      "ko": {"text":"사이트 설정","sourceRevision":"cf3d0c024ad6be7b56bafdc7bd576120e225179365609a4e387971a4bc980cc2","reviewed":true},
+      "fr": {"text":"Paramètres du site","sourceRevision":"cf3d0c024ad6be7b56bafdc7bd576120e225179365609a4e387971a4bc980cc2","reviewed":true}
+    }
+  },
+  "navSystem": {
+    "source": "系统管理",
+    "context": "后台侧栏分组标题",
+    "translations": {
+      "en": {"text":"System administration","sourceRevision":"c4222804deb15464e01ffed2bd9ad1da7c3cd06ca15c7608ce0bfbd9ab06104e","reviewed":true},
+      "ja": {"text":"システム管理","sourceRevision":"c4222804deb15464e01ffed2bd9ad1da7c3cd06ca15c7608ce0bfbd9ab06104e","reviewed":true},
+      "it": {"text":"Sistema","sourceRevision":"c4222804deb15464e01ffed2bd9ad1da7c3cd06ca15c7608ce0bfbd9ab06104e","reviewed":true},
+      "ru": {"text":"Система","sourceRevision":"c4222804deb15464e01ffed2bd9ad1da7c3cd06ca15c7608ce0bfbd9ab06104e","reviewed":true},
+      "ko": {"text":"시스템 관리","sourceRevision":"c4222804deb15464e01ffed2bd9ad1da7c3cd06ca15c7608ce0bfbd9ab06104e","reviewed":true},
+      "fr": {"text":"Administration système","sourceRevision":"c4222804deb15464e01ffed2bd9ad1da7c3cd06ca15c7608ce0bfbd9ab06104e","reviewed":true}
+    }
+  },
+  "navUsers": {
+    "source": "用户管理",
+    "context": "后台侧栏分组标题",
+    "translations": {
+      "en": {"text":"User management","sourceRevision":"7d81df2b426a4ae2613f42bb69affb7a623da152abbd396308a0d828e4fcddfe","reviewed":true},
+      "ja": {"text":"ユーザー管理","sourceRevision":"7d81df2b426a4ae2613f42bb69affb7a623da152abbd396308a0d828e4fcddfe","reviewed":true},
+      "it": {"text":"Gestione utenti","sourceRevision":"7d81df2b426a4ae2613f42bb69affb7a623da152abbd396308a0d828e4fcddfe","reviewed":true},
+      "ru": {"text":"Пользователи","sourceRevision":"7d81df2b426a4ae2613f42bb69affb7a623da152abbd396308a0d828e4fcddfe","reviewed":true},
+      "ko": {"text":"사용자 관리","sourceRevision":"7d81df2b426a4ae2613f42bb69affb7a623da152abbd396308a0d828e4fcddfe","reviewed":true},
+      "fr": {"text":"Gestion des utilisateurs","sourceRevision":"7d81df2b426a4ae2613f42bb69affb7a623da152abbd396308a0d828e4fcddfe","reviewed":true}
+    }
+  },
   "noAudience": {
     "source": "当前设置没有任何可查看该分类的用户。",
     "translations": {
