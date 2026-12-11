@@ -27,7 +27,7 @@ import { createModerationSettingsText } from './moderation-settings-i18n'
 import { createIdentityText } from './identity-settings-i18n'
 import { createDashboardText } from './dashboard-i18n'
 import { adminNavGroups } from './nav'
-import { AuthLogsPage, ClusterPage, ThemesPage } from './page-registry'
+import { AuthLogsPage, ClusterPage, ThemesPage, PluginsPage } from './page-registry'
 import { AgentSettingsPage } from './page-registry'
 import { TrustSettingsPage } from './page-registry'
 import { normalizeAdminPath, communityRulePaths, identitySettingPaths } from './navigation'
@@ -297,6 +297,8 @@ export function AdminApp({ page, api, initialListData, navigateArea }: { navigat
           ? <OptRecordsManagementPage api={api} text={auditText} locale={locale} />
         : pathname === '/admin/themes'
           ? <ThemesPage api={api} locale={locale} />
+        : pathname === '/admin/plugins'
+          ? <PluginsPage api={api} locale={locale} />
         : pathname === '/admin/cluster'
           ? <ClusterPage api={api} locale={locale} />
         : pathname === '/admin/auth-logs'

@@ -5,31 +5,46 @@ import { Badge } from '@gooseforum/ui/components/badge'
 import { Button } from '@gooseforum/ui/components/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@gooseforum/ui/components/dialog'
 import { Spinner } from '@gooseforum/ui/components/spinner'
-import type { createAdminText } from '../i18n'
+import { createAdminText } from '../i18n'
+import type { AuthLocale } from '@gooseforum/runtime/i18n/auth'
+import { AdminPage } from '../components/admin-page'
+import { useAdminPageReady } from '../page-ready'
 import { Fields } from './theme-settings'
 
-export function ThemePlugins({ api, theme, t, close, onChange }: {
-  api: GooseAdminApi
-  theme: ThemeCatalog['packages'][number]
-  t: ReturnType<typeof createAdminText>
-  close: () => void
-  onChange: (catalog: ThemeCatalog) => void
-}) {
+export default function PluginsPage({ api, locale }: { api: GooseAdminApi; locale: AuthLocale }) {
+  const t = createAdminText(locale)
+  const [catalog, setCatalog] = useState<ThemeCatalog>()
+  const [selection, setSelection] = useState('')
   const [view, setView] = useState<PluginView>()
   const [edit, setEdit] = useState<PluginEdit>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [invalid, setInvalid] = useState('')
   const file = useRef<HTMLInputElement>(null)
-  const { digest } = theme
+  useAdminPageReady(!view && !error, !view ? error : undefined)
   const failed = t('loadFailed')
+  const conflict = t('themeConflict')
   useEffect(() => {
     let disposed = false
-    api.themes.plugins(digest).then(next => {
-      if (!disposed) setView(next)
-    }).catch(() => { if (!disposed) setError(failed) })
+    async function load() {
+      const themes = await api.themes.list()
+      const target = selection === 'default' || themes.packages.some(p => p.digest === selection) ? selection : themes.active
+      const next = await api.themes.plugins(target)
+      if (disposed) return
+      if (themes.generation !== next.generation) {
+        setError(conflict)
+        return
+      }
+      setCatalog(themes)
+      setView(next)
+    }
+    void load().catch(() => { if (!disposed) setError(failed) })
     return () => { disposed = true }
-  }, [api, digest, failed])
+  }, [api, selection, failed, conflict])
+
+  const themes = [{ name: t('builtInTheme'), version: '', digest: 'default' }, ...(catalog?.packages ?? [])]
+  const theme = themes.find(p => p.digest === selection) ?? themes.find(p => p.digest === catalog?.active) ?? themes[0]
+  const digest = theme.digest
 
   const slots = view?.slots ?? []
   const plugins = view?.packages ?? []
@@ -46,7 +61,6 @@ export function ThemePlugins({ api, theme, t, close, onChange }: {
   }
   function cancel() {
     if (busy) return
-    if (!edit) return close()
     setEdit(undefined)
     setError('')
   }
@@ -59,7 +73,6 @@ export function ThemePlugins({ api, theme, t, close, onChange }: {
       const next = archive ? await api.themes.installPlugin(digest, view.generation, archive) : await api.themes.savePlugin(edit!)
       setView(next)
       setEdit(undefined)
-      void api.themes.list().then(onChange).catch(() => setError(t('themeSyncFailed')))
     } catch (cause) {
       const { status, params } = cause as { status?: number; params?: { code?: string; path?: string } }
       const code = params?.code
@@ -79,16 +92,57 @@ export function ThemePlugins({ api, theme, t, close, onChange }: {
       update(objectName)
     } catch { setError(t('saveFailed')) } finally { setBusy(false) }
   }
-  return <Dialog open onOpenChange={open => { if (!open) cancel() }}>
-    <DialogContent className="flex max-h-[90dvh] min-w-0 flex-col sm:max-w-xl">
-      <DialogHeader>
-        <DialogTitle className="wrap-anywhere pr-6">{t('plugins')} <Badge variant="secondary">Beta</Badge> · {theme.name} {theme.version}</DialogTitle>
-        <DialogDescription>{t('pluginStage')}</DialogDescription>
-      </DialogHeader>
-      {!view && !error && <Spinner />}
-      {view && <fieldset disabled={busy} className="min-w-0 space-y-4 overflow-y-auto p-1 text-sm wrap-anywhere">
-        {edit && selected && slot ? <>
-          <h3 className="font-semibold">{slot.name} · {selected.name} {selected.version}</h3>
+  return <AdminPage className="min-w-0">
+    <header className="flex flex-wrap items-center gap-3">
+      <h2 className="flex items-center gap-2 text-xl font-semibold">{t('plugins')} <Badge variant="secondary">Beta</Badge></h2>
+      {catalog && <select className="h-9 min-w-0 max-w-full rounded-md border bg-background px-2 text-sm sm:ml-auto"
+        aria-label={t('siteThemes')} value={digest} disabled={busy}
+        onChange={event => { setView(undefined); setError(''); setSelection(event.target.value) }}>
+        {themes.map(item => <option key={item.digest} value={item.digest}>
+          {item.name} {item.version}{item.digest === catalog.active && ' · ' + t('currentTheme')}
+        </option>)}
+      </select>}
+      {!!slots.length && <>
+        <input ref={file} type="file" hidden accept=".zip" onChange={event => {
+          const archive = event.target.files?.[0]
+          event.target.value = ''
+          if (archive) void submit(archive)
+        }} />
+        <Button size="sm" disabled={busy} onClick={() => file.current?.click()}>
+          {busy && !edit ? <Spinner /> : <Upload />}{t('pluginInstall')}
+        </Button>
+      </>}
+    </header>
+    {!!slots.length && <p className="text-sm text-muted-foreground">{t('pluginStage')}</p>}
+    {!view && !error && <Spinner className="mx-auto my-8" />}
+    {!edit && error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {view && <fieldset disabled={busy} className="min-w-0 text-sm wrap-anywhere">
+      {!slots.length && <p className="border-t py-8 text-center text-muted-foreground">{t('pluginEmpty')}</p>}
+      {slots.map(s => {
+        const matches = plugins.filter(p => p.slot === s.id && p.contract === s.contract)
+        return <section key={s.id} className="space-y-2 border-t py-4">
+          <h3 className="font-semibold">{s.name} <code className="text-xs font-normal text-muted-foreground">{s.id} · v{s.contract}</code></h3>
+          {!matches.length && <p className="text-muted-foreground">{t('none')}</p>}
+          {matches.map(p => <div key={p.digest} className="flex flex-wrap items-center gap-2 py-2">
+            <div className="min-w-0 flex-1">{p.name} {p.version}<div className="text-xs text-muted-foreground">{p.id} · <code title={p.digest}>{p.digest.slice(0, 12)}</code></div></div>
+            <Badge variant="secondary">{t(view.config.bindings[p.digest]?.enabled ? 'active' : 'disabled')}</Badge>
+            <Button size="sm" variant="outline" onClick={() => configure(p)}><Settings />{t('settings')}</Button>
+          </div>)}
+        </section>
+      })}
+      {!!pending.length && <section className="space-y-2 border-t pt-3">
+        <h3 className="font-semibold">{t('pluginPending')}</h3>
+        {pending.map(p => <p key={p.digest}>{p.name} {p.version} · {p.slot} v{p.contract} · {t(slots.some(s => s.id === p.slot) ? 'pluginContract' : 'pluginSlot')}</p>)}
+      </section>}
+
+    </fieldset>}
+    {edit && selected && slot && <Dialog open onOpenChange={open => { if (!open) cancel() }}>
+      <DialogContent className="flex max-h-[90dvh] min-w-0 flex-col sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle className="wrap-anywhere pr-6">{selected.name} {selected.version}</DialogTitle>
+          <DialogDescription>{theme.name} {theme.version} · {slot.name}</DialogDescription>
+        </DialogHeader>
+        <fieldset disabled={busy} className="min-w-0 space-y-4 overflow-y-auto p-1 text-sm wrap-anywhere">
           <label className="flex items-center gap-2">
             <input type="checkbox" className="size-4" checked={edit.enabled} onChange={e => setEdit({ ...edit, enabled: e.target.checked })} />
             {t('pluginEnable')}
@@ -101,36 +155,13 @@ export function ThemePlugins({ api, theme, t, close, onChange }: {
             <h4 className="font-medium">{selected.name}</h4>
             <Fields fields={selected.fields} values={edit.values} onChange={values => setEdit({ ...edit, values })} invalid={invalid} upload={upload} t={t} />
           </section>}
-        </> : <>
-          {!slots.length && <p className="text-muted-foreground">{t('pluginEmpty')}</p>}
-          {slots.map(s => {
-            const matches = plugins.filter(p => p.slot === s.id && p.contract === s.contract)
-            return <section key={s.id} className="space-y-2">
-              <h3 className="font-semibold">{s.name} <code className="text-xs font-normal text-muted-foreground">{s.id} · v{s.contract}</code></h3>
-              {!matches.length && <p className="text-muted-foreground">{t('none')}</p>}
-              {matches.map(p => <div key={p.digest} className="flex flex-wrap items-center gap-2 border-t py-2">
-                <div className="min-w-0 flex-1">{p.name} {p.version}<div className="text-xs text-muted-foreground">{p.id} · <code title={p.digest}>{p.digest.slice(0, 12)}</code></div></div>
-                <Badge variant="secondary">{t(view.config.bindings[p.digest]?.enabled ? 'active' : 'disabled')}</Badge>
-                <Button size="sm" variant="outline" onClick={() => configure(p)}><Settings />{t('settings')}</Button>
-              </div>)}
-            </section>
-          })}
-          {!!pending.length && <section className="space-y-2 border-t pt-3">
-            <h3 className="font-semibold">{t('pluginPending')}</h3>
-            {pending.map(p => <p key={p.digest}>{p.name} {p.version} · {p.slot} v{p.contract} · {t(slots.some(s => s.id === p.slot) ? 'pluginContract' : 'pluginSlot')}</p>)}
-          </section>}
-        </>}
-      </fieldset>}
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <DialogFooter className="flex-wrap">
-        <Button variant="outline" disabled={busy} onClick={cancel}>{t(edit ? 'cancel' : 'close')}</Button>
-        {edit ? <Button disabled={busy} onClick={() => submit()}>{busy && <Spinner />}{t('save')}</Button> :
-          !!slots.length && <><input ref={file} type="file" hidden accept=".zip" onChange={e => {
-            const archive = e.target.files?.[0]
-            e.target.value = ''
-            if (archive) void submit(archive)
-          }} /><Button disabled={busy} onClick={() => file.current?.click()}>{busy ? <Spinner /> : <Upload />}{t('pluginInstall')}</Button></>}
-      </DialogFooter>
-    </DialogContent>
-  </Dialog>
+        </fieldset>
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        <DialogFooter>
+          <Button variant="outline" disabled={busy} onClick={cancel}>{t('cancel')}</Button>
+          <Button disabled={busy} onClick={() => submit()}>{busy && <Spinner />}{t('save')}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>}
+  </AdminPage>
 }

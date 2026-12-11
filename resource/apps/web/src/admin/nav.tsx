@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react'
-import { Palette, Server } from 'lucide-react'
+import { Palette, Puzzle, Server } from 'lucide-react'
 import { Bot, Award, FileText, Files, Heart, KeyRound, Link, ListChecks, Mail, Megaphone, Monitor, PanelLeft, PanelsTopLeft, ShieldAlert, ShieldCheck, Tags, Ticket, UserCog, UsersRound, Webhook } from 'lucide-react'
 import { AdminPermission } from './access'
 import type { AdminTextKey } from './i18n'
 
 export interface AdminNavItem {
   label: AdminTextKey
+  beta?: boolean
   url: string
   icon: ReactNode
   permission: AdminPermission | AdminPermission[]
@@ -30,6 +31,7 @@ export const adminNavGroups: { label?: AdminTextKey; items: AdminNavItem[] }[] =
   ] },
   { label: 'settings', items: [
     { label: 'siteThemes', url: '/admin/themes', icon: <Palette />, permission: AdminPermission.Admin },
+    { label: 'plugins', url: '/admin/plugins', icon: <Puzzle />, permission: AdminPermission.Admin, beta: true },
     { label: 'siteInfo', url: '/admin/settings/site-info', icon: <PanelsTopLeft />, permission: AdminPermission.SiteManager },
     { label: 'templateManagement', url: '/admin/settings/templates', icon: <FileText />, permission: AdminPermission.SiteManager },
     { label: 'registrationAgreements', url: '/admin/settings/registration-agreements', icon: <FileText />, permission: AdminPermission.SiteManager },

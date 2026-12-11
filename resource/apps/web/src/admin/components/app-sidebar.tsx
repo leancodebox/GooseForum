@@ -31,7 +31,9 @@ export function AppSidebar({ layout, pathname, text, onNavigate, onPrefetch }: {
             event.preventDefault()
             onNavigate(item.url)
           }}
-        >{item.icon}<span>{text(item.label)}</span></a></li>
+        >{item.icon}<span>{text(item.label)}</span>
+          {item.beta && <span className="rounded bg-muted px-1.5 text-[11px] text-muted-foreground">Beta</span>}
+        </a></li>
       ))}</ul>
     </section>
   ))}</nav>
