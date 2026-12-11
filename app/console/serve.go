@@ -28,6 +28,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/filestorage"
 	"github.com/leancodebox/GooseForum/app/service/mailservice"
 	"github.com/leancodebox/GooseForum/app/service/oauthservice"
+	"github.com/leancodebox/GooseForum/app/service/sitebundle"
 
 	"github.com/leancodebox/GooseForum/app/service/topicrankservice"
 	"github.com/spf13/cast"
@@ -180,6 +181,11 @@ func (r *serveRuntime) start() {
 	r.startup.Go(func() {
 		if err := migration.M(); err != nil {
 			slog.Error("startup migration failed", "err", err)
+			r.requestShutdown()
+			return
+		}
+		if err := sitebundle.Initialize(); err != nil {
+			slog.Error("initialize site themes", "err", err)
 			r.requestShutdown()
 			return
 		}

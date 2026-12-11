@@ -1,6 +1,38 @@
 # 主站主题包与主题专属插件
 
-设计提案，供主站、后台和插件开发者共同实现。下文的包格式、接口和数据表均为拟议的 v1 协议。
+## 当前可用的主题管理（P0～P4）
+
+在 resource/ 执行 `pnpm build:theme`（需要 zip 命令），产物为 `resource/dist/official-site.zip`。常规 `pnpm build` 仍生成随 Go 发布的官方资源。管理员进入 /admin/themes 安装 ZIP 后单独启用，下一次整页加载即可看到新主题。可回滚到上一次发布，或选择官方内嵌主题。使用中和回滚目标受删除保护。删除从目录移除记录，磁盘包保留供后续清理。
+
+启动时迁移 site_theme_catalog，首次后台写入前可通过以下配置指定初始主题。保存后数据库成为权威来源。默认包目录为 storage/site-themes，可用 resource.themeDir 指定其他持久目录，路径相对进程工作目录。备份时同时保留数据库和包目录。
+
+```toml
+[resource]
+siteTheme = "resource/dist/official-site.zip"
+```
+
+安装时将 ZIP 解压到包目录下的临时目录，校验成功后原子改名为 `<sha256>/`，其中包含 theme.json 和 assets/。摘要取自原始 ZIP。旧版 `<sha256>.zip` 首次使用时自动解压，保留原文件。新上传只保留解压目录。启动和切换只读取声明、检查入口与样式，冷启动失败时记录错误并选择官方入口。Go 按请求从磁盘读取当前和上一版本的静态资源。如由 Nginx 托管，仅映射 `/site-assets/<sha256>/assets/` 到对应的 assets/ 子目录，保持摘要目录内容只读。P4 仅写入节点立即生效，多实例需共享包目录并协调重启。后台使用官方资源，启用外部包时跨区域整页跳转。内嵌模式保留原有区域导航。
+
+第三方可用任意框架。最小包包含根目录 theme.json 和 assets/main.js。资源路径使用 ASCII 字母、数字、下划线、连字符、点和目录分隔符，使用相对导入。可选 styles 数组按顺序加载包内 CSS，useSiteColors 为 true 时附加站点配色。声明示例
+
+```json
+{"format":1,"pageMajor":1,"id":"plain","name":"Plain","version":"1.0.0","entry":"assets/main.js"}
+```
+
+最小入口仅演示读取协议与完成首屏。实际主题按 page.component 选择页面，读取 page.props、page.layout 和 page.meta，普通链接交由浏览器整页加载。
+
+```js
+const page = JSON.parse(document.querySelector('#goose-payload').textContent)
+const bundle = JSON.parse(document.querySelector('#goose-site-bundle').textContent)
+const root = document.querySelector('#goose-app')
+root.dataset.bundle = bundle.id
+root.textContent = page.meta.title
+document.querySelector('#goose-splash')?.remove()
+```
+
+下文为完整设计。当前 revision 随发布递增，settings 和 slots 为空对象。自动跨节点发布与插件管理留待后续阶段。
+
+首版允许同时安装多套主题，站长为全站选择一个生效版本。读者的明暗偏好继续独立保存。集群里所有服务实例追踪同一个发布目标。下文第六节定义节点上报、跨节点静态资源访问和发布验收。
 
 ## 1. 设计目标
 
@@ -165,6 +197,73 @@ ZIP 根目录放一份声明和一个 assets/ 目录。包内引用相对自身�
 3. 新主题建立独立配置。插件上传要求所属主题已安装，默认关闭。编辑当前版本保存后立即生效，编辑其他版本仅修改其配置。激活前按目标版本计算完整结果，列出缺失资源、必填项、位置冲突和不兼容项。
 4. 主题入口、页面协议或主题配置错误阻止发布。失效插件逐项列明，管理员可在同次提交中明确停用后继续。Go 同时验证目标版本和 generation，防止预检后有人更换设置。提交成功才替换本机快照。切换无需重启。
 
+### 6.1 一次发布的内容
+
+数据库单例持有 current 和 previous 两份完整发布快照。每份包含 revision、主题身份与包摘要、按位置排序的已启用插件及其包摘要、主题和位置及插件的生效值、所需协议版本。发布时展开默认值，保存规范化后的 JSON 字节及其 SHA-256（releaseDigest）。节点校验原始字节后解码，避免重新序列化带来差异。官方内嵌主题用保留来源 default，实际构建由节点 deploymentId 标识。
+
+| 操作 | 管理 generation | 线上 revision |
+| --- | --- | --- |
+| 上传包、修改未启用主题、保存仅涉及停用插件的参数 | 变化 | 保持 |
+| 切换主题、升级线上包、修改生效设置或插件顺序 | 变化 | 生效内容变化时加一 |
+| 回滚至 previous | 变化 | 加一，重新生成快照 |
+| 节点重启、重新拉取、手动重发通知 | 保持 | 保持 |
+
+revision 表示站点发布次序，插件版本和主题版本各自独立。比较生效内容时排除 revision 和摘要自身。在一个事务中保存配置、发布快照和序号。节点仅凭 current 就能重建线上状态，禁止从随时可编辑的 profile 拼接运行数据。
+
+### 6.2 跨节点资源访问
+
+首版单机用持久目录，多实例要求所有接流量节点挂载相同资源目录。部署方式由站点明确配置，Redis 可见节点数不能用于推断存储是否共享。安装只需一个可写节点，其他节点可只读挂载。安装请求需路由到可写节点，写入失败时返回明确错误。
+
+**跨节点访问是发布成立的前提。** A 返回新版 HTML 后，B 即使仍在提供旧版 HTML，也要能按 URL 中的包摘要直接返回新版 JS。静态路由独立于本机当前主题和本机已加载包列表。校验完整摘要及相对路径，直接读取共享目录中已校验并原子落盘的公开 assets。安装即允许按摘要访问包内公开资源，插件设置、声明和临时文件留在公开目录外。缺失文件返回 404，存储不可用返回 503，两者都禁止缓存。禁止将默认主题脚本作为缺失文件的替代响应。
+
+新旧包并存，浏览器打开旧标签页仍可加载旧 chunk。当前、上一份及任一保留配置引用的包一直保留。节点失联或观察不完整时暂停自动物理清理，首版只提供显式清理。滚动升级需先让所有接流量的节点支持静态路由和发布协议，再首次启用外部包。内嵌资源仍按程序升级流程保留旧构建。
+
+### 6.3 接入集群感知
+
+沿用 [cluster.Node](../app/service/cluster/cluster.go) 的协议 1，增加可选的 theme 字段。主题服务通过只读快照提供状态，组装在服务启动层完成。心跳只复制内存值。旧节点缺失字段时显示「未上报」。以下示例中，进程可接收请求，但加载第 42 版失败，仍提供第 41 版。摘要为简写。
+
+```json
+{
+  "state": "ready",
+  "theme": {
+    "formats": [1],
+    "pageMajors": [1],
+    "observedRevision": 42,
+    "applied": {
+      "revision": 41,
+      "releaseDigest": "8c21ac",
+      "themeId": "magazine",
+      "version": "1.2.0"
+    },
+    "fallback": false,
+    "errorCode": "asset_missing"
+  }
+}
+```
+
+observedRevision 为最近读取到的数据库目标，applied 来自实际渲染快照。首次安装的官方默认状态为 revision 0。冷启动加载失败时 fallback 为 true、applied 为空，显示「内嵌兜底」。主动启用官方主题属于正常发布。读库失败保留上次观测值，报告 target_unavailable。其他错误码包括 incompatible_protocol、digest_mismatch、asset_missing、storage_unavailable 和 invalid_profile。恢复后清空错误。
+
+1. **预检**。后台根据 generation、目标包、配置和已上报节点能力计算差异。当前请求节点检查完整文件和摘要。已知仍接流量的 ready 节点明确不兼容时阻止外部包激活。失联、缺报告或 Redis 不可读时展示覆盖范围未知。预检只反映采样时的能力及本机读取结果。始终允许恢复默认主题并关闭外部插件。
+2. **提交**。所有改变线上内容的路径共用发布逻辑，重新检查目标和并发版本。提交后调用 [configbroadcast](../app/bundles/configbroadcast/broadcast.go) 的 siteTheme.changed 域，先刷新本机，再广播。响应分别返回 committed、revision、localApplied、notificationError。提交后通知失败时重发同一目标即可。客户端丢失响应先重读目标，避免重复回滚。
+3. **应用**。启动、收到通知或周期校准时读取最新 current。核对协议、快照摘要、所需包与文件。构造完整候选后一次替换内存指针，拒绝旧 revision 覆盖较新快照。同版同摘要可跳过重复加载，同版异摘要报告异常。失败时保留旧快照，首次启动则使用官方兜底。下次校准重试失败目标。启动门放行前完成首次装载或兜底。
+4. **反馈**。应用结果随下一轮 10 秒心跳上报。漏收通知的节点由现有 60 至 65 秒周期校准。后台以数据库 current 为基准，按实例 ID 对照最新报告。重启生成的新实例独立计数。A → B → A 快速切换时允许直接追到最后一版。
+
+### 6.4 后台如何判定结果
+
+外观页读取 GET /appearance 的目标 revision、releaseDigest 与现有 GET /cluster/nodes。两个页面共用同一判定逻辑。外观页展示本次发布进度，集群页增加实际主题、版本、发布序号及错误原因。观察期间每 10 秒刷新两份数据，目标变化时更新基准。若节点报告的版本领先，重新读取目标再判断。
+
+| 节点观测 | 展示与统计 |
+| --- | --- |
+| starting、draining、stopped | 按生命周期单列 |
+| 失联、本机心跳过期或报告不完整 | 标明未知范围，保留最后已知信息 |
+| ready，缺少 theme | 未上报 |
+| ready，fallback 或 errorCode 非空 | 兜底或异常，同时列出实际使用版本 |
+| ready，应用版本落后 | 等待同步，超过 90 秒仍落后提示检查 |
+| ready，同版不同摘要 | 内容异常 |
+| ready，版本和摘要均匹配 | 已应用 |
+
+超时按后台连续观察同一目标的时间计算。只对已观察的 ready 实例计数，零实例展示「暂无可确认节点」。例如「目标 42，已应用 2/3，1 个加载失败，另有 1 个失联」。memory 模式直接读取本机快照。发布成功表示服务端已选择该快照，浏览器脚本执行结果另由页面测试验证。
+
 ### 一致性与回滚
 
 - 在写入前准备候选快照。将 generation 条件更新、关联配置变更和上一份线上状态的保存放在同一短事务。冲突返回 409 并要求重读。内存按 revision 单调更新，避免较早请求覆盖新值。读取页面只访问不可变快照，禁止逐请求读取 ZIP、解析声明或查询插件表。
@@ -179,7 +278,8 @@ ZIP 根目录放一份声明和一个 assets/ 目录。包内引用相对自身�
 
 | 方法与路径 | 输入及结果 |
 | --- | --- |
-| GET /appearance | 返回包目录、当前选择、实际生效版本、generation 和回滚目标 |
+| GET /appearance | 返回包目录、当前选择、目标 revision 和 releaseDigest、本机实际版本、generation 和回滚目标 |
+| POST /appearance/resync | 指定预期 revision，目标仍匹配时刷新本机并重发通知，不改发布内容 |
 | GET /appearance/profile | 按 themeId、version 返回声明、配置、位置顺序及兼容诊断 |
 | POST /appearance/install | file，返回身份、摘要、兼容状态，保留既有启用选择 |
 | POST /appearance/profile | themeId、version、完整 profile，统一处理设置、插件版本选择、启停和排序 |
@@ -198,7 +298,12 @@ ZIP 根目录放一份声明和一个 assets/ 目录。包内引用相对自身�
 
 ## 8. 分工与验收
 
-前置阶段先完成[集群感知与配置生效状态](cluster-awareness-design.md)。多实例发布复用节点身份、能力和配置域报告。外观页分别展示数据库目标、各节点实际版本和回退原因。后台提交成功后按最近上报的节点跟踪应用进度。
+[集群感知](cluster-awareness-design.md)已提供节点身份和心跳。首个交付切片用内嵌主题与一套无插件外部主题跑通以下双实例演练，再接动态表单与插件。
+
+1. A、B 共用数据库、Redis 和包目录。A 安装并发布，刻意延迟 B 的配置刷新。分别从 A、B 取 HTML，交叉请求两套 JS、CSS 和懒加载文件，校验内容和缓存头。
+2. B 漏收广播，确认后台显示落后，周期校准后追上。模拟 B 无法读取目标目录，确认其报告旧版与错误。共享盘故障时将无法提供静态资源的实例从流量中摘除，恢复后再次验证跨节点访问。
+3. 发布 42 后回滚到 43，向 B 重放旧通知，确认 43 持续生效。重启 B、清空测试 Redis、模拟旧程序缺少 theme 字段，验证未知状态及重注册。
+4. 保持主题版本不变，只修改一个插件设置。确认 revision 增加，已打开的编辑器保留输入，下一次整页请求使用新配置。两个管理员同时提交时只有一个 generation 生效。
 
 | 顺序 | 交付 | 验收标准 |
 | --- | --- | --- |

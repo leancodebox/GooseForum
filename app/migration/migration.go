@@ -42,6 +42,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/sensitiveWord"
 	"github.com/leancodebox/GooseForum/app/models/forum/solutions"
 	"github.com/leancodebox/GooseForum/app/models/forum/taskQueue"
+	"github.com/leancodebox/GooseForum/app/models/forum/themecatalog"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicCategoryIndex"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicUserAction"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicUserStat"
@@ -119,6 +120,7 @@ func defaultSchemaModels() []any {
 		&moderators.Entity{},
 		&optRecord.Entity{},
 		&pageConfig.Entity{},
+		&themecatalog.Entity{},
 		&pointsRecord.Entity{},
 		&reports.Entity{},
 		&sensitiveWord.Entity{},

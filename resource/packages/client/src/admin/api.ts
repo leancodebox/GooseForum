@@ -9,6 +9,16 @@ export function createAdminApi(http: GooseHttpClient): GooseAdminApi {
   const storagePath = '/api/admin/storage'
   const connections = storagePath + '/connections'
   return {
+    themes: {
+      list: () => http.request('/api/admin/appearance'),
+      install(file, generation) {
+        const body = new FormData()
+        body.append('generation', String(generation))
+        body.append('file', file)
+        return http.request('/api/admin/appearance/install', { method: 'POST', body })
+      },
+      change: (action, digest, generation) => post(http, '/api/admin/appearance/' + action, { digest, generation }),
+    },
     storage: {
       overview: () => http.request(storagePath + '/settings'),
       save: (id, json) => http.request(id ? connections + '/' + encodeURIComponent(id) : connections, { method: id ? 'PATCH' : 'POST', json }),

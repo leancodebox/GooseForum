@@ -8,6 +8,7 @@ import (
 	"unicode"
 
 	"github.com/leancodebox/GooseForum/app/http/controllers/vo"
+	"github.com/leancodebox/GooseForum/app/service/sitebundle"
 	"github.com/leancodebox/GooseForum/resource"
 )
 
@@ -21,6 +22,25 @@ func TestServerTemplatesParse(t *testing.T) {
 	for _, name := range []string{"app_shell.gohtml", "home.gohtml", "user.gohtml", "topic.gohtml", "links.gohtml", "sponsors.gohtml"} {
 		if reg.templates[name] == nil {
 			t.Errorf("template %s failed to register", name)
+		}
+	}
+}
+
+func TestExternalSiteEntryIsolatedFromAdmin(t *testing.T) {
+	bundle := &sitebundle.Bundle{
+		Prefix:   "/site-assets/test/",
+		Manifest: sitebundle.Manifest{ID: "plain", Version: "1.0.0", Entry: "assets/main.js", Styles: []string{"assets/site.css"}},
+	}
+	for _, name := range []string{"app_shell.gohtml", "admin.gohtml"} {
+		response := httptest.NewRecorder()
+		if err := currentRegistry.render(response, name, templateData{Bundle: bundle, Lang: "en"}); err != nil {
+			t.Fatal(err)
+		}
+		html := response.Body.String()
+		for _, token := range []string{bundle.Prefix + bundle.Entry, bundle.Prefix + bundle.Styles[0], `"id":"plain"`} {
+			if strings.Contains(html, token) != (name == "app_shell.gohtml") {
+				t.Fatalf("%s unexpected resource selection for %s", name, token)
+			}
 		}
 	}
 }

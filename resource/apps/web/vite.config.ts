@@ -75,7 +75,7 @@ export default defineConfig(({ command, mode }) => {
     },
     build: {
       manifest: true,
-      outDir: '../../static/dist/react',
+      outDir: mode === 'theme' ? '../../dist/theme' : '../../static/dist/react',
       emptyOutDir: true,
     },
     server: {

@@ -12,6 +12,7 @@
     "client:test": "pnpm --filter @gooseforum/client test",
     "dev": "pnpm i18n:generate && pnpm client:build && pnpm --parallel --filter gooseforum-resource --filter @gooseforum/web --filter @gooseforum/client run dev:watch",
     "build": "pnpm build:react",
+    "build:theme": "pnpm i18n:generate && pnpm client:build && pnpm --filter @gooseforum/web build --mode theme && node scripts/build-theme.mjs",
     "build:react": "pnpm i18n:generate && pnpm client:build && pnpm --filter @gooseforum/web build",
     "build:all": "pnpm build",
     "typecheck": "pnpm typecheck:react",

@@ -15,6 +15,9 @@ secretKey = "{{.SecretKey}}"
 cdn_url = ""
 
 [resource]
+# 后台首次保存前使用的主站主题 ZIP。相对路径以进程工作目录为准。
+# siteTheme = "resource/dist/official-site.zip"
+# themeDir = "storage/site-themes"
 # React 开发服务器；生产环境先执行 cd resource && pnpm build，再编译 Go。
 reactDevServer = "http://localhost:3011"
 

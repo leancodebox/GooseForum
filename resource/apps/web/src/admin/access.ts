@@ -31,6 +31,7 @@ const pathPermissions: Record<string, AdminPermission | AdminPermission[]> = {
   '/admin/badges': AdminPermission.SiteManager,
   '/admin/files/resources': AdminPermission.SiteManager,
   '/admin/cluster': AdminPermission.Admin,
+  '/admin/themes': AdminPermission.Admin,
   '/admin/opt-records': AdminPermission.Admin,
   '/admin/settings/templates': AdminPermission.SiteManager,
   '/admin/settings/registration-agreements': AdminPermission.SiteManager,

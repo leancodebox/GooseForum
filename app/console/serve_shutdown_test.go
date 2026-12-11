@@ -19,6 +19,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/filemodel/filedata"
 	"github.com/leancodebox/GooseForum/app/models/filemodel/storageprofile"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
+	"github.com/leancodebox/GooseForum/app/models/forum/themecatalog"
 	"gorm.io/gorm"
 )
 
@@ -49,7 +50,7 @@ func TestSIGTERMDuringBroadcastStartup(t *testing.T) {
 		t.Fatal(err)
 	}
 	db := dbconnect.Connect()
-	if err := db.AutoMigrate(&pageConfig.Entity{}); err != nil {
+	if err := db.AutoMigrate(&pageConfig.Entity{}, &themecatalog.Entity{}); err != nil {
 		t.Fatal(err)
 	}
 	r, err := newServeRuntime("0")

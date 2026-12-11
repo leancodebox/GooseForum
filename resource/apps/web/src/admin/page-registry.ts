@@ -38,6 +38,7 @@ export const SponsorsManagementPage = preparedPage('admin:/admin/sponsors', load
 export const BadgesManagementPage = preparedPage('admin:/admin/badges', loadBadgesPage)
 export const FileResourcesManagementPage = preparedPage('admin:/admin/files/resources', loadFilesPage)
 export const OptRecordsManagementPage = preparedPage('admin:/admin/opt-records', loadAuditPage)
+export const ThemesPage = preparedPage('admin:/admin/themes', () => import('./pages/themes-page'))
 export const ClusterPage = preparedPage('admin:/admin/cluster', () => import('./pages/cluster-page'))
 export const AuthLogsPage = preparedPage('admin:/admin/auth-logs', loadAuthLogsPage)
 export const TemplatesPage = preparedPage('admin:/admin/settings/templates', () => import('./pages/templates-page').then(m => ({default: m.TemplatesPage})))

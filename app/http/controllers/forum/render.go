@@ -12,6 +12,7 @@ import (
 	"github.com/Masterminds/sprig/v3"
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/render"
+	"github.com/leancodebox/GooseForum/app/service/sitebundle"
 	"github.com/leancodebox/GooseForum/resource"
 )
 
@@ -20,6 +21,7 @@ type templateRegistry struct {
 }
 
 type templateData struct {
+	Bundle  *sitebundle.Bundle
 	Payload PagePayload
 	Lang    string
 }
@@ -132,6 +134,7 @@ func renderPageWithStatus(c *gin.Context, status int, templateName string, paylo
 		return
 	}
 	if err := currentRegistry.render(c.Writer, filepath.Base(templateName), templateData{
+		Bundle:  sitebundle.Site.Current(),
 		Payload: payload,
 		Lang:    requestLang(c),
 	}); err != nil {

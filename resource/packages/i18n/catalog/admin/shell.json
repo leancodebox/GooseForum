@@ -65,6 +65,17 @@
       "fr": {"text":"Actions","sourceRevision":"5aa7ccce8292ed7b1836940ad038d2a69d0ee6aa0011c7ff792d1edea2cb8f5b","reviewed":true}
     }
   },
+  "activateTheme": {
+    "source": "启用",
+    "translations": {
+      "en": {"text":"Activate","sourceRevision":"14c797d422529af47e0a76e21268a5c1f52c9c0278db27ec6ba076366945c1fb","reviewed":true},
+      "ja": {"text":"有効化","sourceRevision":"14c797d422529af47e0a76e21268a5c1f52c9c0278db27ec6ba076366945c1fb","reviewed":true},
+      "it": {"text":"Attiva","sourceRevision":"14c797d422529af47e0a76e21268a5c1f52c9c0278db27ec6ba076366945c1fb","reviewed":true},
+      "ru": {"text":"Включить","sourceRevision":"14c797d422529af47e0a76e21268a5c1f52c9c0278db27ec6ba076366945c1fb","reviewed":true},
+      "ko": {"text":"활성화","sourceRevision":"14c797d422529af47e0a76e21268a5c1f52c9c0278db27ec6ba076366945c1fb","reviewed":true},
+      "fr": {"text":"Activer","sourceRevision":"14c797d422529af47e0a76e21268a5c1f52c9c0278db27ec6ba076366945c1fb","reviewed":true}
+    }
+  },
   "active": {
     "source": "启用",
     "translations": {
@@ -184,6 +195,17 @@
       "ru": {"text":"Значки","sourceRevision":"13b97bd913e71e54d7e43d5eb99cb3d50a46fdbbcaa318a7f6a79f4574c6dffe","reviewed":true},
       "ko": {"text":"배지","sourceRevision":"13b97bd913e71e54d7e43d5eb99cb3d50a46fdbbcaa318a7f6a79f4574c6dffe","reviewed":true},
       "fr": {"text":"Badges","sourceRevision":"13b97bd913e71e54d7e43d5eb99cb3d50a46fdbbcaa318a7f6a79f4574c6dffe","reviewed":true}
+    }
+  },
+  "builtInTheme": {
+    "source": "官方内嵌主题",
+    "translations": {
+      "en": {"text":"Built-in theme","sourceRevision":"cfb25e66e2dba635d8764d3f59e65d34c2806cb013da9132e2e53c3fcbacaa3f","reviewed":true},
+      "ja": {"text":"組み込みテーマ","sourceRevision":"cfb25e66e2dba635d8764d3f59e65d34c2806cb013da9132e2e53c3fcbacaa3f","reviewed":true},
+      "it": {"text":"Tema integrato","sourceRevision":"cfb25e66e2dba635d8764d3f59e65d34c2806cb013da9132e2e53c3fcbacaa3f","reviewed":true},
+      "ru": {"text":"Встроенная тема","sourceRevision":"cfb25e66e2dba635d8764d3f59e65d34c2806cb013da9132e2e53c3fcbacaa3f","reviewed":true},
+      "ko": {"text":"기본 제공 테마","sourceRevision":"cfb25e66e2dba635d8764d3f59e65d34c2806cb013da9132e2e53c3fcbacaa3f","reviewed":true},
+      "fr": {"text":"Thème intégré","sourceRevision":"cfb25e66e2dba635d8764d3f59e65d34c2806cb013da9132e2e53c3fcbacaa3f","reviewed":true}
     }
   },
   "cancel": {
@@ -417,6 +439,17 @@
       "fr": {"text":"Créer des sujets","sourceRevision":"eb3df7b924319a1cc82786784318e92ca6b03bdc3bed94428202ef99b8bccbac","reviewed":true}
     }
   },
+  "currentTheme": {
+    "source": "使用中",
+    "translations": {
+      "en": {"text":"In use","sourceRevision":"8184c5352482f677a86436d0390006f06f5e15ccb4c048bc42639fc039d60c54","reviewed":true},
+      "ja": {"text":"使用中","sourceRevision":"8184c5352482f677a86436d0390006f06f5e15ccb4c048bc42639fc039d60c54","reviewed":true},
+      "it": {"text":"In uso","sourceRevision":"8184c5352482f677a86436d0390006f06f5e15ccb4c048bc42639fc039d60c54","reviewed":true},
+      "ru": {"text":"Используется","sourceRevision":"8184c5352482f677a86436d0390006f06f5e15ccb4c048bc42639fc039d60c54","reviewed":true},
+      "ko": {"text":"사용 중","sourceRevision":"8184c5352482f677a86436d0390006f06f5e15ccb4c048bc42639fc039d60c54","reviewed":true},
+      "fr": {"text":"En cours","sourceRevision":"8184c5352482f677a86436d0390006f06f5e15ccb4c048bc42639fc039d60c54","reviewed":true}
+    }
+  },
   "dashboard": {
     "source": "仪表盘",
     "translations": {
@@ -569,6 +602,17 @@
       "ru": {"text":"Хранилище изображений","sourceRevision":"33ed6f55d6e8114b6d514d274d769351b2c7953f1e3ca8d86a4cc020deeacba9","reviewed":true},
       "ko": {"text":"이미지 저장 위치","sourceRevision":"33ed6f55d6e8114b6d514d274d769351b2c7953f1e3ca8d86a4cc020deeacba9","reviewed":true},
       "fr": {"text":"Stockage des images","sourceRevision":"33ed6f55d6e8114b6d514d274d769351b2c7953f1e3ca8d86a4cc020deeacba9","reviewed":true}
+    }
+  },
+  "installTheme": {
+    "source": "安装主题",
+    "translations": {
+      "en": {"text":"Install theme","sourceRevision":"0735b7c18cf8e82996663573a023a7d9256cc776a8ab2b42c08fc99c5b7a504b","reviewed":true},
+      "ja": {"text":"テーマをインストール","sourceRevision":"0735b7c18cf8e82996663573a023a7d9256cc776a8ab2b42c08fc99c5b7a504b","reviewed":true},
+      "it": {"text":"Installa tema","sourceRevision":"0735b7c18cf8e82996663573a023a7d9256cc776a8ab2b42c08fc99c5b7a504b","reviewed":true},
+      "ru": {"text":"Установить тему","sourceRevision":"0735b7c18cf8e82996663573a023a7d9256cc776a8ab2b42c08fc99c5b7a504b","reviewed":true},
+      "ko": {"text":"테마 설치","sourceRevision":"0735b7c18cf8e82996663573a023a7d9256cc776a8ab2b42c08fc99c5b7a504b","reviewed":true},
+      "fr": {"text":"Installer un thème","sourceRevision":"0735b7c18cf8e82996663573a023a7d9256cc776a8ab2b42c08fc99c5b7a504b","reviewed":true}
     }
   },
   "legacyImages": {
@@ -1000,6 +1044,17 @@
       "fr": {"text":"Publications","sourceRevision":"ee7bbc811648710463695e86cd8c7ab43794b6de3306afdafb16c2e2e4551d8c","reviewed":true}
     }
   },
+  "previousTheme": {
+    "source": "上一版本",
+    "translations": {
+      "en": {"text":"Previous release","sourceRevision":"31c2c39496d6fd059b9f776ec19b058a73772920f04759cf4aa67b1e2541d3c5","reviewed":true},
+      "ja": {"text":"前のバージョン","sourceRevision":"31c2c39496d6fd059b9f776ec19b058a73772920f04759cf4aa67b1e2541d3c5","reviewed":true},
+      "it": {"text":"Versione precedente","sourceRevision":"31c2c39496d6fd059b9f776ec19b058a73772920f04759cf4aa67b1e2541d3c5","reviewed":true},
+      "ru": {"text":"Предыдущая версия","sourceRevision":"31c2c39496d6fd059b9f776ec19b058a73772920f04759cf4aa67b1e2541d3c5","reviewed":true},
+      "ko": {"text":"이전 버전","sourceRevision":"31c2c39496d6fd059b9f776ec19b058a73772920f04759cf4aa67b1e2541d3c5","reviewed":true},
+      "fr": {"text":"Version précédente","sourceRevision":"31c2c39496d6fd059b9f776ec19b058a73772920f04759cf4aa67b1e2541d3c5","reviewed":true}
+    }
+  },
   "privateLocation": {
     "source": "附件请使用禁止匿名访问的独立桶或目录。",
     "translations": {
@@ -1077,6 +1132,17 @@
       "fr": {"text":"Supprimer","sourceRevision":"4135f358a6b5b7bac119125a0e40c4bcdbcadff7af25064bf75752b4871626f4","reviewed":true}
     }
   },
+  "removeThemeHint": {
+    "source": "确定删除此主题版本吗？",
+    "translations": {
+      "en": {"text":"Delete this theme version?","sourceRevision":"ad4b76d6501fc5fcd30035481d7099a68ffbde494e2aae08239c847c98de7d4b","reviewed":true},
+      "ja": {"text":"このテーマのバージョンを削除しますか？","sourceRevision":"ad4b76d6501fc5fcd30035481d7099a68ffbde494e2aae08239c847c98de7d4b","reviewed":true},
+      "it": {"text":"Eliminare questa versione del tema?","sourceRevision":"ad4b76d6501fc5fcd30035481d7099a68ffbde494e2aae08239c847c98de7d4b","reviewed":true},
+      "ru": {"text":"Удалить эту версию темы?","sourceRevision":"ad4b76d6501fc5fcd30035481d7099a68ffbde494e2aae08239c847c98de7d4b","reviewed":true},
+      "ko": {"text":"이 테마 버전을 삭제할까요?","sourceRevision":"ad4b76d6501fc5fcd30035481d7099a68ffbde494e2aae08239c847c98de7d4b","reviewed":true},
+      "fr": {"text":"Supprimer cette version du thème ?","sourceRevision":"ad4b76d6501fc5fcd30035481d7099a68ffbde494e2aae08239c847c98de7d4b","reviewed":true}
+    }
+  },
   "reply": {
     "source": "回复",
     "translations": {
@@ -1141,6 +1207,17 @@
       "ru": {"text":"Роли","sourceRevision":"f6e8c974a5fb318ca75e693b4e8cea0e3d732a5e026ab189f14066866eccceae","reviewed":true},
       "ko": {"text":"역할","sourceRevision":"f6e8c974a5fb318ca75e693b4e8cea0e3d732a5e026ab189f14066866eccceae","reviewed":true},
       "fr": {"text":"Rôles","sourceRevision":"f6e8c974a5fb318ca75e693b4e8cea0e3d732a5e026ab189f14066866eccceae","reviewed":true}
+    }
+  },
+  "rollbackTheme": {
+    "source": "回滚",
+    "translations": {
+      "en": {"text":"Roll back","sourceRevision":"31aac69377f65fef16506f1df5b3ef0eda5d5e5c75fe1fe357b99b852ebbc074","reviewed":true},
+      "ja": {"text":"元に戻す","sourceRevision":"31aac69377f65fef16506f1df5b3ef0eda5d5e5c75fe1fe357b99b852ebbc074","reviewed":true},
+      "it": {"text":"Ripristina","sourceRevision":"31aac69377f65fef16506f1df5b3ef0eda5d5e5c75fe1fe357b99b852ebbc074","reviewed":true},
+      "ru": {"text":"Откатить","sourceRevision":"31aac69377f65fef16506f1df5b3ef0eda5d5e5c75fe1fe357b99b852ebbc074","reviewed":true},
+      "ko": {"text":"롤백","sourceRevision":"31aac69377f65fef16506f1df5b3ef0eda5d5e5c75fe1fe357b99b852ebbc074","reviewed":true},
+      "fr": {"text":"Rétablir","sourceRevision":"31aac69377f65fef16506f1df5b3ef0eda5d5e5c75fe1fe357b99b852ebbc074","reviewed":true}
     }
   },
   "save": {
@@ -1262,6 +1339,17 @@
       "ru": {"text":"Информация о сайте","sourceRevision":"da79a0e67e2362ee0d0b50e95af97e7cedec07dae78928d1fd67cb690b0b5501","reviewed":true},
       "ko": {"text":"사이트 정보","sourceRevision":"da79a0e67e2362ee0d0b50e95af97e7cedec07dae78928d1fd67cb690b0b5501","reviewed":true},
       "fr": {"text":"Informations sur le site","sourceRevision":"da79a0e67e2362ee0d0b50e95af97e7cedec07dae78928d1fd67cb690b0b5501","reviewed":true}
+    }
+  },
+  "siteThemes": {
+    "source": "主题管理",
+    "translations": {
+      "en": {"text":"Site themes","sourceRevision":"3863d5bd07801d8a785b0428ed50af0c8ed3b06d5caa973ad32b19fb967efe1f","reviewed":true},
+      "ja": {"text":"サイトテーマ","sourceRevision":"3863d5bd07801d8a785b0428ed50af0c8ed3b06d5caa973ad32b19fb967efe1f","reviewed":true},
+      "it": {"text":"Temi del sito","sourceRevision":"3863d5bd07801d8a785b0428ed50af0c8ed3b06d5caa973ad32b19fb967efe1f","reviewed":true},
+      "ru": {"text":"Темы сайта","sourceRevision":"3863d5bd07801d8a785b0428ed50af0c8ed3b06d5caa973ad32b19fb967efe1f","reviewed":true},
+      "ko": {"text":"사이트 테마","sourceRevision":"3863d5bd07801d8a785b0428ed50af0c8ed3b06d5caa973ad32b19fb967efe1f","reviewed":true},
+      "fr": {"text":"Thèmes du site","sourceRevision":"3863d5bd07801d8a785b0428ed50af0c8ed3b06d5caa973ad32b19fb967efe1f","reviewed":true}
     }
   },
   "slug": {
@@ -1494,6 +1582,50 @@
       "ru": {"text":"Проверить подключение","sourceRevision":"ea784d5297257e182a74439b31ec53fc7741ce4d6d9bf1d942f81f624dde2f12","reviewed":true},
       "ko": {"text":"연결 테스트","sourceRevision":"ea784d5297257e182a74439b31ec53fc7741ce4d6d9bf1d942f81f624dde2f12","reviewed":true},
       "fr": {"text":"Tester la connexion","sourceRevision":"ea784d5297257e182a74439b31ec53fc7741ce4d6d9bf1d942f81f624dde2f12","reviewed":true}
+    }
+  },
+  "themeConflict": {
+    "source": "版本冲突，请刷新后重试",
+    "translations": {
+      "en": {"text":"Version conflict. Refresh and retry.","sourceRevision":"e895b32621a32bc51087129f9b91a9095b259dc33692908b4539a97222a70809","reviewed":true},
+      "ja": {"text":"バージョンが競合しています。更新してください","sourceRevision":"e895b32621a32bc51087129f9b91a9095b259dc33692908b4539a97222a70809","reviewed":true},
+      "it": {"text":"Conflitto di versione. Ricarica la pagina.","sourceRevision":"e895b32621a32bc51087129f9b91a9095b259dc33692908b4539a97222a70809","reviewed":true},
+      "ru": {"text":"Конфликт версий. Обновите страницу.","sourceRevision":"e895b32621a32bc51087129f9b91a9095b259dc33692908b4539a97222a70809","reviewed":true},
+      "ko": {"text":"버전 충돌입니다. 새로고침하세요","sourceRevision":"e895b32621a32bc51087129f9b91a9095b259dc33692908b4539a97222a70809","reviewed":true},
+      "fr": {"text":"Conflit de version. Actualisez la page.","sourceRevision":"e895b32621a32bc51087129f9b91a9095b259dc33692908b4539a97222a70809","reviewed":true}
+    }
+  },
+  "themeInvalid": {
+    "source": "主题包无效、缺失或不兼容",
+    "translations": {
+      "en": {"text":"Invalid, missing or incompatible theme package","sourceRevision":"cd10aaeb1aeae0c1d81369652006b3de5a3677bc5e838c4d70a982f9bbbf9bdf","reviewed":true},
+      "ja": {"text":"テーマが無効、未検出、または非対応です","sourceRevision":"cd10aaeb1aeae0c1d81369652006b3de5a3677bc5e838c4d70a982f9bbbf9bdf","reviewed":true},
+      "it": {"text":"Pacchetto non valido, mancante o incompatibile","sourceRevision":"cd10aaeb1aeae0c1d81369652006b3de5a3677bc5e838c4d70a982f9bbbf9bdf","reviewed":true},
+      "ru": {"text":"Пакет повреждён, отсутствует или несовместим","sourceRevision":"cd10aaeb1aeae0c1d81369652006b3de5a3677bc5e838c4d70a982f9bbbf9bdf","reviewed":true},
+      "ko": {"text":"테마가 없거나 유효하지 않거나 호환되지 않습니다","sourceRevision":"cd10aaeb1aeae0c1d81369652006b3de5a3677bc5e838c4d70a982f9bbbf9bdf","reviewed":true},
+      "fr": {"text":"Thème absent, non valide ou incompatible","sourceRevision":"cd10aaeb1aeae0c1d81369652006b3de5a3677bc5e838c4d70a982f9bbbf9bdf","reviewed":true}
+    }
+  },
+  "themeSwitchHint": {
+    "source": "全站将在下次加载时使用此主题。",
+    "translations": {
+      "en": {"text":"This theme will apply sitewide on the next page load.","sourceRevision":"1489010b22380fd03b77a7a1254e89e80693fa33b57f4c9649d230a720fb0dd4","reviewed":true},
+      "ja": {"text":"次の読み込みからサイト全体に適用されます。","sourceRevision":"1489010b22380fd03b77a7a1254e89e80693fa33b57f4c9649d230a720fb0dd4","reviewed":true},
+      "it": {"text":"Il tema sarà attivo sul sito al prossimo caricamento.","sourceRevision":"1489010b22380fd03b77a7a1254e89e80693fa33b57f4c9649d230a720fb0dd4","reviewed":true},
+      "ru": {"text":"Тема применится ко всему сайту при следующей загрузке.","sourceRevision":"1489010b22380fd03b77a7a1254e89e80693fa33b57f4c9649d230a720fb0dd4","reviewed":true},
+      "ko": {"text":"다음 로드부터 사이트 전체에 적용됩니다.","sourceRevision":"1489010b22380fd03b77a7a1254e89e80693fa33b57f4c9649d230a720fb0dd4","reviewed":true},
+      "fr": {"text":"Ce thème sera actif sur tout le site au prochain chargement.","sourceRevision":"1489010b22380fd03b77a7a1254e89e80693fa33b57f4c9649d230a720fb0dd4","reviewed":true}
+    }
+  },
+  "themeUploadHint": {
+    "source": "选择可信来源的 ZIP，最大 25 MB。安装后可手动启用。",
+    "translations": {
+      "en": {"text":"Choose a trusted ZIP up to 25 MB. Activate it after installation.","sourceRevision":"0a6a8a849978cb9ed90d9bf93b9e27eb3edeaaea8d6e159f2d24897ca86cabca","reviewed":true},
+      "ja": {"text":"信頼できる ZIP（最大25 MB）を選び、インストール後に有効化してください。","sourceRevision":"0a6a8a849978cb9ed90d9bf93b9e27eb3edeaaea8d6e159f2d24897ca86cabca","reviewed":true},
+      "it": {"text":"Scegli uno ZIP affidabile fino a 25 MB. Attivalo dopo l’installazione.","sourceRevision":"0a6a8a849978cb9ed90d9bf93b9e27eb3edeaaea8d6e159f2d24897ca86cabca","reviewed":true},
+      "ru": {"text":"Выберите проверенный ZIP до 25 МБ. Активируйте после установки.","sourceRevision":"0a6a8a849978cb9ed90d9bf93b9e27eb3edeaaea8d6e159f2d24897ca86cabca","reviewed":true},
+      "ko": {"text":"신뢰할 수 있는 ZIP(최대 25MB)을 선택하고 설치 후 활성화하세요.","sourceRevision":"0a6a8a849978cb9ed90d9bf93b9e27eb3edeaaea8d6e159f2d24897ca86cabca","reviewed":true},
+      "fr": {"text":"Choisissez un ZIP fiable de 25 Mo maximum. Activez-le après installation.","sourceRevision":"0a6a8a849978cb9ed90d9bf93b9e27eb3edeaaea8d6e159f2d24897ca86cabca","reviewed":true}
     }
   },
   "trust": {

@@ -41,9 +41,16 @@
 </head>
 <body class="bg-base-200 text-base-content antialiased">
     {{template "partials/site_splash.gohtml" .}}
+    {{with .Bundle}}
+    {{$prefix := .Prefix}}
+    {{range $index, $style := .Styles}}<link {{if eq $index 0}}id="goose-layout-style"{{end}} rel="stylesheet" href="{{$prefix}}{{$style}}" crossorigin>{{end}}
+    <script id="goose-site-bundle" type="application/json">{"id":{{.ID}},"version":{{.Version}},"revision":{{.Revision}},"settings":{},"slots":{}}</script>
+    <script type="module" src="{{.Prefix}}{{.Entry}}"></script>
+    {{else}}
     <link id="goose-layout-style"{{with LayoutStylesheet "src/site/entry.tsx"}} rel="stylesheet" href="{{.}}" crossorigin{{end}}>
     {{ResourceEntry "src/site/entry.tsx"}}
-    {{if .Payload.Layout.Theme.Href}}<link id="goose-site-theme-link" rel="stylesheet" href="{{.Payload.Layout.Theme.Href}}">{{end}}
+    {{end}}
+    {{if and .Payload.Layout.Theme.Href (or (not .Bundle) .Bundle.UseSiteColors)}}<link id="goose-site-theme-link" rel="stylesheet" href="{{.Payload.Layout.Theme.Href}}">{{end}}
     <script id="goose-payload" type="application/json">{{json .Payload}}</script>
 
     <div id="goose-app" aria-live="polite"></div>

@@ -30,6 +30,10 @@ const navigateArea: AreaNavigation = (url, mode, leavingIndex) => {
   pending?.abort()
   if (url.origin !== location.origin || isAdminPath(url.pathname) === activeAdmin) return false
   rememberScroll(leavingIndex)
+  if (import.meta.env.MODE === 'theme' || document.documentElement.hasAttribute('data-external-site')) {
+    navigateDocument(url, mode)
+    return true
+  }
   void openArea(url, mode)
   return true
 }
@@ -40,6 +44,8 @@ async function prepareArea(url: URL, initial: boolean, signal: AbortSignal) {
   signal.throwIfAborted()
   // Go can answer an admin URL with the login page or the forum's 404 page.
   if (page.component === 'admin.shell') {
+    // Vite removes the admin import from the standalone site build.
+    if (import.meta.env.MODE === 'theme') throw new Error('Unexpected admin payload in a site theme')
     const entry = await import('./admin/entry')
     const allowed = entry.adminDestination(page, url)
     if (!isAdminPath(allowed.pathname)) return { redirect: allowed }

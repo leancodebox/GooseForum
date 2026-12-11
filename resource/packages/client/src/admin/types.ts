@@ -385,7 +385,21 @@ export interface StorageChange {
   credentials: Partial<Record<StorageSecret, string>>
   clearSessionToken: boolean
 }
+export interface ThemeCatalog {
+  fallback?: boolean
+  generation: number
+  revision: number
+  active: string
+  previous: string
+  packages: Array<{ id: string; name: string; version: string; digest: string }>
+}
+
 export interface GooseAdminApi {
+  themes: {
+    list(): Promise<ThemeCatalog>
+    install(file: File, generation: number): Promise<ThemeCatalog>
+    change(action: 'activate' | 'rollback' | 'remove', digest: string, generation: number): Promise<ThemeCatalog>
+  }
   storage: {
     overview(): Promise<StorageOverview>
     save(id: string | undefined, input: StorageChange): Promise<{id: string, revision: number}>
