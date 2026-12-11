@@ -25,6 +25,7 @@ export function createAdminApi(http: GooseHttpClient): GooseAdminApi {
 		history: (userId, after) => http.request('/api/admin/user-trust-level-history', { query: { userId, after } }),
 	},
     dashboard: {
+      nodes: () => http.request('/api/admin/cluster/nodes'),
       statistics: () => http.request('/api/forum/get-site-statistics'),
       traffic: (startDate, endDate) => post(http, '/api/admin/traffic-overview', { startDate, endDate }),
       version: () => http.request('/api/admin/server-version'),

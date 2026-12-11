@@ -41,6 +41,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/adminpolicyservice"
 	"github.com/leancodebox/GooseForum/app/service/attachmentservice"
 	"github.com/leancodebox/GooseForum/app/service/badgeservice"
+	"github.com/leancodebox/GooseForum/app/service/cluster"
 	"github.com/leancodebox/GooseForum/app/service/contentmoderationservice"
 	"github.com/leancodebox/GooseForum/app/service/httpnotifyservice"
 	"github.com/leancodebox/GooseForum/app/service/imageuploadservice"
@@ -1115,6 +1116,11 @@ func GetSiteSettings(req component.BetterRequest[component.Null]) component.Resp
 		pageConfig.SiteSettingsConfig
 		BuiltinAvatarFiles []string `json:"builtinAvatarFiles"`
 	}{res, pageConfig.BuiltinAvatarFiles()})
+}
+
+func ClusterNodes(req component.BetterRequest[component.Null]) component.Response {
+	req.GinContext.Header("Cache-Control", "no-store")
+	return component.SuccessResponse(cluster.Nodes(req.GinContext.Request.Context()))
 }
 
 func ServerVersion(req component.BetterRequest[component.Null]) component.Response {

@@ -402,6 +402,21 @@ export interface GooseAdminApi {
 		history(userId: number, after?: number): Promise<import('../trust.js').TrustHistory[]>
 	}
   dashboard: {
+    nodes(): Promise<{
+      mode: 'memory' | 'redis'
+      instanceId: string
+      incomplete: boolean
+      observedAt: string
+      nodes: Array<{
+        instanceId: string
+        name: string
+        version: string
+        deploymentId: string
+        startedAt: string
+        state: 'starting' | 'ready' | 'draining' | 'stopped' | 'lost'
+        ageSeconds?: number
+      }>
+    }>
     statistics(): Promise<SiteStatistics>
     traffic(startDate?: string, endDate?: string): Promise<DailyTraffic[]>
     version(): Promise<ServerVersion>

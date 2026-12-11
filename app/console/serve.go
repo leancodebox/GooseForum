@@ -24,6 +24,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/http/routes"
 	"github.com/leancodebox/GooseForum/app/migration"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
+	"github.com/leancodebox/GooseForum/app/service/cluster"
 	"github.com/leancodebox/GooseForum/app/service/filestorage"
 	"github.com/leancodebox/GooseForum/app/service/mailservice"
 	"github.com/leancodebox/GooseForum/app/service/oauthservice"
@@ -166,6 +167,7 @@ func serverTimeout(key string, defaultSeconds int) time.Duration {
 func (r *serveRuntime) start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	r.cancelStartup = cancel
+	cluster.Start(ctx)
 	signalwatch.ListenSignal(r.quit)
 	go func() {
 		defer paniclog.Recover("http_server")
@@ -206,6 +208,7 @@ func (r *serveRuntime) start() {
 		job.Run()
 		if ctx.Err() == nil {
 			r.startupGate.Complete()
+			cluster.Ready()
 		}
 	})
 }
@@ -224,6 +227,8 @@ func (r *serveRuntime) wait() {
 	defer signal.Stop(r.quit)
 	if r.cancelStartup != nil {
 		r.cancelStartup()
+		cluster.Drain()
+		defer cluster.Stop()
 	}
 	slog.Info("Shutdown Server ...", "signal", sig)
 	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 5*time.Second)

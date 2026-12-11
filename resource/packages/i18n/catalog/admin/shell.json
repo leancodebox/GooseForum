@@ -307,6 +307,17 @@
       "fr": {"text":"Fermer","sourceRevision":"cd359a6a768eb1e10e9d6c7a6594aa7bb1e997582cceaa75e81bb1493c20bbff","reviewed":true}
     }
   },
+  "clusterNodes": {
+    "source": "集群节点",
+    "translations": {
+      "en": {"text":"Cluster nodes","sourceRevision":"e3818399f41204a9982c26f2d28d5505de09875385ab1a9151e983555e9a1f29","reviewed":true},
+      "ja": {"text":"クラスターノード","sourceRevision":"e3818399f41204a9982c26f2d28d5505de09875385ab1a9151e983555e9a1f29","reviewed":true},
+      "it": {"text":"Nodi del cluster","sourceRevision":"e3818399f41204a9982c26f2d28d5505de09875385ab1a9151e983555e9a1f29","reviewed":true},
+      "ru": {"text":"Узлы кластера","sourceRevision":"e3818399f41204a9982c26f2d28d5505de09875385ab1a9151e983555e9a1f29","reviewed":true},
+      "ko": {"text":"클러스터 노드","sourceRevision":"e3818399f41204a9982c26f2d28d5505de09875385ab1a9151e983555e9a1f29","reviewed":true},
+      "fr": {"text":"Nœuds du cluster","sourceRevision":"e3818399f41204a9982c26f2d28d5505de09875385ab1a9151e983555e9a1f29","reviewed":true}
+    }
+  },
   "color": {
     "source": "颜色",
     "translations": {
@@ -701,6 +712,171 @@
       "ru": {"text":"Подходящих пользователей не найдено","sourceRevision":"6b29f3ceda5f28946bff8a523b50bf714d413a0f0e77c00384fb77de92875f04","reviewed":true},
       "ko": {"text":"일치하는 사용자가 없습니다","sourceRevision":"6b29f3ceda5f28946bff8a523b50bf714d413a0f0e77c00384fb77de92875f04","reviewed":true},
       "fr": {"text":"Aucun utilisateur correspondant","sourceRevision":"6b29f3ceda5f28946bff8a523b50bf714d413a0f0e77c00384fb77de92875f04","reviewed":true}
+    }
+  },
+  "nodeCurrent": {
+    "source": "当前请求",
+    "translations": {
+      "en": {"text":"This request","sourceRevision":"8997b4293fde0596c84e9182aeed4219fe6c629294ea72bb331743be8cc8af34","reviewed":true},
+      "ja": {"text":"現在のリクエスト","sourceRevision":"8997b4293fde0596c84e9182aeed4219fe6c629294ea72bb331743be8cc8af34","reviewed":true},
+      "it": {"text":"Richiesta corrente","sourceRevision":"8997b4293fde0596c84e9182aeed4219fe6c629294ea72bb331743be8cc8af34","reviewed":true},
+      "ru": {"text":"Текущий запрос","sourceRevision":"8997b4293fde0596c84e9182aeed4219fe6c629294ea72bb331743be8cc8af34","reviewed":true},
+      "ko": {"text":"현재 요청","sourceRevision":"8997b4293fde0596c84e9182aeed4219fe6c629294ea72bb331743be8cc8af34","reviewed":true},
+      "fr": {"text":"Requête actuelle","sourceRevision":"8997b4293fde0596c84e9182aeed4219fe6c629294ea72bb331743be8cc8af34","reviewed":true}
+    }
+  },
+  "nodeDeployment": {
+    "source": "部署 ID",
+    "translations": {
+      "en": {"text":"Deployment ID","sourceRevision":"f8a18880e1a220a79326bf5e46011fcd5b6c6756eee121acd214b21780272141","reviewed":true},
+      "ja": {"text":"デプロイ ID","sourceRevision":"f8a18880e1a220a79326bf5e46011fcd5b6c6756eee121acd214b21780272141","reviewed":true},
+      "it": {"text":"ID distribuzione","sourceRevision":"f8a18880e1a220a79326bf5e46011fcd5b6c6756eee121acd214b21780272141","reviewed":true},
+      "ru": {"text":"ID развёртывания","sourceRevision":"f8a18880e1a220a79326bf5e46011fcd5b6c6756eee121acd214b21780272141","reviewed":true},
+      "ko": {"text":"배포 ID","sourceRevision":"f8a18880e1a220a79326bf5e46011fcd5b6c6756eee121acd214b21780272141","reviewed":true},
+      "fr": {"text":"ID de déploiement","sourceRevision":"f8a18880e1a220a79326bf5e46011fcd5b6c6756eee121acd214b21780272141","reviewed":true}
+    }
+  },
+  "nodeDraining": {
+    "source": "退出中",
+    "translations": {
+      "en": {"text":"Draining","sourceRevision":"c5eae2599e2a6db3ac908d27841a40ea12abc86aee9c5bb7ca779e23e707a91d","reviewed":true},
+      "ja": {"text":"終了処理中","sourceRevision":"c5eae2599e2a6db3ac908d27841a40ea12abc86aee9c5bb7ca779e23e707a91d","reviewed":true},
+      "it": {"text":"In arresto","sourceRevision":"c5eae2599e2a6db3ac908d27841a40ea12abc86aee9c5bb7ca779e23e707a91d","reviewed":true},
+      "ru": {"text":"Завершение работы","sourceRevision":"c5eae2599e2a6db3ac908d27841a40ea12abc86aee9c5bb7ca779e23e707a91d","reviewed":true},
+      "ko": {"text":"종료 중","sourceRevision":"c5eae2599e2a6db3ac908d27841a40ea12abc86aee9c5bb7ca779e23e707a91d","reviewed":true},
+      "fr": {"text":"Arrêt en cours","sourceRevision":"c5eae2599e2a6db3ac908d27841a40ea12abc86aee9c5bb7ca779e23e707a91d","reviewed":true}
+    }
+  },
+  "nodeHeartbeat": {
+    "source": "最近心跳",
+    "translations": {
+      "en": {"text":"Last heartbeat","sourceRevision":"0134f3d3f6db5920ecfeeb5ce445bfa8c7f5696ce359827f4a7fd670bb85a8e7","reviewed":true},
+      "ja": {"text":"最終ハートビート","sourceRevision":"0134f3d3f6db5920ecfeeb5ce445bfa8c7f5696ce359827f4a7fd670bb85a8e7","reviewed":true},
+      "it": {"text":"Ultimo heartbeat","sourceRevision":"0134f3d3f6db5920ecfeeb5ce445bfa8c7f5696ce359827f4a7fd670bb85a8e7","reviewed":true},
+      "ru": {"text":"Последний сигнал","sourceRevision":"0134f3d3f6db5920ecfeeb5ce445bfa8c7f5696ce359827f4a7fd670bb85a8e7","reviewed":true},
+      "ko": {"text":"최근 하트비트","sourceRevision":"0134f3d3f6db5920ecfeeb5ce445bfa8c7f5696ce359827f4a7fd670bb85a8e7","reviewed":true},
+      "fr": {"text":"Dernier signal","sourceRevision":"0134f3d3f6db5920ecfeeb5ce445bfa8c7f5696ce359827f4a7fd670bb85a8e7","reviewed":true}
+    }
+  },
+  "nodeInstance": {
+    "source": "实例 ID",
+    "translations": {
+      "en": {"text":"Instance ID","sourceRevision":"3ee7da9daab29a9e4a6a7f9ef242b0a61c0f91f4b690536697dfd114f6ecd2d7","reviewed":true},
+      "ja": {"text":"インスタンス ID","sourceRevision":"3ee7da9daab29a9e4a6a7f9ef242b0a61c0f91f4b690536697dfd114f6ecd2d7","reviewed":true},
+      "it": {"text":"ID istanza","sourceRevision":"3ee7da9daab29a9e4a6a7f9ef242b0a61c0f91f4b690536697dfd114f6ecd2d7","reviewed":true},
+      "ru": {"text":"ID экземпляра","sourceRevision":"3ee7da9daab29a9e4a6a7f9ef242b0a61c0f91f4b690536697dfd114f6ecd2d7","reviewed":true},
+      "ko": {"text":"인스턴스 ID","sourceRevision":"3ee7da9daab29a9e4a6a7f9ef242b0a61c0f91f4b690536697dfd114f6ecd2d7","reviewed":true},
+      "fr": {"text":"ID d’instance","sourceRevision":"3ee7da9daab29a9e4a6a7f9ef242b0a61c0f91f4b690536697dfd114f6ecd2d7","reviewed":true}
+    }
+  },
+  "nodeLocal": {
+    "source": "仅本机可见",
+    "translations": {
+      "en": {"text":"Local node only","sourceRevision":"2a4b050f5148097009bfa679cfa46c4a872ff9a333ac06a2f480a23a0310743b","reviewed":true},
+      "ja": {"text":"ローカルノードのみ","sourceRevision":"2a4b050f5148097009bfa679cfa46c4a872ff9a333ac06a2f480a23a0310743b","reviewed":true},
+      "it": {"text":"Solo nodo locale","sourceRevision":"2a4b050f5148097009bfa679cfa46c4a872ff9a333ac06a2f480a23a0310743b","reviewed":true},
+      "ru": {"text":"Только локальный узел","sourceRevision":"2a4b050f5148097009bfa679cfa46c4a872ff9a333ac06a2f480a23a0310743b","reviewed":true},
+      "ko": {"text":"로컬 노드만 표시","sourceRevision":"2a4b050f5148097009bfa679cfa46c4a872ff9a333ac06a2f480a23a0310743b","reviewed":true},
+      "fr": {"text":"Nœud local uniquement","sourceRevision":"2a4b050f5148097009bfa679cfa46c4a872ff9a333ac06a2f480a23a0310743b","reviewed":true}
+    }
+  },
+  "nodeLost": {
+    "source": "失联",
+    "translations": {
+      "en": {"text":"Unreachable","sourceRevision":"39a69f1a4f6753cb403dd5680d2549047205294644ca6e3ded3a83f9e8828c9c","reviewed":true},
+      "ja": {"text":"応答なし","sourceRevision":"39a69f1a4f6753cb403dd5680d2549047205294644ca6e3ded3a83f9e8828c9c","reviewed":true},
+      "it": {"text":"Non raggiungibile","sourceRevision":"39a69f1a4f6753cb403dd5680d2549047205294644ca6e3ded3a83f9e8828c9c","reviewed":true},
+      "ru": {"text":"Нет связи","sourceRevision":"39a69f1a4f6753cb403dd5680d2549047205294644ca6e3ded3a83f9e8828c9c","reviewed":true},
+      "ko": {"text":"연결 끊김","sourceRevision":"39a69f1a4f6753cb403dd5680d2549047205294644ca6e3ded3a83f9e8828c9c","reviewed":true},
+      "fr": {"text":"Injoignable","sourceRevision":"39a69f1a4f6753cb403dd5680d2549047205294644ca6e3ded3a83f9e8828c9c","reviewed":true}
+    }
+  },
+  "nodeName": {
+    "source": "节点名称",
+    "translations": {
+      "en": {"text":"Node name","sourceRevision":"65ef6f7b4b0dd4f08be899ee7e22aa4c1b35b561f68d3652f51776aaab8ed24c","reviewed":true},
+      "ja": {"text":"ノード名","sourceRevision":"65ef6f7b4b0dd4f08be899ee7e22aa4c1b35b561f68d3652f51776aaab8ed24c","reviewed":true},
+      "it": {"text":"Nome nodo","sourceRevision":"65ef6f7b4b0dd4f08be899ee7e22aa4c1b35b561f68d3652f51776aaab8ed24c","reviewed":true},
+      "ru": {"text":"Имя узла","sourceRevision":"65ef6f7b4b0dd4f08be899ee7e22aa4c1b35b561f68d3652f51776aaab8ed24c","reviewed":true},
+      "ko": {"text":"노드 이름","sourceRevision":"65ef6f7b4b0dd4f08be899ee7e22aa4c1b35b561f68d3652f51776aaab8ed24c","reviewed":true},
+      "fr": {"text":"Nom du nœud","sourceRevision":"65ef6f7b4b0dd4f08be899ee7e22aa4c1b35b561f68d3652f51776aaab8ed24c","reviewed":true}
+    }
+  },
+  "nodePartial": {
+    "source": "集群信息不完整",
+    "translations": {
+      "en": {"text":"Incomplete cluster data","sourceRevision":"2e38e77012995bfd07f1d282d5daefee1d8d89039b39befbf377226d60cee1d5","reviewed":true},
+      "ja": {"text":"クラスター情報が不完全です","sourceRevision":"2e38e77012995bfd07f1d282d5daefee1d8d89039b39befbf377226d60cee1d5","reviewed":true},
+      "it": {"text":"Dati del cluster incompleti","sourceRevision":"2e38e77012995bfd07f1d282d5daefee1d8d89039b39befbf377226d60cee1d5","reviewed":true},
+      "ru": {"text":"Данные кластера неполные","sourceRevision":"2e38e77012995bfd07f1d282d5daefee1d8d89039b39befbf377226d60cee1d5","reviewed":true},
+      "ko": {"text":"클러스터 정보 불완전","sourceRevision":"2e38e77012995bfd07f1d282d5daefee1d8d89039b39befbf377226d60cee1d5","reviewed":true},
+      "fr": {"text":"Données du cluster incomplètes","sourceRevision":"2e38e77012995bfd07f1d282d5daefee1d8d89039b39befbf377226d60cee1d5","reviewed":true}
+    }
+  },
+  "nodeReady": {
+    "source": "已就绪",
+    "translations": {
+      "en": {"text":"Ready","sourceRevision":"ddfce66e130d9c92015840617f85aacd34e451b2340eb6eb7672cf5eb9976755","reviewed":true},
+      "ja": {"text":"準備完了","sourceRevision":"ddfce66e130d9c92015840617f85aacd34e451b2340eb6eb7672cf5eb9976755","reviewed":true},
+      "it": {"text":"Pronto","sourceRevision":"ddfce66e130d9c92015840617f85aacd34e451b2340eb6eb7672cf5eb9976755","reviewed":true},
+      "ru": {"text":"Готов","sourceRevision":"ddfce66e130d9c92015840617f85aacd34e451b2340eb6eb7672cf5eb9976755","reviewed":true},
+      "ko": {"text":"준비됨","sourceRevision":"ddfce66e130d9c92015840617f85aacd34e451b2340eb6eb7672cf5eb9976755","reviewed":true},
+      "fr": {"text":"Prêt","sourceRevision":"ddfce66e130d9c92015840617f85aacd34e451b2340eb6eb7672cf5eb9976755","reviewed":true}
+    }
+  },
+  "nodeStart": {
+    "source": "启动时间",
+    "translations": {
+      "en": {"text":"Started","sourceRevision":"3d837ab6e7b8555e0c340d617380d413ec404506dc603a4415bc9a876e75acf4","reviewed":true},
+      "ja": {"text":"起動日時","sourceRevision":"3d837ab6e7b8555e0c340d617380d413ec404506dc603a4415bc9a876e75acf4","reviewed":true},
+      "it": {"text":"Avvio","sourceRevision":"3d837ab6e7b8555e0c340d617380d413ec404506dc603a4415bc9a876e75acf4","reviewed":true},
+      "ru": {"text":"Запуск","sourceRevision":"3d837ab6e7b8555e0c340d617380d413ec404506dc603a4415bc9a876e75acf4","reviewed":true},
+      "ko": {"text":"시작 시간","sourceRevision":"3d837ab6e7b8555e0c340d617380d413ec404506dc603a4415bc9a876e75acf4","reviewed":true},
+      "fr": {"text":"Démarrage","sourceRevision":"3d837ab6e7b8555e0c340d617380d413ec404506dc603a4415bc9a876e75acf4","reviewed":true}
+    }
+  },
+  "nodeStarting": {
+    "source": "启动中",
+    "translations": {
+      "en": {"text":"Starting","sourceRevision":"41590b9c25f9af6edb9f244893748696d32873f41c97fc14ae63f022f116785f","reviewed":true},
+      "ja": {"text":"起動中","sourceRevision":"41590b9c25f9af6edb9f244893748696d32873f41c97fc14ae63f022f116785f","reviewed":true},
+      "it": {"text":"In avvio","sourceRevision":"41590b9c25f9af6edb9f244893748696d32873f41c97fc14ae63f022f116785f","reviewed":true},
+      "ru": {"text":"Запускается","sourceRevision":"41590b9c25f9af6edb9f244893748696d32873f41c97fc14ae63f022f116785f","reviewed":true},
+      "ko": {"text":"시작 중","sourceRevision":"41590b9c25f9af6edb9f244893748696d32873f41c97fc14ae63f022f116785f","reviewed":true},
+      "fr": {"text":"Démarrage en cours","sourceRevision":"41590b9c25f9af6edb9f244893748696d32873f41c97fc14ae63f022f116785f","reviewed":true}
+    }
+  },
+  "nodeStopped": {
+    "source": "已停止",
+    "translations": {
+      "en": {"text":"Stopped","sourceRevision":"a167d89e92c2bf9897aa9eb8abfdee76cfaeca00217bec9f2256aefad99384cb","reviewed":true},
+      "ja": {"text":"停止済み","sourceRevision":"a167d89e92c2bf9897aa9eb8abfdee76cfaeca00217bec9f2256aefad99384cb","reviewed":true},
+      "it": {"text":"Arrestato","sourceRevision":"a167d89e92c2bf9897aa9eb8abfdee76cfaeca00217bec9f2256aefad99384cb","reviewed":true},
+      "ru": {"text":"Остановлен","sourceRevision":"a167d89e92c2bf9897aa9eb8abfdee76cfaeca00217bec9f2256aefad99384cb","reviewed":true},
+      "ko": {"text":"중지됨","sourceRevision":"a167d89e92c2bf9897aa9eb8abfdee76cfaeca00217bec9f2256aefad99384cb","reviewed":true},
+      "fr": {"text":"Arrêté","sourceRevision":"a167d89e92c2bf9897aa9eb8abfdee76cfaeca00217bec9f2256aefad99384cb","reviewed":true}
+    }
+  },
+  "nodeUpdated": {
+    "source": "最近更新",
+    "translations": {
+      "en": {"text":"Last updated","sourceRevision":"aff70c249ec4f4244e9fc496c47dcec278f637bb4539ffda2b4b1325dd35c495","reviewed":true},
+      "ja": {"text":"最終更新","sourceRevision":"aff70c249ec4f4244e9fc496c47dcec278f637bb4539ffda2b4b1325dd35c495","reviewed":true},
+      "it": {"text":"Ultimo aggiornamento","sourceRevision":"aff70c249ec4f4244e9fc496c47dcec278f637bb4539ffda2b4b1325dd35c495","reviewed":true},
+      "ru": {"text":"Обновлено","sourceRevision":"aff70c249ec4f4244e9fc496c47dcec278f637bb4539ffda2b4b1325dd35c495","reviewed":true},
+      "ko": {"text":"최근 업데이트","sourceRevision":"aff70c249ec4f4244e9fc496c47dcec278f637bb4539ffda2b4b1325dd35c495","reviewed":true},
+      "fr": {"text":"Dernière mise à jour","sourceRevision":"aff70c249ec4f4244e9fc496c47dcec278f637bb4539ffda2b4b1325dd35c495","reviewed":true}
+    }
+  },
+  "nodeVersion": {
+    "source": "程序版本",
+    "translations": {
+      "en": {"text":"Version","sourceRevision":"911008adeb4a3c223c352635af34cfb6c4b22735b65537a3fd1ec6bb41c30054","reviewed":true},
+      "ja": {"text":"バージョン","sourceRevision":"911008adeb4a3c223c352635af34cfb6c4b22735b65537a3fd1ec6bb41c30054","reviewed":true},
+      "it": {"text":"Versione","sourceRevision":"911008adeb4a3c223c352635af34cfb6c4b22735b65537a3fd1ec6bb41c30054","reviewed":true},
+      "ru": {"text":"Версия","sourceRevision":"911008adeb4a3c223c352635af34cfb6c4b22735b65537a3fd1ec6bb41c30054","reviewed":true},
+      "ko": {"text":"버전","sourceRevision":"911008adeb4a3c223c352635af34cfb6c4b22735b65537a3fd1ec6bb41c30054","reviewed":true},
+      "fr": {"text":"Version","sourceRevision":"911008adeb4a3c223c352635af34cfb6c4b22735b65537a3fd1ec6bb41c30054","reviewed":true}
     }
   },
   "none": {

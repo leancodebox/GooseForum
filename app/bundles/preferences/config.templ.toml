@@ -19,6 +19,8 @@ cdn_url = ""
 reactDevServer = "http://localhost:3011"
 
 [server]
+# Optional display name for the cluster node. Defaults to the hostname.
+# nodeName = "web-01"
 url = "http://localhost"
 port = 5234
 accessLog = false

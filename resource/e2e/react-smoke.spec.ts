@@ -2431,6 +2431,47 @@ test('filters personal login history with controls that fit the settings panel',
   await expect.poll(() => method).toBe('')
 })
 
+test('shows cluster nodes in the standard admin layout in local mode', async ({ page }, testInfo) => {
+  await page.route('**/__goose_page/admin/cluster**', route => route.fulfill({ json: {
+    ...adminPage, url: '/admin/cluster?lang=zh',
+  } }))
+  await page.route('**/api/admin/cluster/nodes', route => route.fulfill({ json: { code: 0, result: {
+    mode: 'memory', instanceId: '76d6218a-7e9', observedAt: new Date().toISOString(), incomplete: false,
+    nodes: [{ instanceId: '76d6218a-7e9', name: 'MacBook-Pro-5.local', version: 'dev-dirty',
+      deploymentId: '66a5879147ff', startedAt: new Date().toISOString(), state: 'ready' }],
+  } } }))
+  await page.goto('/admin/cluster?lang=zh')
+  const content = page.locator('[data-slot="admin-page"]')
+  await expect(content.getByRole('heading', { name: '集群节点' })).toBeVisible()
+  await expect(content.getByText('当前请求')).toHaveCount(0)
+  await expect(content.getByText('最近更新', { exact: false })).toBeVisible()
+  await content.screenshot({ path: testInfo.outputPath('local.png') })
+})
+
+test('shows cluster nodes and refreshes heartbeat status', async ({ page }, testInfo) => {
+  await page.route('**/__goose_page/admin/cluster**', route => route.fulfill({ json: {
+    ...adminPage, url: '/admin/cluster?lang=en',
+  } }))
+  let recovered = false
+  await page.route('**/api/admin/cluster/nodes', route => {
+    const node = { version: '1.2.0', deploymentId: 'd123456789012', startedAt: new Date().toISOString() }
+    return route.fulfill({ json: { code: 0, result: {
+      mode: 'redis', instanceId: 'a', observedAt: new Date().toISOString(), incomplete: false,
+      nodes: [
+        { ...node, instanceId: 'a', name: 'web-01', state: 'ready', ageSeconds: 1 },
+        { ...node, instanceId: 'b', name: 'web-02', state: recovered ? 'ready' : 'lost', ageSeconds: recovered ? 2 : 45 },
+      ],
+    } } })
+  })
+  await page.goto('/admin/cluster?lang=en')
+  const remote = page.getByRole('row').filter({ hasText: 'web-02' })
+  await expect(remote).toContainText('Unreachable')
+  await page.locator('[data-slot="admin-page"]').screenshot({ path: testInfo.outputPath('cluster.png') })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  recovered = true
+  await expect(remote).toContainText('Ready', { timeout: 15000 })
+})
+
 test('filters the new administrator login history in the existing flat layout', async ({ page }, testInfo) => {
   await page.clock.setFixedTime(new Date('2026-10-04T12:00:00Z'))
   await page.route('**/__goose_page/admin/auth-logs**', route => route.fulfill({ json: {
