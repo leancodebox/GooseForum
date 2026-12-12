@@ -5,10 +5,10 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
-
-	"github.com/gin-gonic/gin"
+	"github.com/leancodebox/GooseForum/app/http/httputil"
 )
 
 //go:embed maintenance.html
@@ -30,6 +30,7 @@ func SiteMaintenance(c *gin.Context) {
 			c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"error": gin.H{"code": "maintenance", "message": "Forum is under maintenance", "details": gin.H{}}, "requestId": id})
 			return
 		}
+		httputil.SetDocumentSecurityHeaders(c.Writer.Header())
 		// 设置HTTP状态码为503 Service Unavailable
 		c.Writer.WriteHeader(http.StatusServiceUnavailable)
 

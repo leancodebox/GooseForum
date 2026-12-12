@@ -23,31 +23,40 @@ func TestSecurityHeadersOnSiteResponses(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = runtime.listener.Close() })
 
-	check := func(t *testing.T, wantStatus int) {
+	check := func(t *testing.T, path string, wantStatus int, document bool) {
 		t.Helper()
 		recorder := httptest.NewRecorder()
-		runtime.server.Handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/robots.txt", nil))
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		req.Header.Set("Accept", "text/html")
+		runtime.server.Handler.ServeHTTP(recorder, req)
 		response := recorder.Result()
 		defer response.Body.Close()
 		if response.StatusCode != wantStatus {
 			t.Fatalf("status = %d, want %d", response.StatusCode, wantStatus)
 		}
+		if got := response.Header.Get("X-Content-Type-Options"); got != "nosniff" {
+			t.Errorf("X-Content-Type-Options = %q", got)
+		}
 		for header, want := range map[string]string{
-			"X-Frame-Options":        "SAMEORIGIN",
-			"X-Content-Type-Options": "nosniff",
-			"Referrer-Policy":        "strict-origin-when-cross-origin",
+			"X-Frame-Options":         "SAMEORIGIN",
+			"Content-Security-Policy": "base-uri 'none'; object-src 'none'; frame-ancestors 'self'",
+			"Referrer-Policy":         "strict-origin-when-cross-origin",
 		} {
+			if !document {
+				want = ""
+			}
 			if got := response.Header.Get(header); got != want {
 				t.Errorf("%s = %q, want %q", header, got, want)
 			}
 		}
 	}
 
-	t.Run("starting", func(t *testing.T) { check(t, http.StatusServiceUnavailable) })
+	t.Run("starting", func(t *testing.T) { check(t, "/robots.txt", http.StatusServiceUnavailable, true) })
 	runtime.startupGate.Complete()
-	t.Run("ready", func(t *testing.T) { check(t, http.StatusOK) })
+	t.Run("ready", func(t *testing.T) { check(t, "/robots.txt", http.StatusOK, false) })
+	t.Run("stylesheet", func(t *testing.T) { check(t, "/static/css/agreement.css", http.StatusOK, false) })
 	preferences.Set("app.maintenance", true)
-	t.Run("maintenance", func(t *testing.T) { check(t, http.StatusServiceUnavailable) })
+	t.Run("maintenance", func(t *testing.T) { check(t, "/robots.txt", http.StatusServiceUnavailable, true) })
 }
 
 func TestVisitorIP(t *testing.T) {

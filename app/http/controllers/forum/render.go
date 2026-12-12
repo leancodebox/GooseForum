@@ -12,6 +12,7 @@ import (
 	"github.com/Masterminds/sprig/v3"
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/render"
+	"github.com/leancodebox/GooseForum/app/http/httputil"
 	"github.com/leancodebox/GooseForum/app/service/sitebundle"
 	"github.com/leancodebox/GooseForum/resource"
 )
@@ -104,6 +105,7 @@ func (r *templateRegistry) render(w http.ResponseWriter, name string, data any) 
 	if !ok {
 		return fmt.Errorf("template %s not found", name)
 	}
+	httputil.SetDocumentSecurityHeaders(w.Header())
 	html := render.HTML{Template: tmpl, Name: name, Data: data}
 	return html.Render(w)
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
+	"github.com/leancodebox/GooseForum/app/http/httputil"
 	"github.com/leancodebox/GooseForum/app/models/defaultconfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
@@ -108,6 +109,7 @@ func renderActivationPage(c *gin.Context, success bool, messageKey string) {
 		contactURL = "mailto:" + url.PathEscape(address.Address)
 	}
 
+	httputil.SetDocumentSecurityHeaders(c.Writer.Header())
 	c.Header("Content-Type", "text/html; charset=utf-8")
 	c.Header("Referrer-Policy", "no-referrer")
 	if err = tmpl.Execute(c.Writer, struct {

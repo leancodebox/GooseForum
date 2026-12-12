@@ -36,6 +36,9 @@ func TestOutboundPolicy(t *testing.T) {
 			if response.Code != tc.status {
 				t.Fatalf("status %d: %s", response.Code, response.Body.String())
 			}
+			if tc.status == 200 && !strings.Contains(response.Result().Header.Get("Content-Security-Policy"), "frame-ancestors 'none'") {
+				t.Error("missing outbound frame restriction")
+			}
 			if tc.status == 302 && response.Header().Get("Location") != tc.target {
 				t.Fatal("destination changed")
 			}

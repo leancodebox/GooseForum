@@ -27,7 +27,6 @@ func serveOutbound(c *gin.Context, enabled bool, whitelist []string, siteURL, si
 	c.Header("Cache-Control", "no-store")
 	c.Header("Referrer-Policy", "no-referrer")
 	c.Header("X-Robots-Tag", "noindex, nofollow")
-	c.Header("Content-Security-Policy", "default-src 'none'; img-src 'self' https: http:; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
 	destination, err := outbound.Parse(c.Query("url"))
 	if err != nil {
 		c.String(http.StatusBadRequest, "Invalid external URL")
@@ -39,6 +38,8 @@ func serveOutbound(c *gin.Context, enabled bool, whitelist []string, siteURL, si
 		c.Redirect(http.StatusFound, destination.String())
 		return
 	}
+	c.Header("X-Frame-Options", "DENY")
+	c.Header("Content-Security-Policy", "default-src 'none'; img-src 'self' https: http:; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
 	c.Header("Content-Type", "text/html; charset=utf-8")
 	c.Status(http.StatusOK)
 	_ = outboundTemplate.Execute(c.Writer, struct {

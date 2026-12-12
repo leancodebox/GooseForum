@@ -6,6 +6,7 @@ import (
 	"sync/atomic"
 
 	"github.com/gin-gonic/gin"
+	"github.com/leancodebox/GooseForum/app/http/httputil"
 )
 
 //go:embed startup.html
@@ -29,6 +30,7 @@ func (g *StartupGate) Handler(c *gin.Context) {
 		c.Next()
 		return
 	}
+	httputil.SetDocumentSecurityHeaders(c.Writer.Header())
 	c.Header("Retry-After", "5")
 	c.Header("Cache-Control", "no-store, no-cache, must-revalidate")
 	c.Data(http.StatusServiceUnavailable, "text/html; charset=utf-8", startupHTML)

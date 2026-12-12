@@ -20,6 +20,7 @@ func TestHomePageRequestReturnsPayload(t *testing.T) {
 
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	req.Header.Set("X-Goose-Page", "true")
+	req.Header.Set("Accept", "text/html")
 	recorder := httptest.NewRecorder()
 
 	router.ServeHTTP(recorder, req)
@@ -29,6 +30,11 @@ func TestHomePageRequestReturnsPayload(t *testing.T) {
 	}
 	if got := recorder.Result().Header.Get("Content-Type"); got != "application/json; charset=utf-8" {
 		t.Errorf("Content-Type = %q, want application/json; charset=utf-8", got)
+	}
+	for _, key := range []string{"X-Frame-Options", "Referrer-Policy", "Content-Security-Policy"} {
+		if recorder.Result().Header.Get(key) != "" {
+			t.Errorf("unexpected %s on JSON payload", key)
+		}
 	}
 	if got := recorder.Header().Get("Cache-Control"); got != "no-store" {
 		t.Fatalf("expected page payload response to avoid browser cache, got %q", got)
@@ -51,6 +57,9 @@ func TestHomeHTMLReturnsNoJSContent(t *testing.T) {
 	}
 	if got := recorder.Result().Header.Get("Content-Type"); got != "text/html; charset=utf-8" {
 		t.Errorf("Content-Type = %q, want text/html; charset=utf-8", got)
+	}
+	if got := recorder.Result().Header.Get("Content-Security-Policy"); got != "base-uri 'none'; object-src 'none'; frame-ancestors 'self'" {
+		t.Errorf("unexpected document policy %q", got)
 	}
 	body := recorder.Body.String()
 	if !strings.Contains(body, `id="goose-app"`) {
