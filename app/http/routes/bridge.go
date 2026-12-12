@@ -21,6 +21,8 @@ func RegisterByGin(ginApp *gin.Engine, stopEventPolls <-chan struct{}) {
 	agentRoute(ginApp)
 	// 文件
 	fileServer(ginApp)
+	// 预加载中间件
+    ginApp.Use(middleware.PreloadMiddleware)	
 	// view
 	viewRoute(ginApp)
 	// 资源
