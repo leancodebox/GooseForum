@@ -96,4 +96,10 @@ maxBackUps = 30 # 最大保留文件数量
 slowSQL = true
 slowSQLThreshold = "200ms"
 
+[security]
+# CSP安全头设置
+# 比如["https://example.com", "https://github.com"]
+csp_domains = []
+cspframe_domains = []
+
 # end #
