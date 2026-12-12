@@ -13,9 +13,6 @@ secretKey = "{{.SecretKey}}"
 # CDN URL (可选，留空则使用本地资源)
 # 例如: https://cdn.example.com
 cdn_url = ""
-# Preconnect域名 (可选,当使用CDN时可以添加)
-# 例如 ["https://cdn.example.com", "https://cdn.sample.com"]
-preconnect_urls = []
 
 [resource]
 # React 开发服务器；生产环境先执行 cd resource && pnpm build，再编译 Go。
