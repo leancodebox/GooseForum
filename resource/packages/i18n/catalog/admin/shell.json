@@ -1274,6 +1274,114 @@
       "fr": {"text":"Ouvrir le site","sourceRevision":"519509d0bc4a6916223d9c07697e8ab271c37b97f95fa093ac89cc067a28ff8b","reviewed":true}
     }
   },
+  "pkgAfter": {
+    "source": "变更后",
+    "context": "主题与插件操作预检",
+    "translations": {
+      "en": {"text":"After","sourceRevision":"203e5618cee9311ef38a3e474c4fd0733b4b0234b3731954e3afcbd66415a0cd","reviewed":true},
+      "ja": {"text":"変更後","sourceRevision":"203e5618cee9311ef38a3e474c4fd0733b4b0234b3731954e3afcbd66415a0cd","reviewed":true},
+      "it": {"text":"Dopo","sourceRevision":"203e5618cee9311ef38a3e474c4fd0733b4b0234b3731954e3afcbd66415a0cd","reviewed":true},
+      "ru": {"text":"После","sourceRevision":"203e5618cee9311ef38a3e474c4fd0733b4b0234b3731954e3afcbd66415a0cd","reviewed":true},
+      "ko": {"text":"변경 후","sourceRevision":"203e5618cee9311ef38a3e474c4fd0733b4b0234b3731954e3afcbd66415a0cd","reviewed":true},
+      "fr": {"text":"Après","sourceRevision":"203e5618cee9311ef38a3e474c4fd0733b4b0234b3731954e3afcbd66415a0cd","reviewed":true}
+    }
+  },
+  "pkgBefore": {
+    "source": "当前",
+    "context": "主题与插件操作预检",
+    "translations": {
+      "en": {"text":"Current","sourceRevision":"58b0319cadc443161e1fc29c9f0dc082ce0dbab8fd7fc1dd8f41646d027b247c","reviewed":true},
+      "ja": {"text":"現在","sourceRevision":"58b0319cadc443161e1fc29c9f0dc082ce0dbab8fd7fc1dd8f41646d027b247c","reviewed":true},
+      "it": {"text":"Attuale","sourceRevision":"58b0319cadc443161e1fc29c9f0dc082ce0dbab8fd7fc1dd8f41646d027b247c","reviewed":true},
+      "ru": {"text":"Сейчас","sourceRevision":"58b0319cadc443161e1fc29c9f0dc082ce0dbab8fd7fc1dd8f41646d027b247c","reviewed":true},
+      "ko": {"text":"현재","sourceRevision":"58b0319cadc443161e1fc29c9f0dc082ce0dbab8fd7fc1dd8f41646d027b247c","reviewed":true},
+      "fr": {"text":"Actuel","sourceRevision":"58b0319cadc443161e1fc29c9f0dc082ce0dbab8fd7fc1dd8f41646d027b247c","reviewed":true}
+    }
+  },
+  "pkgCheck": {
+    "source": "安装检查",
+    "context": "主题与插件操作预检",
+    "translations": {
+      "en": {"text":"Installation check","sourceRevision":"1bed8b6e5c04a1748a2817e3008bd185bc3bec2f36a849d0a43bf61499329f1c","reviewed":true},
+      "ja": {"text":"インストール確認","sourceRevision":"1bed8b6e5c04a1748a2817e3008bd185bc3bec2f36a849d0a43bf61499329f1c","reviewed":true},
+      "it": {"text":"Verifica installazione","sourceRevision":"1bed8b6e5c04a1748a2817e3008bd185bc3bec2f36a849d0a43bf61499329f1c","reviewed":true},
+      "ru": {"text":"Проверка установки","sourceRevision":"1bed8b6e5c04a1748a2817e3008bd185bc3bec2f36a849d0a43bf61499329f1c","reviewed":true},
+      "ko": {"text":"설치 확인","sourceRevision":"1bed8b6e5c04a1748a2817e3008bd185bc3bec2f36a849d0a43bf61499329f1c","reviewed":true},
+      "fr": {"text":"Vérification","sourceRevision":"1bed8b6e5c04a1748a2817e3008bd185bc3bec2f36a849d0a43bf61499329f1c","reviewed":true}
+    }
+  },
+  "pkgConflict": {
+    "source": "该版本已有不同内容，请更改版本号。",
+    "context": "主题与插件操作预检",
+    "translations": {
+      "en": {"text":"Different contents already exist. Bump the version.","sourceRevision":"29130d21fb5b77abd98a35836c2bc0e1f9360cc5274c648cfc7d867d32291f20","reviewed":true},
+      "ja": {"text":"同じ版に別の内容があります。版を更新してください。","sourceRevision":"29130d21fb5b77abd98a35836c2bc0e1f9360cc5274c648cfc7d867d32291f20","reviewed":true},
+      "it": {"text":"Contenuto diverso. Cambia versione.","sourceRevision":"29130d21fb5b77abd98a35836c2bc0e1f9360cc5274c648cfc7d867d32291f20","reviewed":true},
+      "ru": {"text":"Содержимое отличается. Измените версию.","sourceRevision":"29130d21fb5b77abd98a35836c2bc0e1f9360cc5274c648cfc7d867d32291f20","reviewed":true},
+      "ko": {"text":"다른 내용입니다. 버전을 변경하세요.","sourceRevision":"29130d21fb5b77abd98a35836c2bc0e1f9360cc5274c648cfc7d867d32291f20","reviewed":true},
+      "fr": {"text":"Contenu différent. Changez de version.","sourceRevision":"29130d21fb5b77abd98a35836c2bc0e1f9360cc5274c648cfc7d867d32291f20","reviewed":true}
+    }
+  },
+  "pkgInstalled": {
+    "source": "已安装",
+    "context": "主题与插件操作预检",
+    "translations": {
+      "en": {"text":"Already installed","sourceRevision":"6da304c2ce8996a3fa219aa8ed8adc970c554c0c6ec64d1e8cce76f178033a7b","reviewed":true},
+      "ja": {"text":"インストール済み","sourceRevision":"6da304c2ce8996a3fa219aa8ed8adc970c554c0c6ec64d1e8cce76f178033a7b","reviewed":true},
+      "it": {"text":"Già installato","sourceRevision":"6da304c2ce8996a3fa219aa8ed8adc970c554c0c6ec64d1e8cce76f178033a7b","reviewed":true},
+      "ru": {"text":"Уже установлено","sourceRevision":"6da304c2ce8996a3fa219aa8ed8adc970c554c0c6ec64d1e8cce76f178033a7b","reviewed":true},
+      "ko": {"text":"이미 설치됨","sourceRevision":"6da304c2ce8996a3fa219aa8ed8adc970c554c0c6ec64d1e8cce76f178033a7b","reviewed":true},
+      "fr": {"text":"Déjà installé","sourceRevision":"6da304c2ce8996a3fa219aa8ed8adc970c554c0c6ec64d1e8cce76f178033a7b","reviewed":true}
+    }
+  },
+  "pkgMissing": {
+    "source": "未设置",
+    "context": "主题与插件操作预检",
+    "translations": {
+      "en": {"text":"Not set","sourceRevision":"2a155031d8af5005155131bbe4367264a5ea55fb294b00ebd7c3b23366094a56","reviewed":true},
+      "ja": {"text":"未設定","sourceRevision":"2a155031d8af5005155131bbe4367264a5ea55fb294b00ebd7c3b23366094a56","reviewed":true},
+      "it": {"text":"Non impostato","sourceRevision":"2a155031d8af5005155131bbe4367264a5ea55fb294b00ebd7c3b23366094a56","reviewed":true},
+      "ru": {"text":"Не задано","sourceRevision":"2a155031d8af5005155131bbe4367264a5ea55fb294b00ebd7c3b23366094a56","reviewed":true},
+      "ko": {"text":"미설정","sourceRevision":"2a155031d8af5005155131bbe4367264a5ea55fb294b00ebd7c3b23366094a56","reviewed":true},
+      "fr": {"text":"Non défini","sourceRevision":"2a155031d8af5005155131bbe4367264a5ea55fb294b00ebd7c3b23366094a56","reviewed":true}
+    }
+  },
+  "pkgReady": {
+    "source": "检查通过",
+    "context": "主题与插件操作预检",
+    "translations": {
+      "en": {"text":"Checks passed","sourceRevision":"713a641a9fee9b9cba1a8ce968a2bb90896bbe380c1b5c94edcdfde3a3cd2b09","reviewed":true},
+      "ja": {"text":"確認済み","sourceRevision":"713a641a9fee9b9cba1a8ce968a2bb90896bbe380c1b5c94edcdfde3a3cd2b09","reviewed":true},
+      "it": {"text":"Verifica superata","sourceRevision":"713a641a9fee9b9cba1a8ce968a2bb90896bbe380c1b5c94edcdfde3a3cd2b09","reviewed":true},
+      "ru": {"text":"Проверка пройдена","sourceRevision":"713a641a9fee9b9cba1a8ce968a2bb90896bbe380c1b5c94edcdfde3a3cd2b09","reviewed":true},
+      "ko": {"text":"확인 완료","sourceRevision":"713a641a9fee9b9cba1a8ce968a2bb90896bbe380c1b5c94edcdfde3a3cd2b09","reviewed":true},
+      "fr": {"text":"Vérification réussie","sourceRevision":"713a641a9fee9b9cba1a8ce968a2bb90896bbe380c1b5c94edcdfde3a3cd2b09","reviewed":true}
+    }
+  },
+  "pkgRestore": {
+    "source": "将覆盖已保存的设置",
+    "context": "主题与插件操作预检",
+    "translations": {
+      "en": {"text":"Saved settings will be replaced","sourceRevision":"ad97b486f17ffb42d75bde8a753e6d04f5a4f3a58f62195780dce68d79c6a20d","reviewed":true},
+      "ja": {"text":"保存済み設定を上書きします","sourceRevision":"ad97b486f17ffb42d75bde8a753e6d04f5a4f3a58f62195780dce68d79c6a20d","reviewed":true},
+      "it": {"text":"Le impostazioni salvate saranno sostituite","sourceRevision":"ad97b486f17ffb42d75bde8a753e6d04f5a4f3a58f62195780dce68d79c6a20d","reviewed":true},
+      "ru": {"text":"Сохранённые настройки будут заменены","sourceRevision":"ad97b486f17ffb42d75bde8a753e6d04f5a4f3a58f62195780dce68d79c6a20d","reviewed":true},
+      "ko": {"text":"저장된 설정을 덮어씁니다","sourceRevision":"ad97b486f17ffb42d75bde8a753e6d04f5a4f3a58f62195780dce68d79c6a20d","reviewed":true},
+      "fr": {"text":"Les réglages enregistrés seront remplacés","sourceRevision":"ad97b486f17ffb42d75bde8a753e6d04f5a4f3a58f62195780dce68d79c6a20d","reviewed":true}
+    }
+  },
+  "pkgSwitch": {
+    "source": "变更预览",
+    "context": "主题与插件操作预检",
+    "translations": {
+      "en": {"text":"Review changes","sourceRevision":"2905d6107987a7817eb7b9c382b4df29efac9c1222d05e4b5faba8c5878e0429","reviewed":true},
+      "ja": {"text":"変更内容","sourceRevision":"2905d6107987a7817eb7b9c382b4df29efac9c1222d05e4b5faba8c5878e0429","reviewed":true},
+      "it": {"text":"Riepilogo modifiche","sourceRevision":"2905d6107987a7817eb7b9c382b4df29efac9c1222d05e4b5faba8c5878e0429","reviewed":true},
+      "ru": {"text":"Просмотр изменений","sourceRevision":"2905d6107987a7817eb7b9c382b4df29efac9c1222d05e4b5faba8c5878e0429","reviewed":true},
+      "ko": {"text":"변경 사항","sourceRevision":"2905d6107987a7817eb7b9c382b4df29efac9c1222d05e4b5faba8c5878e0429","reviewed":true},
+      "fr": {"text":"Aperçu des changements","sourceRevision":"2905d6107987a7817eb7b9c382b4df29efac9c1222d05e4b5faba8c5878e0429","reviewed":true}
+    }
+  },
   "pluginBusy": {
     "source": "此位置或插件已启用其他版本",
     "context": "主题设置",

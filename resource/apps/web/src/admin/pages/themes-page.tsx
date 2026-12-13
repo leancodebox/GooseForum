@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react'
 import { ChevronRight, ExternalLink, Puzzle, RefreshCw, RotateCcw, Settings, Trash2, Upload } from 'lucide-react'
 import { About, AuthorLink, builtinAbout, guide } from './package-about'
 import { ThemeSettings } from './theme-settings'
-import type { GooseAdminApi, PluginView } from '@gooseforum/client'
+import type { GooseAdminApi, ThemeCheck, PluginView } from '@gooseforum/client'
 import type { AuthLocale } from '@gooseforum/runtime/i18n/auth'
 import { Badge } from '@gooseforum/ui/components/badge'
 import { Button } from '@gooseforum/ui/components/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@gooseforum/ui/components/dialog'
-import { Input } from '@gooseforum/ui/components/input'
+import { InstallDialog, ChangePreview } from './theme-preflight'
 import { Spinner } from '@gooseforum/ui/components/spinner'
 import { AdminPage } from '../components/admin-page'
 import { createAdminText } from '../i18n'
@@ -15,7 +15,7 @@ import { useAdminPageReady } from '../page-ready'
 
 type Catalog = Awaited<ReturnType<GooseAdminApi['themes']['list']>>
 type Theme = Catalog['packages'][number]
-type Action = { kind: 'install' } | { kind: 'activate' | 'remove'; theme: Theme; generation: number } | { kind: 'rollback'; theme: Theme; generation: number; revision?: number }
+type Action = { kind: 'activate' | 'remove'; theme: Theme; generation: number } | { kind: 'rollback'; theme: Theme; generation: number; revision?: number }
 
 export default function ThemesPage({ api, locale, search = window.location.search, onUrlChange }: { search?: string; onUrlChange?: (url: string) => void; api: GooseAdminApi; locale: AuthLocale }) {
   const t = createAdminText(locale)
@@ -30,7 +30,9 @@ export default function ThemesPage({ api, locale, search = window.location.searc
     onUrlChange?.(path)
     setDetail(digest)
   }
-  const [file, setFile] = useState<File>()
+  const [installing, setInstalling] = useState(false)
+  const [check, setCheck] = useState<ThemeCheck>()
+  const [attempt, setAttempt] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   useAdminPageReady(!catalog && !error, !catalog ? error : undefined)
@@ -45,8 +47,24 @@ export default function ThemesPage({ api, locale, search = window.location.searc
     return () => { disposed = true }
   }, [api, loadFailed, retry])
 
+  const conflict = t('themeConflict')
+  const invalid = t('themeInvalid')
+  const pending = t('themePending')
+  useEffect(() => {
+    if (!action || action.kind === 'remove') return
+    let stopped = false
+    setError('')
+    setCheck(undefined)
+    api.themes.check(action.kind, action.theme.digest, action.generation, action.kind === 'rollback' ? action.revision : undefined)
+      .then(value => { if (!stopped) setCheck(value) })
+      .catch(cause => {
+        if (!stopped) setError(cause.status === 409 ? conflict : cause.status === 412 ? pending : invalid)
+      })
+    return () => { stopped = true }
+  }, [api, action, attempt, conflict, pending, invalid])
+
   function close() {
-    setFile(undefined)
+    setCheck(undefined)
     setAction(undefined)
     setError('')
   }
@@ -56,22 +74,12 @@ export default function ThemesPage({ api, locale, search = window.location.searc
     setBusy(true)
     setError('')
     try {
-      let next: Catalog
-      if (action.kind === 'install') {
-        if (!file) return
-        next = await api.themes.install(file, catalog.generation)
-      } else {
-        next = action.kind === 'rollback'
-          ? await api.themes.change(action.kind, action.theme.digest, action.generation, action.revision)
-          : await api.themes.change(action.kind, action.theme.digest, action.generation)
-      }
+      const next = action.kind === 'rollback'
+        ? await api.themes.change(action.kind, action.theme.digest, action.generation, action.revision)
+        : await api.themes.change(action.kind, action.theme.digest, action.generation)
       document.documentElement.toggleAttribute('data-external-site', !next.fallback && next.active !== 'default')
       setCatalog(next)
-      if (action.kind === 'remove' || action.kind === 'activate') inspect(null)
-      if (action.kind === 'install') {
-        const installed = next.packages.find(p => !catalog.packages.some(old => old.digest === p.digest))
-        if (installed) inspect(installed.digest)
-      }
+      inspect(null)
       close()
     } catch (cause) {
       const status = (cause as { status?: number }).status
@@ -113,7 +121,7 @@ export default function ThemesPage({ api, locale, search = window.location.searc
     <header className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-xl font-semibold">{t('siteThemes')}</h2>
       <div className="ml-auto"><AuthorLink href={guide} label={t('aboutDevelop')} /></div>
-      <Button size="sm" disabled={!catalog} onClick={() => setAction({ kind: 'install' })}>
+      <Button size="sm" disabled={!catalog} onClick={() => setInstalling(true)}>
         <Upload />{labels.install}
       </Button>
     </header>
@@ -187,18 +195,27 @@ export default function ThemesPage({ api, locale, search = window.location.searc
         setEditing(undefined)
       }} />}
     </>}
+    {installing && catalog && <InstallDialog api={api} t={t} generation={catalog.generation} close={() => setInstalling(false)}
+      existing={inspect} install={async (file, digest) => {
+        const next = await api.themes.install(file, catalog.generation, digest)
+        setCatalog(next)
+        inspect(digest)
+      }} />}
     <Dialog open={!!action} onOpenChange={open => { if (!open && !busy) close() }}>
-      {action && <DialogContent>
+      {action && <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="wrap-anywhere">{labels[action.kind]}{action.kind !== 'install' && ' · ' + action.theme.name + ' ' + action.theme.version}</DialogTitle>
-          <DialogDescription>{action.kind === 'install' ? t('themeUploadHint') : action.kind === 'remove' ? t('removeThemeHint') : action.kind === 'rollback' ? t('themeRestore') : t('themeSwitchHint')}</DialogDescription>
+          <DialogTitle className="wrap-anywhere">{labels[action.kind]}{' · ' + action.theme.name + ' ' + action.theme.version}</DialogTitle>
+          <DialogDescription>{action.kind === 'remove' ? t('removeThemeHint') : action.kind === 'rollback' ? t('themeRestore') : t('themeSwitchHint')}</DialogDescription>
         </DialogHeader>
-        {action.kind === 'install' && <Input type="file" accept=".zip" aria-label="ZIP" disabled={busy}
-          onChange={event => { setFile(event.target.files?.[0]); setError('') }} />}
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {action.generation !== catalog?.generation ? <p role="alert">{conflict}</p> : <>
+          {check && catalog && <ChangePreview check={check} catalog={catalog} t={t} />}
+          {action.kind !== 'remove' && !check && !error && <Spinner />}
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {action.kind !== 'remove' && (check?.pending || error) && <Button variant="outline" disabled={busy} onClick={() => setAttempt(n => n + 1)}>{t('themeTryAgain')}</Button>}
+        </>}
         <DialogFooter>
           <Button variant="outline" onClick={close} disabled={busy}>{t('cancel')}</Button>
-          <Button variant={action.kind === 'remove' ? 'destructive' : 'default'} disabled={busy || (action.kind === 'install' && !file)} onClick={submit}>
+          <Button variant={action.kind === 'remove' ? 'destructive' : 'default'} disabled={busy || action.generation !== catalog?.generation || (action.kind !== 'remove' && (!check || check.pending || !!error))} onClick={submit}>
             {busy && <Spinner />}{labels[action.kind]}
           </Button>
         </DialogFooter>

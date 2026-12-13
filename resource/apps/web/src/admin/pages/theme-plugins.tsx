@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Settings, Upload } from 'lucide-react'
 import type { GooseAdminApi, PluginEdit, PluginView, ThemeCatalog, ThemePlugin } from '@gooseforum/client'
 import { Badge } from '@gooseforum/ui/components/badge'
@@ -10,6 +10,7 @@ import type { AuthLocale } from '@gooseforum/runtime/i18n/auth'
 import { AdminPage } from '../components/admin-page'
 import { useAdminPageReady } from '../page-ready'
 import { About, AuthorLink, Screenshot, guide } from './package-about'
+import { InstallDialog } from './theme-preflight'
 import { Fields } from './theme-settings'
 
 export default function PluginsPage({ api, locale, search = window.location.search, onUrlChange }: { search?: string; onUrlChange?: (url: string) => void; api: GooseAdminApi; locale: AuthLocale }) {
@@ -33,7 +34,7 @@ export default function PluginsPage({ api, locale, search = window.location.sear
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [invalid, setInvalid] = useState('')
-  const file = useRef<HTMLInputElement>(null)
+  const [installing, setInstalling] = useState(false)
   useAdminPageReady(!view && !error)
   const failed = t('loadFailed')
   const missing = t('themeMissing')
@@ -93,13 +94,13 @@ export default function PluginsPage({ api, locale, search = window.location.sear
     setEdit(undefined)
     setError('')
   }
-  async function submit(archive?: File) {
-    if (!view || busy || (!archive && !edit)) return
+  async function submit() {
+    if (!view || busy || !edit) return
     setBusy(true)
     setError('')
     setInvalid('')
     try {
-      const next = archive ? await api.themes.installPlugin(digest, view.generation, archive) : await api.themes.savePlugin(edit!)
+      const next = await api.themes.savePlugin(edit)
       setView(next)
       setEdit(undefined)
     } catch (cause) {
@@ -108,7 +109,6 @@ export default function PluginsPage({ api, locale, search = window.location.sear
       if (code === 'pluginTheme' || code === 'pluginSlot' || code === 'pluginContract' || code === 'pluginBusy') setError(t(code))
       else if (status === 409) setError(t('themeConflict'))
       else if (status === 412) setError(t('themePending'))
-      else if (archive) setError(t('pluginInvalid'))
       else setError(t(status === 422 ? 'themeValue' : 'saveFailed'))
       setInvalid(params?.path ?? '')
     } finally { setBusy(false) }
@@ -133,16 +133,7 @@ export default function PluginsPage({ api, locale, search = window.location.sear
         </option>)}
       </select>}
       {theme && <a className="text-sm text-primary hover:underline" href={'/admin/themes?digest=' + digest}>{t('themeDetails')}</a>}
-      {!!slots.length && <>
-        <input ref={file} type="file" hidden accept=".zip" onChange={event => {
-          const archive = event.target.files?.[0]
-          event.target.value = ''
-          if (archive) void submit(archive)
-        }} />
-        <Button size="sm" disabled={busy} onClick={() => file.current?.click()}>
-          {busy && !edit ? <Spinner /> : <Upload />}{t('pluginInstall')}
-        </Button>
-      </>}
+      {!!slots.length && <Button size="sm" disabled={busy} onClick={() => setInstalling(true)}><Upload />{t('pluginInstall')}</Button>}
     </header>
     {!!slots.length && <p className="text-sm text-muted-foreground">{t('pluginStage')}</p>}
     {!view && !error && <Spinner className="mx-auto my-8" />}
@@ -191,6 +182,12 @@ export default function PluginsPage({ api, locale, search = window.location.sear
       </section>}
 
     </fieldset>}
+    {installing && view && <InstallDialog t={t} api={api} digest={digest} generation={view.generation} close={() => setInstalling(false)}
+      existing={hash => setDetails(plugins.find(p => p.digest === hash))}
+      install={async (file, hash) => {
+        setView(await api.themes.installPlugin(digest, view.generation, file, hash))
+        setError('')
+      }} />}
     {details && <Dialog open onOpenChange={open => { if (!open) setDetails(undefined) }}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>

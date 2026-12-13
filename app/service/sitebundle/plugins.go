@@ -64,6 +64,9 @@ func inspectPlugin(data []byte) (Plugin, error) {
 	if len(data) > MaxSize || extract(data, dir, "plugin.json") != nil {
 		return Plugin{}, ErrInvalid
 	}
+	return readPlugin(dir, hash(string(data)))
+}
+func readPlugin(dir, digest string) (Plugin, error) {
 	raw, err := os.ReadFile(dir + "/plugin.json")
 	var p Plugin
 	budget := 64
@@ -87,7 +90,7 @@ func inspectPlugin(data []byte) (Plugin, error) {
 			return Plugin{}, ErrInvalid
 		}
 	}
-	p.Digest = hash(string(data))
+	p.Digest = digest
 	return p, nil
 }
 

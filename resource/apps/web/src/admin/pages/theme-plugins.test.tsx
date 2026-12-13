@@ -73,12 +73,35 @@ it('keeps the generation shown before a concurrent refresh when activating a the
   let refresh!: (nodes: unknown) => void
   const nodes = new Promise(resolve => { refresh = resolve })
   const list = vi.fn().mockResolvedValueOnce(catalog).mockResolvedValue({ ...catalog, generation: 5, revision: 5 })
-  const api = { themes: { list, change }, dashboard: { nodes: () => nodes } } as unknown as GooseAdminApi
+  const check = vi.fn().mockResolvedValue({ before: { digest: 'default' }, after: { digest: 'abc' }, revision: 5 })
+  const api = { themes: { list, change, check }, dashboard: { nodes: () => nodes } } as unknown as GooseAdminApi
   const user = userEvent.setup()
   render(<ThemesPage api={api} locale="zh" />)
   await user.click(await screen.findByRole('button', { name: '启用' }))
   refresh({ nodes: [{ instanceId: 'A', state: 'ready', theme: { generation: 5 } }] })
   await screen.findByText(/目标版本.*r5/)
   await user.click(screen.getByRole('button', { name: '启用' }))
-  expect(change).toHaveBeenCalledWith('activate', 'abc', 4)
+  expect(check).toHaveBeenCalledWith('activate', 'abc', 4, undefined)
+  expect(change).not.toHaveBeenCalled()
+})
+
+it('only installs the inspected file after confirmation', async () => {
+  const catalog = { generation: 3, active: 'default', packages: [] }
+  const inspect = vi.fn().mockResolvedValue({ generation: 3, digest: 'abc', name: 'Demo', version: '1' })
+  const install = vi.fn().mockResolvedValue(catalog)
+  const api = { themes: { list: async () => catalog, inspect, install }, dashboard: { nodes: async () => ({ nodes: [] }) } } as unknown as GooseAdminApi
+  const user = userEvent.setup()
+  render(<ThemesPage api={api} locale="zh" />)
+  const file = new File(['zip'], 'demo.zip')
+  async function start() {
+    await user.click(await screen.findByRole('button', { name: '安装主题' }))
+    await user.upload(screen.getByLabelText('ZIP'), file)
+    await screen.findByText('检查通过')
+  }
+  await start()
+  await user.click(screen.getByRole('button', { name: '取消' }))
+  expect(install).not.toHaveBeenCalled()
+  await start()
+  await user.click(screen.getByRole('button', { name: '安装主题' }))
+  expect(install).toHaveBeenCalledWith(file, 3, 'abc')
 })

@@ -1,6 +1,9 @@
 # 主站主题包与主题专属插件
 
-后台流程见 [主题与插件管理页设计](theme-plugin-admin-design.md)。P7.1、P7.2 已支持按版本管理和展示作者资料；安装预检和切换差异属于后续阶段。
+后台流程见 [主题与插件管理页设计](theme-plugin-admin-design.md)。P7.1、P7.2 已支持按版本管理和展示作者资料；P7.3 增加以下只读检查，不更新目录、不广播：
+
+- `POST /api/admin/appearance/inspect`：表单提交 kind、file，插件另传目标主题 digest。返回包身份、SHA-256、generation、阻断项或提示。确认安装时重新上传原文件，并带上 expectedDigest 和 generation。
+- `POST /api/admin/appearance/check`：提交 action（activate 或 rollback）、digest、generation，回滚时带上目录中的 previousRevision。返回当前与候选生效配置、插件、预期 revision 和节点等待状态。确认时由原写接口重新校验。
 
 ## P7.2 作者资料
 

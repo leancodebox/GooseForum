@@ -199,6 +199,8 @@ func apiRoute(ginApp *gin.Engine, stopEventPolls <-chan struct{}) {
 	appearance.POST("plugins", api.ThemePlugins)
 	appearance.POST("plugins/install", api.ThemePlugins)
 	appearance.POST("profile", api.SaveThemeProfile)
+	appearance.POST("inspect", middleware.NoUpdateUserActivity, api.InspectTheme)
+	appearance.POST("check", middleware.NoUpdateUserActivity, UpJsonReq(api.CheckTheme))
 	appearance.POST("install", api.InstallTheme)
 	appearance.POST("resync", middleware.NoUpdateUserActivity, UpButterReq(api.ResyncThemes))
 	appearance.POST("activate", UpJsonReq(api.ChangeTheme))

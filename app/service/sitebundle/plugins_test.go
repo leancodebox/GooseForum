@@ -97,6 +97,18 @@ func TestExamplePlugin(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer f.Close()
+	m.live.Store(s)
+	themeBytes, err := os.ReadFile(dir + "official-site.zip")
+	if err != nil {
+		t.Fatal(err)
+	}
+	info, err := m.Inspect("theme", "", themeBytes)
+	if err != nil || info.Block != "" || len(info.Slots) == 0 || len(m.Overview().Packages) != 0 {
+		t.Fatalf("theme inspection: %+v %v", info, err)
+	}
+	if _, err = ReadArchive(bytes.NewReader(themeBytes), "wrong"); !errors.Is(err, ErrInvalid) {
+		t.Fatal("accepted changed upload")
+	}
 	b, err := m.install(s, f)
 	if err != nil {
 		t.Fatal(err)
@@ -136,6 +148,9 @@ func TestExamplePlugin(t *testing.T) {
 	}
 	if a := m.about(p.Digest); a == nil || a.Invalid || a.Author == "" || a.Links["source"] == "" {
 		t.Fatalf("plugin about: %+v", a)
+	}
+	if duplicate, err := m.Inspect("plugin", b.Digest, data); err != nil || duplicate.Block != "pkgInstalled" {
+		t.Fatalf("plugin inspection: %+v %v", duplicate, err)
 	}
 	gen := uint64(0)
 	edit := PluginEdit{Generation: &gen, Digest: b.Digest, Plugin: p.Digest, Enabled: true, SlotValues: Values{"compact": true}, Values: Values{"message": "hello"}}
@@ -179,6 +194,9 @@ func TestExamplePlugin(t *testing.T) {
 		}
 	}
 	syncPeer()
+	if _, err := other.Check(1, "activate", b.Digest, nil); err != nil {
+		t.Fatal(err)
+	}
 	for _, asset := range append([]string{p.Entry}, p.Styles...) {
 		resp := httptest.NewRecorder()
 		other.ServeHTTP(resp, httptest.NewRequest("GET", "/site-assets/"+p.Digest+"/"+asset, nil))
@@ -191,7 +209,14 @@ func TestExamplePlugin(t *testing.T) {
 		if err := m.commit(t.Context(), 0, m.Overview().Generation, action, digest, nil, nil); err != nil {
 			t.Fatal(err)
 		}
+		if _, err := other.Check(other.Overview().Generation, "activate", Builtin, nil); !errors.Is(err, themecatalog.ErrConflict) {
+			t.Fatalf("stale peer preview: %v", err)
+		}
 		syncPeer()
+	}
+	check, err := m.Check(m.Overview().Generation, "activate", b.Digest, nil)
+	if err != nil || !strings.Contains(string(check.After.Slots), "hello") || m.Current() != nil || m.Status().Revision != 0 {
+		t.Fatalf("activation preview: %+v %v", check, err)
 	}
 	change("activate", b.Digest)
 	first := string(other.Current().PublishedSlots)
@@ -211,6 +236,14 @@ func TestExamplePlugin(t *testing.T) {
 	update(true, "second")
 	if other.Status().Revision != 2 || !strings.Contains(string(other.Current().PublishedSlots), "second") {
 		t.Fatal("edit missing")
+	}
+	catalog := m.Overview()
+	if _, err = m.Check(catalog.Generation, "rollback", b.Digest, nil); !errors.Is(err, themecatalog.ErrConflict) {
+		t.Fatal("missing rollback revision")
+	}
+	check, err = m.Check(catalog.Generation, "rollback", b.Digest, catalog.PreviousRevision)
+	if err != nil || string(check.After.Slots) != first || string(m.Current().PublishedSlots) != string(check.Before.Slots) || m.Status().Revision != 2 {
+		t.Fatalf("rollback preview: %+v %v", check, err)
 	}
 	change("rollback", b.Digest)
 	restored, err := other.Plugins(edit)

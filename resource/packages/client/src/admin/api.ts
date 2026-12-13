@@ -12,20 +12,30 @@ export function createAdminApi(http: GooseHttpClient): GooseAdminApi {
     themes: {
       list: () => http.request('/api/admin/appearance'),
       resync: () => post(http, '/api/admin/appearance/resync'),
-      install(file, generation) {
+      inspect(file, digest) {
+        const body = new FormData()
+        body.append('file', file)
+        body.append('kind', digest ? 'plugin' : 'theme')
+        if (digest) body.append('digest', digest)
+        return http.request('/api/admin/appearance/inspect', { method: 'POST', body })
+      },
+      check: (action, digest, generation, previousRevision) => post(http, '/api/admin/appearance/check', { action, digest, generation, previousRevision }),
+      install(file, generation, expectedDigest) {
         const body = new FormData()
         body.append('generation', String(generation))
+        body.append('expectedDigest', expectedDigest)
         body.append('file', file)
         return http.request('/api/admin/appearance/install', { method: 'POST', body })
       },
       profile: digest => http.request('/api/admin/appearance/profile?digest=' + encodeURIComponent(digest)),
       saveProfile: input => post(http, '/api/admin/appearance/profile', input),
       plugins: digest => http.request('/api/admin/appearance/plugins?digest=' + encodeURIComponent(digest)),
-      installPlugin(digest, generation, file) {
+      installPlugin(digest, generation, file, expectedDigest) {
         const body = new FormData()
         body.append('file', file)
         body.append('digest', digest)
         body.append('generation', String(generation))
+        body.append('expectedDigest', expectedDigest)
         return http.request('/api/admin/appearance/plugins/install', { method: 'POST', body })
       },
       savePlugin: edit => post(http, '/api/admin/appearance/plugins', edit),

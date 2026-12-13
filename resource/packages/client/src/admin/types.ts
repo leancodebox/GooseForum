@@ -448,6 +448,30 @@ export interface PluginEdit {
   values: ThemeValues
   slotValues: ThemeValues
 }
+export interface PackageInspection {
+  id: string
+  name: string
+  version: string
+  digest: string
+  generation: number
+  theme?: string
+  slots?: string[]
+  contract?: number
+  about?: PackageAbout
+  block?: 'pkgInstalled' | 'pkgConflict' | 'pluginTheme'
+  warning?: 'themeSetup' | 'themeLegacy' | 'pluginContract' | 'pluginSlot'
+}
+export interface ReleasePreview {
+  digest: string
+  settings: ThemeValues | null
+  slots: Record<string, { settings: ThemeValues; plugins: { id: string; version: string; settings: ThemeValues }[] }> | null
+}
+export interface ThemeCheck {
+  before: ReleasePreview
+  after: ReleasePreview
+  pending: boolean
+  revision: number
+}
 export interface ThemeCatalog {
   about?: Record<string, PackageAbout>
   settingsHash?: string
@@ -464,10 +488,12 @@ export interface GooseAdminApi {
   themes: {
     list(): Promise<ThemeCatalog>
     resync(): Promise<ThemeCatalog>
-    install(file: File, generation: number): Promise<ThemeCatalog>
+    inspect(file: File, digest?: string): Promise<PackageInspection>
+    check(action: 'activate' | 'rollback', digest: string, generation: number, previousRevision?: number): Promise<ThemeCheck>
+    install(file: File, generation: number, expectedDigest: string): Promise<ThemeCatalog>
     profile(digest: string): Promise<ThemeProfile>
     plugins(digest: string): Promise<PluginView>
-    installPlugin(digest: string, generation: number, file: File): Promise<PluginView>
+    installPlugin(digest: string, generation: number, file: File, expectedDigest: string): Promise<PluginView>
     savePlugin(edit: PluginEdit): Promise<PluginView>
     saveProfile(input: Pick<ThemeProfile, 'digest' | 'generation' | 'values'> & { mode: 'save' | 'publish' }): Promise<ThemeCatalog>
     change(action: 'activate' | 'rollback' | 'remove', digest: string, generation: number, previousRevision?: number): Promise<ThemeCatalog>

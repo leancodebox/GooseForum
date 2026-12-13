@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	jsonv2 "encoding/json/v2"
 	"errors"
 	"io"
@@ -29,6 +30,28 @@ func ThemeOverview(c *gin.Context) {
 	c.JSON(http.StatusOK, component.SuccessData(sitebundle.Site.AdminCatalog(sitebundle.Site.Overview())))
 }
 
+func InspectTheme(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, sitebundle.MaxSize+(1<<20))
+	file, _, err := c.Request.FormFile("file")
+	if err != nil {
+		c.JSON(400, component.FailDataCode(component.MessageRequestInvalidParams, nil))
+		return
+	}
+	defer file.Close()
+	data, err := sitebundle.ReadArchive(file, "")
+	var result sitebundle.Inspection
+	if err == nil {
+		result, err = sitebundle.Site.Inspect(c.PostForm("kind"), c.PostForm("digest"), data)
+	}
+	if err != nil {
+		res := themeResult(c, sitebundle.Catalog{}, err)
+		c.JSON(res.Code, res.Data)
+		return
+	}
+	c.JSON(200, component.SuccessData(result))
+}
+
 func InstallTheme(c *gin.Context) {
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, sitebundle.MaxSize+(1<<20))
 	file, _, err := c.Request.FormFile("file")
@@ -42,9 +65,31 @@ func InstallTheme(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, component.FailDataCode(component.MessageRequestInvalidParams, nil))
 		return
 	}
-	catalog, err := sitebundle.Change(c.Request.Context(), c.GetUint64("userId"), gen, "install", "", file)
+	data, err := sitebundle.ReadArchive(file, c.PostForm("expectedDigest"))
+	if err != nil {
+		c.JSON(422, component.FailDataCode(component.MessageRequestInvalidParams, nil))
+		return
+	}
+	catalog, err := sitebundle.Change(c.Request.Context(), c.GetUint64("userId"), gen, "install", "", bytes.NewReader(data))
 	response := themeResult(c, catalog, err)
 	c.JSON(response.Code, response.Data)
+}
+
+type CheckThemeRequest struct {
+	ChangeThemeRequest
+	Action string `json:"action" binding:"required,oneof=activate rollback"`
+}
+
+func CheckTheme(req component.BetterRequest[CheckThemeRequest]) component.Response {
+	p := req.Params
+	c := req.GinContext
+	c.Header("Cache-Control", "no-store")
+	result, err := sitebundle.Site.Check(*p.Generation, p.Action, p.Digest, p.PreviousRevision)
+	if err != nil {
+		return themeResult(c, sitebundle.Catalog{}, err)
+	}
+	result.Pending = p.Digest != sitebundle.Builtin && !themeReady(c, *p.Generation, p.Digest, sitebundle.Site.Overview().HasFields(p.Digest), nil, p.Action == "rollback")
+	return component.SuccessResponse(result)
 }
 
 type ChangeThemeRequest struct {
@@ -57,22 +102,22 @@ func ChangeTheme(req component.BetterRequest[ChangeThemeRequest]) component.Resp
 	c := req.GinContext
 	action := path.Base(c.FullPath())
 	current := sitebundle.Site.Overview()
-	if action == "rollback" && current.PreviousRevision != nil && (req.Params.PreviousRevision == nil || *current.PreviousRevision != *req.Params.PreviousRevision) {
+	if current.Generation != *req.Params.Generation || action == "rollback" && current.PreviousRevision != nil && (req.Params.PreviousRevision == nil || *current.PreviousRevision != *req.Params.PreviousRevision) {
 		return themeResult(c, current, themecatalog.ErrConflict)
 	}
-	if action != "remove" && req.Params.Digest != sitebundle.Builtin && !themeReady(c, *req.Params.Generation, req.Params.Digest, current.HasFields(req.Params.Digest), nil) {
+	if action != "remove" && req.Params.Digest != sitebundle.Builtin && !themeReady(c, *req.Params.Generation, req.Params.Digest, current.HasFields(req.Params.Digest), nil, action == "rollback") {
 		return component.BuildResponse(http.StatusPreconditionFailed, component.FailDataCode(component.MessageOperationFailed, nil))
 	}
 	catalog, err := sitebundle.Change(c.Request.Context(), req.UserId, *req.Params.Generation, action, req.Params.Digest, nil)
 	return themeResult(c, catalog, err)
 }
 
-func themeReady(c *gin.Context, generation uint64, digest string, profiles bool, edit *sitebundle.PluginEdit) bool {
+func themeReady(c *gin.Context, generation uint64, digest string, profiles bool, edit *sitebundle.PluginEdit, rollback bool) bool {
 	nodes := cluster.Nodes(c.Request.Context())
 	if !nodes.ThemeReady(generation, digest) {
 		return false
 	}
-	required, err := sitebundle.Site.RequiredPlugins(digest, path.Base(c.FullPath()) == "rollback", edit)
+	required, err := sitebundle.Site.RequiredPlugins(digest, rollback, edit)
 	if err != nil {
 		return false
 	}
@@ -118,7 +163,7 @@ func SaveThemeProfile(c *gin.Context) {
 		c.JSON(409, component.FailDataCode(component.MessageOperationFailed, nil))
 		return
 	}
-	if req.Mode == "publish" && !themeReady(c, *req.Generation, req.Digest, true, nil) {
+	if req.Mode == "publish" && !themeReady(c, *req.Generation, req.Digest, true, nil, false) {
 		c.JSON(412, component.FailDataCode(component.MessageOperationFailed, nil))
 		return
 	}
@@ -152,7 +197,7 @@ func ThemePlugins(c *gin.Context) {
 				return
 			}
 			e.Generation = &gen
-			data, err = io.ReadAll(io.LimitReader(file, sitebundle.MaxSize+1))
+			data, err = sitebundle.ReadArchive(file, c.PostForm("expectedDigest"))
 		} else {
 			err = jsonv2.UnmarshalRead(http.MaxBytesReader(c.Writer, c.Request.Body, 256<<10), &e, jsonv2.RejectUnknownMembers(true))
 		}
@@ -165,7 +210,7 @@ func ThemePlugins(c *gin.Context) {
 			c.JSON(409, component.FailDataCode(component.MessageOperationFailed, nil))
 			return
 		}
-		if data == nil && e.Digest == current.Active && !themeReady(c, *e.Generation, e.Digest, true, &e) {
+		if data == nil && e.Digest == current.Active && !themeReady(c, *e.Generation, e.Digest, true, &e, false) {
 			c.JSON(412, component.FailDataCode(component.MessageOperationFailed, nil))
 			return
 		}
