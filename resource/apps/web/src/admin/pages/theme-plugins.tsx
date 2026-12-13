@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Settings, Upload } from 'lucide-react'
+import { Info, Settings, Upload } from 'lucide-react'
 import type { GooseAdminApi, PluginEdit, PluginView, ThemeCatalog, ThemePlugin } from '@gooseforum/client'
 import { Badge } from '@gooseforum/ui/components/badge'
 import { Button } from '@gooseforum/ui/components/button'
@@ -9,7 +9,8 @@ import { createAdminText } from '../i18n'
 import type { AuthLocale } from '@gooseforum/runtime/i18n/auth'
 import { AdminPage } from '../components/admin-page'
 import { useAdminPageReady } from '../page-ready'
-import { About, AuthorLink, Screenshot, guide } from './package-about'
+import { About, AuthorLink, Screenshot, TechnicalInfo } from './package-about'
+import { PackageGuide } from './package-guide'
 import { InstallDialog } from './theme-preflight'
 import { Fields } from './theme-settings'
 
@@ -132,7 +133,9 @@ export default function PluginsPage({ api, locale, search = window.location.sear
           {item.name} {item.version}{item.digest === catalog.active && ' · ' + t('currentTheme')}
         </option>)}
       </select>}
-      {theme && <a className="text-sm text-primary hover:underline" href={'/admin/themes?digest=' + digest}>{t('themeDetails')}</a>}
+      {theme && <Button asChild size="sm" variant="outline">
+        <a href={'/admin/themes?digest=' + digest}><Info />{t('themeDetails')}</a>
+      </Button>}
       {!!slots.length && <Button size="sm" disabled={busy} onClick={() => setInstalling(true)}><Upload />{t('pluginInstall')}</Button>}
     </header>
     {!!slots.length && <p className="text-sm text-muted-foreground">{t('pluginStage')}</p>}
@@ -147,7 +150,7 @@ export default function PluginsPage({ api, locale, search = window.location.sear
         <div className="flex flex-wrap justify-center gap-3">
           {themes.filter(item => 'hasSlots' in item && item.hasSlots && item.digest !== digest).map(item =>
             <Button key={item.digest} variant="outline" size="sm" onClick={() => choose(item.digest)}>{item.name} {item.version}</Button>)}
-          <AuthorLink href={about?.links?.docs ?? guide} label={t('aboutDevelop')} />
+          <PackageGuide kind="plugin" locale={locale} docs={about?.links?.docs} />
           <a href="/admin/themes" className="self-center text-primary hover:underline">{t('siteThemes')}</a>
         </div>
       </section>}
@@ -162,7 +165,8 @@ export default function PluginsPage({ api, locale, search = window.location.sear
             {info?.desktop && <Screenshot src={info.desktop} title={t('aboutPosition') + ' · ' + t('aboutDesktop')} />}
             {info?.mobile && <Screenshot src={info.mobile} title={t('aboutPosition') + ' · ' + t('aboutMobile')} />}
             <AuthorLink href={get} label={t('aboutGet')} />
-            <AuthorLink href={info?.docs ?? about?.links?.docs ?? guide} label={t('aboutDevelop')} />
+            <PackageGuide kind="plugin" locale={locale} docs={info?.docs ?? about?.links?.docs}
+              target={theme && 'id' in theme ? { theme: theme.id, slot: s } : undefined} />
           </div>
           {!matches.length && <p className="text-muted-foreground">{t('pluginNone')}</p>}
           {matches.map(p => <div key={p.digest} className="flex flex-wrap items-center gap-2 py-2">
@@ -195,10 +199,7 @@ export default function PluginsPage({ api, locale, search = window.location.sear
           <DialogDescription className="wrap-anywhere">{theme?.name} · {details.slot} v{details.contract}</DialogDescription>
         </DialogHeader>
         <About info={view?.about?.[details.digest]} t={t} full />
-        <details className="text-sm wrap-anywhere">
-          <summary className="cursor-pointer">{t('themeTechnical')}</summary>
-          <code>{details.id} · SHA-256 {details.digest}</code>
-        </details>
+        <TechnicalInfo t={t} id={details.id} digest={details.digest} />
       </DialogContent>
     </Dialog>}
     {theme && edit && selected && slot && <Dialog open onOpenChange={open => { if (!open) cancel() }}>

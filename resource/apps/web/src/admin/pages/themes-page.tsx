@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { ChevronRight, ExternalLink, Puzzle, RefreshCw, RotateCcw, Settings, Trash2, Upload } from 'lucide-react'
-import { About, AuthorLink, builtinAbout, guide } from './package-about'
+import { ExternalLink, Info, Server, Puzzle, RefreshCw, RotateCcw, Settings, Trash2, Upload } from 'lucide-react'
+import { About, TechnicalInfo, builtinAbout } from './package-about'
+import { PackageGuide } from './package-guide'
 import { ThemeSettings } from './theme-settings'
 import type { GooseAdminApi, ThemeCheck, PluginView } from '@gooseforum/client'
 import type { AuthLocale } from '@gooseforum/runtime/i18n/auth'
@@ -101,6 +102,11 @@ export default function ThemesPage({ api, locale, search = window.location.searc
   const groups = new Map<string, Theme[]>()
   for (const theme of themes) groups.set(theme.id, [...(groups.get(theme.id) ?? []), theme])
   const others = [...groups.values()].filter(group => group[0].id !== active?.id)
+  function detailsButton(theme: Theme) {
+    return <Button size="sm" variant="outline" onClick={() => inspect(theme.digest)}>
+      <Info />{t('themeDetails')}
+    </Button>
+  }
   function controls(theme: Theme, full: boolean) {
     if (!catalog) return null
     const current = theme.digest === catalog.active
@@ -108,10 +114,10 @@ export default function ThemesPage({ api, locale, search = window.location.searc
       {theme.hasFields && <Button size="sm" variant="outline" disabled={catalog.fallback || theme.invalidFields} onClick={() => setEditing(theme)}>
         <Settings />{theme.needsSetup ? t('themeSetup') : t('settings')}
       </Button>}
-      {full && theme !== builtin && <a className="flex items-center gap-1 text-sm text-primary hover:underline" href={'/admin/plugins?digest=' + theme.digest}>
-        <Puzzle className="size-4" />{t('pluginManage')}
-      </a>}
-      {!full && <Button size="sm" variant="ghost" onClick={() => inspect(theme.digest)}>{t('themeDetails')}<ChevronRight /></Button>}
+      {full && theme !== builtin && <Button asChild size="sm" variant="outline">
+        <a href={'/admin/plugins?digest=' + theme.digest}><Puzzle />{t('pluginManage')}</a>
+      </Button>}
+      {!full && detailsButton(theme)}
       {!current && !theme.invalidFields && !theme.needsSetup && <Button size="sm" variant="outline" onClick={() => setAction({ kind: 'activate', theme, generation: catalog.generation })}>{labels.activate}</Button>}
       {full && !current && theme !== previous && theme !== builtin && <Button variant="ghost" size="icon-sm" title={labels.remove}
         aria-label={labels.remove + ' ' + theme.name} onClick={() => setAction({ kind: 'remove', theme, generation: catalog.generation })}><Trash2 /></Button>}
@@ -120,10 +126,12 @@ export default function ThemesPage({ api, locale, search = window.location.searc
   return <AdminPage className="min-w-0">
     <header className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-xl font-semibold">{t('siteThemes')}</h2>
-      <div className="ml-auto"><AuthorLink href={guide} label={t('aboutDevelop')} /></div>
-      <Button size="sm" disabled={!catalog} onClick={() => setInstalling(true)}>
-        <Upload />{labels.install}
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <PackageGuide kind="theme" locale={locale} />
+        <Button size="sm" disabled={!catalog} onClick={() => setInstalling(true)}>
+          <Upload />{labels.install}
+        </Button>
+      </div>
     </header>
     {!catalog && (error ? <div role="alert">{error} <Button variant="outline" onClick={() => { setError(''); setRetry(n => n + 1) }}>{t('themeTryAgain')}</Button></div> : <Spinner className="mx-auto my-8" />)}
     {catalog && active && <>
@@ -131,15 +139,17 @@ export default function ThemesPage({ api, locale, search = window.location.searc
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-lg font-semibold wrap-anywhere">{active.name} {active.version}</h3>
           {catalog.fallback ? <Badge variant="destructive">{t('themeFallback')}</Badge> : <Badge variant="secondary" className="gf-status-success">{t('currentTheme')}</Badge>}
-          <a href="/" target="_blank" rel="noopener" className="ml-auto flex items-center gap-1 text-sm text-primary hover:underline">{t('openSite')}<ExternalLink className="size-4" /></a>
+          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+            <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
+              <a href="/" target="_blank" rel="noopener"><ExternalLink />{t('openSite')}</a>
+            </Button>
+            {detailsButton(active)}
+          </div>
         </div>
         {catalog.fallback && <p role="alert" className="text-sm text-destructive">{t('themeTarget')}: {active.name} · {t('themeInvalid')}</p>}
         <About info={active === builtin ? builtinAbout : catalog.about?.[active.digest]} t={t} />
         <SlotSummary key={active.digest} api={api} theme={active} generation={catalog.generation} locale={locale} />
-        <div className="flex flex-wrap items-center gap-2">
-          {controls(active, true)}
-          <Button size="sm" variant="ghost" onClick={() => inspect(active.digest)}>{t('themeDetails')}<ChevronRight /></Button>
-        </div>
+        {active !== builtin && controls(active, true)}
       </section>
       <ThemeSync api={api} locale={locale} catalog={catalog} onChange={setCatalog} />
       {!!others.length && <section className="border-t pt-4">
@@ -182,11 +192,8 @@ export default function ThemesPage({ api, locale, search = window.location.searc
           <About info={selected === builtin ? builtinAbout : catalog.about?.[selected.digest]} t={t} full />
           {selected.invalidFields && <p className="text-destructive">{t('themeInvalid')}</p>}
           <SlotSummary key={selected.digest} api={api} theme={selected} generation={catalog.generation} locale={locale} />
-          <details className="text-sm">
-            <summary className="cursor-pointer text-muted-foreground">{t('themeTechnical')}</summary>
-            <code className="block py-2 wrap-anywhere">{selected.id}{selected !== builtin && ' · SHA-256 ' + selected.digest}</code>
-            {!selected.shared && selected !== builtin && t('themeLegacy')}
-          </details>
+          <TechnicalInfo t={t} id={selected.id} digest={selected === builtin ? undefined : selected.digest} />
+          {!selected.shared && selected !== builtin && <p className="text-sm text-muted-foreground">{t('themeLegacy')}</p>}
           {controls(selected, true)}
         </DialogContent>
       </Dialog>}
@@ -294,41 +301,45 @@ function ThemeSync({ api, locale, catalog, onChange }: {
     theme.digest === catalog.active && theme.settingsHash === catalog.settingsHash).length
   const problems = report?.nodes.filter(n => n.state === 'lost' || (n.state === 'ready' && n.theme?.error)) ?? []
   const local = report?.nodes.find(n => n.instanceId === report.instanceId)?.theme
-  return <section className="space-y-2 text-sm">
+  return <section className="space-y-3 border-t pt-4 text-sm">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="text-base font-semibold">{t('themeSync')}</h3>
+        <span className="text-xs text-muted-foreground">{t('themeTarget')} r{catalog.revision}</span>
+        {report && !failed && <>
+          <Badge variant="secondary">{appliedCount}/{live.length} {t('themeApplied')}</Badge>
+          {live.some(n => n.theme?.generation !== catalog.generation) && <Badge variant="outline">{t('themePending')}</Badge>}
+        </>}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
+          <a href="/admin/cluster"><Server />{t('clusterNodes')}</a>
+        </Button>
+        <Button size="sm" variant="outline" disabled={refreshing} onClick={resync}>
+          <RefreshCw className={refreshing ? 'animate-spin' : undefined} />{t('themeRetry')}
+        </Button>
+      </div>
+    </div>
     {catalog.fallback && local && <p>{t('currentTheme')}: {local.id} {local.version} · r{local.revision}</p>}
     {failed && <p role="alert" className="text-destructive">{t('themeSyncFailed')}</p>}
     {report?.incomplete && <p role="alert" className="text-destructive">{t('nodePartial')}</p>}
     {problems.length > 0 && <p role="alert" className="text-destructive wrap-anywhere">{t('themeSyncFailed')}: {problems.map(n => n.name).join(', ')}</p>}
-    <details className="space-y-2">
-    <summary className="cursor-pointer py-1 text-muted-foreground">
-      {t('themeSync')} · r{catalog.revision}
-      {report && !failed && <> · {appliedCount}/{live.length} {t('themeApplied')}
-        {live.some(n => n.theme?.generation !== catalog.generation) && ' · ' + t('themePending')}</>}
-    </summary>
-    <div className="flex flex-wrap items-center gap-3">
-      <a href="/admin/cluster" className="text-primary hover:underline">{t('clusterNodes')}</a>
-      <span className="text-xs text-muted-foreground">{t('themeTarget')} r{catalog.revision}</span>
-      <Button size="sm" variant="outline" className="ml-auto" disabled={refreshing} onClick={resync}>
-        <RefreshCw className={refreshing ? 'animate-spin' : undefined} />{t('themeRetry')}
-      </Button>
-    </div>
     {report && !failed && <ul className="divide-y rounded-md border text-sm">
       {report.nodes.map(node => {
         const theme = node.theme
         const applied = theme && theme.revision === catalog.revision && theme.digest === catalog.active && theme.settingsHash === catalog.settingsHash
         const state = { starting: t('nodeStarting'), draining: t('nodeDraining'), stopped: t('nodeStopped'), lost: t('nodeLost'),
           ready: theme?.error ? t('themeSyncFailed') : applied ? t('themeApplied') : t('themePending') }
-        return <li key={node.instanceId} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+        return <li key={node.instanceId} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto] sm:px-4">
           <div className="min-w-0 wrap-anywhere">{node.name} <code className="text-xs text-muted-foreground">{node.instanceId.slice(0, 8)}</code></div>
-          {theme && <div className="text-xs text-muted-foreground wrap-anywhere">{theme.id} {theme.version} · r{theme.revision} · {t('themeAssets')} {theme.ready}/{theme.total}
+          {theme && <div className="col-span-2 text-xs text-muted-foreground wrap-anywhere sm:col-span-1">{theme.id} {theme.version} · r{theme.revision} · {t('themeAssets')} {theme.ready}/{theme.total}
             {theme.generation !== catalog.generation && ' · ' + t('themePending')}
             {' · ' + t('plugins') + ' ' + (theme.pluginRuntime ? theme.pluginAssets?.length ?? 0 : t('notAvailable'))}
             {!theme.profiles && catalog.settingsHash && ' · ' + t('notAvailable')}
           </div>}
-          <Badge variant={theme?.error || node.state === 'lost' ? 'destructive' : 'secondary'}>{state[node.state]} {theme?.error}</Badge>
+          <Badge className={'col-start-2 row-start-1 sm:col-start-3' + (node.state === 'ready' && applied && !theme?.error ? ' gf-status-success' : '')} variant={theme?.error || node.state === 'lost' ? 'destructive' : 'secondary'}>{state[node.state]} {theme?.error}</Badge>
         </li>
       })}
     </ul>}
-    </details>
   </section>
 }
