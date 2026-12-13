@@ -2,6 +2,8 @@
 
 Créez ces deux fichiers dans un dossier vide. Le cœur gère GoHTML et l’administration. Cet exemple ne montre que le titre du site public : utilisez un site de test.
 
+**Un point d’entrée pour plusieurs pages.** Les modèles du site chargent la même `entry` de `theme.json` via `layout/app.gohtml`. N’incluez pas de GoHTML. Utilisez `page.component` et testez l’accès direct aux pages d’accueil, de discussion, de connexion, de recherche et d’erreur. L’administration, les conditions d’utilisation et le résultat de l’activation du compte ne chargent pas le thème externe.
+
 #### theme.json
 
 Fixez `format` et `pageMajor` à 1. `id` commence par une lettre minuscule et accepte les minuscules ASCII, chiffres et tirets. `default` est réservé. `fields` définit le formulaire. Les valeurs sont publiques.

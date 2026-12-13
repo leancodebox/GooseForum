@@ -2,6 +2,8 @@
 
 Create these two files in an empty directory. The core owns GoHTML and the admin UI. This example replaces the public site with a title, so use a test site.
 
+**One entry, multiple pages.** Main site templates share the `entry` in `theme.json` via `layout/app.gohtml`. Do not package GoHTML. Route by `page.component` and test direct visits to home, topic, login, search and error pages. Admin, agreement and account activation result pages do not load the external theme.
+
 #### theme.json
 
 Set `format` and `pageMajor` to 1. Start `id` with a lowercase letter and use only lowercase letters, digits and hyphens. `default` is reserved. `fields` defines the admin form. Values are public.
