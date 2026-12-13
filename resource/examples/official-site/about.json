@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "author": "Lean Code Box",
+  "summary": "以讨论列表为首页，支持自定义侧栏页脚和公告插件。",
+  "cover": "assets/cover.png",
+  "links": {
+    "homepage": "https://gooseforum.online/",
+    "source": "https://github.com/leancodebox/GooseForum",
+    "docs": "https://github.com/leancodebox/GooseForum/blob/dev/docs/site-theme-plugin-design.md",
+    "releases": "https://github.com/leancodebox/GooseForum/releases"
+  },
+  "slots": {
+    "sidebar": {
+      "description": "桌面端位于分类下方、页脚上方；手机端打开导航菜单即可查看。",
+      "desktop": "assets/desktop.png",
+      "mobile": "assets/mobile.png",
+      "docs": "https://github.com/leancodebox/GooseForum/blob/dev/docs/site-theme-plugin-design.md",
+      "plugins": "https://github.com/leancodebox/GooseForum/tree/dev/resource/examples/notice"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "author": "Lean Code Box",
+  "summary": "在侧栏显示一条纯文本公告，可切换紧凑布局。",
+  "links": {
+    "source": "https://github.com/leancodebox/GooseForum/tree/dev/resource/examples/notice",
+    "docs": "https://github.com/leancodebox/GooseForum/blob/dev/docs/site-theme-plugin-design.md"
+  }
+}

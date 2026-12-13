@@ -21,12 +21,12 @@ func ResyncThemes(req component.BetterRequest[component.Null]) component.Respons
 	if err := sitebundle.Resync(req.GinContext.Request.Context()); err != nil {
 		return component.FailResponse()
 	}
-	return component.SuccessResponse(sitebundle.Site.Overview())
+	return component.SuccessResponse(sitebundle.Site.AdminCatalog(sitebundle.Site.Overview()))
 }
 
 func ThemeOverview(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
-	c.JSON(http.StatusOK, component.SuccessData(sitebundle.Site.Overview()))
+	c.JSON(http.StatusOK, component.SuccessData(sitebundle.Site.AdminCatalog(sitebundle.Site.Overview())))
 }
 
 func InstallTheme(c *gin.Context) {
@@ -179,7 +179,7 @@ func ThemePlugins(c *gin.Context) {
 		c.JSON(response.Code, response.Data)
 		return
 	}
-	c.JSON(200, component.SuccessData(view))
+	c.JSON(200, component.SuccessData(sitebundle.Site.AdminPlugins(e.Digest, view)))
 }
 
 func themeResult(c *gin.Context, catalog sitebundle.Catalog, err error) component.Response {
@@ -191,7 +191,7 @@ func themeResult(c *gin.Context, catalog sitebundle.Catalog, err error) componen
 		return component.BuildResponse(422, component.FailDataCode(component.MessageRequestInvalidParams, component.MessageParams{"path": field.Path, "code": field.Code}))
 	case err == nil:
 		slog.Info("site theme change", "action", c.FullPath(), "user", c.GetUint64("userId"), "generation", catalog.Generation, "active", catalog.Active)
-		return component.SuccessResponse(catalog)
+		return component.SuccessResponse(sitebundle.Site.AdminCatalog(catalog))
 	case errors.Is(err, themecatalog.ErrConflict):
 		return component.BuildResponse(http.StatusConflict, component.FailDataCode(component.MessageOperationFailed, nil))
 	case errors.Is(err, sitebundle.ErrInvalid):

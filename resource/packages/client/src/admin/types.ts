@@ -422,7 +422,16 @@ export interface ThemePlugin extends PluginSlot {
   version: string
   digest: string
 }
+export interface PackageAbout {
+  author?: string
+  summary?: string
+  cover?: string
+  invalid?: boolean
+  links?: Partial<Record<'homepage' | 'source' | 'docs' | 'releases' | 'demo' | 'plugins', string>>
+  slots?: Record<string, { description?: string; desktop?: string; mobile?: string; docs?: string; plugins?: string }>
+}
 export interface PluginView {
+  about?: Record<string, PackageAbout>
   generation: number
   slots: PluginSlot[] | null
   packages: ThemePlugin[] | null
@@ -440,6 +449,7 @@ export interface PluginEdit {
   slotValues: ThemeValues
 }
 export interface ThemeCatalog {
+  about?: Record<string, PackageAbout>
   settingsHash?: string
   previousRevision?: number
   fallback?: boolean

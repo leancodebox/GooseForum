@@ -1,4 +1,172 @@
 {
+  "aboutAuthor": {
+    "source": "作者",
+    "context": "主题或插件作者资料",
+    "translations": {
+      "en": {"text":"Author","sourceRevision":"8b3d2b00698d4680873464cb8e654ae1bd5e69f8a97fbf1341ebbc8d24cb5bbf","reviewed":true},
+      "ja": {"text":"作者","sourceRevision":"8b3d2b00698d4680873464cb8e654ae1bd5e69f8a97fbf1341ebbc8d24cb5bbf","reviewed":true},
+      "it": {"text":"Autore","sourceRevision":"8b3d2b00698d4680873464cb8e654ae1bd5e69f8a97fbf1341ebbc8d24cb5bbf","reviewed":true},
+      "ru": {"text":"Автор","sourceRevision":"8b3d2b00698d4680873464cb8e654ae1bd5e69f8a97fbf1341ebbc8d24cb5bbf","reviewed":true},
+      "ko": {"text":"제작자","sourceRevision":"8b3d2b00698d4680873464cb8e654ae1bd5e69f8a97fbf1341ebbc8d24cb5bbf","reviewed":true},
+      "fr": {"text":"Auteur","sourceRevision":"8b3d2b00698d4680873464cb8e654ae1bd5e69f8a97fbf1341ebbc8d24cb5bbf","reviewed":true}
+    }
+  },
+  "aboutDemo": {
+    "source": "作者演示",
+    "context": "主题或插件作者资料",
+    "translations": {
+      "en": {"text":"Author demo","sourceRevision":"1fe5dc421319a94f184d200099e5b8dbb18fb9af7479b423f11f941fcaacc655","reviewed":true},
+      "ja": {"text":"作者のデモ","sourceRevision":"1fe5dc421319a94f184d200099e5b8dbb18fb9af7479b423f11f941fcaacc655","reviewed":true},
+      "it": {"text":"Demo autore","sourceRevision":"1fe5dc421319a94f184d200099e5b8dbb18fb9af7479b423f11f941fcaacc655","reviewed":true},
+      "ru": {"text":"Демо автора","sourceRevision":"1fe5dc421319a94f184d200099e5b8dbb18fb9af7479b423f11f941fcaacc655","reviewed":true},
+      "ko": {"text":"제작자 데모","sourceRevision":"1fe5dc421319a94f184d200099e5b8dbb18fb9af7479b423f11f941fcaacc655","reviewed":true},
+      "fr": {"text":"Démo de l’auteur","sourceRevision":"1fe5dc421319a94f184d200099e5b8dbb18fb9af7479b423f11f941fcaacc655","reviewed":true}
+    }
+  },
+  "aboutDesktop": {
+    "source": "桌面端",
+    "context": "主题或插件作者资料",
+    "translations": {
+      "en": {"text":"Desktop","sourceRevision":"ac18b323cac13e894e429736694728d55033b101d06f66727a466b3b7bc00012","reviewed":true},
+      "ja": {"text":"デスクトップ","sourceRevision":"ac18b323cac13e894e429736694728d55033b101d06f66727a466b3b7bc00012","reviewed":true},
+      "it": {"text":"Desktop","sourceRevision":"ac18b323cac13e894e429736694728d55033b101d06f66727a466b3b7bc00012","reviewed":true},
+      "ru": {"text":"Компьютер","sourceRevision":"ac18b323cac13e894e429736694728d55033b101d06f66727a466b3b7bc00012","reviewed":true},
+      "ko": {"text":"데스크톱","sourceRevision":"ac18b323cac13e894e429736694728d55033b101d06f66727a466b3b7bc00012","reviewed":true},
+      "fr": {"text":"Ordinateur","sourceRevision":"ac18b323cac13e894e429736694728d55033b101d06f66727a466b3b7bc00012","reviewed":true}
+    }
+  },
+  "aboutDevelop": {
+    "source": "开发文档",
+    "context": "主题或插件作者资料",
+    "translations": {
+      "en": {"text":"Developer guide","sourceRevision":"3ea29f0512a3920bbcedfd712de28a86f6b595d76d96e13c8210e27079c7bf71","reviewed":true},
+      "ja": {"text":"開発ガイド","sourceRevision":"3ea29f0512a3920bbcedfd712de28a86f6b595d76d96e13c8210e27079c7bf71","reviewed":true},
+      "it": {"text":"Guida per sviluppatori","sourceRevision":"3ea29f0512a3920bbcedfd712de28a86f6b595d76d96e13c8210e27079c7bf71","reviewed":true},
+      "ru": {"text":"Для разработчиков","sourceRevision":"3ea29f0512a3920bbcedfd712de28a86f6b595d76d96e13c8210e27079c7bf71","reviewed":true},
+      "ko": {"text":"개발 문서","sourceRevision":"3ea29f0512a3920bbcedfd712de28a86f6b595d76d96e13c8210e27079c7bf71","reviewed":true},
+      "fr": {"text":"Guide de développement","sourceRevision":"3ea29f0512a3920bbcedfd712de28a86f6b595d76d96e13c8210e27079c7bf71","reviewed":true}
+    }
+  },
+  "aboutDocs": {
+    "source": "使用文档",
+    "context": "主题或插件作者资料",
+    "translations": {
+      "en": {"text":"Documentation","sourceRevision":"1363914fdd7832d4c6fba9ae28e0a3b441cef4489753b829bddbb75790db5816","reviewed":true},
+      "ja": {"text":"ドキュメント","sourceRevision":"1363914fdd7832d4c6fba9ae28e0a3b441cef4489753b829bddbb75790db5816","reviewed":true},
+      "it": {"text":"Documentazione","sourceRevision":"1363914fdd7832d4c6fba9ae28e0a3b441cef4489753b829bddbb75790db5816","reviewed":true},
+      "ru": {"text":"Документация","sourceRevision":"1363914fdd7832d4c6fba9ae28e0a3b441cef4489753b829bddbb75790db5816","reviewed":true},
+      "ko": {"text":"문서","sourceRevision":"1363914fdd7832d4c6fba9ae28e0a3b441cef4489753b829bddbb75790db5816","reviewed":true},
+      "fr": {"text":"Documentation","sourceRevision":"1363914fdd7832d4c6fba9ae28e0a3b441cef4489753b829bddbb75790db5816","reviewed":true}
+    }
+  },
+  "aboutGet": {
+    "source": "获取插件",
+    "context": "主题或插件作者资料",
+    "translations": {
+      "en": {"text":"Get plugins","sourceRevision":"cc5f8322084ac5cc50416f4879972d5582b22915390a03c714500637da749b02","reviewed":true},
+      "ja": {"text":"プラグインを入手","sourceRevision":"cc5f8322084ac5cc50416f4879972d5582b22915390a03c714500637da749b02","reviewed":true},
+      "it": {"text":"Trova plugin","sourceRevision":"cc5f8322084ac5cc50416f4879972d5582b22915390a03c714500637da749b02","reviewed":true},
+      "ru": {"text":"Найти плагины","sourceRevision":"cc5f8322084ac5cc50416f4879972d5582b22915390a03c714500637da749b02","reviewed":true},
+      "ko": {"text":"플러그인 받기","sourceRevision":"cc5f8322084ac5cc50416f4879972d5582b22915390a03c714500637da749b02","reviewed":true},
+      "fr": {"text":"Obtenir des extensions","sourceRevision":"cc5f8322084ac5cc50416f4879972d5582b22915390a03c714500637da749b02","reviewed":true}
+    }
+  },
+  "aboutHome": {
+    "source": "主页",
+    "context": "主题或插件作者资料",
+    "translations": {
+      "en": {"text":"Homepage","sourceRevision":"9a984dca7f49e31014c2740686ccdafbc744a7aaef6f22e0e28762aa114ed3e8","reviewed":true},
+      "ja": {"text":"ホームページ","sourceRevision":"9a984dca7f49e31014c2740686ccdafbc744a7aaef6f22e0e28762aa114ed3e8","reviewed":true},
+      "it": {"text":"Sito","sourceRevision":"9a984dca7f49e31014c2740686ccdafbc744a7aaef6f22e0e28762aa114ed3e8","reviewed":true},
+      "ru": {"text":"Сайт","sourceRevision":"9a984dca7f49e31014c2740686ccdafbc744a7aaef6f22e0e28762aa114ed3e8","reviewed":true},
+      "ko": {"text":"홈페이지","sourceRevision":"9a984dca7f49e31014c2740686ccdafbc744a7aaef6f22e0e28762aa114ed3e8","reviewed":true},
+      "fr": {"text":"Accueil","sourceRevision":"9a984dca7f49e31014c2740686ccdafbc744a7aaef6f22e0e28762aa114ed3e8","reviewed":true}
+    }
+  },
+  "aboutMobile": {
+    "source": "手机端",
+    "context": "主题或插件作者资料",
+    "translations": {
+      "en": {"text":"Mobile","sourceRevision":"863434e34c62203e635fff7d6b928050649734be836c0d97ee0119456a938772","reviewed":true},
+      "ja": {"text":"モバイル","sourceRevision":"863434e34c62203e635fff7d6b928050649734be836c0d97ee0119456a938772","reviewed":true},
+      "it": {"text":"Mobile","sourceRevision":"863434e34c62203e635fff7d6b928050649734be836c0d97ee0119456a938772","reviewed":true},
+      "ru": {"text":"Телефон","sourceRevision":"863434e34c62203e635fff7d6b928050649734be836c0d97ee0119456a938772","reviewed":true},
+      "ko": {"text":"모바일","sourceRevision":"863434e34c62203e635fff7d6b928050649734be836c0d97ee0119456a938772","reviewed":true},
+      "fr": {"text":"Mobile","sourceRevision":"863434e34c62203e635fff7d6b928050649734be836c0d97ee0119456a938772","reviewed":true}
+    }
+  },
+  "aboutPlugin": {
+    "source": "插件详情",
+    "context": "主题或插件作者资料",
+    "translations": {
+      "en": {"text":"Plugin details","sourceRevision":"656b8643770ad0903f305b384673788556421d4e4ed823ce1e87a431a861808c","reviewed":true},
+      "ja": {"text":"プラグイン詳細","sourceRevision":"656b8643770ad0903f305b384673788556421d4e4ed823ce1e87a431a861808c","reviewed":true},
+      "it": {"text":"Dettagli plugin","sourceRevision":"656b8643770ad0903f305b384673788556421d4e4ed823ce1e87a431a861808c","reviewed":true},
+      "ru": {"text":"Сведения о плагине","sourceRevision":"656b8643770ad0903f305b384673788556421d4e4ed823ce1e87a431a861808c","reviewed":true},
+      "ko": {"text":"플러그인 정보","sourceRevision":"656b8643770ad0903f305b384673788556421d4e4ed823ce1e87a431a861808c","reviewed":true},
+      "fr": {"text":"Détails de l’extension","sourceRevision":"656b8643770ad0903f305b384673788556421d4e4ed823ce1e87a431a861808c","reviewed":true}
+    }
+  },
+  "aboutPosition": {
+    "source": "查看位置",
+    "context": "主题或插件作者资料",
+    "translations": {
+      "en": {"text":"View location","sourceRevision":"dad4e7a8c8495464f2b39a8f39b579f4afcd05c0cda231d81aaa151d903dbbc2","reviewed":true},
+      "ja": {"text":"位置を表示","sourceRevision":"dad4e7a8c8495464f2b39a8f39b579f4afcd05c0cda231d81aaa151d903dbbc2","reviewed":true},
+      "it": {"text":"Mostra posizione","sourceRevision":"dad4e7a8c8495464f2b39a8f39b579f4afcd05c0cda231d81aaa151d903dbbc2","reviewed":true},
+      "ru": {"text":"Показать место","sourceRevision":"dad4e7a8c8495464f2b39a8f39b579f4afcd05c0cda231d81aaa151d903dbbc2","reviewed":true},
+      "ko": {"text":"위치 보기","sourceRevision":"dad4e7a8c8495464f2b39a8f39b579f4afcd05c0cda231d81aaa151d903dbbc2","reviewed":true},
+      "fr": {"text":"Voir la position","sourceRevision":"dad4e7a8c8495464f2b39a8f39b579f4afcd05c0cda231d81aaa151d903dbbc2","reviewed":true}
+    }
+  },
+  "aboutReleases": {
+    "source": "版本记录",
+    "context": "主题或插件作者资料",
+    "translations": {
+      "en": {"text":"Releases","sourceRevision":"da9e003f3515385e05b8b182c4c89977ca986b145c82100c1a8c6ede939b8618","reviewed":true},
+      "ja": {"text":"リリース","sourceRevision":"da9e003f3515385e05b8b182c4c89977ca986b145c82100c1a8c6ede939b8618","reviewed":true},
+      "it": {"text":"Versioni","sourceRevision":"da9e003f3515385e05b8b182c4c89977ca986b145c82100c1a8c6ede939b8618","reviewed":true},
+      "ru": {"text":"Релизы","sourceRevision":"da9e003f3515385e05b8b182c4c89977ca986b145c82100c1a8c6ede939b8618","reviewed":true},
+      "ko": {"text":"릴리스","sourceRevision":"da9e003f3515385e05b8b182c4c89977ca986b145c82100c1a8c6ede939b8618","reviewed":true},
+      "fr": {"text":"Versions","sourceRevision":"da9e003f3515385e05b8b182c4c89977ca986b145c82100c1a8c6ede939b8618","reviewed":true}
+    }
+  },
+  "aboutShot": {
+    "source": "查看截图",
+    "context": "主题或插件作者资料",
+    "translations": {
+      "en": {"text":"View screenshot","sourceRevision":"a8cd827fa801534dcf82fa1ab6641838b3b3b92ca0ac7d4d4e417bbdcc069a1f","reviewed":true},
+      "ja": {"text":"画面を見る","sourceRevision":"a8cd827fa801534dcf82fa1ab6641838b3b3b92ca0ac7d4d4e417bbdcc069a1f","reviewed":true},
+      "it": {"text":"Mostra schermata","sourceRevision":"a8cd827fa801534dcf82fa1ab6641838b3b3b92ca0ac7d4d4e417bbdcc069a1f","reviewed":true},
+      "ru": {"text":"Снимок экрана","sourceRevision":"a8cd827fa801534dcf82fa1ab6641838b3b3b92ca0ac7d4d4e417bbdcc069a1f","reviewed":true},
+      "ko": {"text":"스크린샷 보기","sourceRevision":"a8cd827fa801534dcf82fa1ab6641838b3b3b92ca0ac7d4d4e417bbdcc069a1f","reviewed":true},
+      "fr": {"text":"Voir la capture","sourceRevision":"a8cd827fa801534dcf82fa1ab6641838b3b3b92ca0ac7d4d4e417bbdcc069a1f","reviewed":true}
+    }
+  },
+  "aboutSource": {
+    "source": "源码",
+    "context": "主题或插件作者资料",
+    "translations": {
+      "en": {"text":"Source","sourceRevision":"373fc40a037ce8d061cb7414a579b41c9dd66739be7beeadc3fe4fe7ae55abab","reviewed":true},
+      "ja": {"text":"ソースコード","sourceRevision":"373fc40a037ce8d061cb7414a579b41c9dd66739be7beeadc3fe4fe7ae55abab","reviewed":true},
+      "it": {"text":"Codice","sourceRevision":"373fc40a037ce8d061cb7414a579b41c9dd66739be7beeadc3fe4fe7ae55abab","reviewed":true},
+      "ru": {"text":"Код","sourceRevision":"373fc40a037ce8d061cb7414a579b41c9dd66739be7beeadc3fe4fe7ae55abab","reviewed":true},
+      "ko": {"text":"소스 코드","sourceRevision":"373fc40a037ce8d061cb7414a579b41c9dd66739be7beeadc3fe4fe7ae55abab","reviewed":true},
+      "fr": {"text":"Code source","sourceRevision":"373fc40a037ce8d061cb7414a579b41c9dd66739be7beeadc3fe4fe7ae55abab","reviewed":true}
+    }
+  },
+  "aboutWarning": {
+    "source": "部分展示资料无效，已隐藏。",
+    "context": "主题或插件作者资料",
+    "translations": {
+      "en": {"text":"Invalid presentation data was hidden.","sourceRevision":"39d1d65278bcd6211a1896dbd26a31dd6939b0de35753ca73089c8be61522d47","reviewed":true},
+      "ja": {"text":"無効な紹介情報を非表示にしました。","sourceRevision":"39d1d65278bcd6211a1896dbd26a31dd6939b0de35753ca73089c8be61522d47","reviewed":true},
+      "it": {"text":"Dati non validi nascosti.","sourceRevision":"39d1d65278bcd6211a1896dbd26a31dd6939b0de35753ca73089c8be61522d47","reviewed":true},
+      "ru": {"text":"Некорректные сведения скрыты.","sourceRevision":"39d1d65278bcd6211a1896dbd26a31dd6939b0de35753ca73089c8be61522d47","reviewed":true},
+      "ko": {"text":"잘못된 소개 정보를 숨겼습니다.","sourceRevision":"39d1d65278bcd6211a1896dbd26a31dd6939b0de35753ca73089c8be61522d47","reviewed":true},
+      "fr": {"text":"Données invalides masquées.","sourceRevision":"39d1d65278bcd6211a1896dbd26a31dd6939b0de35753ca73089c8be61522d47","reviewed":true}
+    }
+  },
   "access": {
     "source": "访问权限",
     "translations": {

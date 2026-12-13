@@ -9,6 +9,7 @@ import { createAdminText } from '../i18n'
 import type { AuthLocale } from '@gooseforum/runtime/i18n/auth'
 import { AdminPage } from '../components/admin-page'
 import { useAdminPageReady } from '../page-ready'
+import { About, AuthorLink, Screenshot, guide } from './package-about'
 import { Fields } from './theme-settings'
 
 export default function PluginsPage({ api, locale, search = window.location.search, onUrlChange }: { search?: string; onUrlChange?: (url: string) => void; api: GooseAdminApi; locale: AuthLocale }) {
@@ -27,6 +28,7 @@ export default function PluginsPage({ api, locale, search = window.location.sear
     onUrlChange?.(path)
   }
   const [view, setView] = useState<PluginView>()
+  const [details, setDetails] = useState<ThemePlugin>()
   const [edit, setEdit] = useState<PluginEdit>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -66,6 +68,7 @@ export default function PluginsPage({ api, locale, search = window.location.sear
   const theme = themes.find(p => p.digest === (selection || catalog?.active))
   const digest = theme?.digest ?? ''
 
+  const about = view?.about?.[digest]
   const slots = view?.slots ?? []
   const plugins = view?.packages ?? []
   const selected = plugins.find(p => p.digest === edit?.plugin)
@@ -153,16 +156,30 @@ export default function PluginsPage({ api, locale, search = window.location.sear
         <div className="flex flex-wrap justify-center gap-3">
           {themes.filter(item => 'hasSlots' in item && item.hasSlots && item.digest !== digest).map(item =>
             <Button key={item.digest} variant="outline" size="sm" onClick={() => choose(item.digest)}>{item.name} {item.version}</Button>)}
+          <AuthorLink href={about?.links?.docs ?? guide} label={t('aboutDevelop')} />
           <a href="/admin/themes" className="self-center text-primary hover:underline">{t('siteThemes')}</a>
         </div>
       </section>}
       {slots.map(s => {
+        const info = about?.slots?.[s.id]
+        const get = info?.plugins ?? about?.links?.plugins
         const matches = plugins.filter(p => p.slot === s.id && p.contract === s.contract)
         return <section key={s.id} id={'slot-' + s.id} className="space-y-2 border-t py-4" aria-current={focusSlot === s.id ? 'location' : undefined}>
           <h3 className={focusSlot === s.id ? 'font-semibold text-primary' : 'font-semibold'}>{s.name} <code className="text-xs font-normal text-muted-foreground">{s.id} · v{s.contract}</code></h3>
+          {info?.description && <p className="text-muted-foreground">{info.description}</p>}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {info?.desktop && <Screenshot src={info.desktop} title={t('aboutPosition') + ' · ' + t('aboutDesktop')} />}
+            {info?.mobile && <Screenshot src={info.mobile} title={t('aboutPosition') + ' · ' + t('aboutMobile')} />}
+            <AuthorLink href={get} label={t('aboutGet')} />
+            <AuthorLink href={info?.docs ?? about?.links?.docs ?? guide} label={t('aboutDevelop')} />
+          </div>
           {!matches.length && <p className="text-muted-foreground">{t('pluginNone')}</p>}
           {matches.map(p => <div key={p.digest} className="flex flex-wrap items-center gap-2 py-2">
-            <div className="min-w-0 flex-1">{p.name} {p.version}<div className="text-xs text-muted-foreground">{p.id} · <code title={p.digest}>{p.digest.slice(0, 12)}</code></div></div>
+            <div className="min-w-0 flex-1 basis-48">
+              <button onClick={() => setDetails(p)} className="cursor-pointer text-left font-medium hover:underline">{p.name} {p.version}</button>
+              <p className="text-xs text-muted-foreground">{view.about?.[p.digest]?.summary}</p>
+            </div>
+            <Button size="sm" variant="ghost" onClick={() => setDetails(p)}>{t('aboutPlugin')}</Button>
             <Badge variant="secondary">{t(view.config.bindings[p.digest]?.enabled ? active ? 'pluginEnabled' : 'pluginStaged' : 'pluginInactive')}</Badge>
             <Button size="sm" variant="outline" onClick={() => configure(p)}><Settings />{t('settings')}</Button>
           </div>)}
@@ -170,10 +187,23 @@ export default function PluginsPage({ api, locale, search = window.location.sear
       })}
       {!!pending.length && <section className="space-y-2 border-t pt-3">
         <h3 className="font-semibold">{t('pluginPending')}</h3>
-        {pending.map(p => <p key={p.digest}>{p.name} {p.version} · {p.slot} v{p.contract} · {t(slots.some(s => s.id === p.slot) ? 'pluginContract' : 'pluginSlot')}</p>)}
+        {pending.map(p => <p key={p.digest}><button className="cursor-pointer underline" onClick={() => setDetails(p)}>{p.name} {p.version}</button> · {p.slot} v{p.contract} · {t(slots.some(s => s.id === p.slot) ? 'pluginContract' : 'pluginSlot')}</p>)}
       </section>}
 
     </fieldset>}
+    {details && <Dialog open onOpenChange={open => { if (!open) setDetails(undefined) }}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="wrap-anywhere">{details.name} {details.version}</DialogTitle>
+          <DialogDescription className="wrap-anywhere">{theme?.name} · {details.slot} v{details.contract}</DialogDescription>
+        </DialogHeader>
+        <About info={view?.about?.[details.digest]} t={t} full />
+        <details className="text-sm wrap-anywhere">
+          <summary className="cursor-pointer">{t('themeTechnical')}</summary>
+          <code>{details.id} · SHA-256 {details.digest}</code>
+        </details>
+      </DialogContent>
+    </Dialog>}
     {theme && edit && selected && slot && <Dialog open onOpenChange={open => { if (!open) cancel() }}>
       <DialogContent className="flex max-h-[90dvh] min-w-0 flex-col sm:max-w-xl">
         <DialogHeader>

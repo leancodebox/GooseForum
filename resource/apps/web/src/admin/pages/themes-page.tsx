@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ChevronRight, ExternalLink, Puzzle, RefreshCw, RotateCcw, Settings, Trash2, Upload } from 'lucide-react'
+import { About, AuthorLink, builtinAbout, guide } from './package-about'
 import { ThemeSettings } from './theme-settings'
 import type { GooseAdminApi, PluginView } from '@gooseforum/client'
 import type { AuthLocale } from '@gooseforum/runtime/i18n/auth'
@@ -111,6 +112,7 @@ export default function ThemesPage({ api, locale, search = window.location.searc
   return <AdminPage className="min-w-0">
     <header className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-xl font-semibold">{t('siteThemes')}</h2>
+      <div className="ml-auto"><AuthorLink href={guide} label={t('aboutDevelop')} /></div>
       <Button size="sm" disabled={!catalog} onClick={() => setAction({ kind: 'install' })}>
         <Upload />{labels.install}
       </Button>
@@ -124,6 +126,7 @@ export default function ThemesPage({ api, locale, search = window.location.searc
           <a href="/" target="_blank" rel="noopener" className="ml-auto flex items-center gap-1 text-sm text-primary hover:underline">{t('openSite')}<ExternalLink className="size-4" /></a>
         </div>
         {catalog.fallback && <p role="alert" className="text-sm text-destructive">{t('themeTarget')}: {active.name} · {t('themeInvalid')}</p>}
+        <About info={active === builtin ? builtinAbout : catalog.about?.[active.digest]} t={t} />
         <SlotSummary key={active.digest} api={api} theme={active} generation={catalog.generation} locale={locale} />
         <div className="flex flex-wrap items-center gap-2">
           {controls(active, true)}
@@ -139,6 +142,7 @@ export default function ThemesPage({ api, locale, search = window.location.searc
             <div className="min-w-0 wrap-anywhere">
               <span className="font-medium">{theme.name} {theme.version}</span>
               {group.length > 1 && <span className="text-muted-foreground"> · {t('themeVersions')} {group.length}</span>}
+              {catalog.about?.[theme.digest]?.summary && <p className="text-muted-foreground">{catalog.about[theme.digest].summary}</p>}
               {theme.invalidFields && <p className="text-destructive">{t('themeInvalid')}</p>}
               {!theme.hasSlots && <p className="text-xs text-muted-foreground">{t('pluginEmpty')}</p>}
             </div>
@@ -167,6 +171,7 @@ export default function ThemesPage({ api, locale, search = window.location.searc
               </option>)}
             </select>
           </label>}
+          <About info={selected === builtin ? builtinAbout : catalog.about?.[selected.digest]} t={t} full />
           {selected.invalidFields && <p className="text-destructive">{t('themeInvalid')}</p>}
           <SlotSummary key={selected.digest} api={api} theme={selected} generation={catalog.generation} locale={locale} />
           <details className="text-sm">

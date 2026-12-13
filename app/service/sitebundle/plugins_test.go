@@ -131,6 +131,12 @@ func TestExamplePlugin(t *testing.T) {
 	if err = m.cachePlugin(p, data); err != nil {
 		t.Fatal(err)
 	}
+	if a := m.about(b.Digest); a == nil || a.Invalid || a.Cover == "" || a.Slots["sidebar"].Mobile == "" || a.Slots["sidebar"].Desktop == "" {
+		t.Fatalf("theme about: %+v", a)
+	}
+	if a := m.about(p.Digest); a == nil || a.Invalid || a.Author == "" || a.Links["source"] == "" {
+		t.Fatalf("plugin about: %+v", a)
+	}
 	gen := uint64(0)
 	edit := PluginEdit{Generation: &gen, Digest: b.Digest, Plugin: p.Digest, Enabled: true, SlotValues: Values{"compact": true}, Values: Values{"message": "hello"}}
 	if duplicate, err := m.commitPlugin(t.Context(), 0, edit, p, data); err != nil || duplicate.Generation != 0 || len(duplicate.Packages) != 1 {

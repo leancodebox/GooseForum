@@ -24,6 +24,9 @@ const theme = {
   ] }],
 }
 await writeFile(new URL('theme.json', dir), JSON.stringify(theme, null, 2) + '\n')
+for (const file of ['about.json', 'cover.png', 'desktop.png', 'mobile.png']) {
+  await writeFile(new URL('assets/' + file, dir), await readFile(new URL('../examples/official-site/' + file, import.meta.url)))
+}
 const archive = new URL('../official-site.zip', dir)
 const temporary = new URL('../official-site.tmp.zip', dir)
 await rm(temporary, { force: true })
@@ -41,7 +44,7 @@ console.log(archive.pathname)
 
 const plugin = new URL('../notice/', dir)
 await mkdir(new URL('assets/', plugin), { recursive: true })
-const pluginFiles = ['plugin.json', 'assets/notice.js', 'assets/notice.css']
+const pluginFiles = ['plugin.json', 'assets/about.json', 'assets/notice.js', 'assets/notice.css']
 for (const file of pluginFiles) {
   const target = new URL(file, plugin)
   await writeFile(target, await readFile(new URL('../examples/notice/' + file, import.meta.url)))

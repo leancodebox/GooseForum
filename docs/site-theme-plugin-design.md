@@ -1,6 +1,16 @@
 # 主站主题包与主题专属插件
 
-后台交互提案见 [主题与插件管理页设计](theme-plugin-admin-design.md)，下文的运行与验收步骤仍以当前版本为准。
+后台流程见 [主题与插件管理页设计](theme-plugin-admin-design.md)。P7.1、P7.2 已支持按版本管理和展示作者资料；安装预检和切换差异属于后续阶段。
+
+## P7.2 作者资料
+
+在主题或插件 ZIP 中增加可选的 `assets/about.json`，与入口脚本同属 assets。参考[主题资料](../resource/examples/official-site/about.json)和[插件资料](../resource/examples/notice/assets/about.json)。运行 `pnpm build:theme`（resource/ 下）生成主题 0.5.0 和公告插件 1.2.0。已有包增加资料后应升版，不能以同版本覆盖原 ZIP。
+
+- JSON 限 32 KiB，format 为 1。author 最多 100 个 Unicode 码点，summary 和位置 description 各最多 500 个。纯文本，不解析 HTML。作者信息由包提供，不代表官方认证。
+- links 可选 homepage、source、docs、releases、demo、plugins。外链须为不带用户名和密码的 HTTPS URL，最长 2048 字节。后台不抓取远端内容。
+- cover、desktop、mobile 是 ZIP 根目录相对路径，须在 assets/ 下。支持 PNG、JPEG、WebP，单图最多 3 MiB，宽高各不超过 4096，总像素不超过 800 万，前 128 KiB 内需能读取尺寸。截图仅为静态样例。
+- slots 以主题声明的插件点 ID 为键，最多 64 项。每项可提供 description、desktop、mobile、docs 和 plugins。位置链接优先于主题链接。资料不会增加插件点，也不会改变兼容性或启停状态。
+- 后台两个列表接口通过 about[包摘要] 返回校验后的资料，位置详情在插件接口中提供。资料缺失不影响安装、发布和回滚。结构错误时忽略整份资料；单项链接、图片或文案不合规时隐藏该项并返回 invalid 提示。
 
 ## P6.3 插件运行与验收（Beta）
 
