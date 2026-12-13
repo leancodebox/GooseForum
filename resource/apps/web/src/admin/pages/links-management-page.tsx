@@ -4,11 +4,10 @@ import { AdminPage } from '../components/admin-page'
 import { withEditorId, withoutEditorId, type EditorIdentity } from '../editor-identity'
 import { useCallback, useEffect, useState } from 'react'
 import { useLatestRequest } from '@gooseforum/runtime'
-import { DndContext, PointerSensor, pointerWithin, type CollisionDetection, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
+import { DndContext, DragOverlay, useDndContext, PointerSensor, pointerWithin, type CollisionDetection, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { arrayMove, rectSortingStrategy, SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { FriendLink, FriendLinkGroup, GooseAdminApi } from '@gooseforum/client'
-import { FriendLinkCard, FriendLinkGrid } from '@gooseforum/ui/components/friend-link'
 import { Badge } from '@gooseforum/ui/components/badge'
 import { Button } from '@gooseforum/ui/components/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@gooseforum/ui/components/dialog'
@@ -17,7 +16,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@go
 import { Input } from '@gooseforum/ui/components/input'
 import { Spinner } from '@gooseforum/ui/components/spinner'
 import { Switch } from '@gooseforum/ui/components/switch'
-import { Eye, EyeOff, GripVertical, Link as LinkIcon, Pencil, Plus, RefreshCw, Send, ShieldCheck, Trash2 } from 'lucide-react'
+import { ExternalLink, Eye, EyeOff, GripVertical, Link as LinkIcon, Pencil, Plus, RefreshCw, Send, ShieldCheck, Trash2 } from 'lucide-react'
 import { toast } from '@gooseforum/ui/components/sonner'
 import type { PageConfigTextKey } from '../page-config-i18n'
 
@@ -72,7 +71,7 @@ export function LinksManagementPage({ api, text }: { api: GooseAdminApi; text: T
 
   const total = groups.reduce((sum, group) => sum + group.links.length, 0)
   return <AdminPage className="min-w-0"><header className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-semibold">{text('linksTitle')}</h2><p className="text-xs text-muted-foreground">{text('linksDescription')}</p></div><div className="flex gap-1.5"><Button variant="outline" size="sm" disabled={loading || saving} onClick={() => void load()}><RefreshCw data-icon="inline-start" className={loading ? 'animate-spin' : undefined} />{text('refresh')}</Button><Button size="sm" disabled={loading || saving || !!error} onClick={() => setGroupDialog({ mode: 'add', index: null })}><Plus data-icon="inline-start" />{text('newGroup')}</Button></div></header>
-    {loading && !groups.length ? <Empty className="min-h-48 border"><EmptyHeader><EmptyMedia variant="icon"><Spinner /></EmptyMedia><EmptyTitle>{text('loading')}</EmptyTitle></EmptyHeader></Empty> : error ? <div className="rounded-lg border border-destructive/30 p-3 text-sm text-destructive">{error}</div> : <DndContext collisionDetection={linkCollision} sensors={sensors} onDragEnd={dragEnd}><div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_260px]"><SortableContext items={groups.map(group => group.editorId)} strategy={verticalListSortingStrategy}><div className="flex min-w-0 flex-col gap-5 pb-6">{groups.map((group, index) => <SortableGroup key={group.editorId} id={group.editorId} group={group} groupIndex={index} text={text} saving={saving || loading} onAdd={() => setLinkDialog({ mode: 'add', groupIndex: index, linkIndex: null })} onEdit={() => setGroupDialog({ mode: 'edit', index })} onDelete={() => setDeleteTarget({ type: 'group', groupIndex: index })} onEditLink={(linkIndex) => setLinkDialog({ mode: 'edit', groupIndex: index, linkIndex })} onDeleteLink={(linkIndex) => setDeleteTarget({ type: 'link', groupIndex: index, linkIndex })} onToggle={(linkIndex) => { if (saving) return; const next = normalizeGroups(groups); next[index].links[linkIndex].status = (next[index].links[linkIndex].status ?? 1) === 0 ? 1 : 0; void persist(next) }} />)}</div></SortableContext><aside className="flex flex-col gap-3"><Info title={text('linkGuide')}><p>{text('linkGuideText')}</p><Button asChild size="sm"><a href="/publish" target="_blank" rel="noreferrer"><Send data-icon="inline-start" />{text('openPublish')}</a></Button></Info><Info title={text('safety')}><p className="flex gap-2"><ShieldCheck className="mt-0.5 size-4 shrink-0" />{text('safety1')}</p><p className="flex gap-2"><ShieldCheck className="mt-0.5 size-4 shrink-0" />{text('safety2')}</p><p className="flex gap-2"><ShieldCheck className="mt-0.5 size-4 shrink-0" />{text('safety3')}</p></Info><Badge variant="secondary">{total} {text('totalLinks')}</Badge></aside></div></DndContext>}
+    {loading && !groups.length ? <Empty className="min-h-48 border"><EmptyHeader><EmptyMedia variant="icon"><Spinner /></EmptyMedia><EmptyTitle>{text('loading')}</EmptyTitle></EmptyHeader></Empty> : error ? <div className="rounded-lg border border-destructive/30 p-3 text-sm text-destructive">{error}</div> : <DndContext collisionDetection={linkCollision} sensors={sensors} onDragEnd={dragEnd}><div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_260px]"><SortableContext items={groups.map(group => group.editorId)} strategy={verticalListSortingStrategy}><div className="flex min-w-0 flex-col gap-5 pb-6">{groups.map((group, index) => <SortableGroup key={group.editorId} id={group.editorId} group={group} groupIndex={index} text={text} saving={saving || loading} onAdd={() => setLinkDialog({ mode: 'add', groupIndex: index, linkIndex: null })} onEdit={() => setGroupDialog({ mode: 'edit', index })} onDelete={() => setDeleteTarget({ type: 'group', groupIndex: index })} onEditLink={(linkIndex) => setLinkDialog({ mode: 'edit', groupIndex: index, linkIndex })} onDeleteLink={(linkIndex) => setDeleteTarget({ type: 'link', groupIndex: index, linkIndex })} onToggle={(linkIndex) => { if (saving) return; const next = normalizeGroups(groups); next[index].links[linkIndex].status = (next[index].links[linkIndex].status ?? 1) === 0 ? 1 : 0; void persist(next) }} />)}</div></SortableContext><aside className="flex flex-col gap-3"><Info title={text('linkGuide')}><p>{text('linkGuideText')}</p><Button asChild size="sm"><a href="/publish" target="_blank" rel="noreferrer"><Send data-icon="inline-start" />{text('openPublish')}</a></Button></Info><Info title={text('safety')}><p className="flex gap-2"><ShieldCheck className="mt-0.5 size-4 shrink-0" />{text('safety1')}</p><p className="flex gap-2"><ShieldCheck className="mt-0.5 size-4 shrink-0" />{text('safety2')}</p><p className="flex gap-2"><ShieldCheck className="mt-0.5 size-4 shrink-0" />{text('safety3')}</p></Info><Badge variant="secondary">{total} {text('totalLinks')}</Badge></aside></div><LinkPreview groups={groups} /></DndContext>}
     <GroupEditor dialog={groupDialog} group={groupDialog?.index != null ? groups[groupDialog.index] : undefined} saving={saving} text={text} onClose={() => setGroupDialog(null)} onSave={(value) => { const next = normalizeGroups(groups); if (groupDialog?.mode === 'add') next.push(withEditorId({ ...value, links: [] })); else if (groupDialog?.index != null) next[groupDialog.index] = { ...next[groupDialog.index], ...value }; setGroupDialog(null); void persist(next) }} />
     <LinkEditor dialog={linkDialog} link={linkDialog?.linkIndex != null ? groups[linkDialog.groupIndex]?.links[linkDialog.linkIndex] : undefined} saving={saving} text={text} onClose={() => setLinkDialog(null)} onSave={(value) => { if (!linkDialog) return; const next = normalizeGroups(groups); if (linkDialog.mode === 'add') next[linkDialog.groupIndex].links.push(withEditorId(value)); else if (linkDialog.linkIndex != null) next[linkDialog.groupIndex].links[linkDialog.linkIndex] = withEditorId({ ...value, editorId: next[linkDialog.groupIndex].links[linkDialog.linkIndex].editorId }); setLinkDialog(null); void persist(next) }} />
     <DeleteDialog target={deleteTarget} saving={saving} text={text} onClose={() => setDeleteTarget(null)} onConfirm={() => { if (!deleteTarget) return; const next = normalizeGroups(groups); if (deleteTarget.type === 'group') next.splice(deleteTarget.groupIndex, 1); else if (deleteTarget.linkIndex != null) next[deleteTarget.groupIndex].links.splice(deleteTarget.linkIndex, 1); setDeleteTarget(null); void persist(next) }} />
@@ -83,10 +82,18 @@ type DragData = { type: 'group'; groupIndex: number } | { type: 'link'; groupInd
 
 // The pointer can hit both a link and its parent. Empty space belongs to the group.
 const linkCollision: CollisionDetection = args => {
-  const type = args.active.data.current?.type
+  if (args.active.data.current?.type === 'group' && args.pointerCoordinates) {
+    // Keep the whole section moving through gaps, regardless of its height.
+    const { y } = args.pointerCoordinates
+    return args.droppableContainers.flatMap(({ id, data }) => {
+      const rect = args.droppableRects.get(id)
+      if (!rect || data.current?.type !== 'group') return []
+      return [{ id, distance: Math.max(rect.top - y, y - rect.bottom, 0) }]
+    }).sort((a, b) => a.distance - b.distance)
+  }
   const hits = pointerWithin(args)
-  const match = hits.find(hit => hit.data?.droppableContainer.data.current?.type === type)
-  return match ? [match] : hits.filter(hit => hit.data?.droppableContainer.data.current?.type === 'group')
+  const link = hits.find(hit => hit.data?.droppableContainer.data.current?.type === 'link')
+  return link ? [link] : hits
 }
 
 function SortableGroup({ id, group, groupIndex, text, saving, onAdd, onEdit, onDelete, onEditLink, onDeleteLink, onToggle }: { id: string; group: EditorGroup; groupIndex: number; text: Text; saving: boolean; onAdd(): void; onEdit(): void; onDelete(): void; onEditLink(index: number): void; onDeleteLink(index: number): void; onToggle(index: number): void }) {
@@ -94,31 +101,56 @@ function SortableGroup({ id, group, groupIndex, text, saving, onAdd, onEdit, onD
     id, disabled: saving, data: { type: 'group', groupIndex } satisfies DragData,
   })
   const append = isOver && active?.data.current?.type === 'link'
-  return <section ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }}
+  return <section ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform && { ...transform, x: 0 }), transition }}
     className={`relative flex min-w-0 flex-col gap-2.5 rounded-md ${isDragging ? 'z-20 bg-background opacity-80 shadow-md' : ''} ${append ? 'bg-primary/5 ring-1 ring-primary' : ''}`}>
-    <header className="flex items-center justify-between gap-2">
+    <header className="flex items-center justify-between gap-3 px-1 lg:px-0">
       <div className="flex min-w-0 items-center gap-2">
-        <Button variant="ghost" size="icon-sm" disabled={saving} className="touch-none cursor-grab text-muted-foreground active:cursor-grabbing" aria-label={group.name} {...attributes} {...listeners}><GripVertical /></Button>
+        <Button variant="ghost" size="icon-xs" disabled={saving} className="touch-none cursor-grab text-muted-foreground active:cursor-grabbing" aria-label={group.name} {...attributes} {...listeners}><GripVertical /></Button>
         <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent text-sm" style={{ color: group.color }}>{group.emoji || '↗'}</span>
         <h3 className="truncate text-base font-bold" title={group.name}>{group.name}</h3>
-        <Badge variant="secondary">{group.links.length}</Badge>
       </div>
       <div className="flex shrink-0 items-center gap-0.5">
+        <Badge variant="secondary">{group.links.length}</Badge>
         <Button variant="ghost" size="sm" disabled={saving} title={text('add')} onClick={onAdd}><Plus /><span className="hidden sm:inline">{text('add')}</span></Button>
         <Button variant="ghost" size="icon-sm" disabled={saving} title={text('edit')} onClick={onEdit}><Pencil /></Button>
         <Button variant="ghost" size="icon-sm" disabled={saving} title={text('delete')} onClick={onDelete}><Trash2 /></Button>
       </div>
     </header>
     <SortableContext items={group.links.map(link => link.editorId)} strategy={rectSortingStrategy}>
-      <FriendLinkGrid>
+      <div className="grid auto-rows-min grid-cols-2 items-start gap-2 rounded-lg border border-dashed border-transparent lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
         {group.links.map((link, index) => <SortableLink key={link.editorId} id={link.editorId} link={link} groupIndex={groupIndex} linkIndex={index}
           saving={saving} text={text} onEdit={() => onEditLink(index)} onDelete={() => onDeleteLink(index)} onToggle={() => onToggle(index)} />)}
-        {!group.links.length && <Button variant="ghost" disabled={saving} className="col-span-full h-20 border border-dashed font-normal text-muted-foreground" onClick={onAdd}>
+        {!group.links.length && <Button variant="ghost" disabled={saving} className="col-span-full h-24 border border-dashed font-normal text-muted-foreground" onClick={onAdd}>
           <LinkIcon />{text('emptyGroup')}
         </Button>}
-      </FriendLinkGrid>
+      </div>
     </SortableContext>
   </section>
+}
+
+const cardClass = 'min-w-0 rounded-xl border bg-background p-2 transition-colors'
+
+function LinkContent({ link }: { link: FriendLink }) {
+  return <div className="flex items-center gap-2">
+    <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted">{link.logoUrl ? <img src={link.logoUrl} alt={link.name} className="size-full object-cover" /> : <LinkIcon className="size-4 text-muted-foreground" />}</div>
+    <div className="min-w-0 flex-1">
+      <div className="flex min-w-0 items-center gap-1.5">
+        <a href={link.url} target="_blank" rel="noreferrer" className="truncate text-[13px] font-semibold group-hover:text-primary">{link.name}</a>
+        <ExternalLink className="size-3 shrink-0 text-muted-foreground group-hover:text-primary" />
+      </div>
+      <p className="mt-0.5 truncate text-[11px] leading-4 text-muted-foreground">{link.desc || link.url}</p>
+    </div>
+  </div>
+}
+
+// A sortable loses its transform outside its own grid. Keep the preview under the pointer.
+function LinkPreview({ groups }: { groups: EditorGroup[] }) {
+  const { active } = useDndContext()
+  const data = active?.data.current as DragData | undefined
+  const link = data?.type === 'link' && groups[data.groupIndex].links[data.linkIndex]
+  return <DragOverlay dropAnimation={null}>
+    {link && <div aria-hidden inert className={`${cardClass} pointer-events-none shadow-md`}><LinkContent link={link} /></div>}
+  </DragOverlay>
 }
 
 function SortableLink({ id, link, groupIndex, linkIndex, saving, text, onEdit, onDelete, onToggle }: { id: string; link: FriendLink; groupIndex: number; linkIndex: number; saving: boolean; text: Text; onEdit(): void; onDelete(): void; onToggle(): void }) {
@@ -127,17 +159,15 @@ function SortableLink({ id, link, groupIndex, linkIndex, saving, text, onEdit, o
   })
   const insert = isOver && active?.data.current?.groupIndex !== groupIndex
   return <article ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }}
-    className={`group/item relative min-w-0 focus-within:z-10 hover:z-10 ${isDragging ? 'z-30 shadow-md' : ''} ${insert ? 'ring-2 ring-primary lg:rounded-xl' : ''}`}>
-    <div className={link.status === 0 ? 'opacity-50' : undefined}>
-      <FriendLinkCard link={link} />
-    </div>
-    <div className="friend-link-tools flex justify-end gap-1 bg-background px-2 py-1">
-      <Button variant="ghost" size="icon-sm" disabled={saving} className="touch-none cursor-grab active:cursor-grabbing"
+    className={`${cardClass} group relative hover:border-primary/30 hover:bg-primary/5 ${isDragging ? 'opacity-0' : link.status === 0 ? 'opacity-60' : ''} ${insert ? 'ring-2 ring-primary' : ''}`}>
+    <LinkContent link={link} />
+    <div className="absolute right-1 top-1 flex gap-0.5 rounded-md bg-background/95 p-0.5 opacity-0 shadow-sm ring-1 ring-border transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
+      <Button variant="ghost" size="icon-xs" disabled={saving} className="touch-none cursor-grab active:cursor-grabbing"
         aria-label={link.name} {...attributes} {...listeners}><GripVertical /></Button>
-      <Button variant="ghost" size="icon-sm" disabled={saving} title={text('visible')} aria-label={text('visible') + ' ' + link.name}
+      <Button variant="ghost" size="icon-xs" disabled={saving} title={text('visible')} aria-label={text('visible') + ' ' + link.name}
         aria-pressed={link.status !== 0} onClick={onToggle}>{link.status === 0 ? <EyeOff /> : <Eye />}</Button>
-      <Button variant="ghost" size="icon-sm" disabled={saving} title={text('edit')} aria-label={text('edit') + ' ' + link.name} onClick={onEdit}><Pencil /></Button>
-      <Button variant="ghost" size="icon-sm" disabled={saving} title={text('delete')} aria-label={text('delete') + ' ' + link.name} onClick={onDelete}><Trash2 /></Button>
+      <Button variant="ghost" size="icon-xs" disabled={saving} title={text('edit')} aria-label={text('edit') + ' ' + link.name} onClick={onEdit}><Pencil /></Button>
+      <Button variant="ghost" size="icon-xs" disabled={saving} title={text('delete')} aria-label={text('delete') + ' ' + link.name} onClick={onDelete}><Trash2 /></Button>
     </div>
   </article>
 }
