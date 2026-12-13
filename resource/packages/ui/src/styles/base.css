@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "./tokens.css";
+@import "./gf-components.css";
 @import "../../../../static/css/avatar-tones.css";
 @import "./theme-transition.css";
 @custom-variant dark (&:where([data-theme="gf-dark"], [data-theme="gf-dark"] *));
@@ -82,6 +83,8 @@
   --color-destructive: var(--destructive);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-success-ink: color-mix(in oklab, var(--success) 56%, var(--foreground));
+  --color-warning-ink: color-mix(in oklab, var(--warning) 42%, var(--foreground));
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

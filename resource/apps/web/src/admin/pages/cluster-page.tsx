@@ -84,7 +84,7 @@ export default function ClusterPage({ api, locale }: { api: GooseAdminApi; local
             </TableCell>
             <TableCell>
               <Badge variant={node.state === 'lost' ? 'destructive' : 'secondary'}
-                className={node.state === 'ready' ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : undefined}>
+                className={node.state === 'ready' ? 'gf-status-success' : undefined}>
                 {t(states[node.state])}
               </Badge>
             </TableCell>

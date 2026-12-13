@@ -1,0 +1,27 @@
+/* Keep GF visual policy outside the generated shadcn components. */
+@layer utilities {
+  /* Align card edges with adjacent bordered panels without changing floating surfaces. */
+  [data-slot="card"].ring-1 {
+    @apply border border-border ring-0;
+  }
+
+  :is(
+    [data-slot="dialog-content"],
+    [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"],
+    [data-slot="popover-content"],
+    [data-slot="select-content"]
+  ).ring-1 {
+    @apply ring-border;
+  }
+
+  [data-slot="avatar"]::after,
+  [data-slot="chart"] .recharts-tooltip-wrapper > div,
+  button > span.border-border\/80 {
+    border-color: var(--border);
+  }
+
+  [data-slot="badge"].gf-status-success {
+    @apply bg-success/10 text-success-ink;
+  }
+}

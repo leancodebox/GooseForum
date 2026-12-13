@@ -98,7 +98,7 @@ export default function ThemesPage({ api, locale }: { api: GooseAdminApi; locale
             <div className="flex flex-wrap items-center gap-2 text-sm font-medium wrap-anywhere">
               {theme.name}
               {theme.version && <span className="text-muted-foreground">{theme.version}</span>}
-              {active && <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">{t('currentTheme')}</Badge>}
+              {active && <Badge variant="secondary" className="gf-status-success">{t('currentTheme')}</Badge>}
               {unavailable && <span role="alert" className="text-destructive">{t('themeInvalid')}</span>}
               {!theme.shared && theme !== builtin && <span className="text-xs text-muted-foreground">{t('themeLegacy')}</span>}
               {previous && <Badge variant="secondary">{t('previousTheme')}</Badge>}

@@ -160,7 +160,7 @@ export function CategoriesManagementPage({ api, permissions, text, settingsText,
                   const access = overview.categories.find((item) => item.id === category.id)
                   return <TableRow key={category.id}>
                     <TableCell className="py-2 font-mono text-xs text-muted-foreground">{category.id}</TableCell>
-                    <TableCell className="py-2"><div className="flex min-w-0 items-center gap-2">{category.icon ? <CategoryIcon icon={category.icon} color={category.color || undefined} /> : <span className="size-2.5 shrink-0 rounded-[3px]" style={{ backgroundColor: category.color || '#64748b' }} />}<span className="truncate font-medium">{category.category}</span></div></TableCell>
+                    <TableCell className="py-2"><div className="flex min-w-0 items-center gap-2">{category.icon ? <CategoryIcon icon={category.icon} color={category.color || undefined} /> : <span className="size-2.5 shrink-0 rounded-[3px]" style={{ backgroundColor: category.color || 'var(--muted-foreground)' }} />}<span className="truncate font-medium">{category.category}</span></div></TableCell>
                     {canManageAccess ? <TableCell className="py-2"><Badge variant={access?.isRestricted ? 'secondary' : 'outline'}>{access?.isRestricted ? <LockKeyhole data-icon="inline-start" /> : null}{access?.isRestricted ? text('restricted') : text('unrestricted')}</Badge></TableCell> : null}
                     {canManageCategories ? <TableCell className="truncate py-2 text-muted-foreground">{category.slug || '—'}</TableCell> : null}
                     {canManageCategories ? <TableCell className="truncate py-2 text-muted-foreground">{category.desc || '—'}</TableCell> : null}
@@ -255,7 +255,7 @@ function CategoryActions({ category, canManageCategories, canManageAccess, text,
 
 function CategoryIdentity({ category, text }: { category: AdminCategory; text: Text }) {
   return <div className="flex min-w-0 items-start gap-2">
-    <span className="mt-1 size-2.5 shrink-0 rounded-full ring-1 ring-foreground/10" style={{ backgroundColor: category.color || 'var(--muted)' }} />
+    <span className="mt-1 size-2.5 shrink-0 rounded-full ring-1 ring-border" style={{ backgroundColor: category.color || 'var(--muted-foreground)' }} />
     <div className="min-w-0">
       <div className="flex min-w-0 items-center gap-1 font-medium">
         <CategoryIcon icon={category.icon} color={category.color || undefined} />

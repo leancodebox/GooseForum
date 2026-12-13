@@ -492,7 +492,7 @@ export function LoginPageView({ layout, page }: LoginPageViewProps) {
                       }}>{provider.displayName}</Button>
                     </form>
                   ) : (
-                    <Button key={provider.key} asChild variant="outline" className="h-auto min-h-9 w-full justify-center gap-2 whitespace-normal border-slate-200/80 bg-white/80 px-3 py-2 backdrop-blur-sm hover:bg-white/85 dark:border-white/15 dark:bg-white/5 dark:hover:bg-white/10">
+                    <Button key={provider.key} asChild variant="outline" className="h-auto min-h-9 w-full justify-center gap-2 whitespace-normal border-border bg-background/80 px-3 py-2 backdrop-blur-sm hover:bg-muted dark:border-border dark:bg-background/80 dark:hover:bg-muted">
                       <a href={provider.loginUrl}>
                         {provider.key === 'github'
                           ? <GithubMark />

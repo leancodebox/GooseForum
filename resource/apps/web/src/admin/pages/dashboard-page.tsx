@@ -174,7 +174,7 @@ export default function DashboardPage({
             onRangeChange={setRange}
           />
         </Suspense>
-        <section className="min-w-0 self-start overflow-hidden rounded-xl border bg-background xl:self-stretch">
+        <section className="min-w-0 self-start overflow-hidden rounded-xl border bg-card text-card-foreground xl:self-stretch">
           <div className="flex items-start justify-between border-b p-4">
             <div>
               <h3 className="flex items-center gap-2 font-semibold">

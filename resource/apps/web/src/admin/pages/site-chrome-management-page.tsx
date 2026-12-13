@@ -314,7 +314,7 @@ export function SiteChromeManagementPage({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-7 rounded-md border border-dashed border-border/70 bg-background/40 px-2 text-sm font-medium text-muted-foreground hover:border-primary/40 hover:bg-primary/10 hover:text-primary"
+                  className="h-7 rounded-md border border-dashed border-border bg-background/40 px-2 text-sm font-medium text-muted-foreground hover:border-primary/40 hover:bg-primary/10 hover:text-primary"
                   onClick={() => setDialog({ key: "header", index: null })}
                 >
                   <Plus data-icon="inline-start" />
@@ -650,7 +650,7 @@ function PreviewSection({
       {onAdd ? <Button
         variant="ghost"
         size="sm"
-        className="mt-1 h-7 w-full justify-start rounded-md border border-dashed border-border/70 bg-background/40 px-2 text-[13px] font-medium text-muted-foreground hover:border-primary/40 hover:bg-primary/10 hover:text-primary"
+        className="mt-1 h-7 w-full justify-start rounded-md border border-dashed border-border bg-background/40 px-2 text-[13px] font-medium text-muted-foreground hover:border-primary/40 hover:bg-primary/10 hover:text-primary"
         onClick={onAdd}
       >
         <Plus data-icon="inline-start" />
