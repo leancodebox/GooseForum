@@ -8,7 +8,7 @@ import { DndContext, PointerSensor, pointerWithin, type CollisionDetection, useS
 import { arrayMove, rectSortingStrategy, SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { FriendLink, FriendLinkGroup, GooseAdminApi } from '@gooseforum/client'
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@gooseforum/ui/components/dropdown-menu'
+import { FriendLinkCard, FriendLinkGrid } from '@gooseforum/ui/components/friend-link'
 import { Badge } from '@gooseforum/ui/components/badge'
 import { Button } from '@gooseforum/ui/components/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@gooseforum/ui/components/dialog'
@@ -17,7 +17,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@go
 import { Input } from '@gooseforum/ui/components/input'
 import { Spinner } from '@gooseforum/ui/components/spinner'
 import { Switch } from '@gooseforum/ui/components/switch'
-import { Ellipsis, ExternalLink, EyeOff, GripVertical, Link as LinkIcon, Pencil, Plus, RefreshCw, Send, ShieldCheck, Trash2 } from 'lucide-react'
+import { Eye, EyeOff, GripVertical, Link as LinkIcon, Pencil, Plus, RefreshCw, Send, ShieldCheck, Trash2 } from 'lucide-react'
 import { toast } from '@gooseforum/ui/components/sonner'
 import type { PageConfigTextKey } from '../page-config-i18n'
 
@@ -110,13 +110,13 @@ function SortableGroup({ id, group, groupIndex, text, saving, onAdd, onEdit, onD
       </div>
     </header>
     <SortableContext items={group.links.map(link => link.editorId)} strategy={rectSortingStrategy}>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-2">
+      <FriendLinkGrid>
         {group.links.map((link, index) => <SortableLink key={link.editorId} id={link.editorId} link={link} groupIndex={groupIndex} linkIndex={index}
           saving={saving} text={text} onEdit={() => onEditLink(index)} onDelete={() => onDeleteLink(index)} onToggle={() => onToggle(index)} />)}
         {!group.links.length && <Button variant="ghost" disabled={saving} className="col-span-full h-20 border border-dashed font-normal text-muted-foreground" onClick={onAdd}>
           <LinkIcon />{text('emptyGroup')}
         </Button>}
-      </div>
+      </FriendLinkGrid>
     </SortableContext>
   </section>
 }
@@ -127,29 +127,18 @@ function SortableLink({ id, link, groupIndex, linkIndex, saving, text, onEdit, o
   })
   const insert = isOver && active?.data.current?.groupIndex !== groupIndex
   return <article ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }}
-    className={`relative flex min-w-0 items-center gap-1.5 rounded-lg border bg-card px-1 py-2 hover:bg-muted/50 ${isDragging ? 'z-30 shadow-md' : ''} ${insert ? 'border-primary ring-1 ring-primary' : ''}`}>
-    <Button variant="ghost" size="icon-sm" disabled={saving} className="touch-none cursor-grab text-muted-foreground active:cursor-grabbing"
-      aria-label={link.name} {...attributes} {...listeners}><GripVertical /></Button>
-    <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted">
-      {link.logoUrl ? <img src={link.logoUrl} alt="" draggable={false} className="size-full object-cover" /> : <LinkIcon className="size-4 text-muted-foreground" />}
+    className={`group/item relative min-w-0 focus-within:z-10 hover:z-10 ${isDragging ? 'z-30 shadow-md' : ''} ${insert ? 'ring-2 ring-primary lg:rounded-xl' : ''}`}>
+    <div className={link.status === 0 ? 'opacity-50' : undefined}>
+      <FriendLinkCard link={link} />
     </div>
-    <div className="min-w-0 flex-1">
-      <div className="flex min-w-0 items-center gap-1">
-        <a href={link.url} title={link.name} target="_blank" rel="noreferrer" className="truncate text-[13px] font-semibold hover:text-primary">{link.name}</a>
-        {link.status === 0 ? <EyeOff className="size-3 shrink-0 text-muted-foreground" /> : <ExternalLink className="size-3 shrink-0 text-muted-foreground" />}
-      </div>
-      <p className="mt-0.5 truncate text-[11px] leading-4 text-muted-foreground" title={link.desc || link.url}>{link.desc || link.url}</p>
+    <div className="friend-link-tools flex justify-end gap-1 bg-background px-2 py-1">
+      <Button variant="ghost" size="icon-sm" disabled={saving} className="touch-none cursor-grab active:cursor-grabbing"
+        aria-label={link.name} {...attributes} {...listeners}><GripVertical /></Button>
+      <Button variant="ghost" size="icon-sm" disabled={saving} title={text('visible')} aria-label={text('visible') + ' ' + link.name}
+        aria-pressed={link.status !== 0} onClick={onToggle}>{link.status === 0 ? <EyeOff /> : <Eye />}</Button>
+      <Button variant="ghost" size="icon-sm" disabled={saving} title={text('edit')} aria-label={text('edit') + ' ' + link.name} onClick={onEdit}><Pencil /></Button>
+      <Button variant="ghost" size="icon-sm" disabled={saving} title={text('delete')} aria-label={text('delete') + ' ' + link.name} onClick={onDelete}><Trash2 /></Button>
     </div>
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" disabled={saving} title={text('edit')} aria-label={text('edit') + ' ' + link.name}><Ellipsis /></Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem onSelect={onEdit}><Pencil />{text('edit')}</DropdownMenuItem>
-        <DropdownMenuCheckboxItem checked={link.status !== 0} onCheckedChange={onToggle}>{text('visible')}</DropdownMenuCheckboxItem>
-        <DropdownMenuItem variant="destructive" onSelect={onDelete}><Trash2 />{text('delete')}</DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
   </article>
 }
 

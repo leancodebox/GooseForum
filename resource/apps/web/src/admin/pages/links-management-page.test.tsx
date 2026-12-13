@@ -35,6 +35,18 @@ it.each([false, true])('moves a link into another group (empty: %s) without chan
   await waitFor(() => expect(saveLinks).toHaveBeenCalledWith([{ name: 'A', links: [] }, { name: 'B', links: [first, ...rest] }]))
 })
 
+it('toggles visibility directly without changing the link or its position', async () => {
+  const link = { name: 'Demo', url: '/demo', status: 1 }
+  const saveLinks = vi.fn().mockResolvedValue(undefined)
+  const api = { pages: { links: async () => [{ name: 'Group', links: [link] }], saveLinks } } as unknown as GooseAdminApi
+  render(<LinksManagementPage api={api} text={key => key} />)
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'visible Demo', pressed: true }))
+  expect(saveLinks).toHaveBeenCalledWith([{ name: 'Group', links: [{ ...link, status: 0 }] }])
+  await user.click(screen.getByRole('button', { name: 'visible Demo', pressed: false }))
+  expect(saveLinks).toHaveBeenLastCalledWith([{ name: 'Group', links: [link] }])
+})
+
 it.each(['Group', 'Link'])('preserves the %s draft when the interface language changes', async name => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} })
   const links = vi.fn().mockResolvedValue([{ name: 'Group', links: [{ name: 'Link', url: '/example' }] }])
@@ -43,7 +55,6 @@ it.each(['Group', 'Link'])('preserves the %s draft when the interface language c
   const { rerender } = render(<LinksManagementPage api={api} text={key => key} />)
   const buttons = await screen.findAllByTitle('edit')
   await user.click(buttons[name === 'Group' ? 0 : 1])
-  if (name === 'Link') await user.click(await screen.findByRole('menuitem', { name: 'edit' }))
   await user.type(screen.getByDisplayValue(name), ' draft')
   await act(async () => { rerender(<LinksManagementPage api={api} text={key => 'translated ' + key} />); await Promise.resolve() })
   await screen.findAllByTitle('translated edit')

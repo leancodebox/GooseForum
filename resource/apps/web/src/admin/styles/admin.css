@@ -32,6 +32,17 @@
   to { transform: translateX(400%); }
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .friend-link-tools {
+    @apply absolute right-0 bottom-full rounded-md border p-0.5 shadow-md;
+  }
+
+  article:not(:hover):not(:has(:focus-visible)) > .friend-link-tools {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .admin-navigation-progress > div {
     animation: none;
