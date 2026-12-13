@@ -29,9 +29,18 @@
 
 ## 当前可用的主题管理（P0～P5）
 
-**GoHTML 入口与主题范围**：GoHTML 由官方维护，主题 ZIP 不包含模板。主站的 `pages/home.gohtml`、`pages/topic.gohtml`、`pages/error.gohtml` 等模板以及登录、搜索等页面共用的 `pages/app_shell.gohtml` 都通过 `layout/app.gohtml` 加载同一个主题入口。根据 `#goose-payload` 中的 `page.component` 选择页面，按页面读取 `page.props`。上线前逐页直接打开并刷新，尤其要验证未登录访问和错误页。
+### 页面路径
 
-后台使用 `layout/admin.gohtml`，协议页和账号激活结果页分别使用 `pages/agreement.gohtml` 和 `view/activate.gohtml`。这三处不会加载外部主题脚本。
+- **浏览**：`/` `/search` `/members` `/links` `/sponsors`
+- **帖子**：`/p/post/:id` `/p/post/:id/:postNo`
+- **分类**：`/categories` `/c/:slug/:id` `/c/:slug/:id/l/:sort`
+- **用户**：`/u/:userId` `/u/:userId/:section` `/u/:userId/:section/:subsection`
+- **账号**：`/login` `/reset-password` `/oauth2/consent`
+- **个人中心**：`/messages` `/notifications` `/drafts` `/settings` `/access-groups`
+- **发布与管理**：`/publish` `/moderation` `/theme-preview`
+- **不由主题处理**：`/admin` `/admin/*path` `/terms` `/privacy` `/activate`
+
+### 安装与配置
 
 在 resource/ 执行 `pnpm build:theme`（需要 zip 命令），产物为 `resource/dist/official-site.zip`。常规 `pnpm build` 仍生成随 Go 发布的官方资源。管理员进入 /admin/themes 安装 ZIP 后单独启用，下一次整页加载即可看到新主题。可回滚到上一次发布，或选择官方内嵌主题。使用中和回滚目标受删除保护。删除从目录移除记录，磁盘包保留供后续清理。
 

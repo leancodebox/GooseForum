@@ -2,8 +2,6 @@
 
 在空目录里创建下面两个文件。GoHTML 和管理后台由核心维护，主题接管主站。示例只显示标题，请在测试站验证。
 
-**一个入口，多个页面。** 主站模板通过 `layout/app.gohtml` 加载同一个 `theme.json` 的 `entry`。不用打包 GoHTML。请按 `page.component` 分发，并直接打开首页、帖子、登录、搜索和错误页测试。后台、协议页和账号激活结果页不加载外部主题。
-
 #### theme.json
 
 `format` 和 `pageMajor` 都用 1。`id` 以小写字母开头，只含小写字母、数字和短横线，不能用 `default`。`fields` 生成管理表单，配置公开可见。
@@ -35,3 +33,14 @@ zip -r theme.zip theme.json assets
 ```
 
 在主题管理中检查 ZIP，确认安装、配置并启用后整页刷新。资源未就绪时重新同步。修改包后递增 `version`。在源码的 `resource/` 下运行 `pnpm build:theme`，可生成完整示例 `dist/official-site.zip`。
+
+### 页面路径
+
+- **浏览**：`/` `/search` `/members` `/links` `/sponsors`
+- **帖子**：`/p/post/:id` `/p/post/:id/:postNo`
+- **分类**：`/categories` `/c/:slug/:id` `/c/:slug/:id/l/:sort`
+- **用户**：`/u/:userId` `/u/:userId/:section` `/u/:userId/:section/:subsection`
+- **账号**：`/login` `/reset-password` `/oauth2/consent`
+- **个人中心**：`/messages` `/notifications` `/drafts` `/settings` `/access-groups`
+- **发布与管理**：`/publish` `/moderation` `/theme-preview`
+- **不由主题处理**：`/admin` `/admin/*path` `/terms` `/privacy` `/activate`

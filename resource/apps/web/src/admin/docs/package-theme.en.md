@@ -2,8 +2,6 @@
 
 Create these two files in an empty directory. The core owns GoHTML and the admin UI. This example replaces the public site with a title, so use a test site.
 
-**One entry, multiple pages.** Main site templates share the `entry` in `theme.json` via `layout/app.gohtml`. Do not package GoHTML. Route by `page.component` and test direct visits to home, topic, login, search and error pages. Admin, agreement and account activation result pages do not load the external theme.
-
 #### theme.json
 
 Set `format` and `pageMajor` to 1. Start `id` with a lowercase letter and use only lowercase letters, digits and hyphens. `default` is reserved. `fields` defines the admin form. Values are public.
@@ -35,3 +33,14 @@ zip -r theme.zip theme.json assets
 ```
 
 Inspect the ZIP in theme management, install, configure and activate it, then reload the site. Resync if assets are pending. Bump `version` after changes. Run `pnpm build:theme` in `resource/` for the full `dist/official-site.zip` example.
+
+### Page paths
+
+- **Browse**: `/` `/search` `/members` `/links` `/sponsors`
+- **Topics**: `/p/post/:id` `/p/post/:id/:postNo`
+- **Categories**: `/categories` `/c/:slug/:id` `/c/:slug/:id/l/:sort`
+- **Users**: `/u/:userId` `/u/:userId/:section` `/u/:userId/:section/:subsection`
+- **Account**: `/login` `/reset-password` `/oauth2/consent`
+- **Personal**: `/messages` `/notifications` `/drafts` `/settings` `/access-groups`
+- **Publishing and management**: `/publish` `/moderation` `/theme-preview`
+- **Outside the theme**: `/admin` `/admin/*path` `/terms` `/privacy` `/activate`
