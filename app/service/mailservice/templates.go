@@ -30,6 +30,7 @@ func definitions() []definition {
 		{"activation", "ActivationLink", emailTemplate, emailTmpl},
 		{"passwordReset", "ResetLink", passwordResetTemplate, passwordResetTmpl},
 		{"registrationInvitation", "InvitationLink", registrationInvitationTemplate, registrationInvitationTmpl},
+		{"topicSummary", "UnsubscribeLink", topicSummaryTemplate, topicSummaryTmpl},
 	}
 }
 
@@ -50,6 +51,9 @@ func (d definition) expressions() []string {
 	out := []string{"{{.SiteName}}", "{{.Lang}}", "{{." + d.link + "}}"}
 	if d.id != "registrationInvitation" {
 		out = append(out, "{{.Username}}")
+	}
+	if d.id == "topicSummary" {
+		out = append(out, "{{.Topics}}", "{{.URL}}", "{{.Title}}", "{{.Excerpt}}", "{{.CategoryName}}", "{{.AuthorName}}", "{{.AvatarURL}}", "{{.CreatedAt}}", "{{.LikeCount}}", "{{.ReplyCount}}")
 	}
 	for _, s := range expression.FindAllString(d.source, -1) {
 		if !slices.Contains(out, s) {
@@ -136,7 +140,26 @@ func PreviewTemplate(id, source, lang string) (string, error) {
 	}
 	marker := rand.Text()
 	sample := "https://example.invalid/action?token=" + marker
-	body, err := execute(t, map[string]any{"Lang": lang, "T": i18n.Func(lang), "SiteName": "Example Forum", "Username": "Alex", d.link: sample})
+	body, err := execute(t, map[string]any{
+		"Lang":     lang,
+		"T":        i18n.Func(lang),
+		"SiteName": "Example Forum",
+		"Username": "Alex",
+		d.link:     sample,
+		"Topics": []map[string]any{
+			{
+				"Title":        "示例主题标题",
+				"URL":          "https://example.invalid/topic/1",
+				"Excerpt":      "这是一段示例摘要内容，用于在后台预览时显示排版效果。",
+				"CategoryName": "综合讨论",
+				"AuthorName":   "张三",
+				"AvatarURL":    "",
+				"CreatedAt":    "12月13日",
+				"LikeCount":    5,
+				"ReplyCount":   12,
+			},
+		},
+	})
 	if err != nil {
 		return "", err
 	}

@@ -22,14 +22,17 @@ const (
 	EmailTypeActivation             = "activation"
 	EmailTypePasswordReset          = "reset_password"
 	EmailTypeRegistrationInvitation = "registration_invitation"
+	EmailTypeTopicSummary           = "topic_summary" // 开启摘要类型
 )
 
+// EmailTask 结构体，Data 必须是 any，才能装下切片转为 JSON
 type EmailTask struct {
 	To       string `json:"to"`
 	Username string `json:"username"`
 	Token    string `json:"token"`
 	Type     string `json:"type"`
 	Locale   string `json:"locale,omitempty"`
+	Data     any    `json:"data,omitempty"`
 }
 
 var emailProcessor = struct {
@@ -187,7 +190,6 @@ func processPendingEmailTasks(stopCh <-chan struct{}) bool {
 	}
 }
 
-// processEmailTask dispatches an email task by type.
 func processEmailTask(task EmailTask) error {
 	switch task.Type {
 	case EmailTypeActivation:
@@ -196,6 +198,17 @@ func processEmailTask(task EmailTask) error {
 		return SendPasswordResetEmail(task.To, task.Username, task.Token, task.Locale)
 	case EmailTypeRegistrationInvitation:
 		return SendRegistrationInvitationEmail(task.To, task.Token, task.Locale)
+	case EmailTypeTopicSummary:
+		// 这里必须是 []map[string]any
+		var views []map[string]any
+		if strData, ok := task.Data.(string); ok {
+			_ = json.Unmarshal([]byte(strData), &views)
+		} else if task.Data != nil {
+			dataBytes, _ := json.Marshal(task.Data)
+			_ = json.Unmarshal(dataBytes, &views)
+		}
+		// 传 task.Token 和 views
+		return SendTopicSummaryEmail(task.To, task.Token, views, task.Locale)
 	default:
 		return fmt.Errorf("未知的邮件类型: %s", task.Type)
 	}

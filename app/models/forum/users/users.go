@@ -93,7 +93,9 @@ type EntityComplete struct {
 	RestrictionReason         string     `gorm:"column:restriction_reason;type:varchar(500);not null;default:''" json:"restrictionReason"`
 	IsActivated               int8       `gorm:"column:is_activated;not null;default:0;" json:"isActivated"` // 是否验证通过: 0未激活 1 已激活
 	RequiresEmailVerification bool       `gorm:"column:requires_email_verification;not null;default:false;" json:"-"`
-	ActivatedAt               *time.Time `gorm:"column:activated_at;" json:"activatedAt"` // 激活时间
+	ActivatedAt               *time.Time `gorm:"column:activated_at;" json:"activatedAt"`                                             // 激活时间
+	IsUnsubscribedSummary     bool       `gorm:"column:is_unsubscribed_summary;not null;default:false;" json:"isUnsubscribedSummary"` //是否退订摘要邮件
+	UnsubscribeToken          string     `gorm:"column:unsubscribe_token;type:varchar(64);not null;default:'';" json:"-"`             //退订Token
 
 	// info
 	Nickname            string              `gorm:"column:nickname;type:varchar(64);not null;default:'';" json:"nickname"`                                  //
