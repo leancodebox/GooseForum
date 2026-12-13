@@ -42,9 +42,9 @@ export function TopicCategoryLabel({
 }
 
 const linkVariants = {
-  list: "hidden gap-1.5 rounded-full border px-2.5 py-1 hover:border-primary/40 lg:inline-flex",
-  compact: "inline-flex h-5 max-w-28 gap-1 truncate rounded-md px-1.5",
-  detail: "inline-flex gap-1.5 rounded-md px-1.5 py-0.5",
+  list: "hidden gap-1.5 border px-2.5 py-1 hover:border-primary/40 lg:inline-flex",
+  compact: "inline-flex h-5 max-w-28 gap-1 truncate px-1.5",
+  detail: "inline-flex gap-1.5 px-1.5 py-0.5",
 };
 
 export function TopicCategoryLink({
@@ -69,7 +69,7 @@ export function TopicCategoryLink({
       onPointerUp={() => setTouchPressed(false)}
       onPointerCancel={() => setTouchPressed(false)}
       className={cn(
-        "shrink-0 items-center transition-colors",
+        "shrink-0 items-center rounded-md transition-colors",
         "hover:bg-accent hover:text-accent-foreground active:bg-accent active:text-accent-foreground",
         "data-touch-pressed:bg-accent data-touch-pressed:text-accent-foreground data-touch-pressed:transition-none",
         "focus-visible:bg-accent focus-visible:text-accent-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",

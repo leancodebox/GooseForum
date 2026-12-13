@@ -35,6 +35,12 @@
   @container (max-height: 48px) { .gf-content-image-info { display: none; } }
   @media (hover: none) { .gf-content-image-info { display: none; } }
   @media (prefers-reduced-motion: reduce) { .gf-content-image-info { transition: none; } }
+  .goose-announcement {
+    /* Paint the whole border continuously so the two colors never meet at a seam. */
+    background:
+      linear-gradient(var(--background), var(--background)) padding-box,
+      linear-gradient(to right, color-mix(in oklab, var(--primary) 45%, var(--background)) 2px, var(--border) calc(2px + var(--radius-xl))) border-box;
+  }
   .announcement-unread-bell { transform-origin: 50% 15%; animation: announcement-bell-ring 2s ease-in-out infinite; }
   .visual-markdown-editor .ProseMirror { position: relative; white-space: pre-wrap; word-wrap: break-word; }
   .markdown-composer-content > :first-child { margin-block-start: 0; }

@@ -47,7 +47,7 @@ export function AnnouncementPanel({ announcement }: { announcement: HomeProps["a
     }
   }
   return <aside aria-label={t("announcement")}
-    className="mb-0 rounded-none border-y border-l-2 border-l-primary/45 bg-background px-3 py-1 lg:mb-3 lg:rounded-xl lg:border lg:border-l-2 lg:px-4 lg:py-1.5">
+    className="goose-announcement mb-0 rounded-none border-y border-l-2 border-transparent px-3 py-1 lg:mb-3 lg:rounded-xl lg:border lg:border-l-2 lg:px-4 lg:py-1.5">
     <Collapsible open={disclosure.open} onOpenChange={disclosure.setOpen}>
       <div className="relative flex items-center gap-2 lg:gap-2.5">
         {read.unread ? <Button variant="ghost" size="icon-sm" className="-mx-1 shrink-0 text-primary hover:bg-primary/10 hover:text-primary"
