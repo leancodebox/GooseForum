@@ -21,6 +21,12 @@ GooseForum 是一个可自托管的开源论坛，支持社区讨论、问答和
 
 [在线体验](https://gooseforum.online/) · [下载最新版本](https://github.com/leancodebox/GooseForum/releases)
 
+## 我们的理念
+
+**GooseForum 是一种关于如何构建社区的理念，而不是一种固定的社区形态。**
+
+我们相信，一个优秀的论坛应该依赖少、开箱即用，也该给每个社区留出自由生长的空间。
+
 ## 核心特性
 
 - **讨论与问答**：使用 Markdown 发布主题、回复和附件。在问答分类中采纳回复，并按解决状态筛选主题。

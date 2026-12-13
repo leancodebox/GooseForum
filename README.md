@@ -21,6 +21,12 @@ GooseForum is an open-source, self-hosted forum for community discussions, Q&A, 
 
 [Try the demo](https://gooseforum.online/) · [Download the latest release](https://github.com/leancodebox/GooseForum/releases)
 
+## Our Philosophy
+
+**GooseForum is an approach to building communities, not a blueprint for what they should look like.**
+
+We believe a great forum should need few dependencies, work well out of the box, and give each community room to grow on its own terms.
+
 ## Features
 
 - **Discussions and Q&A** — Write Markdown topics and replies, and upload attachments. In Q&A categories, accept replies as answers and filter topics by solved status.
