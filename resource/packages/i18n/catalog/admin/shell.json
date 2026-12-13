@@ -1154,6 +1154,30 @@
       "fr": {"text":"Activer l’extension","sourceRevision":"f47edb8f50082892ffa1a98ac625563430a3aa4552ee06ca82c0f8f694f8bf14","reviewed":true}
     }
   },
+  "pluginEnabled": {
+    "source": "已启用",
+    "context": "主题与插件管理页",
+    "translations": {
+      "en": {"text":"Enabled","sourceRevision":"caddca63dafed3fdd170c26a590682a6e3240813292289b15c4c24f4e9ec4d3b","reviewed":true},
+      "ja": {"text":"有効","sourceRevision":"caddca63dafed3fdd170c26a590682a6e3240813292289b15c4c24f4e9ec4d3b","reviewed":true},
+      "it": {"text":"Attivo","sourceRevision":"caddca63dafed3fdd170c26a590682a6e3240813292289b15c4c24f4e9ec4d3b","reviewed":true},
+      "ru": {"text":"Включено","sourceRevision":"caddca63dafed3fdd170c26a590682a6e3240813292289b15c4c24f4e9ec4d3b","reviewed":true},
+      "ko": {"text":"활성화됨","sourceRevision":"caddca63dafed3fdd170c26a590682a6e3240813292289b15c4c24f4e9ec4d3b","reviewed":true},
+      "fr": {"text":"Activé","sourceRevision":"caddca63dafed3fdd170c26a590682a6e3240813292289b15c4c24f4e9ec4d3b","reviewed":true}
+    }
+  },
+  "pluginInactive": {
+    "source": "已停用",
+    "context": "主题与插件管理页",
+    "translations": {
+      "en": {"text":"Disabled","sourceRevision":"9e7ef15eeda35d00af80a95e4bdbe29ce0f2b5a5fb1bb1f4212c9a9ca086cdee","reviewed":true},
+      "ja": {"text":"無効","sourceRevision":"9e7ef15eeda35d00af80a95e4bdbe29ce0f2b5a5fb1bb1f4212c9a9ca086cdee","reviewed":true},
+      "it": {"text":"Disattivato","sourceRevision":"9e7ef15eeda35d00af80a95e4bdbe29ce0f2b5a5fb1bb1f4212c9a9ca086cdee","reviewed":true},
+      "ru": {"text":"Отключено","sourceRevision":"9e7ef15eeda35d00af80a95e4bdbe29ce0f2b5a5fb1bb1f4212c9a9ca086cdee","reviewed":true},
+      "ko": {"text":"비활성화됨","sourceRevision":"9e7ef15eeda35d00af80a95e4bdbe29ce0f2b5a5fb1bb1f4212c9a9ca086cdee","reviewed":true},
+      "fr": {"text":"Désactivé","sourceRevision":"9e7ef15eeda35d00af80a95e4bdbe29ce0f2b5a5fb1bb1f4212c9a9ca086cdee","reviewed":true}
+    }
+  },
   "pluginInstall": {
     "source": "安装插件",
     "context": "主题设置",
@@ -1178,6 +1202,30 @@
       "fr": {"text":"Paquet d’extension invalide","sourceRevision":"2c3819f24355b8e61f84a421d97ab2d1fe50a834d9faf9b97855fa8d74e53669","reviewed":true}
     }
   },
+  "pluginManage": {
+    "source": "管理插件",
+    "context": "主题与插件管理页",
+    "translations": {
+      "en": {"text":"Manage plugins","sourceRevision":"27dc0d85ded5578ee551f4ac12d3590594567d558b829dd8258c4bcc647d98e2","reviewed":true},
+      "ja": {"text":"プラグイン管理","sourceRevision":"27dc0d85ded5578ee551f4ac12d3590594567d558b829dd8258c4bcc647d98e2","reviewed":true},
+      "it": {"text":"Gestisci plugin","sourceRevision":"27dc0d85ded5578ee551f4ac12d3590594567d558b829dd8258c4bcc647d98e2","reviewed":true},
+      "ru": {"text":"Управление плагинами","sourceRevision":"27dc0d85ded5578ee551f4ac12d3590594567d558b829dd8258c4bcc647d98e2","reviewed":true},
+      "ko": {"text":"플러그인 관리","sourceRevision":"27dc0d85ded5578ee551f4ac12d3590594567d558b829dd8258c4bcc647d98e2","reviewed":true},
+      "fr": {"text":"Gérer les extensions","sourceRevision":"27dc0d85ded5578ee551f4ac12d3590594567d558b829dd8258c4bcc647d98e2","reviewed":true}
+    }
+  },
+  "pluginNone": {
+    "source": "此位置尚未安装插件。",
+    "context": "主题与插件管理页",
+    "translations": {
+      "en": {"text":"No plugins installed for this slot.","sourceRevision":"3b7d22851e95506aa32ebc5a1abf8c20501ad44f33805b4f026b7a7b2c7d24bf","reviewed":true},
+      "ja": {"text":"この枠にはまだプラグインがありません。","sourceRevision":"3b7d22851e95506aa32ebc5a1abf8c20501ad44f33805b4f026b7a7b2c7d24bf","reviewed":true},
+      "it": {"text":"Nessun plugin installato in questo spazio.","sourceRevision":"3b7d22851e95506aa32ebc5a1abf8c20501ad44f33805b4f026b7a7b2c7d24bf","reviewed":true},
+      "ru": {"text":"В этом слоте нет плагинов.","sourceRevision":"3b7d22851e95506aa32ebc5a1abf8c20501ad44f33805b4f026b7a7b2c7d24bf","reviewed":true},
+      "ko": {"text":"이 슬롯에 설치된 플러그인이 없습니다.","sourceRevision":"3b7d22851e95506aa32ebc5a1abf8c20501ad44f33805b4f026b7a7b2c7d24bf","reviewed":true},
+      "fr": {"text":"Aucune extension installée ici.","sourceRevision":"3b7d22851e95506aa32ebc5a1abf8c20501ad44f33805b4f026b7a7b2c7d24bf","reviewed":true}
+    }
+  },
   "pluginPending": {
     "source": "待处理",
     "context": "主题设置",
@@ -1188,6 +1236,18 @@
       "ru": {"text":"Ожидают","sourceRevision":"ea83587509c8d4f1c00c87d71b02b849db4a33cd187efb2a653365fe2d1d9257","reviewed":true},
       "ko": {"text":"대기 중","sourceRevision":"ea83587509c8d4f1c00c87d71b02b849db4a33cd187efb2a653365fe2d1d9257","reviewed":true},
       "fr": {"text":"En attente","sourceRevision":"ea83587509c8d4f1c00c87d71b02b849db4a33cd187efb2a653365fe2d1d9257","reviewed":true}
+    }
+  },
+  "pluginShared": {
+    "source": "此位置的配置由该位置的所有插件共用。",
+    "context": "主题与插件管理页",
+    "translations": {
+      "en": {"text":"All plugins in this slot share these settings.","sourceRevision":"c622e56692fc6131f84e75f9e47ac75501c695ff66ec500ad7c6226f0c1f0e68","reviewed":true},
+      "ja": {"text":"この枠の設定は全プラグインで共有されます。","sourceRevision":"c622e56692fc6131f84e75f9e47ac75501c695ff66ec500ad7c6226f0c1f0e68","reviewed":true},
+      "it": {"text":"Impostazioni condivise dai plugin in questo spazio.","sourceRevision":"c622e56692fc6131f84e75f9e47ac75501c695ff66ec500ad7c6226f0c1f0e68","reviewed":true},
+      "ru": {"text":"Общие настройки всех плагинов в этом слоте.","sourceRevision":"c622e56692fc6131f84e75f9e47ac75501c695ff66ec500ad7c6226f0c1f0e68","reviewed":true},
+      "ko": {"text":"이 슬롯의 모든 플러그인이 설정을 공유합니다.","sourceRevision":"c622e56692fc6131f84e75f9e47ac75501c695ff66ec500ad7c6226f0c1f0e68","reviewed":true},
+      "fr": {"text":"Réglages partagés par les extensions de cet emplacement.","sourceRevision":"c622e56692fc6131f84e75f9e47ac75501c695ff66ec500ad7c6226f0c1f0e68","reviewed":true}
     }
   },
   "pluginSlot": {
@@ -1202,6 +1262,18 @@
       "fr": {"text":"Emplacement absent","sourceRevision":"ec2c35b4da2d66cd48763452578f247e8fc9f1b862e754b9428489c0fc51c848","reviewed":true}
     }
   },
+  "pluginSlots": {
+    "source": "插件点",
+    "context": "主题与插件管理页",
+    "translations": {
+      "en": {"text":"Plugin slots","sourceRevision":"1a0185bc35ec173533b3c085a20414fe3d182c0701abcda1395cd53a7a21d659","reviewed":true},
+      "ja": {"text":"プラグイン枠","sourceRevision":"1a0185bc35ec173533b3c085a20414fe3d182c0701abcda1395cd53a7a21d659","reviewed":true},
+      "it": {"text":"Spazi per plugin","sourceRevision":"1a0185bc35ec173533b3c085a20414fe3d182c0701abcda1395cd53a7a21d659","reviewed":true},
+      "ru": {"text":"Слоты плагинов","sourceRevision":"1a0185bc35ec173533b3c085a20414fe3d182c0701abcda1395cd53a7a21d659","reviewed":true},
+      "ko": {"text":"플러그인 슬롯","sourceRevision":"1a0185bc35ec173533b3c085a20414fe3d182c0701abcda1395cd53a7a21d659","reviewed":true},
+      "fr": {"text":"Emplacements","sourceRevision":"1a0185bc35ec173533b3c085a20414fe3d182c0701abcda1395cd53a7a21d659","reviewed":true}
+    }
+  },
   "pluginStage": {
     "source": "插件使用主站权限运行。请只安装可信来源的插件。",
     "context": "主题插件安装提示",
@@ -1212,6 +1284,18 @@
       "ru": {"text":"Плагины работают с правами сайта. Устанавливайте только проверенные плагины.","sourceRevision":"fa5bff7c1023ed4a10d891c8b76ec5d3318d48e90d7878726676d08cf55b828e","reviewed":true},
       "ko": {"text":"플러그인은 사이트 권한으로 실행됩니다. 신뢰할 수 있는 플러그인만 설치하세요.","sourceRevision":"fa5bff7c1023ed4a10d891c8b76ec5d3318d48e90d7878726676d08cf55b828e","reviewed":true},
       "fr": {"text":"Les extensions utilisent les droits du site. Installez uniquement des extensions fiables.","sourceRevision":"fa5bff7c1023ed4a10d891c8b76ec5d3318d48e90d7878726676d08cf55b828e","reviewed":true}
+    }
+  },
+  "pluginStaged": {
+    "source": "主题启用后生效",
+    "context": "主题与插件管理页",
+    "translations": {
+      "en": {"text":"Applies when the theme is active","sourceRevision":"ac0def40127c873c4d304eaba6391a5394244b34df62da135a54b05c15ebd904","reviewed":true},
+      "ja": {"text":"テーマ有効時に適用","sourceRevision":"ac0def40127c873c4d304eaba6391a5394244b34df62da135a54b05c15ebd904","reviewed":true},
+      "it": {"text":"Si applica quando il tema è attivo","sourceRevision":"ac0def40127c873c4d304eaba6391a5394244b34df62da135a54b05c15ebd904","reviewed":true},
+      "ru": {"text":"После включения темы","sourceRevision":"ac0def40127c873c4d304eaba6391a5394244b34df62da135a54b05c15ebd904","reviewed":true},
+      "ko": {"text":"테마 활성화 시 적용","sourceRevision":"ac0def40127c873c4d304eaba6391a5394244b34df62da135a54b05c15ebd904","reviewed":true},
+      "fr": {"text":"À l’activation du thème","sourceRevision":"ac0def40127c873c4d304eaba6391a5394244b34df62da135a54b05c15ebd904","reviewed":true}
     }
   },
   "pluginTheme": {
@@ -1822,6 +1906,18 @@
       "fr": {"text":"Ressources prêtes","sourceRevision":"c3a9fdf4bc4ee98da79f6bce558e5026e8dcee8e36d7c2d6e411b696cd478917","reviewed":true}
     }
   },
+  "themeChoose": {
+    "source": "选择主题",
+    "context": "主题与插件管理页",
+    "translations": {
+      "en": {"text":"Choose theme","sourceRevision":"e67225e0c160b2e316cba1927f6f19f13e313643e9e70b4bfa3f8b69e597339c","reviewed":true},
+      "ja": {"text":"テーマを選択","sourceRevision":"e67225e0c160b2e316cba1927f6f19f13e313643e9e70b4bfa3f8b69e597339c","reviewed":true},
+      "it": {"text":"Scegli tema","sourceRevision":"e67225e0c160b2e316cba1927f6f19f13e313643e9e70b4bfa3f8b69e597339c","reviewed":true},
+      "ru": {"text":"Выберите тему","sourceRevision":"e67225e0c160b2e316cba1927f6f19f13e313643e9e70b4bfa3f8b69e597339c","reviewed":true},
+      "ko": {"text":"테마 선택","sourceRevision":"e67225e0c160b2e316cba1927f6f19f13e313643e9e70b4bfa3f8b69e597339c","reviewed":true},
+      "fr": {"text":"Choisir un thème","sourceRevision":"e67225e0c160b2e316cba1927f6f19f13e313643e9e70b4bfa3f8b69e597339c","reviewed":true}
+    }
+  },
   "themeConflict": {
     "source": "版本冲突，请刷新后重试",
     "translations": {
@@ -1845,6 +1941,18 @@
       "fr": {"text":"Copier les réglages compatibles","sourceRevision":"3a49c88a1e1f2efa3ee38ecd9f97f052dab856e28fa0a2856ef8f6f2aaa3986c","reviewed":true}
     }
   },
+  "themeDetails": {
+    "source": "主题详情",
+    "context": "主题与插件管理页",
+    "translations": {
+      "en": {"text":"Theme details","sourceRevision":"3feb306f9131b7d2b26cebbddd1dd77d7382b5eb22fe49909b62af10284a3f6d","reviewed":true},
+      "ja": {"text":"テーマの詳細","sourceRevision":"3feb306f9131b7d2b26cebbddd1dd77d7382b5eb22fe49909b62af10284a3f6d","reviewed":true},
+      "it": {"text":"Dettagli tema","sourceRevision":"3feb306f9131b7d2b26cebbddd1dd77d7382b5eb22fe49909b62af10284a3f6d","reviewed":true},
+      "ru": {"text":"Сведения о теме","sourceRevision":"3feb306f9131b7d2b26cebbddd1dd77d7382b5eb22fe49909b62af10284a3f6d","reviewed":true},
+      "ko": {"text":"테마 상세 정보","sourceRevision":"3feb306f9131b7d2b26cebbddd1dd77d7382b5eb22fe49909b62af10284a3f6d","reviewed":true},
+      "fr": {"text":"Détails du thème","sourceRevision":"3feb306f9131b7d2b26cebbddd1dd77d7382b5eb22fe49909b62af10284a3f6d","reviewed":true}
+    }
+  },
   "themeDown": {
     "source": "下移",
     "context": "主题设置",
@@ -1857,6 +1965,18 @@
       "fr": {"text":"Descendre","sourceRevision":"a430d36d8aac544f02a9cc2225201bc6dbfcb5338c30dc6353347988f303ab0f","reviewed":true}
     }
   },
+  "themeFallback": {
+    "source": "本机已回退",
+    "context": "主题与插件管理页",
+    "translations": {
+      "en": {"text":"Local fallback","sourceRevision":"2f5b9d7fd0a037c059c7fc539a3a97441605be350aa7ab97826d4ad1ad7ba6d4","reviewed":true},
+      "ja": {"text":"このノードは代替版を使用中","sourceRevision":"2f5b9d7fd0a037c059c7fc539a3a97441605be350aa7ab97826d4ad1ad7ba6d4","reviewed":true},
+      "it": {"text":"Ripristino locale","sourceRevision":"2f5b9d7fd0a037c059c7fc539a3a97441605be350aa7ab97826d4ad1ad7ba6d4","reviewed":true},
+      "ru": {"text":"Узел использует запасную версию","sourceRevision":"2f5b9d7fd0a037c059c7fc539a3a97441605be350aa7ab97826d4ad1ad7ba6d4","reviewed":true},
+      "ko": {"text":"이 노드는 대체 버전 사용 중","sourceRevision":"2f5b9d7fd0a037c059c7fc539a3a97441605be350aa7ab97826d4ad1ad7ba6d4","reviewed":true},
+      "fr": {"text":"Version de secours locale","sourceRevision":"2f5b9d7fd0a037c059c7fc539a3a97441605be350aa7ab97826d4ad1ad7ba6d4","reviewed":true}
+    }
+  },
   "themeInvalid": {
     "source": "主题包无效、缺失或不兼容",
     "translations": {
@@ -1866,6 +1986,18 @@
       "ru": {"text":"Пакет повреждён, отсутствует или несовместим","sourceRevision":"cd10aaeb1aeae0c1d81369652006b3de5a3677bc5e838c4d70a982f9bbbf9bdf","reviewed":true},
       "ko": {"text":"테마가 없거나 유효하지 않거나 호환되지 않습니다","sourceRevision":"cd10aaeb1aeae0c1d81369652006b3de5a3677bc5e838c4d70a982f9bbbf9bdf","reviewed":true},
       "fr": {"text":"Thème absent, non valide ou incompatible","sourceRevision":"cd10aaeb1aeae0c1d81369652006b3de5a3677bc5e838c4d70a982f9bbbf9bdf","reviewed":true}
+    }
+  },
+  "themeLastRelease": {
+    "source": "上次发布",
+    "context": "主题与插件管理页",
+    "translations": {
+      "en": {"text":"Previous release","sourceRevision":"d7355c63aac9b607bd28fcf0eb4629a5aa754b82d2004f579fa365d6cddf2d16","reviewed":true},
+      "ja": {"text":"前回の公開","sourceRevision":"d7355c63aac9b607bd28fcf0eb4629a5aa754b82d2004f579fa365d6cddf2d16","reviewed":true},
+      "it": {"text":"Versione precedente","sourceRevision":"d7355c63aac9b607bd28fcf0eb4629a5aa754b82d2004f579fa365d6cddf2d16","reviewed":true},
+      "ru": {"text":"Предыдущая публикация","sourceRevision":"d7355c63aac9b607bd28fcf0eb4629a5aa754b82d2004f579fa365d6cddf2d16","reviewed":true},
+      "ko": {"text":"이전 배포","sourceRevision":"d7355c63aac9b607bd28fcf0eb4629a5aa754b82d2004f579fa365d6cddf2d16","reviewed":true},
+      "fr": {"text":"Publication précédente","sourceRevision":"d7355c63aac9b607bd28fcf0eb4629a5aa754b82d2004f579fa365d6cddf2d16","reviewed":true}
     }
   },
   "themeLeave": {
@@ -1889,6 +2021,30 @@
       "ru": {"text":"Только локально. Загрузите исходный ZIP.","sourceRevision":"9f0a8c7cc058fd7c350f7f3ecbb10efcbc1e4bb868f4e4f4513f405add4fb986","reviewed":true},
       "ko": {"text":"로컬 전용. 원본 ZIP을 업로드하세요.","sourceRevision":"9f0a8c7cc058fd7c350f7f3ecbb10efcbc1e4bb868f4e4f4513f405add4fb986","reviewed":true},
       "fr": {"text":"Local uniquement. Importez le ZIP original.","sourceRevision":"9f0a8c7cc058fd7c350f7f3ecbb10efcbc1e4bb868f4e4f4513f405add4fb986","reviewed":true}
+    }
+  },
+  "themeMissing": {
+    "source": "此版本已不存在，请重新选择。",
+    "context": "主题与插件管理页",
+    "translations": {
+      "en": {"text":"This version is no longer installed. Select another.","sourceRevision":"8b4cfae7a0c96ad5462814113e6d97a6157f61ad3400a9dd85edc00643d1e578","reviewed":true},
+      "ja": {"text":"このバージョンはありません。選び直してください。","sourceRevision":"8b4cfae7a0c96ad5462814113e6d97a6157f61ad3400a9dd85edc00643d1e578","reviewed":true},
+      "it": {"text":"Versione non disponibile. Selezionane un’altra.","sourceRevision":"8b4cfae7a0c96ad5462814113e6d97a6157f61ad3400a9dd85edc00643d1e578","reviewed":true},
+      "ru": {"text":"Эта версия недоступна. Выберите другую.","sourceRevision":"8b4cfae7a0c96ad5462814113e6d97a6157f61ad3400a9dd85edc00643d1e578","reviewed":true},
+      "ko": {"text":"해당 버전이 없습니다. 다시 선택하세요.","sourceRevision":"8b4cfae7a0c96ad5462814113e6d97a6157f61ad3400a9dd85edc00643d1e578","reviewed":true},
+      "fr": {"text":"Version indisponible. Choisissez-en une autre.","sourceRevision":"8b4cfae7a0c96ad5462814113e6d97a6157f61ad3400a9dd85edc00643d1e578","reviewed":true}
+    }
+  },
+  "themeOther": {
+    "source": "其他主题",
+    "context": "主题与插件管理页",
+    "translations": {
+      "en": {"text":"Other themes","sourceRevision":"5dbe4e9fb81e6e5ab3072aac698f16f7634eb35936ca17ea3bb8ad77ab51ac4f","reviewed":true},
+      "ja": {"text":"その他のテーマ","sourceRevision":"5dbe4e9fb81e6e5ab3072aac698f16f7634eb35936ca17ea3bb8ad77ab51ac4f","reviewed":true},
+      "it": {"text":"Altri temi","sourceRevision":"5dbe4e9fb81e6e5ab3072aac698f16f7634eb35936ca17ea3bb8ad77ab51ac4f","reviewed":true},
+      "ru": {"text":"Другие темы","sourceRevision":"5dbe4e9fb81e6e5ab3072aac698f16f7634eb35936ca17ea3bb8ad77ab51ac4f","reviewed":true},
+      "ko": {"text":"다른 테마","sourceRevision":"5dbe4e9fb81e6e5ab3072aac698f16f7634eb35936ca17ea3bb8ad77ab51ac4f","reviewed":true},
+      "fr": {"text":"Autres thèmes","sourceRevision":"5dbe4e9fb81e6e5ab3072aac698f16f7634eb35936ca17ea3bb8ad77ab51ac4f","reviewed":true}
     }
   },
   "themePending": {
@@ -2017,6 +2173,30 @@
       "fr": {"text":"Version cible","sourceRevision":"13eddfadcd6133b8c289ce1f9b9b8543d00f429e5fca91f7a2e1daf77752b3d7","reviewed":true}
     }
   },
+  "themeTechnical": {
+    "source": "技术信息",
+    "context": "主题与插件管理页",
+    "translations": {
+      "en": {"text":"Technical details","sourceRevision":"049c48d2e5f8581d06a8ba9c8a85cc8e47f630ad29ed907b82c3b484bd1abd29","reviewed":true},
+      "ja": {"text":"技術情報","sourceRevision":"049c48d2e5f8581d06a8ba9c8a85cc8e47f630ad29ed907b82c3b484bd1abd29","reviewed":true},
+      "it": {"text":"Dettagli tecnici","sourceRevision":"049c48d2e5f8581d06a8ba9c8a85cc8e47f630ad29ed907b82c3b484bd1abd29","reviewed":true},
+      "ru": {"text":"Технические сведения","sourceRevision":"049c48d2e5f8581d06a8ba9c8a85cc8e47f630ad29ed907b82c3b484bd1abd29","reviewed":true},
+      "ko": {"text":"기술 정보","sourceRevision":"049c48d2e5f8581d06a8ba9c8a85cc8e47f630ad29ed907b82c3b484bd1abd29","reviewed":true},
+      "fr": {"text":"Informations techniques","sourceRevision":"049c48d2e5f8581d06a8ba9c8a85cc8e47f630ad29ed907b82c3b484bd1abd29","reviewed":true}
+    }
+  },
+  "themeTryAgain": {
+    "source": "重试",
+    "context": "主题与插件管理页",
+    "translations": {
+      "en": {"text":"Retry","sourceRevision":"97a4a56004b3b447d9c4caf7bb7acfc7df6c7b8af71fb3dcaa5106c2af1d508c","reviewed":true},
+      "ja": {"text":"再試行","sourceRevision":"97a4a56004b3b447d9c4caf7bb7acfc7df6c7b8af71fb3dcaa5106c2af1d508c","reviewed":true},
+      "it": {"text":"Riprova","sourceRevision":"97a4a56004b3b447d9c4caf7bb7acfc7df6c7b8af71fb3dcaa5106c2af1d508c","reviewed":true},
+      "ru": {"text":"Повторить","sourceRevision":"97a4a56004b3b447d9c4caf7bb7acfc7df6c7b8af71fb3dcaa5106c2af1d508c","reviewed":true},
+      "ko": {"text":"다시 시도","sourceRevision":"97a4a56004b3b447d9c4caf7bb7acfc7df6c7b8af71fb3dcaa5106c2af1d508c","reviewed":true},
+      "fr": {"text":"Réessayer","sourceRevision":"97a4a56004b3b447d9c4caf7bb7acfc7df6c7b8af71fb3dcaa5106c2af1d508c","reviewed":true}
+    }
+  },
   "themeUp": {
     "source": "上移",
     "context": "主题设置",
@@ -2050,6 +2230,18 @@
       "ru": {"text":"Проверьте значение","sourceRevision":"2ffe08efdf31313b0edb320ca1c26572287f05bad94851470cea5ec5848bd890","reviewed":true},
       "ko": {"text":"설정값을 확인하세요","sourceRevision":"2ffe08efdf31313b0edb320ca1c26572287f05bad94851470cea5ec5848bd890","reviewed":true},
       "fr": {"text":"Vérifiez la valeur","sourceRevision":"2ffe08efdf31313b0edb320ca1c26572287f05bad94851470cea5ec5848bd890","reviewed":true}
+    }
+  },
+  "themeVersions": {
+    "source": "已安装版本",
+    "context": "主题与插件管理页",
+    "translations": {
+      "en": {"text":"Installed versions","sourceRevision":"ed488395f990838441693a174839a74abba48c96da9484993f7147ed0069cf7e","reviewed":true},
+      "ja": {"text":"インストール済みバージョン","sourceRevision":"ed488395f990838441693a174839a74abba48c96da9484993f7147ed0069cf7e","reviewed":true},
+      "it": {"text":"Versioni installate","sourceRevision":"ed488395f990838441693a174839a74abba48c96da9484993f7147ed0069cf7e","reviewed":true},
+      "ru": {"text":"Установленные версии","sourceRevision":"ed488395f990838441693a174839a74abba48c96da9484993f7147ed0069cf7e","reviewed":true},
+      "ko": {"text":"설치된 버전","sourceRevision":"ed488395f990838441693a174839a74abba48c96da9484993f7147ed0069cf7e","reviewed":true},
+      "fr": {"text":"Versions installées","sourceRevision":"ed488395f990838441693a174839a74abba48c96da9484993f7147ed0069cf7e","reviewed":true}
     }
   },
   "trust": {

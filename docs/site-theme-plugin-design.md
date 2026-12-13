@@ -1,5 +1,7 @@
 # 主站主题包与主题专属插件
 
+后台交互提案见 [主题与插件管理页设计](theme-plugin-admin-design.md)，下文的运行与验收步骤仍以当前版本为准。
+
 ## P6.3 插件运行与验收（Beta）
 
 1. 在 resource/ 执行 `pnpm build:theme`，在 /admin/themes 安装 dist/official-site.zip **0.4.0**。旧版 0.3.0 只有声明，没有侧栏加载器。内嵌版不提供插件点。

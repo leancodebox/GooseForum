@@ -3,8 +3,38 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { GooseAdminApi } from '@gooseforum/client'
 import PluginsPage from './theme-plugins'
+import ThemesPage from './themes-page'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  window.history.replaceState({}, '', '/')
+})
+
+it('does not substitute the live version for a removed target', async () => {
+  const plugins = vi.fn()
+  const api = { themes: { list: async () => ({ active: 'default', packages: [] }), plugins } } as unknown as GooseAdminApi
+  render(<PluginsPage search="?digest=removed" api={api} locale="zh" />)
+  await screen.findByText('此版本已不存在，请重新选择。')
+  expect(plugins).not.toHaveBeenCalled()
+})
+
+it('groups releases and links a selected version to the declared slot', async () => {
+  const packages = ['abc', 'def'].map((digest, i) => ({ id: 'demo', name: 'Demo', version: '1.0.' + i, digest, hasSlots: true }))
+  const api = {
+    themes: {
+      list: async () => ({ generation: 1, revision: 1, active: 'default', packages }),
+      plugins: async () => ({ generation: 1, slots: [{ id: 'aside', name: 'Sidebar' }], config: { bindings: {} } }),
+    },
+    dashboard: { nodes: async () => ({ nodes: [{ instanceId: 'n', name: 'web-1', state: 'lost' }] }) },
+  } as unknown as GooseAdminApi
+  const user = userEvent.setup()
+  render(<ThemesPage api={api} locale="zh" />)
+  expect((await screen.findByRole('alert')).textContent).toContain('web-1')
+  expect(screen.getByRole('list', { name: '其他主题' }).children).toHaveLength(1)
+  await user.click(screen.getAllByRole('button', { name: '主题详情' })[1])
+  await user.selectOptions(await screen.findByRole('combobox'), 'abc')
+  expect((await screen.findByRole('link', { name: 'Sidebar' })).getAttribute('href')).toBe('/admin/plugins?digest=abc&slot=aside')
+})
 
 it('browses installed and built-in plugin slots without activating a theme', async () => {
   const list = async () => ({ generation: 1, active: 'abc', packages: [{ name: 'Demo', digest: 'abc', version: '1.0.0' }] })
@@ -35,4 +65,20 @@ it('blocks editing when the catalog changes while plugin settings load', async (
   render(<PluginsPage api={api} locale="zh" />)
   await screen.findByRole('alert')
   expect(screen.queryByText('Sidebar')).toBeNull()
+})
+
+it('keeps the generation shown before a concurrent refresh when activating a theme', async () => {
+  const catalog = { generation: 4, active: 'default', packages: [{ id: 'demo', name: 'Demo', version: '1.0.0', digest: 'abc' }] }
+  const change = vi.fn().mockRejectedValue({ status: 409 })
+  let refresh!: (nodes: unknown) => void
+  const nodes = new Promise(resolve => { refresh = resolve })
+  const list = vi.fn().mockResolvedValueOnce(catalog).mockResolvedValue({ ...catalog, generation: 5, revision: 5 })
+  const api = { themes: { list, change }, dashboard: { nodes: () => nodes } } as unknown as GooseAdminApi
+  const user = userEvent.setup()
+  render(<ThemesPage api={api} locale="zh" />)
+  await user.click(await screen.findByRole('button', { name: '启用' }))
+  refresh({ nodes: [{ instanceId: 'A', state: 'ready', theme: { generation: 5 } }] })
+  await screen.findByText(/目标版本.*r5/)
+  await user.click(screen.getByRole('button', { name: '启用' }))
+  expect(change).toHaveBeenCalledWith('activate', 'abc', 4)
 })

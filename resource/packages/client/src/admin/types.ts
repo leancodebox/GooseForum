@@ -447,7 +447,7 @@ export interface ThemeCatalog {
   revision: number
   active: string
   previous: string
-  packages: Array<{ id: string; name: string; version: string; digest: string; shared?: boolean; hasFields?: boolean; needsSetup?: boolean; invalidFields?: boolean }>
+  packages: Array<{ id: string; name: string; version: string; digest: string; shared?: boolean; hasSlots?: boolean; hasFields?: boolean; needsSetup?: boolean; invalidFields?: boolean }>
 }
 
 export interface GooseAdminApi {

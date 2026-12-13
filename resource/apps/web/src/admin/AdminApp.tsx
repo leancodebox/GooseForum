@@ -47,6 +47,7 @@ function UnavailablePage({ children }: { children: React.ReactNode }) {
 }
 
 interface AdminRoute {
+  search: string
   pathname: string
   id: number
   listData?: AdminListData
@@ -59,7 +60,7 @@ function hasPreparedList(path: string) {
 export function AdminApp({ page, api, initialListData, navigateArea }: { navigateArea?: AreaNavigation; page: PagePayload; api: GooseAdminApi; initialListData?: AdminListData }) {
   const sidebar = useShellSidebar({ keyboardShortcut: true })
   const [current, setCurrent] = useState<AdminRoute>(() => ({
-    id: 0, pathname: normalizeAdminPath(window.location.pathname), listData: initialListData,
+    id: 0, search: window.location.search, pathname: normalizeAdminPath(window.location.pathname), listData: initialListData,
   }))
   const { pathname, id: routeKey } = current
   const sequence = useRef(0)
@@ -149,7 +150,7 @@ export function AdminApp({ page, api, initialListData, navigateArea }: { navigat
       const [, , nextData] = await Promise.all([prepareAdminPage(nextPath), prepareAdminTranslations(language, adminPageNamespaces(nextPath)), prepareAdminListData(api, nextUrl)])
       if (language !== localeRef.current) await prepareAdminTranslations(localeRef.current, adminPageNamespaces(nextPath))
       if (!isCurrent()) return
-      const route = { id: ++sequence.current, pathname: nextPath, listData: nextData }
+      const route = { id: ++sequence.current, search: nextUrl.search, pathname: nextPath, listData: nextData }
       let settled = false
       function finish(error?: string) {
         if (settled || !isCurrent()) return
@@ -272,7 +273,7 @@ export function AdminApp({ page, api, initialListData, navigateArea }: { navigat
     if (error) setNavigationError(error)
   }, [])
 
-  function renderRoute({ pathname, id: routeKey, listData }: AdminRoute) {
+  function renderRoute({ search, pathname, id: routeKey, listData }: AdminRoute) {
     const content = pathname === '/admin/categories'
       ? <CategoriesManagementPage groupText={accessGroupText} api={api} permissions={page.layout.viewer.adminPermissions} text={text} settingsText={settingsText} />
       : pathname === '/admin/access-groups'
@@ -296,9 +297,9 @@ export function AdminApp({ page, api, initialListData, navigateArea }: { navigat
         : pathname === '/admin/opt-records'
           ? <OptRecordsManagementPage api={api} text={auditText} locale={locale} />
         : pathname === '/admin/themes'
-          ? <ThemesPage api={api} locale={locale} />
+          ? <ThemesPage key={routeKey} search={search} onUrlChange={rememberQueryUrl} api={api} locale={locale} />
         : pathname === '/admin/plugins'
-          ? <PluginsPage api={api} locale={locale} />
+          ? <PluginsPage key={routeKey} search={search} onUrlChange={rememberQueryUrl} api={api} locale={locale} />
         : pathname === '/admin/cluster'
           ? <ClusterPage api={api} locale={locale} />
         : pathname === '/admin/auth-logs'

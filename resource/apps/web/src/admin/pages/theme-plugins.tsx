@@ -11,46 +11,71 @@ import { AdminPage } from '../components/admin-page'
 import { useAdminPageReady } from '../page-ready'
 import { Fields } from './theme-settings'
 
-export default function PluginsPage({ api, locale }: { api: GooseAdminApi; locale: AuthLocale }) {
+export default function PluginsPage({ api, locale, search = window.location.search, onUrlChange }: { search?: string; onUrlChange?: (url: string) => void; api: GooseAdminApi; locale: AuthLocale }) {
   const t = createAdminText(locale)
   const [catalog, setCatalog] = useState<ThemeCatalog>()
-  const [selection, setSelection] = useState('')
+  const [selection, setSelection] = useState(() => new URLSearchParams(search).get('digest') ?? '')
+  const [focusSlot, setFocusSlot] = useState(() => new URLSearchParams(search).get('slot'))
+  const [retry, setRetry] = useState(0)
+  function choose(value: string) {
+    setView(undefined)
+    setError('')
+    setFocusSlot(null)
+    setSelection(value)
+    const path = '/admin/plugins?' + new URLSearchParams({ digest: value })
+    window.history.replaceState(window.history.state, '', path)
+    onUrlChange?.(path)
+  }
   const [view, setView] = useState<PluginView>()
   const [edit, setEdit] = useState<PluginEdit>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [invalid, setInvalid] = useState('')
   const file = useRef<HTMLInputElement>(null)
-  useAdminPageReady(!view && !error, !view ? error : undefined)
+  useAdminPageReady(!view && !error)
   const failed = t('loadFailed')
+  const missing = t('themeMissing')
   const conflict = t('themeConflict')
   useEffect(() => {
     let disposed = false
     async function load() {
       const themes = await api.themes.list()
-      const target = selection === 'default' || themes.packages.some(p => p.digest === selection) ? selection : themes.active
+      if (disposed) return
+      setCatalog(themes)
+      if (selection && selection !== 'default' && !themes.packages.some(p => p.digest === selection)) {
+        setError(missing)
+        return
+      }
+      const target = selection || themes.active
       const next = await api.themes.plugins(target)
       if (disposed) return
       if (themes.generation !== next.generation) {
         setError(conflict)
         return
       }
-      setCatalog(themes)
       setView(next)
     }
     void load().catch(() => { if (!disposed) setError(failed) })
     return () => { disposed = true }
-  }, [api, selection, failed, conflict])
+  }, [api, selection, failed, conflict, missing, retry])
+  useEffect(() => {
+    if (view && focusSlot) document.getElementById('slot-' + focusSlot)?.scrollIntoView?.({ block: 'center' })
+  }, [view, focusSlot])
 
   const themes = [{ name: t('builtInTheme'), version: '', digest: 'default' }, ...(catalog?.packages ?? [])]
-  const theme = themes.find(p => p.digest === selection) ?? themes.find(p => p.digest === catalog?.active) ?? themes[0]
-  const digest = theme.digest
+  const theme = themes.find(p => p.digest === (selection || catalog?.active))
+  const digest = theme?.digest ?? ''
 
   const slots = view?.slots ?? []
   const plugins = view?.packages ?? []
   const selected = plugins.find(p => p.digest === edit?.plugin)
   const slot = slots.find(s => s.id === selected?.slot)
   const pending = plugins.filter(p => !slots.some(s => s.id === p.slot && s.contract === p.contract))
+  const active = digest === catalog?.active
+  const binding = edit && view?.config.bindings[edit.plugin]
+  const slotChanged = edit && slot && JSON.stringify(view?.config.slots[slot.id] ?? {}) !== JSON.stringify(edit.slotValues)
+  const occupant = plugins.find(p => p.digest !== edit?.plugin && (p.slot === slot?.id || p.id === selected?.id) && view?.config.bindings[p.digest]?.enabled)
+  const publish = active && (edit?.enabled || binding?.enabled || (slotChanged && occupant?.slot === slot?.id && occupant))
   function configure(p: ThemePlugin) {
     if (!view) return
     const binding = view.config.bindings[p.digest]
@@ -61,6 +86,7 @@ export default function PluginsPage({ api, locale }: { api: GooseAdminApi; local
   }
   function cancel() {
     if (busy) return
+    if (edit && (slotChanged || edit.enabled !== (binding?.enabled ?? false) || JSON.stringify(edit.values) !== JSON.stringify(binding?.values ?? {})) && !window.confirm(t('themeLeave'))) return
     setEdit(undefined)
     setError('')
   }
@@ -97,11 +123,13 @@ export default function PluginsPage({ api, locale }: { api: GooseAdminApi; local
       <h2 className="flex items-center gap-2 text-xl font-semibold">{t('plugins')} <Badge variant="secondary">Beta</Badge></h2>
       {catalog && <select className="h-9 min-w-0 max-w-full rounded-md border bg-background px-2 text-sm sm:ml-auto"
         aria-label={t('siteThemes')} value={digest} disabled={busy}
-        onChange={event => { setView(undefined); setError(''); setSelection(event.target.value) }}>
+        onChange={event => choose(event.target.value)}>
+        {!theme && <option value="" disabled>{t('themeChoose')}</option>}
         {themes.map(item => <option key={item.digest} value={item.digest}>
           {item.name} {item.version}{item.digest === catalog.active && ' · ' + t('currentTheme')}
         </option>)}
       </select>}
+      {theme && <a className="text-sm text-primary hover:underline" href={'/admin/themes?digest=' + digest}>{t('themeDetails')}</a>}
       {!!slots.length && <>
         <input ref={file} type="file" hidden accept=".zip" onChange={event => {
           const archive = event.target.files?.[0]
@@ -115,17 +143,27 @@ export default function PluginsPage({ api, locale }: { api: GooseAdminApi; local
     </header>
     {!!slots.length && <p className="text-sm text-muted-foreground">{t('pluginStage')}</p>}
     {!view && !error && <Spinner className="mx-auto my-8" />}
-    {!edit && error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {!edit && error && <div role="alert" className="flex items-center gap-2 text-sm text-destructive">{error}
+      <Button size="sm" variant="outline" onClick={() => { setView(undefined); setError(''); setRetry(v => v + 1) }}>{t('themeTryAgain')}</Button>
+    </div>}
+    {view && focusSlot && !slots.some(s => s.id === focusSlot) && <p role="alert">{t('pluginSlot')}</p>}
     {view && <fieldset disabled={busy} className="min-w-0 text-sm wrap-anywhere">
-      {!slots.length && <p className="border-t py-8 text-center text-muted-foreground">{t('pluginEmpty')}</p>}
+      {!slots.length && <section className="space-y-3 border-t py-8 text-center">
+        <p className="text-muted-foreground">{t('pluginEmpty')}</p>
+        <div className="flex flex-wrap justify-center gap-3">
+          {themes.filter(item => 'hasSlots' in item && item.hasSlots && item.digest !== digest).map(item =>
+            <Button key={item.digest} variant="outline" size="sm" onClick={() => choose(item.digest)}>{item.name} {item.version}</Button>)}
+          <a href="/admin/themes" className="self-center text-primary hover:underline">{t('siteThemes')}</a>
+        </div>
+      </section>}
       {slots.map(s => {
         const matches = plugins.filter(p => p.slot === s.id && p.contract === s.contract)
-        return <section key={s.id} className="space-y-2 border-t py-4">
-          <h3 className="font-semibold">{s.name} <code className="text-xs font-normal text-muted-foreground">{s.id} · v{s.contract}</code></h3>
-          {!matches.length && <p className="text-muted-foreground">{t('none')}</p>}
+        return <section key={s.id} id={'slot-' + s.id} className="space-y-2 border-t py-4" aria-current={focusSlot === s.id ? 'location' : undefined}>
+          <h3 className={focusSlot === s.id ? 'font-semibold text-primary' : 'font-semibold'}>{s.name} <code className="text-xs font-normal text-muted-foreground">{s.id} · v{s.contract}</code></h3>
+          {!matches.length && <p className="text-muted-foreground">{t('pluginNone')}</p>}
           {matches.map(p => <div key={p.digest} className="flex flex-wrap items-center gap-2 py-2">
             <div className="min-w-0 flex-1">{p.name} {p.version}<div className="text-xs text-muted-foreground">{p.id} · <code title={p.digest}>{p.digest.slice(0, 12)}</code></div></div>
-            <Badge variant="secondary">{t(view.config.bindings[p.digest]?.enabled ? 'active' : 'disabled')}</Badge>
+            <Badge variant="secondary">{t(view.config.bindings[p.digest]?.enabled ? active ? 'pluginEnabled' : 'pluginStaged' : 'pluginInactive')}</Badge>
             <Button size="sm" variant="outline" onClick={() => configure(p)}><Settings />{t('settings')}</Button>
           </div>)}
         </section>
@@ -136,7 +174,7 @@ export default function PluginsPage({ api, locale }: { api: GooseAdminApi; local
       </section>}
 
     </fieldset>}
-    {edit && selected && slot && <Dialog open onOpenChange={open => { if (!open) cancel() }}>
+    {theme && edit && selected && slot && <Dialog open onOpenChange={open => { if (!open) cancel() }}>
       <DialogContent className="flex max-h-[90dvh] min-w-0 flex-col sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="wrap-anywhere pr-6">{selected.name} {selected.version}</DialogTitle>
@@ -144,11 +182,13 @@ export default function PluginsPage({ api, locale }: { api: GooseAdminApi; local
         </DialogHeader>
         <fieldset disabled={busy} className="min-w-0 space-y-4 overflow-y-auto p-1 text-sm wrap-anywhere">
           <label className="flex items-center gap-2">
-            <input type="checkbox" className="size-4" checked={edit.enabled} onChange={e => setEdit({ ...edit, enabled: e.target.checked })} />
+            <input type="checkbox" className="size-4" disabled={!!occupant} checked={edit.enabled} onChange={e => setEdit({ ...edit, enabled: e.target.checked })} />
             {t('pluginEnable')}
           </label>
+          {occupant && <p className="text-muted-foreground">{t('pluginBusy')}: {occupant.name} {occupant.version}</p>}
           {!!slot.fields?.length && <section className="space-y-3 border-t pt-3">
             <h4 className="font-medium">{slot.name}</h4>
+            <p className="text-muted-foreground">{t('pluginShared')}</p>
             <Fields fields={slot.fields} values={edit.slotValues} prefix="slot." onChange={slotValues => setEdit({ ...edit, slotValues })} invalid={invalid} upload={upload} t={t} />
           </section>}
           {!!selected.fields?.length && <section className="space-y-3 border-t pt-3">
@@ -159,7 +199,7 @@ export default function PluginsPage({ api, locale }: { api: GooseAdminApi; local
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <DialogFooter>
           <Button variant="outline" disabled={busy} onClick={cancel}>{t('cancel')}</Button>
-          <Button disabled={busy} onClick={() => submit()}>{busy && <Spinner />}{t('save')}</Button>
+          <Button disabled={busy} onClick={() => submit()}>{busy && <Spinner />}{t(publish ? 'themePublish' : 'save')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>}
