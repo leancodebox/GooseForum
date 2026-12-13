@@ -1,9 +1,14 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import type { GooseAdminApi } from '@gooseforum/client'
 import PluginsPage from './theme-plugins'
 import ThemesPage from './themes-page'
+
+beforeAll(() => {
+  Object.defineProperty(HTMLElement.prototype, 'hasPointerCapture', { configurable: true, value: () => false })
+  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() })
+})
 
 afterEach(() => {
   cleanup()
@@ -32,7 +37,8 @@ it('groups releases and links a selected version to the declared slot', async ()
   expect((await screen.findByRole('alert')).textContent).toContain('web-1')
   expect(screen.getByRole('list', { name: '其他主题' }).children).toHaveLength(1)
   await user.click(screen.getAllByRole('button', { name: '主题详情' })[1])
-  await user.selectOptions(await screen.findByRole('combobox'), 'abc')
+  await user.click(await screen.findByRole('combobox'))
+  await user.click(await screen.findByRole('option', { name: '1.0.0' }))
   expect((await screen.findByRole('link', { name: 'Sidebar' })).getAttribute('href')).toBe('/admin/plugins?digest=abc&slot=aside')
 })
 
@@ -48,10 +54,12 @@ it('browses installed and built-in plugin slots without activating a theme', asy
   render(<PluginsPage api={api} locale="zh" />)
   await screen.findByText('Sidebar')
   const select = screen.getByRole('combobox')
-  await user.selectOptions(select, 'default')
+  await user.click(select)
+  await user.click(await screen.findByRole('option', { name: /内嵌主题/ }))
   await screen.findByText('此主题未开放插件点')
   expect(screen.queryByText('Sidebar')).toBeNull()
-  await user.selectOptions(select, 'abc')
+  await user.click(select)
+  await user.click(await screen.findByRole('option', { name: /Demo/ }))
   await screen.findByText('Sidebar')
   expect(plugins.mock.calls.flat()).toEqual(['abc', 'default', 'abc'])
   expect(change).not.toHaveBeenCalled()

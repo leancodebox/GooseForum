@@ -1,5 +1,6 @@
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@gooseforum/ui/components/select'
 import { useEffect, useState } from 'react'
-import { Info, Settings, Upload } from 'lucide-react'
+import { Info, Palette, Puzzle, Settings, Upload } from 'lucide-react'
 import type { GooseAdminApi, PluginEdit, PluginView, ThemeCatalog, ThemePlugin } from '@gooseforum/client'
 import { Badge } from '@gooseforum/ui/components/badge'
 import { Button } from '@gooseforum/ui/components/button'
@@ -123,20 +124,27 @@ export default function PluginsPage({ api, locale, search = window.location.sear
     } catch { setError(t('saveFailed')) } finally { setBusy(false) }
   }
   return <AdminPage className="min-w-0">
-    <header className="flex flex-wrap items-center gap-3">
+    <header className="flex flex-wrap items-center justify-between gap-3">
       <h2 className="flex items-center gap-2 text-xl font-semibold">{t('plugins')} <Badge variant="secondary">Beta</Badge></h2>
-      {catalog && <select className="h-9 min-w-0 max-w-full rounded-md border bg-background px-2 text-sm sm:ml-auto"
-        aria-label={t('siteThemes')} value={digest} disabled={busy}
-        onChange={event => choose(event.target.value)}>
-        {!theme && <option value="" disabled>{t('themeChoose')}</option>}
-        {themes.map(item => <option key={item.digest} value={item.digest}>
-          {item.name} {item.version}{item.digest === catalog.active && ' · ' + t('currentTheme')}
-        </option>)}
-      </select>}
-      {theme && <Button asChild size="sm" variant="outline">
-        <a href={'/admin/themes?digest=' + digest}><Info />{t('themeDetails')}</a>
-      </Button>}
-      {!!slots.length && <Button size="sm" disabled={busy} onClick={() => setInstalling(true)}><Upload />{t('pluginInstall')}</Button>}
+      {catalog && <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
+        <Select value={digest} disabled={busy} onValueChange={choose}>
+          <SelectTrigger size="sm" aria-label={t('siteThemes')} className="min-w-0 flex-[1_1_13rem] sm:w-64 sm:flex-none">
+            <SelectValue placeholder={t('themeChoose')} />
+          </SelectTrigger>
+          <SelectContent position="popper" align="start" className="w-[min(21rem,calc(100vw-2rem))] p-1 [&_[role=option]>span]:min-w-0 [&_[data-radix-select-viewport]>div]:!block">
+            {themes.map(item => <SelectItem key={item.digest} value={item.digest} textValue={item.name + ' ' + item.version}>
+              <span className="truncate" title={item.name}>{item.name}</span>
+              {item.version && <span className="shrink-0 text-xs text-muted-foreground">{item.version}</span>}
+              {item.digest === catalog.active && <Badge variant="secondary" className="gf-status-success">{t('currentTheme')}</Badge>}
+              {'hasSlots' in item && item.hasSlots && <span title={t('pluginSlots')}><Puzzle className="size-3.5 text-muted-foreground" aria-label={t('pluginSlots')} /></span>}
+            </SelectItem>)}
+          </SelectContent>
+        </Select>
+        {theme && <Button asChild size="sm" variant="outline">
+          <a href={'/admin/themes?digest=' + digest}><Info />{t('themeDetails')}</a>
+        </Button>}
+        {!!slots.length && <Button size="sm" disabled={busy} onClick={() => setInstalling(true)}><Upload />{t('pluginInstall')}</Button>}
+      </div>}
     </header>
     {!!slots.length && <p className="text-sm text-muted-foreground">{t('pluginStage')}</p>}
     {!view && !error && <Spinner className="mx-auto my-8" />}
@@ -147,11 +155,11 @@ export default function PluginsPage({ api, locale, search = window.location.sear
     {view && <fieldset disabled={busy} className="min-w-0 text-sm wrap-anywhere">
       {!slots.length && <section className="space-y-3 border-t py-8 text-center">
         <p className="text-muted-foreground">{t('pluginEmpty')}</p>
-        <div className="flex flex-wrap justify-center gap-3">
-          {themes.filter(item => 'hasSlots' in item && item.hasSlots && item.digest !== digest).map(item =>
-            <Button key={item.digest} variant="outline" size="sm" onClick={() => choose(item.digest)}>{item.name} {item.version}</Button>)}
+        <div className="flex flex-wrap items-center justify-center gap-2">
           <PackageGuide kind="plugin" locale={locale} docs={about?.links?.docs} />
-          <a href="/admin/themes" className="self-center text-primary hover:underline">{t('siteThemes')}</a>
+          <Button asChild size="sm" variant="outline">
+            <a href="/admin/themes"><Palette />{t('siteThemes')}</a>
+          </Button>
         </div>
       </section>}
       {slots.map(s => {

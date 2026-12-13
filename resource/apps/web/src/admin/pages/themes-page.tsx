@@ -1,3 +1,4 @@
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@gooseforum/ui/components/select'
 import { useEffect, useState } from 'react'
 import { ExternalLink, Info, Server, Puzzle, RefreshCw, RotateCcw, Settings, Trash2, Upload } from 'lucide-react'
 import { About, TechnicalInfo, builtinAbout } from './package-about'
@@ -182,13 +183,17 @@ export default function ThemesPage({ api, locale, search = window.location.searc
             <DialogTitle>{t('themeDetails')}</DialogTitle>
             <DialogDescription className="wrap-anywhere">{selected.name} {selected.version}</DialogDescription>
           </DialogHeader>
-          {selected !== builtin && <label className="grid min-w-0 gap-2 text-sm">{t('themeVersions')}
-            <select className="w-full min-w-0 rounded-md border bg-background p-2" value={selected.digest} onChange={event => inspect(event.target.value)}>
-              {groups.get(selected.id)?.map(v => <option key={v.digest} value={v.digest}>
-                {v.version}{v === active && ' · ' + t('currentTheme')}{v === previous && ' · ' + t('previousTheme')}
-              </option>)}
-            </select>
-          </label>}
+          {selected !== builtin && <div className="grid min-w-0 gap-2 text-sm">
+            {t('themeVersions')}
+            <Select value={selected.digest} onValueChange={inspect}>
+              <SelectTrigger aria-label={t('themeVersions')} className="w-full min-w-0"><SelectValue /></SelectTrigger>
+              <SelectContent position="popper" className="p-1">
+                {groups.get(selected.id)?.map(v => <SelectItem key={v.digest} value={v.digest}>
+                  {v.version}{v === active && ' · ' + t('currentTheme')}{v === previous && ' · ' + t('previousTheme')}
+                </SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>}
           <About info={selected === builtin ? builtinAbout : catalog.about?.[selected.digest]} t={t} full />
           {selected.invalidFields && <p className="text-destructive">{t('themeInvalid')}</p>}
           <SlotSummary key={selected.digest} api={api} theme={selected} generation={catalog.generation} locale={locale} />
