@@ -73,6 +73,8 @@ func Record(scope Scope, kind Kind) {
 	}
 	bus := currentBackend()
 	ctx := context.Background()
+	// A reader can see the new position before a subscriber is woken.
+	invalidateScope(scope)
 	if err := bus.Append(ctx, scope, kind); err != nil {
 		slog.Warn("append client event", "err", err)
 	}
@@ -94,8 +96,9 @@ type ring struct {
 type ringStore map[ScopeKind]*ringPool
 
 type ringPool struct {
-	mu       sync.Mutex
-	channels *ttlcache.Cache[Scope, *ring]
+	mu            sync.Mutex
+	reportVersion string
+	channels      *ttlcache.Cache[Scope, *ring]
 }
 
 func newRingStore() ringStore {
@@ -134,6 +137,9 @@ func (store ringStore) Append(ctx context.Context, scope Scope, kind Kind) error
 	r.slots[r.seq%uint64(len(r.slots))] = kind
 	r.seq++
 	m.channels.Set(scope, r, policy.ttl)
+	if scope.Kind == CategoryKind {
+		m.reportVersion = newReportVersion()
+	}
 	return nil
 }
 

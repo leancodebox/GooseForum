@@ -110,7 +110,7 @@ func PublishTopicReviewResult(topic *topics.Entity, post *posts.Entity, firstPub
 		if maxID, err := topics.PublicMaxID(); err != nil {
 			slog.Warn("read public maximum after topic publication", "err", err)
 		} else if maxID == topic.Id {
-			clientbroadcast.Publish(clientbroadcast.Site())
+			clientbroadcast.Record(clientbroadcast.Site(), clientbroadcast.PublicTopics)
 		}
 		eventbus.Publish(context.Background(), &TopicPublishedEvent{Topic: topic, FirstPost: post})
 		return

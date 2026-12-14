@@ -1,6 +1,7 @@
 package reports
 
 import (
+	"context"
 	"errors"
 	"time"
 
@@ -46,6 +47,24 @@ type CursorPageQuery struct {
 	Cursor, PageSize uint64
 }
 
+func withCategories(b *gorm.DB, ids []uint64) *gorm.DB {
+	return b.Where(`EXISTS (
+		SELECT 1 FROM topic_category_index idx
+		WHERE idx.topic_id = reports.topic_id
+			AND idx.category_id IN ?
+			AND idx.effective = ?
+	)`, ids, 1)
+}
+
+func HasOpenInCategories(ctx context.Context, ids []uint64) (bool, error) {
+	if len(ids) == 0 {
+		return false, nil
+	}
+	var one int
+	result := withCategories(builder().WithContext(ctx).Where(queryopt.Eq(fieldStatus, StatusOpen)), ids).Select("1").Limit(1).Scan(&one)
+	return one != 0, result.Error
+}
+
 func CursorPage(q CursorPageQuery) []Entity {
 	var list []Entity
 	q.PageSize = pageutil.DefaultPageSize(q.PageSize, uint64(20))
@@ -59,12 +78,7 @@ func CursorPage(q CursorPageQuery) []Entity {
 		b = b.Where(queryopt.Eq(fieldTargetType, q.TargetType))
 	}
 	if len(q.ScopeCategoryIDs) > 0 {
-		b = b.Where(`EXISTS (
-			SELECT 1 FROM topic_category_index idx
-			WHERE idx.topic_id = reports.topic_id
-				AND idx.category_id IN ?
-				AND idx.effective = ?
-		)`, q.ScopeCategoryIDs, 1)
+		b = withCategories(b, q.ScopeCategoryIDs)
 	}
 	if q.Cursor > 0 {
 		b = b.Where(queryopt.Lt("id", q.Cursor))

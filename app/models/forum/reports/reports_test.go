@@ -98,6 +98,15 @@ func TestCursorPageScopeCategoryIDsIncludesTopicsAndPosts(t *testing.T) {
 		{TargetType: TargetPost, TargetId: 200, TopicId: 20, ReporterId: 1, Status: StatusOpen},
 	})
 
+	for _, tc := range []struct {
+		ids  []uint64
+		want bool
+	}{{nil, false}, {[]uint64{5}, false}, {[]uint64{5, 3}, true}} {
+		found, err := HasOpenInCategories(t.Context(), tc.ids)
+		if err != nil || found != tc.want {
+			t.Fatal(tc.ids, found, err)
+		}
+	}
 	got := CursorPage(CursorPageQuery{
 		Status:           StatusOpen,
 		ScopeCategoryIDs: []uint64{3},

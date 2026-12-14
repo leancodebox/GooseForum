@@ -24,6 +24,9 @@ func (b *redisBackend) Append(ctx context.Context, scope Scope, kind Kind) error
 	_, err := b.client.TxPipelined(ctx, func(p redis.Pipeliner) error {
 		// Keep one extra anchor to validate a cursor at the retention boundary.
 		p.XAdd(ctx, &redis.XAddArgs{Stream: key, MaxLen: int64(policy.size + 1), Values: []any{"kind", int(kind)}})
+		if scope.Kind == CategoryKind {
+			p.Set(ctx, b.topic+":report-version", newReportVersion(), 0)
+		}
 		if policy.ttl > 0 {
 			p.Expire(ctx, key, policy.ttl)
 		}

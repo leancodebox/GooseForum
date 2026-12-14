@@ -10,6 +10,8 @@ import (
 )
 
 type Backend interface {
+	globalReportCursor(context.Context) (string, error)
+	categoryHeads(context.Context, []uint64) ([]string, error)
 	Append(context.Context, Scope, Kind) error
 	Read(context.Context, Scope, string) (Batch, error)
 	Publish(context.Context, Scope) error

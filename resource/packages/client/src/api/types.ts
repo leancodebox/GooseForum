@@ -223,6 +223,8 @@ export interface ImageUploadInitResult {
 }
 
 export interface SiteStatusPayload {
+  reportCursor?: string
+  siteCursor?: string
   publicMaxTopicId?: number
   deploymentId: string
   unread?: UnreadStatusPayload
@@ -235,13 +237,13 @@ export type SiteEvent =
   | { channel: 'me'; type: 'unread.changed'; data: Pick<SiteStatusPayload, 'unreadCursor' | 'unreadChanges'> & { unread: Partial<UnreadStatusPayload> } }
   | { channel: 'site'; type: 'status.snapshot'; data: Omit<SiteStatusPayload, 'unread'> & { unread?: Partial<UnreadStatusPayload> } }
   | { channel: 'me'; type: 'notifications.changed'; data: { notifications: boolean } }
-  | { channel: 'me'; type: 'moderation.changed'; data: { moderationReports: boolean } }
-  | { channel: 'site'; type: 'topics.publicMaxChanged'; data: { publicMaxTopicId: number } }
+  | { channel: 'me'; type: 'moderation.changed'; data: { moderationReports: boolean; reportCursor?: string } }
+  | { channel: 'site'; type: 'topics.publicMaxChanged'; data: { publicMaxTopicId: number; siteCursor?: string } }
 
 export type SiteEventsPayload = SiteEvent[]
 
 export interface GooseSiteApi {
-  events(notifications?: boolean, signal?: AbortSignal, known?: { unreadCursor?: string; publicMaxTopicId?: number; moderationReports?: boolean; viewerId?: number }): Promise<SiteEventsPayload>
+  events(notifications?: boolean, signal?: AbortSignal, known?: { reportCursor?: string; siteCursor?: string; unreadCursor?: string; publicMaxTopicId?: number; moderationReports?: boolean; viewerId?: number }): Promise<SiteEventsPayload>
   status(signal?: AbortSignal): Promise<SiteStatusPayload>
  attachments: { policy(): Promise<AttachmentPolicy>; upload(file: File): Promise<AttachmentInfo>; cancel(id: number): Promise<boolean> }
   accessGroups: {

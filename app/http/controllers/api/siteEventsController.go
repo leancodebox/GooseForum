@@ -18,6 +18,8 @@ import (
 )
 
 type SiteEventsQuery struct {
+	ReportCursor  string  `form:"reportCursor" binding:"max=32"`
+	SiteCursor    string  `form:"siteCursor" binding:"max=64"`
 	Cursor        string  `form:"unreadCursor" binding:"max=64"`
 	ViewerID      *uint64 `form:"viewerId"`
 	Notifications *bool   `form:"notifications"`
@@ -74,7 +76,7 @@ func (stream SiteEventsController) GetSiteEvents(c *gin.Context) {
 		}
 		c.Header("X-Goose-Event-Viewer", strconv.FormatUint(userID, 10))
 	}
-	if q.PublicMax != nil || (userID != 0 && (q.Notifications != nil || q.Reports != nil)) {
+	if q.SiteCursor != "" || q.PublicMax != nil || (userID != 0 && (q.Notifications != nil || q.Reports != nil || q.ReportCursor != "")) {
 		event, err := stream.waitForSiteEvent(ctx, userID, q)
 		if ctx.Err() != nil {
 			return
@@ -88,12 +90,16 @@ func (stream SiteEventsController) GetSiteEvents(c *gin.Context) {
 			return
 		}
 		if event != nil {
-			c.JSON(http.StatusOK, []any{event})
+			c.JSON(http.StatusOK, event)
 			return
 		}
 	}
 
-	result := publicSiteStatus()
+	result := publicSiteStatus(ctx)
+	if q.SiteCursor != "" && result["siteCursor"] == nil {
+		c.Status(http.StatusInternalServerError)
+		return
+	}
 	if err := addUnreadSnapshot(ctx, result, userID, q.Cursor, q.Notifications == nil || q.Cursor != ""); err != nil {
 		c.Status(http.StatusInternalServerError)
 		return
@@ -106,28 +112,58 @@ func notificationMessage(value bool) clientMessage[notificationDot] {
 }
 
 // Timeout falls through to the normal snapshot to reconcile missed broadcasts.
-func (stream SiteEventsController) waitForSiteEvent(ctx context.Context, userID uint64, q SiteEventsQuery) (any, error) {
+func (stream SiteEventsController) waitForSiteEvent(ctx context.Context, userID uint64, q SiteEventsQuery) ([]any, error) {
 	select {
 	case <-stream.Stopping:
 		return nil, errEventsStopping
 	default:
 	}
-	scopes, err := scopedEventSubscriptions(ctx, userID, q)
+	// Cursor and legacy fields can coexist during rolling upgrades.
+	if q.SiteCursor != "" {
+		q.PublicMax = nil
+	}
+	if q.Cursor != "" {
+		q.Notifications = nil
+	}
+	if q.ReportCursor != "" {
+		q.Reports = nil
+	}
+	resolve := func() (accesscontrol.Snapshot, error) {
+		if userID == 0 || (q.Cursor == "" && q.ReportCursor == "" && q.Notifications == nil && q.Reports == nil) {
+			return accesscontrol.Snapshot{}, nil
+		}
+		return accesscontrol.ResolveForSiteStatus(ctx, userID)
+	}
+	snapshot, err := resolve()
 	if err != nil {
 		return nil, err
 	}
 	// Subscribe before reading state so a change during the read can wake this poll.
-	wake, unsubscribe := clientbroadcast.Subscribe(scopes...)
+	wake, unsubscribe := clientbroadcast.Subscribe(scopedEventSubscriptions(snapshot, userID, q)...)
 	defer unsubscribe()
 	deadline := time.NewTimer(25 * time.Second)
 	defer deadline.Stop()
 	for {
 		var siteChanged <-chan struct{}
-		if q.PublicMax != nil {
+		if q.SiteCursor != "" || q.PublicMax != nil {
 			siteChanged = clientbroadcast.SiteChanged()
 		}
-		// Read history after subscribing. A changed or expired cursor requires
-		// a fresh snapshot even when both dots are unchanged.
+		// Coalesce public invalidations into the latest visible maximum.
+		// Personal changes still replay individually in the same response.
+		var events []any
+		if q.SiteCursor != "" {
+			batch, err := clientbroadcast.Read(ctx, clientbroadcast.Site(), q.SiteCursor)
+			if err != nil || batch.Reset {
+				return nil, err
+			}
+			if len(batch.Changes) != 0 {
+				id, err := hotdataserve.PublicTopicMaxID()
+				if err != nil {
+					return nil, err
+				}
+				events = append(events, clientMessage[component.DataMap]{"site", "topics.publicMaxChanged", component.DataMap{"siteCursor": batch.Cursor, "publicMaxTopicId": id}})
+			}
+		}
 		if userID != 0 && q.Cursor != "" {
 			batch, err := clientbroadcast.Read(ctx, clientbroadcast.User(userID), q.Cursor)
 			if err != nil {
@@ -137,12 +173,22 @@ func (stream SiteEventsController) waitForSiteEvent(ctx context.Context, userID 
 				return nil, nil
 			}
 			if len(batch.Changes) > 0 {
-				return unreadDelta(ctx, userID, batch)
+				delta, err := unreadDelta(ctx, userID, batch, snapshot)
+				if err != nil {
+					return nil, err
+				}
+				events = append(events, delta)
 			}
 		}
-		event, err := currentSiteEvent(ctx, userID, q)
-		if event != nil || err != nil {
-			return event, err
+		event, err := currentSiteEvent(ctx, userID, q, snapshot)
+		if err != nil {
+			return nil, err
+		}
+		if event != nil {
+			events = append(events, event)
+		}
+		if len(events) > 0 {
+			return events, nil
 		}
 		select {
 		case <-stream.Stopping:
@@ -150,14 +196,26 @@ func (stream SiteEventsController) waitForSiteEvent(ctx context.Context, userID 
 		case <-ctx.Done():
 			return nil, ctx.Err()
 		case <-deadline.C:
-			return reconcileSiteEventTimeout(ctx, userID, q)
+			if q.PublicMax == nil && q.Notifications == nil && q.Reports == nil {
+				return []any{}, nil
+			}
+			event, err := reconcileSiteEventTimeout(ctx, userID, q)
+			if event == nil || err != nil {
+				return nil, err
+			}
+			return []any{event}, nil
 		case <-wake:
 		case <-siteChanged:
+		}
+		// Never reuse a permission snapshot across a wait.
+		snapshot, err = resolve()
+		if err != nil {
+			return nil, err
 		}
 	}
 }
 
-func unreadDelta(ctx context.Context, userID uint64, batch clientbroadcast.Batch) (any, error) {
+func unreadDelta(ctx context.Context, userID uint64, batch clientbroadcast.Batch, snapshot accesscontrol.Snapshot) (any, error) {
 	unread := component.DataMap{}
 	for _, change := range batch.Changes {
 		key := change.Kind.String()
@@ -166,10 +224,6 @@ func unreadDelta(ctx context.Context, userID uint64, batch clientbroadcast.Batch
 		}
 		switch change.Kind {
 		case clientbroadcast.Notifications:
-			snapshot, err := accesscontrol.ResolveForSiteStatus(ctx, userID)
-			if err != nil {
-				return nil, err
-			}
 			dot, err := unreadservice.NotificationDot(ctx, userID, snapshot.ReadableCategoryIDs(), !snapshot.HasGlobalManage())
 			if err != nil {
 				return nil, err
@@ -186,17 +240,13 @@ func unreadDelta(ctx context.Context, userID uint64, batch clientbroadcast.Batch
 	return clientMessage[component.DataMap]{"me", "unread.changed", component.DataMap{"unread": unread, "unreadCursor": batch.Cursor, "unreadChanges": batch.Changes}}, nil
 }
 
-func scopedEventSubscriptions(ctx context.Context, userID uint64, q SiteEventsQuery) ([]clientbroadcast.Scope, error) {
+func scopedEventSubscriptions(snapshot accesscontrol.Snapshot, userID uint64, q SiteEventsQuery) []clientbroadcast.Scope {
 	var scopes []clientbroadcast.Scope
 	if userID != 0 {
 		if q.Notifications != nil || q.Cursor != "" {
 			scopes = append(scopes, clientbroadcast.User(userID))
 		}
-		if q.Reports != nil {
-			snapshot, err := accesscontrol.ResolveForSiteStatus(ctx, userID)
-			if err != nil {
-				return nil, err
-			}
+		if q.Reports != nil || q.ReportCursor != "" {
 			if snapshot.HasGlobalManage() {
 				scopes = append(scopes, clientbroadcast.AllCategories())
 			} else {
@@ -204,10 +254,10 @@ func scopedEventSubscriptions(ctx context.Context, userID uint64, q SiteEventsQu
 			}
 		}
 	}
-	return scopes, nil
+	return scopes
 }
 
-func currentSiteEvent(ctx context.Context, userID uint64, q SiteEventsQuery) (any, error) {
+func currentSiteEvent(ctx context.Context, userID uint64, q SiteEventsQuery, snapshot accesscontrol.Snapshot) (any, error) {
 	if q.PublicMax != nil {
 		id, err := hotdataserve.PublicTopicMaxID()
 		if err != nil {
@@ -218,11 +268,6 @@ func currentSiteEvent(ctx context.Context, userID uint64, q SiteEventsQuery) (an
 		}
 	}
 	if userID != 0 {
-		// Current permissions decide delivery even if permissions changed while waiting.
-		snapshot, err := accesscontrol.ResolveForSiteStatus(ctx, userID)
-		if err != nil {
-			return nil, err
-		}
 		if q.Notifications != nil {
 			dot, err := unreadservice.NotificationDot(ctx, userID, snapshot.ReadableCategoryIDs(), !snapshot.HasGlobalManage())
 			if err != nil {
@@ -232,7 +277,15 @@ func currentSiteEvent(ctx context.Context, userID uint64, q SiteEventsQuery) (an
 				return notificationMessage(dot), nil
 			}
 		}
-		if q.Reports != nil {
+		if q.ReportCursor != "" {
+			head, open, err := moderationservice.ReportState(ctx, snapshot.HasGlobalManage(), snapshot.ManageableCategoryIDs(), q.ReportCursor)
+			if err != nil {
+				return nil, err
+			}
+			if head != q.ReportCursor {
+				return clientMessage[component.DataMap]{"me", "moderation.changed", component.DataMap{"moderationReports": open, "reportCursor": head}}, nil
+			}
+		} else if q.Reports != nil {
 			open := moderationservice.HasOpenReportsForScope(snapshot.HasGlobalManage(), snapshot.ManageableCategoryIDs())
 			if open != *q.Reports {
 				return clientMessage[component.DataMap]{"me", "moderation.changed", component.DataMap{"moderationReports": open}}, nil

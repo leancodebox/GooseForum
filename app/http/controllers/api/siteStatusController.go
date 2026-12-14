@@ -24,7 +24,7 @@ type siteUnreadState struct {
 
 func GetSiteStatus(req component.BetterRequest[struct{}]) component.Response {
 	req.GinContext.Header("Cache-Control", "private, no-store")
-	result := publicSiteStatus()
+	result := publicSiteStatus(req.GinContext.Request.Context())
 	if err := addUnreadSnapshot(req.GinContext.Request.Context(), result, req.UserId, "", true); err != nil {
 		return component.FailResponseCode(component.MessageOperationFailed, nil)
 	}
@@ -40,7 +40,7 @@ func addUnreadSnapshot(ctx context.Context, result component.DataMap, userID uin
 	if err != nil {
 		return err
 	}
-	unread, err := siteUnreadStatus(ctx, userID)
+	unread, err := siteUnreadStatus(ctx, userID, result)
 	if err != nil {
 		return err
 	}
@@ -58,15 +58,19 @@ func addUnreadSnapshot(ctx context.Context, result component.DataMap, userID uin
 	return nil
 }
 
-func publicSiteStatus() component.DataMap {
+func publicSiteStatus(ctx context.Context) component.DataMap {
 	result := component.DataMap{"deploymentId": resource.DeploymentID()}
+	position, err := clientbroadcast.Read(ctx, clientbroadcast.Site(), "")
 	if id, err := hotdataserve.PublicTopicMaxID(); err == nil {
 		result["publicMaxTopicId"] = id
+	}
+	if _, ok := result["publicMaxTopicId"]; ok && err == nil {
+		result["siteCursor"] = position.Cursor
 	}
 	return result
 }
 
-func siteUnreadStatus(ctx context.Context, userID uint64) (*siteUnreadState, error) {
+func siteUnreadStatus(ctx context.Context, userID uint64, result component.DataMap) (*siteUnreadState, error) {
 	snapshot, err := accesscontrol.ResolveForSiteStatus(ctx, userID)
 	if err != nil {
 		return nil, err
@@ -75,11 +79,16 @@ func siteUnreadStatus(ctx context.Context, userID uint64) (*siteUnreadState, err
 	if err != nil {
 		return nil, err
 	}
+	head, open, err := moderationservice.ReportState(ctx, snapshot.HasGlobalManage(), snapshot.ManageableCategoryIDs(), "")
+	if err != nil {
+		return nil, err
+	}
+	result["reportCursor"] = head
 	return &siteUnreadState{
 		Notifications: status.Notifications,
 		otherUnreadState: otherUnreadState{
 			Messages:          status.Messages,
-			ModerationReports: moderationservice.HasOpenReportsForScope(snapshot.HasGlobalManage(), snapshot.ManageableCategoryIDs()),
+			ModerationReports: open,
 		},
 	}, nil
 }

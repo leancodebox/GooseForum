@@ -32,6 +32,49 @@ it('replays changes and advances the cursor even when the dot is unchanged', asy
   }
 })
 
+it('advances site and personal positions independently in one poll', async () => {
+  const initial = { deploymentId: 'old', publicMaxTopicId: 10, siteCursor: 's1', unreadCursor: 'u1', unread: { notifications: false } }
+  const events = vi.fn()
+    .mockResolvedValueOnce(snapshot(initial))
+    .mockResolvedValueOnce([
+      { channel: 'site', type: 'topics.publicMaxChanged', data: { siteCursor: 's2', publicMaxTopicId: 11 } },
+      { channel: 'me', type: 'unread.changed', data: { unreadCursor: 'u2', unread: { notifications: true } } },
+    ])
+    .mockResolvedValueOnce([{ channel: 'site', type: 'topics.publicMaxChanged', data: { siteCursor: 's3', publicMaxTopicId: 12 } }])
+    .mockResolvedValue([])
+  render(<SiteStatusNotice api={apiFor(() => initial, events)} />)
+  await flush()
+  await act(async () => { await vi.advanceTimersByTimeAsync(310) })
+  expect(events.mock.calls[1][2]).toMatchObject({ siteCursor: 's1', unreadCursor: 'u1' })
+  expect(events.mock.calls[2][2]).toMatchObject({ siteCursor: 's2', unreadCursor: 'u2' })
+  expect(events.mock.calls[3][2]).toMatchObject({ siteCursor: 's3', unreadCursor: 'u2' })
+})
+
+it('advances only the report cursor when the report dot stays on', async () => {
+  const initial = { deploymentId: 'old', publicMaxTopicId: 10, reportCursor: 'r1', siteCursor: 's', unreadCursor: 'u', unread: { moderationReports: true } }
+  const events = vi.fn().mockResolvedValueOnce(snapshot(initial))
+    .mockResolvedValueOnce([{ channel: 'me', type: 'moderation.changed', data: { moderationReports: true, reportCursor: 'r2' } }])
+    .mockResolvedValue([])
+  render(<SiteStatusNotice api={apiFor(() => initial, events)} />)
+  await flush()
+  await act(async () => { await vi.advanceTimersByTimeAsync(210) })
+  expect(events.mock.calls[0][0]).toBeUndefined()
+  expect(events.mock.calls[0][2]).toEqual({ reportCursor: 'r1', siteCursor: 's', unreadCursor: 'u' })
+  expect(events.mock.calls[1][2]).toMatchObject({ reportCursor: 'r1', siteCursor: 's', unreadCursor: 'u' })
+  expect(events.mock.calls[2][2]).toMatchObject({ reportCursor: 'r2', siteCursor: 's', unreadCursor: 'u' })
+})
+
+it('keeps polling after empty timeouts and calibrates separately', async () => {
+  const initial = { deploymentId: 'old', publicMaxTopicId: 10, siteCursor: 'site' }
+  const events = vi.fn().mockImplementation(() => new Promise(resolve => setTimeout(() => resolve([]), 25_000)))
+  render(<SiteStatusNotice api={apiFor(() => initial, events)} />)
+  await flush()
+  await act(async () => { await vi.advanceTimersByTimeAsync(75_400) })
+  expect(events.mock.calls.map(call => call[2])).toEqual([
+    { siteCursor: 'site' }, { siteCursor: 'site' }, { siteCursor: 'site' }, undefined,
+  ])
+})
+
 it('recovers a follower gap using its own cursor', async () => {
   const original = Object.getOwnPropertyDescriptor(navigator, 'locks')
   Object.defineProperty(navigator, 'locks', { configurable: true, value: { request: () => new Promise(() => {}) } })

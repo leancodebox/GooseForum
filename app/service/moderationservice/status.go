@@ -3,6 +3,7 @@ package moderationservice
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"strconv"
 	"time"
 
@@ -30,15 +31,44 @@ func HasOpenReports(userID uint64) bool {
 }
 
 func HasOpenReportsForScope(global bool, categoryIDs []uint64) bool {
-	if global {
-		categoryIDs = allCategoryIDs()
+	if !global && len(categoryIDs) == 1 {
+		return hasOpenReport(cacheKeyCategory(categoryIDs[0]), categoryIDs)
 	}
-	for _, categoryID := range categoryIDs {
-		if hasOpenReport(cacheKeyCategory(categoryID), []uint64{categoryID}) {
-			return true
+	open, err := readOpenReports(context.Background(), global, categoryIDs)
+	if err != nil {
+		slog.Error("load scoped reports", "err", err)
+	}
+	return open
+}
+
+// A matching cursor needs no report SQL. Snapshots and changed scopes
+// read current state directly, even if the invalidation signal was missed.
+func ReportState(ctx context.Context, global bool, ids []uint64, after string) (string, bool, error) {
+	var head string
+	var err error
+	if global {
+		head, err = clientbroadcast.GlobalReportCursor(ctx)
+	} else {
+		head, err = clientbroadcast.CategoryCursor(ctx, ids)
+	}
+	if err != nil || head == after {
+		return head, false, err
+	}
+	open, err := readOpenReports(ctx, global, ids)
+	return head, open, err
+}
+
+func readOpenReports(ctx context.Context, global bool, ids []uint64) (bool, error) {
+	if global {
+		ids = allCategoryIDs()
+	}
+	for group := range slices.Chunk(ids, 500) {
+		open, err := reports.HasOpenInCategories(ctx, group)
+		if err != nil || open {
+			return open, err
 		}
 	}
-	return false
+	return false, nil
 }
 
 func init() {
@@ -48,18 +78,13 @@ func init() {
 func InvalidateTopic(topicID uint64) {
 	topic := topics.GetSimple(topicID)
 	for _, categoryID := range topic.CategoryIds {
-		clientbroadcast.Publish(clientbroadcast.Category(categoryID))
+		clientbroadcast.Record(clientbroadcast.Category(categoryID), clientbroadcast.Reports)
 	}
 }
 
 func hasOpenReport(key string, categoryIDs []uint64) bool {
-	value, err := statusCache.GetOrLoad(context.Background(), key, statusTTL, func(context.Context) (bool, error) {
-		rows := reports.CursorPage(reports.CursorPageQuery{
-			Status:           reports.StatusOpen,
-			ScopeCategoryIDs: categoryIDs,
-			PageSize:         1,
-		})
-		return len(rows) > 0, nil
+	value, err := statusCache.GetOrLoad(context.Background(), key, statusTTL, func(ctx context.Context) (bool, error) {
+		return readOpenReports(ctx, false, categoryIDs)
 	})
 	if err != nil {
 		slog.Error("cache load failed", "cache", "statusCache", "err", err)

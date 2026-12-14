@@ -96,6 +96,7 @@ func Publish(scope Scope) {
 	if !scope.valid() {
 		return
 	}
+	invalidateScope(scope)
 	configMu.RLock()
 	bus := backend
 	configMu.RUnlock()
@@ -159,13 +160,16 @@ func compactSubscriptions[K comparable, V any](entries map[K]V, peak int) (map[K
 	return smaller, size
 }
 
-func deliver(scope Scope) {
+func invalidateScope(scope Scope) {
 	configMu.RLock()
 	invalidate := invalidators[scope.Kind]
 	configMu.RUnlock()
 	if invalidate != nil {
 		invalidate(scope.ID)
 	}
+}
+
+func deliver(scope Scope) {
 	if scope.Kind == SiteKind {
 		siteSignal.Lock()
 		previous := siteSignal.next

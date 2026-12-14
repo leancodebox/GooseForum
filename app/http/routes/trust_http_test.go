@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/leancodebox/GooseForum/app/bundles/clientbroadcast"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/db4fileconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/markdownext"
@@ -488,7 +489,8 @@ func TestTrustHTTPContract(t *testing.T) {
 			}()
 			return done
 		}
-		authorized, ordinary := poll(memberToken, "false"), poll(token, "false")
+		position := request(t, "GET", "/api/forum/status", memberToken, nil, 200, "")["result"].(map[string]any)["reportCursor"].(string)
+		authorized, ordinary := poll(memberToken, "false&reportCursor="+position), poll(token, "false&reportCursor=0")
 		select {
 		case <-authorized:
 			t.Fatal("moderator returned before report")
@@ -513,8 +515,21 @@ func TestTrustHTTPContract(t *testing.T) {
 			t.Fatalf("ordinary viewer received %v", result)
 		case <-time.After(100 * time.Millisecond):
 		}
+		// The dot stayed on while disconnected. A new report position still needs delivery.
+		last := request(t, "GET", "/api/forum/status", memberToken, nil, 200, "")["result"].(map[string]any)["reportCursor"].(string)
+		moderationservice.InvalidateTopic(topic.Id)
+		select {
+		case event := <-poll(memberToken, "true&reportCursor="+last):
+			data := event["data"].(map[string]any)
+			if data["moderationReports"] != true || data["reportCursor"] == last {
+				t.Fatalf("missing report replay: %v", data)
+			}
+			last = data["reportCursor"].(string)
+		case <-time.After(3 * time.Second):
+			t.Fatal("missing report replay")
+		}
 		// A connection that previously saw the report must clear its dot after losing access.
-		recheck := poll(memberToken, "true")
+		recheck := poll(memberToken, "true&reportCursor="+last)
 		select {
 		case result := <-recheck:
 			t.Fatalf("unexpected change before revocation: %v", result)
@@ -648,6 +663,40 @@ func TestTrustHTTPContract(t *testing.T) {
 			if !ok || len(changes) != 2 || data["unreadCursor"] != changes[1].(map[string]any)["id"] || data["unread"].(map[string]any)["notifications"] != false {
 				t.Fatalf("missing replay after unchanged dot: %v", data)
 			}
+		}
+	})
+	t.Run("site-and-personal-cursors", func(t *testing.T) {
+		base := request(t, "GET", "/api/forum/status", memberToken, nil, 200, "")["result"].(map[string]any)
+		site := base["siteCursor"].(string)
+		personal := base["unreadCursor"].(string)
+		clientbroadcast.Record(clientbroadcast.Site(), clientbroadcast.PublicTopics)
+		clientbroadcast.Record(clientbroadcast.Site(), clientbroadcast.PublicTopics)
+		clientbroadcast.Record(clientbroadcast.User(member.Id), clientbroadcast.Messages)
+		poll := func(token, cursor string) []map[string]any {
+			t.Helper()
+			req := httptest.NewRequest("GET", "/api/forum/events?siteCursor="+cursor+"&unreadCursor="+personal, nil)
+			if token != "" {
+				req.Header.Set("Authorization", "Bearer "+token)
+			}
+			w := httptest.NewRecorder()
+			router.ServeHTTP(w, req)
+			var events []map[string]any
+			if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &events) != nil {
+				t.Fatal(w.Code, w.Body.String())
+			}
+			return events
+		}
+		guest := poll("", site)
+		if len(guest) != 1 || guest[0]["type"] != "topics.publicMaxChanged" {
+			t.Fatal(guest)
+		}
+		head := guest[0]["data"].(map[string]any)["siteCursor"]
+		both := poll(memberToken, site)
+		if head == nil || head == site || len(both) != 2 || both[0]["data"].(map[string]any)["siteCursor"] != head || both[1]["type"] != "unread.changed" {
+			t.Fatal(both)
+		}
+		if reset := poll("", "expired"); len(reset) != 1 || reset[0]["type"] != "status.snapshot" || reset[0]["data"].(map[string]any)["siteCursor"] != head {
+			t.Fatal(reset)
 		}
 	})
 	t.Run("unified-status-preserves-unread", func(t *testing.T) {

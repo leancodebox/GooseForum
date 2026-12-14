@@ -34,6 +34,8 @@ export function SiteStatusNotice({ api, initialDeployment, viewerId, admin = fal
     const now = () => performance.timeOrigin + performance.now()
     let initialized = false
     let unreadCursor: string | undefined
+    let siteCursor: string | undefined
+    let reportCursor: string | undefined
     let catchUp = false
     let notifications: boolean | undefined
     let publicMaxTopicId: number | undefined
@@ -57,12 +59,16 @@ export function SiteStatusNotice({ api, initialDeployment, viewerId, admin = fal
           case 'unread.changed':
           case 'status.snapshot': {
             if (event.type === 'status.snapshot') {
+              if (acceptUnread && event.data.unread) reportCursor = event.data.reportCursor
               const { deploymentId, publicMaxTopicId: maximum } = event.data
               if (deploymentId) {
                 baseline ??= deploymentId
                 if (deploymentId !== baseline) setAvailable(deploymentId)
               }
-              if (typeof maximum === 'number') publicMaxTopicId = maximum
+              if (typeof maximum === 'number') {
+                publicMaxTopicId = maximum
+                siteCursor = event.data.siteCursor ?? siteCursor
+              }
             }
             if (acceptUnread && event.data.unread && event.data.unreadCursor) {
               if (event.data.unreadChanges?.length && unreadCursor !== event.data.unreadCursor) {
@@ -76,9 +82,14 @@ export function SiteStatusNotice({ api, initialDeployment, viewerId, admin = fal
           }
           case 'topics.publicMaxChanged':
             publicMaxTopicId = event.data.publicMaxTopicId
+            siteCursor = event.data.siteCursor ?? siteCursor
+            break
+          case 'moderation.changed':
+            if (acceptUnread) reportCursor = event.data.reportCursor
+            unread.moderationReports = event.data.moderationReports
+            receivedUpdate = true
             break
           case 'notifications.changed':
-          case 'moderation.changed':
             Object.assign(unread, event.data)
             receivedUpdate = true
             break
@@ -125,19 +136,20 @@ export function SiteStatusNotice({ api, initialDeployment, viewerId, admin = fal
         const calibrate = recovering || Date.now() >= nextSnapshot
         const events = initializing
           ? [{ channel: 'site' as const, type: 'status.snapshot' as const, data: await api.status(controller.signal) }]
-          : await api.events(calibrate ? undefined : notifications, controller.signal, calibrate && !sharing && !unreadCursor ? undefined : {
+          : await api.events(calibrate || unreadCursor ? undefined : notifications, controller.signal, calibrate && !sharing && !unreadCursor ? undefined : {
               ...(unreadCursor ? { unreadCursor } : undefined),
-              ...(calibrate ? undefined : { publicMaxTopicId, moderationReports }),
+              ...(calibrate ? undefined : siteCursor ? { siteCursor } : { publicMaxTopicId }),
+              ...(calibrate ? undefined : reportCursor ? { reportCursor } : { moderationReports }),
               ...(sharing ? { viewerId } : undefined),
             })
         if (stopped || controller.signal.aborted) return
         initialized = true
         retryWindow = 3_000
-        if (!initializing && events.some(event => event.type === 'status.snapshot')) nextSnapshot = Date.now() + 25_000
+        if (events.some(event => event.type === 'status.snapshot')) nextSnapshot = Date.now() + 60_000
         const acceptUnread = generation === unreadGeneration
         if (recovering && !acceptUnread) catchUp = true
         const receivedUpdate = applyEvents(events, acceptUnread)
-        if (!initializing && !recovering) sharing?.publish({ startedAt, events, fromCursor })
+        if (!initializing && !recovering && events.length) sharing?.publish({ startedAt, events, fromCursor })
         delay = initializing ? 0 : (receivedUpdate || publicMaxTopicId !== undefined) ? 100 : 30_000
       } catch {
         catchUp ||= recovering

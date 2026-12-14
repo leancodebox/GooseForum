@@ -56,6 +56,7 @@ func (b *redisBackend) handleMessage(msg *redis.Message) {
 	}
 	var wire envelope
 	if json.Unmarshal([]byte(msg.Payload), &wire) == nil && wire.Origin != "" && wire.Origin != b.origin && wire.Scope.valid() {
+		invalidateScope(wire.Scope)
 		b.receive(wire.Scope)
 	}
 }

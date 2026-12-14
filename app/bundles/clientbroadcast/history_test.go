@@ -79,6 +79,34 @@ func TestRingHistory(t *testing.T) {
 	b := NewMemory(func(Scope) {})
 	defer b.Close()
 	testReplay(t, b, b)
+	testGlobalReportVersion(t, b, b)
+}
+
+func testGlobalReportVersion(t *testing.T, a, b Backend) {
+	ctx := t.Context()
+	read := func() string {
+		head, err := b.globalReportCursor(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return head
+	}
+	if err := a.Append(ctx, Category(1), Reports); err != nil {
+		t.Fatal(err)
+	}
+	first := read()
+	if err := a.Append(ctx, User(1), Messages); err != nil {
+		t.Fatal(err)
+	}
+	if first == "" || read() != first {
+		t.Fatal("personal event changed report cursor")
+	}
+	if err := a.Append(ctx, Category(2), Reports); err != nil {
+		t.Fatal(err)
+	}
+	if read() == first {
+		t.Fatal("second category did not advance global cursor")
+	}
 }
 func TestStreamHistory(t *testing.T) {
 	_, opts := redistest.Probe(t)
@@ -89,10 +117,16 @@ func TestStreamHistory(t *testing.T) {
 		return &redisBackend{client: c, topic: prefix}
 	}
 	a, b := node(), node()
+	defer a.client.Del(t.Context(), a.topic+":report-version", a.stream(Category(2)))
 	defer a.client.Del(t.Context(), a.stream(User(1)))
 	testReplay(t, a, b)
 	defer a.client.Del(t.Context(), a.stream(Site()), a.stream(Category(1)))
 	testPublicRetention(t, a)
+	heads, err := b.categoryHeads(t.Context(), []uint64{2, 1, 3})
+	if err != nil || len(heads) != 3 || heads[0] != "" || heads[1] == "" || heads[2] != "" {
+		t.Fatalf("category positions: %v, err: %v", heads, err)
+	}
+	testGlobalReportVersion(t, a, b)
 	for scope, ttl := range map[Scope]time.Duration{Site(): -1, Category(1): 30 * time.Minute} {
 		got, err := a.client.TTL(t.Context(), a.stream(scope)).Result()
 		if err != nil || got > ttl || got < ttl-time.Second {
