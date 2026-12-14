@@ -31,22 +31,27 @@ func releaseHash(r themecatalog.Release) string {
 	return hash(r.SettingsJSON + "\n" + r.SlotsJSON)
 }
 
-func (s *snapshot) hasPluginAssets(r themecatalog.Release) bool {
+// ReleaseReady checks a pre-sampled node report without I/O under the publication lock.
+type ReleaseReady func(generation uint64, digest string, profiles bool, plugins []string) bool
+
+func (s *snapshot) checkAssets(r themecatalog.Release) ([]string, error) {
+	var required []string
 	if r.SlotsJSON == "" {
-		return true
+		return nil, nil
 	}
 	var slots map[string]publishedSlot
 	if json.Unmarshal([]byte(r.SlotsJSON), &slots) != nil {
-		return false
+		return nil, ErrInvalid
 	}
 	for _, slot := range slots {
 		for _, plugin := range slot.Plugins {
 			if !slices.Contains(s.status.PluginAssets, plugin.Digest) {
-				return false
+				return nil, ErrPluginPending
 			}
+			required = append(required, plugin.Digest)
 		}
 	}
-	return true
+	return required, nil
 }
 
 func (store *pluginStore) freeze(b *Bundle, r *themecatalog.Release) error {
@@ -123,9 +128,6 @@ func (s *snapshot) prepareSlots(b *Bundle, r *themecatalog.Release, u *themecata
 		u.Plugins = &themecatalog.Plugins{Theme: b.ID, Data: string(data)}
 	} else if err := store.freeze(b, r); err != nil {
 		return err
-	}
-	if !s.hasPluginAssets(*r) {
-		return ErrPluginPending
 	}
 	return nil
 }

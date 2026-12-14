@@ -166,6 +166,29 @@ func (v Overview) ThemeReady(generation uint64, digest string) bool {
 	return true
 }
 
+func (v Overview) ReleaseReady(generation uint64, digest string, profiles bool, plugins []string) bool {
+	if !v.ThemeReady(generation, digest) {
+		return false
+	}
+	if digest == sitebundle.Builtin || !profiles && len(plugins) == 0 {
+		return true
+	}
+	for _, node := range v.Nodes {
+		if node.State != "ready" {
+			continue
+		}
+		if node.Theme == nil || !node.Theme.Profiles {
+			return false
+		}
+		for _, plugin := range plugins {
+			if !node.Theme.PluginRuntime || !slices.Contains(node.Theme.PluginAssets, plugin) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 func (r *registry) snapshot(ctx context.Context) Overview {
 	r.mu.Lock()
 	local := r.local

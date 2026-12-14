@@ -154,17 +154,17 @@ func TestExamplePlugin(t *testing.T) {
 	}
 	gen := uint64(0)
 	edit := PluginEdit{Generation: &gen, Digest: b.Digest, Plugin: p.Digest, Enabled: true, SlotValues: Values{"compact": true}, Values: Values{"message": "hello"}}
-	if duplicate, err := m.commitPlugin(t.Context(), 0, edit, p, data); err != nil || duplicate.Generation != 0 || len(duplicate.Packages) != 1 {
+	if duplicate, err := m.commitPlugin(t.Context(), 0, edit, p, data, nil); err != nil || duplicate.Generation != 0 || len(duplicate.Packages) != 1 {
 		t.Fatalf("duplicate installation: %+v %v", duplicate, err)
 	}
-	saved, err := m.commitPlugin(t.Context(), 0, edit, Plugin{}, nil)
+	saved, err := m.commitPlugin(t.Context(), 0, edit, Plugin{}, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if saved.Generation != 1 || !saved.Config.Bindings[p.Digest].Enabled {
 		t.Fatal("wrong write response")
 	}
-	if _, err = m.commitPlugin(t.Context(), 0, edit, Plugin{}, nil); !errors.Is(err, themecatalog.ErrConflict) {
+	if _, err = m.commitPlugin(t.Context(), 0, edit, Plugin{}, nil, nil); !errors.Is(err, themecatalog.ErrConflict) {
 		t.Fatal("stale edit")
 	}
 	if err = m.reload(t.Context()); err != nil {
@@ -194,7 +194,7 @@ func TestExamplePlugin(t *testing.T) {
 		}
 	}
 	syncPeer()
-	if _, err := other.Check(1, "activate", b.Digest, nil); err != nil {
+	if _, err := other.Check(1, "activate", b.Digest, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	for _, asset := range append([]string{p.Entry}, p.Styles...) {
@@ -206,19 +206,43 @@ func TestExamplePlugin(t *testing.T) {
 	}
 	change := func(action, digest string) {
 		t.Helper()
-		if err := m.commit(t.Context(), 0, m.Overview().Generation, action, digest, nil, nil); err != nil {
+		if err := m.commit(t.Context(), 0, m.Overview().Generation, action, digest, nil, nil, nil); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := other.Check(other.Overview().Generation, "activate", Builtin, nil); !errors.Is(err, themecatalog.ErrConflict) {
+		if _, err := other.Check(other.Overview().Generation, "activate", Builtin, nil, nil); !errors.Is(err, themecatalog.ErrConflict) {
 			t.Fatalf("stale peer preview: %v", err)
+		}
+		unready := func(uint64, string, bool, []string) bool { return false }
+		if err := other.commit(t.Context(), 0, other.Overview().Generation, "activate", b.Digest, nil, nil, unready); !errors.Is(err, themecatalog.ErrConflict) {
+			t.Fatalf("stale peer commit: %v", err)
 		}
 		syncPeer()
 	}
-	check, err := m.Check(m.Overview().Generation, "activate", b.Digest, nil)
-	if err != nil || !strings.Contains(string(check.After.Slots), "hello") || m.Current() != nil || m.Status().Revision != 0 {
+	calls := 0
+	block := func(g uint64, digest string, profiles bool, required []string) bool {
+		calls++
+		if g != 1 || digest != b.Digest || !profiles || len(required) != 1 || required[0] != p.Digest {
+			t.Fatalf("unexpected activation requirements: %d %s %v %v", g, digest, profiles, required)
+		}
+		return false
+	}
+	check, err := m.Check(m.Overview().Generation, "activate", b.Digest, nil, block)
+	if err != nil || !check.Pending || !strings.Contains(string(check.After.Slots), "hello") || m.Current() != nil || m.Status().Revision != 0 {
 		t.Fatalf("activation preview: %+v %v", check, err)
 	}
+	if err := m.commit(t.Context(), 0, 1, "activate", b.Digest, nil, nil, block); !errors.Is(err, ErrPluginPending) {
+		t.Fatalf("expected pending peer, got %v", err)
+	}
+	if row, err := themecatalog.Read(); err != nil || row.Generation != 1 || m.Current() != nil || calls != 2 {
+		t.Fatalf("blocked release changed state: generation=%d calls=%d err=%v", row.Generation, calls, err)
+	}
 	change("activate", b.Digest)
+	bad := edit
+	current := m.Overview().Generation
+	bad.Generation, bad.Plugin = &current, strings.Repeat("f", 64)
+	if _, err = m.commitPlugin(t.Context(), 0, bad, Plugin{}, nil, block); !errors.Is(err, ErrInvalid) || calls != 2 {
+		t.Fatalf("unknown plugin masked by peer state: %v", err)
+	}
 	first := string(other.Current().PublishedSlots)
 	if !strings.Contains(first, "hello") || !strings.Contains(first, p.Digest) || !strings.Contains(first, "notice.css") {
 		t.Fatal(first)
@@ -228,7 +252,10 @@ func TestExamplePlugin(t *testing.T) {
 		gen = m.Overview().Generation
 		edit.Enabled = enabled
 		edit.Values["message"] = message
-		if _, err = m.commitPlugin(t.Context(), 0, edit, Plugin{}, nil); err != nil {
+		ready := func(_ uint64, _ string, _ bool, required []string) bool {
+			return len(required) == 0 && !enabled || enabled && len(required) == 1 && required[0] == p.Digest
+		}
+		if _, err = m.commitPlugin(t.Context(), 0, edit, Plugin{}, nil, ready); err != nil {
 			t.Fatal(err)
 		}
 		syncPeer()
@@ -238,10 +265,10 @@ func TestExamplePlugin(t *testing.T) {
 		t.Fatal("edit missing")
 	}
 	catalog := m.Overview()
-	if _, err = m.Check(catalog.Generation, "rollback", b.Digest, nil); !errors.Is(err, themecatalog.ErrConflict) {
+	if _, err = m.Check(catalog.Generation, "rollback", b.Digest, nil, nil); !errors.Is(err, themecatalog.ErrConflict) {
 		t.Fatal("missing rollback revision")
 	}
-	check, err = m.Check(catalog.Generation, "rollback", b.Digest, catalog.PreviousRevision)
+	check, err = m.Check(catalog.Generation, "rollback", b.Digest, catalog.PreviousRevision, nil)
 	if err != nil || string(check.After.Slots) != first || string(m.Current().PublishedSlots) != string(check.Before.Slots) || m.Status().Revision != 2 {
 		t.Fatalf("rollback preview: %+v %v", check, err)
 	}
@@ -254,6 +281,13 @@ func TestExamplePlugin(t *testing.T) {
 	update(false, "draft")
 	if other.Status().Revision != 4 || len(other.Current().PublishedSlots) != 0 {
 		t.Fatal("disabled change went live")
+	}
+	catalog = m.Overview()
+	check, err = m.Check(catalog.Generation, "rollback", b.Digest, catalog.PreviousRevision, func(_ uint64, _ string, _ bool, required []string) bool {
+		return len(required) == 0
+	})
+	if err != nil || !check.Pending || string(check.After.Slots) != first {
+		t.Fatalf("rollback ignored archived plugin requirements: %+v %v", check, err)
 	}
 	change("rollback", b.Digest)
 	change("activate", Builtin)
@@ -274,7 +308,7 @@ func TestExamplePlugin(t *testing.T) {
 	m.live.Store(&failed)
 	gen = failed.Generation
 	edit.Enabled = true
-	if _, err = m.commitPlugin(t.Context(), 0, edit, Plugin{}, nil); !errors.Is(err, ErrPluginPending) {
+	if _, err = m.commitPlugin(t.Context(), 0, edit, Plugin{}, nil, nil); !errors.Is(err, ErrPluginPending) {
 		t.Fatalf("allowed unavailable asset: %v", err)
 	}
 	update(false, "hello")

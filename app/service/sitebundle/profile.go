@@ -68,11 +68,11 @@ func compatibleValues(from, to []Field, inputs Values) Values {
 	return out
 }
 
-func SaveProfile(ctx context.Context, userID, generation uint64, mode, digest string, values Values) (Catalog, error) {
+func SaveProfile(ctx context.Context, userID, generation uint64, mode, digest string, values Values, ready ReleaseReady) (Catalog, error) {
 	if mode != "publish" && mode != "save" || values == nil {
 		return Catalog{}, ErrInvalid
 	}
-	if err := Site.commit(ctx, userID, generation, mode, digest, nil, values); err != nil {
+	if err := Site.commit(ctx, userID, generation, mode, digest, nil, values, ready); err != nil {
 		return Catalog{}, err
 	}
 	_ = changes.Changed(ctx)
@@ -103,7 +103,7 @@ func validRelease(r themecatalog.Release) bool {
 	return json.Valid([]byte(r.SettingsJSON)) && json.Valid([]byte(r.ValuesJSON)) && (r.SettingsHash == releaseHash(r) || r.SettingsHash == "" && r.SettingsJSON == "{}" && r.SlotsJSON == "")
 }
 
-func (s *snapshot) publish(m *Manager, action, digest string, values Values, u *themecatalog.Update) error {
+func (s *snapshot) publish(m *Manager, action, digest string, values Values, u *themecatalog.Update, ready ReleaseReady) error {
 	b, err := m.open(s.Catalog, digest)
 	if err != nil {
 		return err
@@ -167,6 +167,17 @@ func (s *snapshot) publish(m *Manager, action, digest string, values Values, u *
 		}
 		return nil
 	}
+	required, err := s.checkAssets(r)
+	if err != nil {
+		return err
+	}
+	if b != nil && ready != nil && !ready(s.Generation, digest, len(b.Fields) > 0 || action == "plugins" || len(required) > 0, required) {
+		// A newer catalog on a peer also makes this generation look unready.
+		if err := checkGeneration(s.Generation); err != nil {
+			return err
+		}
+		return ErrPluginPending
+	}
 	if !s.Fallback {
 		old, err := s.release()
 		if err != nil {
@@ -192,8 +203,4 @@ func (s *snapshot) publish(m *Manager, action, digest string, values Values, u *
 		b.PublishedSlots = json.RawMessage(r.SlotsJSON)
 	}
 	return nil
-}
-
-func (c Catalog) HasFields(digest string) bool {
-	return slices.ContainsFunc(c.Packages, func(p Package) bool { return p.Digest == digest && p.HasFields })
 }

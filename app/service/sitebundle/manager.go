@@ -267,8 +267,8 @@ func (m *Manager) install(s *snapshot, reader io.Reader) (*Bundle, error) {
 	return b, nil
 }
 
-func Change(ctx context.Context, userID, generation uint64, action, digest string, upload io.Reader) (Catalog, error) {
-	err := Site.commit(ctx, userID, generation, action, digest, upload, nil)
+func Change(ctx context.Context, userID, generation uint64, action, digest string, upload io.Reader, ready ReleaseReady) (Catalog, error) {
+	err := Site.commit(ctx, userID, generation, action, digest, upload, nil, ready)
 	if err != nil {
 		return Catalog{}, err
 	}
@@ -277,7 +277,18 @@ func Change(ctx context.Context, userID, generation uint64, action, digest strin
 	return Site.Overview(), nil
 }
 
-func (m *Manager) commit(ctx context.Context, userID, generation uint64, action, digest string, upload io.Reader, values Values) error {
+func checkGeneration(generation uint64) error {
+	row, err := themecatalog.Read()
+	if err != nil {
+		return err
+	}
+	if row.Generation != generation {
+		return themecatalog.ErrConflict
+	}
+	return nil
+}
+
+func (m *Manager) commit(ctx context.Context, userID, generation uint64, action, digest string, upload io.Reader, values Values, ready ReleaseReady) error {
 	var update themecatalog.Update
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -321,18 +332,11 @@ func (m *Manager) commit(ctx context.Context, userID, generation uint64, action,
 		if action == "rollback" && (digest == "" || digest != next.Previous) {
 			return themecatalog.ErrConflict
 		}
-		if err := next.publish(m, action, digest, values, &update); err != nil {
+		if err := next.publish(m, action, digest, values, &update, ready); err != nil {
 			return err
 		}
 		if update.Profile == nil && len(update.Releases) == 0 {
-			row, err := themecatalog.Read()
-			if err != nil {
-				return err
-			}
-			if row.Generation != generation {
-				return themecatalog.ErrConflict
-			}
-			return nil
+			return checkGeneration(generation)
 		}
 		for i, p := range next.Packages {
 			if p.Digest == digest {

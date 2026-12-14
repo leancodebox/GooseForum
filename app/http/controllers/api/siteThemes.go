@@ -8,7 +8,6 @@ import (
 	"log/slog"
 	"net/http"
 	"path"
-	"slices"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
@@ -70,7 +69,7 @@ func InstallTheme(c *gin.Context) {
 		c.JSON(422, component.FailDataCode(component.MessageRequestInvalidParams, nil))
 		return
 	}
-	catalog, err := sitebundle.Change(c.Request.Context(), c.GetUint64("userId"), gen, "install", "", bytes.NewReader(data))
+	catalog, err := sitebundle.Change(c.Request.Context(), c.GetUint64("userId"), gen, "install", "", bytes.NewReader(data), nil)
 	response := themeResult(c, catalog, err)
 	c.JSON(response.Code, response.Data)
 }
@@ -84,11 +83,10 @@ func CheckTheme(req component.BetterRequest[CheckThemeRequest]) component.Respon
 	p := req.Params
 	c := req.GinContext
 	c.Header("Cache-Control", "no-store")
-	result, err := sitebundle.Site.Check(*p.Generation, p.Action, p.Digest, p.PreviousRevision)
+	result, err := sitebundle.Site.Check(*p.Generation, p.Action, p.Digest, p.PreviousRevision, releaseCheck(c, p.Digest))
 	if err != nil {
 		return themeResult(c, sitebundle.Catalog{}, err)
 	}
-	result.Pending = p.Digest != sitebundle.Builtin && !themeReady(c, *p.Generation, p.Digest, sitebundle.Site.Overview().HasFields(p.Digest), nil, p.Action == "rollback")
 	return component.SuccessResponse(result)
 }
 
@@ -105,38 +103,21 @@ func ChangeTheme(req component.BetterRequest[ChangeThemeRequest]) component.Resp
 	if current.Generation != *req.Params.Generation || action == "rollback" && current.PreviousRevision != nil && (req.Params.PreviousRevision == nil || *current.PreviousRevision != *req.Params.PreviousRevision) {
 		return themeResult(c, current, themecatalog.ErrConflict)
 	}
-	if action != "remove" && req.Params.Digest != sitebundle.Builtin && !themeReady(c, *req.Params.Generation, req.Params.Digest, current.HasFields(req.Params.Digest), nil, action == "rollback") {
-		return component.BuildResponse(http.StatusPreconditionFailed, component.FailDataCode(component.MessageOperationFailed, nil))
+	var ready sitebundle.ReleaseReady
+	if action != "remove" {
+		ready = releaseCheck(c, req.Params.Digest)
 	}
-	catalog, err := sitebundle.Change(c.Request.Context(), req.UserId, *req.Params.Generation, action, req.Params.Digest, nil)
+	catalog, err := sitebundle.Change(c.Request.Context(), req.UserId, *req.Params.Generation, action, req.Params.Digest, nil, ready)
 	return themeResult(c, catalog, err)
 }
 
-func themeReady(c *gin.Context, generation uint64, digest string, profiles bool, edit *sitebundle.PluginEdit, rollback bool) bool {
-	nodes := cluster.Nodes(c.Request.Context())
-	if !nodes.ThemeReady(generation, digest) {
-		return false
+func releaseCheck(c *gin.Context, digest string) sitebundle.ReleaseReady {
+	if digest == sitebundle.Builtin {
+		return nil
 	}
-	required, err := sitebundle.Site.RequiredPlugins(digest, rollback, edit)
-	if err != nil {
-		return false
-	}
-	if profiles || len(required) > 0 {
-		for _, n := range nodes.Nodes {
-			if n.State == "ready" && (n.Theme == nil || !n.Theme.Profiles) {
-				return false
-			}
-			if n.State == "ready" {
-				for _, d := range required {
-					if !n.Theme.PluginRuntime || !slices.Contains(n.Theme.PluginAssets, d) {
-						return false
-					}
-				}
-			}
-		}
-	}
-	return true
+	return cluster.Nodes(c.Request.Context()).ReleaseReady
 }
+
 func ThemeProfile(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	p, err := sitebundle.Site.Profile(c.Query("digest"))
@@ -163,11 +144,11 @@ func SaveThemeProfile(c *gin.Context) {
 		c.JSON(409, component.FailDataCode(component.MessageOperationFailed, nil))
 		return
 	}
-	if req.Mode == "publish" && !themeReady(c, *req.Generation, req.Digest, true, nil, false) {
-		c.JSON(412, component.FailDataCode(component.MessageOperationFailed, nil))
-		return
+	var ready sitebundle.ReleaseReady
+	if req.Mode == "publish" {
+		ready = releaseCheck(c, req.Digest)
 	}
-	catalog, err := sitebundle.SaveProfile(c.Request.Context(), c.GetUint64("userId"), *req.Generation, req.Mode, req.Digest, req.Values)
+	catalog, err := sitebundle.SaveProfile(c.Request.Context(), c.GetUint64("userId"), *req.Generation, req.Mode, req.Digest, req.Values, ready)
 	result := themeResult(c, catalog, err)
 	c.JSON(result.Code, result.Data)
 }
@@ -210,11 +191,11 @@ func ThemePlugins(c *gin.Context) {
 			c.JSON(409, component.FailDataCode(component.MessageOperationFailed, nil))
 			return
 		}
-		if data == nil && e.Digest == current.Active && !themeReady(c, *e.Generation, e.Digest, true, &e, false) {
-			c.JSON(412, component.FailDataCode(component.MessageOperationFailed, nil))
-			return
+		var ready sitebundle.ReleaseReady
+		if data == nil && e.Digest == current.Active {
+			ready = releaseCheck(c, e.Digest)
 		}
-		view, err = sitebundle.ChangePlugin(c.Request.Context(), c.GetUint64("userId"), e, data)
+		view, err = sitebundle.ChangePlugin(c.Request.Context(), c.GetUint64("userId"), e, data, ready)
 		if err == nil {
 			slog.Info("theme plugin change", "user", c.GetUint64("userId"), "theme", e.Digest, "generation", view.Generation)
 		}

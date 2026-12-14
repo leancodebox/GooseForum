@@ -21,7 +21,7 @@ func TestRollbackFromFallback(t *testing.T) {
 	t.Cleanup(func() { db.Delete(&themecatalog.Entity{}, 1) })
 	m := Manager{dir: t.TempDir()}
 	m.live.Store(&snapshot{Catalog: Catalog{Active: "missing", Previous: Builtin, Fallback: true}})
-	err := m.commit(t.Context(), 0, 0, "rollback", Builtin, nil, nil)
+	err := m.commit(t.Context(), 0, 0, "rollback", Builtin, nil, nil, nil)
 	c := m.Overview()
 	if err != nil || c.Fallback || c.Previous != "" || c.Active != Builtin {
 		t.Fatalf("rollback retained broken release: %+v %v", c, err)

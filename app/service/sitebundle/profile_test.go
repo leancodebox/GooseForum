@@ -49,11 +49,11 @@ func TestProfilePublishing(t *testing.T) {
 	ctx := t.Context()
 	commit := func(action, digest string, values Values) {
 		t.Helper()
-		if err := m.commit(ctx, 0, m.Overview().Generation, action, digest, nil, values); err != nil {
+		if err := m.commit(ctx, 0, m.Overview().Generation, action, digest, nil, values, nil); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if !m.Overview().Packages[0].NeedsSetup || !errors.Is(m.commit(ctx, 0, 0, "activate", d, nil, nil), ErrInvalid) {
+	if !m.Overview().Packages[0].NeedsSetup || !errors.Is(m.commit(ctx, 0, 0, "activate", d, nil, nil, nil), ErrInvalid) {
 		t.Fatal("missing required value")
 	}
 	commit("save", d, Values{"columns": 2.0})
@@ -66,10 +66,14 @@ func TestProfilePublishing(t *testing.T) {
 	}
 	old := m.Current()
 	commit("publish", d, Values{"columns": 3.0})
-	if err := other.commit(ctx, 0, 2, "publish", d, nil, Values{"columns": 3.0}); !errors.Is(err, themecatalog.ErrConflict) {
+	unready := func(uint64, string, bool, []string) bool { return false }
+	if err := other.commit(ctx, 0, 2, "publish", d, nil, Values{"columns": 4.0}, unready); !errors.Is(err, themecatalog.ErrConflict) {
+		t.Fatalf("stale profile masked by peer readiness: %v", err)
+	}
+	if err := other.commit(ctx, 0, 2, "publish", d, nil, Values{"columns": 3.0}, nil); !errors.Is(err, themecatalog.ErrConflict) {
 		t.Fatalf("stale no-op: %v", err)
 	}
-	if err := other.commit(ctx, 0, 2, "publish", d, nil, Values{"columns": 4.0}); !errors.Is(err, themecatalog.ErrConflict) {
+	if err := other.commit(ctx, 0, 2, "publish", d, nil, Values{"columns": 4.0}, nil); !errors.Is(err, themecatalog.ErrConflict) {
 		t.Fatalf("obsolete writer: %v", err)
 	}
 	if err := other.reload(ctx); err != nil {

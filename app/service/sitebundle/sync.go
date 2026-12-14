@@ -124,7 +124,7 @@ func (m *Manager) syncPackages(ctx context.Context, s, old *snapshot) {
 		if err != nil {
 			s.current = nil
 			s.status.Error = "settings"
-		} else if !s.hasPluginAssets(r) {
+		} else if _, err := s.checkAssets(r); err != nil {
 			s.current = nil
 			s.status.Error = "activePlugin"
 		} else {

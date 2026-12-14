@@ -29,6 +29,23 @@ func TestThemeReady(t *testing.T) {
 	}
 }
 
+func TestReleaseReady(t *testing.T) {
+	peer := &sitebundle.Status{Generation: 2, Profiles: true, PluginAssets: []string{"notice"}}
+	view := Overview{Mode: "redis", Nodes: []Node{{InstanceID: "peer", State: "ready", Theme: peer}}}
+	ready := func(plugins ...string) bool { return view.ReleaseReady(2, "theme", true, plugins) }
+	if ready("notice") || !ready() {
+		t.Fatal("only enabled plugins require the runtime")
+	}
+	peer.PluginRuntime = true
+	if !ready("notice") || ready("notice", "missing") {
+		t.Fatal("a peer must have every required asset")
+	}
+	peer.Profiles = false
+	if ready() || !view.ReleaseReady(2, "theme", false, nil) {
+		t.Fatal("profile capability mismatch")
+	}
+}
+
 func TestLocal(t *testing.T) {
 	r := registry{local: Node{State: "starting", InstanceID: "local"}}
 	r.report("ready")

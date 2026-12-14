@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
-	"slices"
 
 	"github.com/leancodebox/GooseForum/app/models/forum/themecatalog"
 	"github.com/leancodebox/GooseForum/app/service/filestorage"
@@ -92,40 +91,4 @@ func (m *Manager) cachePlugin(p Plugin, data []byte) error {
 		return replaceCache(stage, dir)
 	}
 	return nil
-}
-
-// RequiredPlugins computes the candidate, not the active set: disabling a broken plugin must remain possible.
-func (m *Manager) RequiredPlugins(digest string, rollback bool, edit *PluginEdit) ([]string, error) {
-	s := m.live.Load()
-	if !slices.ContainsFunc(s.Packages, func(p Package) bool { return p.Digest == digest && p.HasSlots }) {
-		return nil, nil
-	}
-	var cfg PluginConfig
-	if rollback && s.PreviousRevision != nil {
-		r, err := themecatalog.Published(*s.PreviousRevision)
-		if err != nil {
-			return nil, err
-		}
-		if r.BindingsJSON != "" {
-			if err = json.Unmarshal([]byte(r.BindingsJSON), &cfg); err != nil {
-				return nil, err
-			}
-		}
-	} else {
-		view, err := m.Plugins(PluginEdit{Digest: digest})
-		if err != nil {
-			return nil, err
-		}
-		cfg = view.Config
-	}
-	if edit != nil {
-		cfg.Bindings[edit.Plugin] = Binding{Enabled: edit.Enabled}
-	}
-	var required []string
-	for d, b := range cfg.Bindings {
-		if b.Enabled {
-			required = append(required, d)
-		}
-	}
-	return required, nil
 }

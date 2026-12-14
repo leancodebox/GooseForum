@@ -140,7 +140,7 @@ type ChangeCheck struct {
 }
 
 // Build a candidate on a private copy. No Save, live.Store or broadcast.
-func (m *Manager) Check(generation uint64, action, digest string, previous *uint64) (ChangeCheck, error) {
+func (m *Manager) Check(generation uint64, action, digest string, previous *uint64, ready ReleaseReady) (ChangeCheck, error) {
 	s := *m.live.Load()
 	var out ChangeCheck
 	if action != "activate" && action != "rollback" {
@@ -151,16 +151,17 @@ func (m *Manager) Check(generation uint64, action, digest string, previous *uint
 	}
 	out.Before = preview(s.current)
 	var update themecatalog.Update
-	if err := s.publish(m, action, digest, nil, &update); err != nil {
+	// Keep the preview available when a peer is still syncing.
+	inspect := func(gen uint64, digest string, profiles bool, plugins []string) bool {
+		out.Pending = ready != nil && !ready(gen, digest, profiles, plugins)
+		return true
+	}
+	if err := s.publish(m, action, digest, nil, &update, inspect); err != nil {
 		return out, err
 	}
 	// A peer may have committed while this node was building the candidate.
-	row, err := themecatalog.Read()
-	if err != nil {
+	if err := checkGeneration(generation); err != nil {
 		return out, err
-	}
-	if row.Generation != generation {
-		return out, themecatalog.ErrConflict
 	}
 	out.After = preview(s.current)
 	out.Revision = s.Revision

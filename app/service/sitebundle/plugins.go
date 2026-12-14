@@ -135,12 +135,8 @@ func (s *pluginStore) load(b *Bundle, generation uint64) (PluginView, error) {
 	if _, ok := s.Configs[b.Digest]; !ok {
 		s.Configs[b.Digest] = PluginConfig{map[string]Values{}, map[string]Binding{}}
 	}
-	row, err := themecatalog.Read()
-	if err != nil {
+	if err := checkGeneration(generation); err != nil {
 		return PluginView{}, err
-	}
-	if row.Generation != generation {
-		return PluginView{}, themecatalog.ErrConflict
 	}
 	return PluginView{generation, b.Slots, s.Packages, s.Configs[b.Digest]}, nil
 }
@@ -216,7 +212,7 @@ func (m *Manager) Plugins(e PluginEdit) (PluginView, error) {
 	return store.load(b, s.Generation)
 }
 
-func ChangePlugin(ctx context.Context, user uint64, e PluginEdit, archive []byte) (PluginView, error) {
+func ChangePlugin(ctx context.Context, user uint64, e PluginEdit, archive []byte, ready ReleaseReady) (PluginView, error) {
 	var p Plugin
 	if archive != nil {
 		var err error
@@ -225,14 +221,14 @@ func ChangePlugin(ctx context.Context, user uint64, e PluginEdit, archive []byte
 			return PluginView{}, err
 		}
 	}
-	view, err := Site.commitPlugin(ctx, user, e, p, archive)
+	view, err := Site.commitPlugin(ctx, user, e, p, archive, ready)
 	if err == nil && view.Generation != *e.Generation {
 		_ = changes.Changed(ctx)
 	}
 	return view, err
 }
 
-func (m *Manager) commitPlugin(ctx context.Context, user uint64, e PluginEdit, p Plugin, archive []byte) (PluginView, error) {
+func (m *Manager) commitPlugin(ctx context.Context, user uint64, e PluginEdit, p Plugin, archive []byte, ready ReleaseReady) (PluginView, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	next := *m.live.Load()
@@ -282,7 +278,7 @@ func (m *Manager) commitPlugin(ctx context.Context, user uint64, e PluginEdit, p
 			next.Fallback = false
 			next.status.Error = "plugins"
 		}
-		if err = next.publish(m, "plugins", e.Digest, nil, &u); err != nil {
+		if err = next.publish(m, "plugins", e.Digest, nil, &u, ready); err != nil {
 			return PluginView{}, err
 		}
 	}
