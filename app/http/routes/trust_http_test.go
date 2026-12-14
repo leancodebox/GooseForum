@@ -413,6 +413,26 @@ func TestTrustHTTPContract(t *testing.T) {
 			t.Fatalf("got %d transitions, want 5", count)
 		}
 	})
+	t.Run("session-lookup-failure-is-not-logout", func(t *testing.T) {
+		const name = "test:session-unavailable"
+		if err := db.Callback().Query().Before("gorm:query").Register(name, func(tx *gorm.DB) {
+			if tx.Statement.Table == "user_auth_tokens" {
+				tx.AddError(errors.New("session database unavailable"))
+			}
+		}); err != nil {
+			t.Fatal(err)
+		}
+		defer db.Callback().Query().Remove(name)
+		for _, path := range []string{"/api/auth-sessions", "/api/forum/status", "/api/forum/events"} {
+			req := httptest.NewRequest("GET", path, nil)
+			req.Header.Set("Authorization", "Bearer "+memberToken)
+			w := httptest.NewRecorder()
+			router.ServeHTTP(w, req)
+			if w.Code != http.StatusServiceUnavailable || w.Body.Len() != 0 || w.Header().Get("Set-Cookie") != "" {
+				t.Errorf("%s: status=%d body=%s", path, w.Code, w.Body.String())
+			}
+		}
+	})
 	t.Run("shutdown-releases-event-polls", func(t *testing.T) {
 		stopping := make(chan struct{})
 		router := gin.New()

@@ -99,7 +99,7 @@ func (stream SiteEventsController) GetSiteEvents(c *gin.Context) {
 			c.Status(http.StatusConflict)
 			return
 		}
-		if errors.Is(err, errEventsStopping) {
+		if errors.Is(err, errEventsStopping) || errors.Is(err, authsessionservice.ErrUnavailable) {
 			c.Status(http.StatusServiceUnavailable)
 			return
 		}

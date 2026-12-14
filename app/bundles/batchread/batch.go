@@ -3,16 +3,28 @@ package batchread
 
 import (
 	"context"
+	"errors"
+	"log/slog"
+	"runtime/debug"
 	"sync"
 	"time"
 )
 
-const maxKeys = 128
+const (
+	maxKeys    = 128
+	maxBatches = 32
+)
+
+var (
+	ErrOverloaded = errors.New("batch reader overloaded")
+	ErrLoadPanic  = errors.New("batch loader panicked")
+)
 
 type Reader[K comparable, V any] struct {
-	load func(context.Context, []K) (map[K]V, error)
-	mu   sync.Mutex
-	next *batch[K, V]
+	load   func(context.Context, []K) (map[K]V, error)
+	mu     sync.Mutex
+	next   *batch[K, V]
+	active int
 }
 
 type batch[K comparable, V any] struct {
@@ -34,6 +46,12 @@ func (r *Reader[K, V]) Get(ctx context.Context, key K) (V, error) {
 	r.mu.Lock()
 	b := r.next
 	if b == nil {
+		// Count scheduled batches too: never queue timers behind a stalled loader.
+		if r.active >= maxBatches {
+			r.mu.Unlock()
+			return zero, ErrOverloaded
+		}
+		r.active++
 		b = &batch[K, V]{keys: make(map[K]struct{}), done: make(chan struct{})}
 		r.next = b
 		time.AfterFunc(time.Millisecond, func() { r.flush(b) })
@@ -62,6 +80,16 @@ func (r *Reader[K, V]) flush(b *batch[K, V]) {
 		r.next = nil
 	}
 	r.mu.Unlock()
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			b.err = ErrLoadPanic
+			slog.Error("batch loader panicked", "stack", string(debug.Stack()))
+		}
+		r.mu.Lock()
+		r.active--
+		r.mu.Unlock()
+		close(b.done)
+	}()
 	keys := make([]K, 0, len(b.keys))
 	for key := range b.keys {
 		keys = append(keys, key)
@@ -70,5 +98,4 @@ func (r *Reader[K, V]) flush(b *batch[K, V]) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	b.values, b.err = r.load(ctx, keys)
-	close(b.done)
 }

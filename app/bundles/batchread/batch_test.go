@@ -44,6 +44,63 @@ func TestBatchBoundary(t *testing.T) {
 	})
 }
 
+func TestBatchOverload(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		block := make(chan struct{})
+		reader := New(func(ctx context.Context, keys []int) (map[int]int, error) {
+			<-block
+			return map[int]int{1: 42}, nil
+		})
+		for range maxBatches {
+			go func() {
+				if got, err := reader.Get(t.Context(), 1); err != nil || got != 42 {
+					t.Errorf("accepted batch: %d, %v", got, err)
+				}
+			}()
+			synctest.Wait()
+			time.Sleep(2 * time.Millisecond)
+			synctest.Wait()
+		}
+		if _, err := reader.Get(t.Context(), 1); !errors.Is(err, ErrOverloaded) {
+			t.Errorf("saturated reader: %v", err)
+		}
+		close(block)
+		synctest.Wait()
+		if got, err := reader.Get(t.Context(), 1); err != nil || got != 42 {
+			t.Fatalf("after overload: %d, %v", got, err)
+		}
+	})
+}
+
+func TestBatchPanic(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		calls := 0
+		reader := New(func(context.Context, []int) (map[int]int, error) {
+			calls++
+			if calls == 1 {
+				panic("test loader")
+			}
+			return map[int]int{1: 42}, nil
+		})
+		for range 3 {
+			go func() {
+				if _, err := reader.Get(t.Context(), 1); !errors.Is(err, ErrLoadPanic) {
+					t.Errorf("panic result: %v", err)
+				}
+			}()
+		}
+		synctest.Wait()
+		time.Sleep(2 * time.Millisecond)
+		synctest.Wait()
+		if reader.active != 0 {
+			t.Fatal("panic leaked a batch slot")
+		}
+		if got, err := reader.Get(t.Context(), 1); err != nil || got != 42 {
+			t.Fatalf("after panic: %d, %v", got, err)
+		}
+	})
+}
+
 func TestBatchFailure(t *testing.T) {
 	fail := errors.New("load failed")
 	reader := New(func(context.Context, []int) (map[int]bool, error) { return map[int]bool{1: true}, fail })

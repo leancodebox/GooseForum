@@ -29,6 +29,7 @@ const (
 )
 
 var ErrInvalidSession = errors.New("invalid session")
+var ErrUnavailable = errors.New("session lookup unavailable")
 
 type LoginDetails struct {
 	Method          string
@@ -205,7 +206,10 @@ func Authenticate(c *gin.Context, raw string, fromCookie bool) (Authenticated, e
 func Recheck(c *gin.Context, userID uint64) (users.AccountState, error) {
 	raw, _ := AccessToken(c)
 	current, err := loadSession(c.Request.Context(), hash(raw))
-	if err != nil || current.Account.Id != userID || current.Session.Id != c.GetUint64("sessionId") {
+	if err != nil {
+		return users.AccountState{}, err
+	}
+	if current.Account.Id != userID || current.Session.Id != c.GetUint64("sessionId") {
 		return users.AccountState{}, ErrInvalidSession
 	}
 	return current.Account, nil
@@ -213,9 +217,12 @@ func Recheck(c *gin.Context, userID uint64) (users.AccountState, error) {
 
 func loadSession(ctx context.Context, key string) (authsessions.SessionAccount, error) {
 	current, err := sessionAccounts.Get(ctx, key)
+	if err != nil {
+		return authsessions.SessionAccount{}, ErrUnavailable
+	}
 	now := time.Now()
 	state := current.Account
-	if err != nil || state.Id == 0 || !current.Session.ExpiresAt.After(now) ||
+	if state.Id == 0 || !current.Session.ExpiresAt.After(now) ||
 		state.EffectiveRestriction(now) == users.RestrictionBanned ||
 		state.NeedsEmailVerification(hotdataserve.GetSecuritySettingsConfigCache().EnableEmailVerification) {
 		return authsessions.SessionAccount{}, ErrInvalidSession

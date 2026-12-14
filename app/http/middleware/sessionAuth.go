@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -19,6 +20,9 @@ const SkipUpdateUserActivity = "SkipUpdateUserActivity"
 
 func SessionAuthCheck(c *gin.Context) {
 	userId := SessionAuthGetUserId(c)
+	if c.IsAborted() {
+		return
+	}
 	if userId == 0 {
 		c.JSON(http.StatusUnauthorized, component.FailDataCode(component.MessageAuthRequired, nil))
 		c.Abort()
@@ -77,6 +81,9 @@ func SessionAuthGetUserId(c *gin.Context) uint64 {
 	}
 	auth, err := authsessionservice.Authenticate(c, token, fromCookie)
 	if err != nil {
+		if errors.Is(err, authsessionservice.ErrUnavailable) {
+			c.AbortWithStatus(http.StatusServiceUnavailable)
+		}
 		return 0
 	}
 	c.Set("sessionId", auth.Session.Id)
