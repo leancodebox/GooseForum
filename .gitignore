@@ -45,4 +45,5 @@ tmp_refs/
 /resource/packages/i18n/generated/
 /resource/packages/i18n/.catalog-lock/
 /resource/packages/i18n/.catalog-lock.sqlite
+/resource/packages/i18n/.catalog-lock.sqlite-*
 /.agents
