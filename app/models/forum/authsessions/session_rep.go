@@ -2,9 +2,9 @@ package authsessions
 
 import (
 	"context"
-	"slices"
 	"time"
 
+	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"gorm.io/gorm"
 )
 
@@ -26,13 +26,31 @@ func TouchToken(id uint64, threshold, now time.Time) (bool, error) {
 	return result.RowsAffected > 0, result.Error
 }
 
-func GetValidToken(ctx context.Context, hash string, now time.Time) (Token, error) {
-	var token Token
+type SessionAccount struct {
+	Session Token              `gorm:"embedded"`
+	Account users.AccountState `gorm:"embedded;embeddedPrefix:account_"`
+}
+
+func ActiveSessionAccounts(ctx context.Context, hashes []string) (map[string]SessionAccount, error) {
+	var rows []SessionAccount
 	err := builder().WithContext(ctx).Model(&Token{}).
-		Joins("JOIN users ON users.id = user_auth_tokens.user_id AND users.deleted_at IS NULL AND users.token_version = user_auth_tokens.token_version").
-		Where("user_auth_tokens.token_hash = ? AND user_auth_tokens.revoked_at IS NULL AND user_auth_tokens.expires_at > ?", hash, now).
-		First(&token).Error
-	return token, err
+		Select(`user_auth_tokens.*, u.id AS account_id, u.role_id AS account_role_id,
+ u.created_at AS account_created_at, u.token_version AS account_token_version,
+ u.trust_level AS account_trust_level, u.trust_level_locked AS account_trust_level_locked,
+ u.is_activated AS account_is_activated, u.requires_email_verification AS account_requires_email_verification,
+ u.restriction_status AS account_restriction_status, u.restriction_until AS account_restriction_until,
+ u.restriction_reason AS account_restriction_reason`).
+		Joins("JOIN users u ON u.id = user_auth_tokens.user_id AND u.deleted_at IS NULL AND u.token_version = user_auth_tokens.token_version").
+		Where("user_auth_tokens.token_hash IN ? AND user_auth_tokens.revoked_at IS NULL AND user_auth_tokens.expires_at > ?", hashes, time.Now()).
+		Find(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	result := make(map[string]SessionAccount, len(rows))
+	for _, row := range rows {
+		result[row.Session.TokenHash] = row
+	}
+	return result, nil
 }
 
 func GetTokenByHash(hash string) (Token, error) {
@@ -52,31 +70,10 @@ func RevokeToken(userID, id uint64, now time.Time) (bool, error) {
 	return result.RowsAffected == 1, result.Error
 }
 
-// Include previously revoked live tokens so retrying a failed cache deletion is safe.
-func RevokeOtherTokens(ctx context.Context, userID, currentID uint64, now time.Time) ([]string, error) {
-	var hashes []string
-	err := builder().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		type revokedToken struct {
-			Id        uint64
-			TokenHash string
-		}
-		var rows []revokedToken
-		if err := tx.Model(&Token{}).Where("user_id = ? AND id <> ? AND (revoked_at IS NULL OR expires_at > ?)", userID, currentID, now).Find(&rows).Error; err != nil {
-			return err
-		}
-		for batch := range slices.Chunk(rows, 500) {
-			ids := make([]uint64, 0, len(batch))
-			for _, row := range batch {
-				ids = append(ids, row.Id)
-				hashes = append(hashes, row.TokenHash)
-			}
-			if err := tx.Model(&Token{}).Where("id IN ? AND revoked_at IS NULL", ids).Update("revoked_at", now).Error; err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-	return hashes, err
+func RevokeOtherTokens(ctx context.Context, userID, currentID uint64, now time.Time) error {
+	return builder().WithContext(ctx).Model(&Token{}).
+		Where("user_id = ? AND id <> ? AND revoked_at IS NULL", userID, currentID).
+		Update("revoked_at", now).Error
 }
 
 func ListUserTokens(userID, version uint64, now time.Time) ([]Token, error) {

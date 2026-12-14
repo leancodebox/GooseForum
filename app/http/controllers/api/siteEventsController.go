@@ -13,6 +13,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/accesscontrol"
+	"github.com/leancodebox/GooseForum/app/service/authsessionservice"
 	"github.com/leancodebox/GooseForum/app/service/moderationservice"
 	"github.com/leancodebox/GooseForum/app/service/unreadservice"
 )
@@ -68,6 +69,7 @@ func (stream SiteEventsController) GetSiteEvents(c *gin.Context) {
 	}
 	ctx := c.Request.Context()
 	userID := c.GetUint64("userId")
+	viewer := component.RequestUser(c, userID)
 	// A tab may still belong to a previous viewer after another tab changes the login cookie.
 	if q.ViewerID != nil {
 		if *q.ViewerID != userID {
@@ -77,8 +79,24 @@ func (stream SiteEventsController) GetSiteEvents(c *gin.Context) {
 		c.Header("X-Goose-Event-Viewer", strconv.FormatUint(userID, 10))
 	}
 	if q.SiteCursor != "" || q.PublicMax != nil || (userID != 0 && (q.Notifications != nil || q.Reports != nil || q.ReportCursor != "")) {
-		event, err := stream.waitForSiteEvent(ctx, userID, q)
+		refresh := func() (accesscontrol.UserContext, error) {
+			user := accesscontrol.UserContext{ID: userID}
+			if userID == 0 {
+				return user, nil
+			}
+			account, err := authsessionservice.Recheck(c, userID)
+			user.Account = account
+			return user, err
+		}
+		event, err := stream.waitForSiteEvent(ctx, viewer, q, refresh)
+		if err == nil && event == nil {
+			viewer, err = refresh()
+		}
 		if ctx.Err() != nil {
+			return
+		}
+		if errors.Is(err, authsessionservice.ErrInvalidSession) {
+			c.Status(http.StatusConflict)
 			return
 		}
 		if errors.Is(err, errEventsStopping) {
@@ -100,7 +118,7 @@ func (stream SiteEventsController) GetSiteEvents(c *gin.Context) {
 		c.Status(http.StatusInternalServerError)
 		return
 	}
-	if err := addUnreadSnapshot(ctx, result, userID, q.Cursor, q.Notifications == nil || q.Cursor != ""); err != nil {
+	if err := addUnreadSnapshot(ctx, result, viewer, q.Cursor, q.Notifications == nil || q.Cursor != ""); err != nil {
 		c.Status(http.StatusInternalServerError)
 		return
 	}
@@ -112,7 +130,8 @@ func notificationMessage(value bool) clientMessage[notificationDot] {
 }
 
 // Timeout falls through to the normal snapshot to reconcile missed broadcasts.
-func (stream SiteEventsController) waitForSiteEvent(ctx context.Context, userID uint64, q SiteEventsQuery) ([]any, error) {
+func (stream SiteEventsController) waitForSiteEvent(ctx context.Context, viewer accesscontrol.UserContext, q SiteEventsQuery, refresh func() (accesscontrol.UserContext, error)) ([]any, error) {
+	userID := viewer.ID
 	select {
 	case <-stream.Stopping:
 		return nil, errEventsStopping
@@ -128,13 +147,13 @@ func (stream SiteEventsController) waitForSiteEvent(ctx context.Context, userID 
 	if q.ReportCursor != "" {
 		q.Reports = nil
 	}
-	resolve := func() (accesscontrol.Snapshot, error) {
+	resolve := func(user accesscontrol.UserContext) (accesscontrol.Snapshot, error) {
 		if userID == 0 || (q.Cursor == "" && q.ReportCursor == "" && q.Notifications == nil && q.Reports == nil) {
 			return accesscontrol.Snapshot{}, nil
 		}
-		return accesscontrol.ResolveForSiteStatus(ctx, userID)
+		return user.ResolveForSiteStatus(ctx)
 	}
-	snapshot, err := resolve()
+	snapshot, err := resolve(viewer)
 	if err != nil {
 		return nil, err
 	}
@@ -143,6 +162,7 @@ func (stream SiteEventsController) waitForSiteEvent(ctx context.Context, userID 
 	defer unsubscribe()
 	deadline := time.NewTimer(25 * time.Second)
 	defer deadline.Stop()
+	publicOnly := false
 	for {
 		var siteChanged <-chan struct{}
 		if q.SiteCursor != "" || q.PublicMax != nil {
@@ -161,10 +181,20 @@ func (stream SiteEventsController) waitForSiteEvent(ctx context.Context, userID 
 				if err != nil {
 					return nil, err
 				}
-				events = append(events, clientMessage[component.DataMap]{"site", "topics.publicMaxChanged", component.DataMap{"siteCursor": batch.Cursor, "publicMaxTopicId": id}})
+				events = append(events, publicTopicEvent(id, batch.Cursor))
+			}
+		} else if q.PublicMax != nil {
+			id, err := hotdataserve.PublicTopicMaxID()
+			if err != nil {
+				return nil, err
+			}
+			if id != *q.PublicMax {
+				return []any{publicTopicEvent(id, "")}, nil
 			}
 		}
-		if userID != 0 && q.Cursor != "" {
+		// A site signal carries no viewer-specific data. Leave personal
+		// cursors untouched; concurrent changes replay on the next poll.
+		if !publicOnly && userID != 0 && q.Cursor != "" {
 			batch, err := clientbroadcast.Read(ctx, clientbroadcast.User(userID), q.Cursor)
 			if err != nil {
 				return nil, err
@@ -180,12 +210,14 @@ func (stream SiteEventsController) waitForSiteEvent(ctx context.Context, userID 
 				events = append(events, delta)
 			}
 		}
-		event, err := currentSiteEvent(ctx, userID, q, snapshot)
-		if err != nil {
-			return nil, err
-		}
-		if event != nil {
-			events = append(events, event)
+		if !publicOnly {
+			event, err := currentSiteEvent(ctx, userID, q, snapshot)
+			if err != nil {
+				return nil, err
+			}
+			if event != nil {
+				events = append(events, event)
+			}
 		}
 		if len(events) > 0 {
 			return events, nil
@@ -199,16 +231,30 @@ func (stream SiteEventsController) waitForSiteEvent(ctx context.Context, userID 
 			if q.PublicMax == nil && q.Notifications == nil && q.Reports == nil {
 				return []any{}, nil
 			}
-			event, err := reconcileSiteEventTimeout(ctx, userID, q)
+			if q.Notifications == nil {
+				return nil, nil
+			}
+			current, err := refresh()
+			if err != nil {
+				return nil, err
+			}
+			event, err := reconcileSiteEventTimeout(ctx, current, q)
 			if event == nil || err != nil {
 				return nil, err
 			}
 			return []any{event}, nil
 		case <-wake:
+			publicOnly = false
 		case <-siteChanged:
+			publicOnly = true
+			continue
 		}
 		// Never reuse a permission snapshot across a wait.
-		snapshot, err = resolve()
+		current, err := refresh()
+		if err != nil {
+			return nil, err
+		}
+		snapshot, err = resolve(current)
 		if err != nil {
 			return nil, err
 		}
@@ -257,16 +303,15 @@ func scopedEventSubscriptions(snapshot accesscontrol.Snapshot, userID uint64, q 
 	return scopes
 }
 
-func currentSiteEvent(ctx context.Context, userID uint64, q SiteEventsQuery, snapshot accesscontrol.Snapshot) (any, error) {
-	if q.PublicMax != nil {
-		id, err := hotdataserve.PublicTopicMaxID()
-		if err != nil {
-			return nil, err
-		}
-		if id != *q.PublicMax {
-			return clientMessage[component.DataMap]{"site", "topics.publicMaxChanged", component.DataMap{"publicMaxTopicId": id}}, nil
-		}
+func publicTopicEvent(id uint64, cursor string) clientMessage[component.DataMap] {
+	data := component.DataMap{"publicMaxTopicId": id}
+	if cursor != "" {
+		data["siteCursor"] = cursor
 	}
+	return clientMessage[component.DataMap]{"site", "topics.publicMaxChanged", data}
+}
+
+func currentSiteEvent(ctx context.Context, userID uint64, q SiteEventsQuery, snapshot accesscontrol.Snapshot) (any, error) {
 	if userID != 0 {
 		if q.Notifications != nil {
 			dot, err := unreadservice.NotificationDot(ctx, userID, snapshot.ReadableCategoryIDs(), !snapshot.HasGlobalManage())
@@ -295,9 +340,10 @@ func currentSiteEvent(ctx context.Context, userID uint64, q SiteEventsQuery, sna
 	return nil, nil
 }
 
-func reconcileSiteEventTimeout(ctx context.Context, userID uint64, q SiteEventsQuery) (any, error) {
+func reconcileSiteEventTimeout(ctx context.Context, viewer accesscontrol.UserContext, q SiteEventsQuery) (any, error) {
+	userID := viewer.ID
 	if userID != 0 && q.Notifications != nil {
-		current, err := accesscontrol.ResolveForSiteStatus(ctx, userID)
+		current, err := viewer.ResolveForSiteStatus(ctx)
 		if err != nil {
 			return nil, err
 		}

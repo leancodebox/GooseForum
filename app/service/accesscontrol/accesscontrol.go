@@ -9,10 +9,10 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/trustlevel"
-
+	"github.com/leancodebox/GooseForum/app/bundles/batchread"
 	"github.com/leancodebox/GooseForum/app/bundles/localcache"
 	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
+	"github.com/leancodebox/GooseForum/app/bundles/trustlevel"
 	"github.com/leancodebox/GooseForum/app/cacheconfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/accessGroupMembers"
 	"github.com/leancodebox/GooseForum/app/models/forum/accessGroups"
@@ -434,8 +434,23 @@ func NewResolver(
 	}
 }
 
+// UserContext is scoped to one authenticated request. Never retain it across a wait.
+type UserContext struct {
+	ID      uint64
+	Account users.AccountState
+}
+
+func (u UserContext) Resolve() (Snapshot, error) {
+	return Default.resolveUser(u)
+}
+
 func (resolver *Resolver) Resolve(userID uint64) (Snapshot, error) {
-	snapshot, err := resolver.resolveBase(userID)
+	return resolver.resolveUser(UserContext{ID: userID})
+}
+
+func (resolver *Resolver) resolveUser(u UserContext) (Snapshot, error) {
+	userID := u.ID
+	snapshot, err := resolver.resolveBase(u)
 	if err == nil && userID != 0 && !snapshot.globalManage && resolver.moderationScope != nil {
 		snapshot.applyModeratorScope(resolver.moderationScope(userID))
 	}
@@ -445,19 +460,27 @@ func (resolver *Resolver) Resolve(userID uint64) (Snapshot, error) {
 // ResolveForSiteStatus rechecks moderator grants at delivery, even if the
 // writer was another instance and the local moderator snapshot is still warm.
 func ResolveForSiteStatus(ctx context.Context, userID uint64) (Snapshot, error) {
-	snapshot, err := Default.resolveBase(userID)
+	return (UserContext{ID: userID}).ResolveForSiteStatus(ctx)
+}
+
+var moderatorScopes = batchread.New(moderators.EnabledScopes)
+
+func (u UserContext) ResolveForSiteStatus(ctx context.Context) (Snapshot, error) {
+	userID := u.ID
+	snapshot, err := Default.resolveBase(u)
 	if err != nil || userID == 0 || snapshot.globalManage {
 		return snapshot, err
 	}
-	global, ids, err := moderators.EnabledScope(ctx, userID)
+	scope, err := moderatorScopes.Get(ctx, userID)
 	if err != nil {
 		return Snapshot{}, err
 	}
-	snapshot.applyModeratorScope(global, ids)
+	snapshot.applyModeratorScope(scope.Global, scope.CategoryIDs)
 	return snapshot, nil
 }
 
-func (resolver *Resolver) resolveBase(userID uint64) (Snapshot, error) {
+func (resolver *Resolver) resolveBase(u UserContext) (Snapshot, error) {
+	userID := u.ID
 	if resolver == nil || resolver.store == nil {
 		return Snapshot{}, errors.New("access control resolver is not configured")
 	}
@@ -478,14 +501,20 @@ func (resolver *Resolver) resolveBase(userID uint64) (Snapshot, error) {
 		listCacheAudience = "registered"
 		groupIDs = append(groupIDs, registeredID)
 		if store, ok := resolver.store.(trustStore); ok {
-			identities, err := store.TrustLevels([]uint64{userID})
-			if err != nil {
-				return Snapshot{}, err
+			level := u.Account.TrustLevel
+			if u.Account.Id != userID {
+				identities, err := store.TrustLevels([]uint64{userID})
+				if err != nil {
+					return Snapshot{}, err
+				}
+				if len(identities) != 1 || identities[0].Id != userID {
+					return Snapshot{}, errors.New("invalid user trust identity")
+				}
+				level = identities[0].TrustLevel
 			}
-			if len(identities) != 1 || !trustlevel.Valid(identities[0].TrustLevel) {
+			if !trustlevel.Valid(level) {
 				return Snapshot{}, errors.New("invalid user trust level")
 			}
-			level := identities[0].TrustLevel
 			listCacheAudience = fmt.Sprintf("registered:trust:%d", level)
 			for _, d := range trustlevel.Definitions() {
 				if d.SystemKey != "" && level >= d.Level && systemGroupIDs[d.SystemKey] > 0 {
@@ -522,7 +551,7 @@ func (resolver *Resolver) resolveBase(userID uint64) (Snapshot, error) {
 		listCacheAudience: listCacheAudience,
 		listCacheable:     listCacheable,
 	}
-	if userID != 0 && resolver.globalContentManager != nil && resolver.globalContentManager(userID) {
+	if userID != 0 && resolver.isGlobalManager(u) {
 		snapshot.globalManage = true
 		snapshot.listCacheable = false
 	}
@@ -618,8 +647,10 @@ func (modelStore) SystemGroupIDs() (map[string]uint64, error) {
 	return result, nil
 }
 
+var customGroups = batchread.New(accessGroupMembers.ActiveGroupIDsByUsers)
+
 func (modelStore) ActiveCustomGroupIDs(userID uint64) ([]uint64, error) {
-	return accessGroupMembers.ActiveGroupIDsByUser(userID)
+	return customGroups.Get(context.Background(), userID)
 }
 
 func (modelStore) EnabledCategoryGrants(groupID uint64) ([]CategoryGrant, error) {
@@ -641,9 +672,20 @@ func (modelStore) ActiveUserIDsWithCategoryCapability(userIDs []uint64, category
 	return accessGroupMembers.ActiveUserIDsWithCategoryCapability(userIDs, categoryID, int8(required))
 }
 
+func (resolver *Resolver) isGlobalManager(u UserContext) bool {
+	if u.Account.Id == u.ID {
+		return canManageContent(u.Account.RoleId)
+	}
+	return resolver.globalContentManager != nil && resolver.globalContentManager(u.ID)
+}
+
 func defaultGlobalContentManager(userID uint64) bool {
 	roleID, ok := userservice.GetUserRoleId(userID)
-	return ok && (permission.CheckRole(roleID, permission.Admin) || permission.CheckRole(roleID, permission.TopicsManager))
+	return ok && canManageContent(roleID)
+}
+
+func canManageContent(roleID uint64) bool {
+	return permission.CheckRole(roleID, permission.Admin) || permission.CheckRole(roleID, permission.TopicsManager)
 }
 
 func defaultBatchContentManagers(userIDs []uint64) []uint64 {

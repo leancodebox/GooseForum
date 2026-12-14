@@ -10,10 +10,12 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 	"github.com/leancodebox/GooseForum/app/bundles/clientbroadcast"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/db4fileconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
@@ -699,6 +701,58 @@ func TestTrustHTTPContract(t *testing.T) {
 			t.Fatal(reset)
 		}
 	})
+	checkWake := func(t *testing.T, revoke bool) {
+		viewer, bearer := makeUser(fmt.Sprintf("wake-%t", revoke), trustlevel.Member, 0, true)
+		base := request(t, "GET", "/api/forum/status", bearer, nil, 200, "")["result"].(map[string]any)
+		path := fmt.Sprintf("/api/forum/events?siteCursor=%s&unreadCursor=%s&reportCursor=%s", base["siteCursor"], base["unreadCursor"], base["reportCursor"])
+		var checks atomic.Int32
+		ready := make(chan struct{})
+		const name = "test:public-wake"
+		if err := db.Callback().Query().After("gorm:query").Register(name, func(tx *gorm.DB) {
+			if tx.Statement.Table == "moderators" && checks.Add(1) == 1 {
+				close(ready)
+			}
+		}); err != nil {
+			t.Fatal(err)
+		}
+		defer db.Callback().Query().Remove(name)
+		ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+		defer cancel()
+		req := httptest.NewRequestWithContext(ctx, "GET", path, nil)
+		req.Header.Set("Authorization", "Bearer "+bearer)
+		w := httptest.NewRecorder()
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			router.ServeHTTP(w, req)
+		}()
+		select {
+		case <-ready:
+			// Allow the initial cursor checks to finish before broadcasting.
+			time.Sleep(100 * time.Millisecond)
+			if revoke {
+				if err := authsessions.RevokeOtherTokens(ctx, viewer.Id, 0, time.Now()); err != nil {
+					t.Error(err)
+				}
+				clientbroadcast.Record(clientbroadcast.User(viewer.Id), clientbroadcast.Messages)
+			} else {
+				clientbroadcast.Record(clientbroadcast.Site(), clientbroadcast.PublicTopics)
+			}
+		case <-ctx.Done():
+		}
+		<-done
+		if revoke {
+			if w.Code != http.StatusConflict || w.Body.Len() != 0 {
+				t.Fatalf("revoked viewer: status=%d body=%s", w.Code, w.Body.String())
+			}
+			return
+		}
+		if checks.Load() != 1 || !strings.Contains(w.Body.String(), "topics.publicMaxChanged") {
+			t.Fatalf("moderator checks=%d, response=%s", checks.Load(), w.Body.String())
+		}
+	}
+	t.Run("public-wake-skips-viewer-queries", func(t *testing.T) { checkWake(t, false) })
+	t.Run("private-wake-rejects-revoked-session", func(t *testing.T) { checkWake(t, true) })
 	t.Run("unified-status-preserves-unread", func(t *testing.T) {
 		unified := request(t, "GET", "/api/forum/status", memberToken, nil, 200, "")["result"].(map[string]any)
 		if unified["deploymentId"] == "" || unified["deploymentId"] == nil {

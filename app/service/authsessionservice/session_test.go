@@ -64,16 +64,11 @@ func TestSessionLifecycle(t *testing.T) {
 		t.Fatalf("session metadata invalid: %+v", session)
 	}
 	auth, err := Authenticate(c, raw, true)
-	if err != nil || auth.Session.Id != session.Id {
+	if err != nil || auth.Session.Id != session.Id || auth.Session.AuthId != session.AuthId || auth.Account.Id != user.Id || auth.Account.TokenVersion != user.TokenVersion {
 		t.Fatalf("authenticate: %+v, %v", auth, err)
 	}
 
-	checkRevokeDuringLoad(t, user.Id, session.Id, cachedSessions)
-
 	if err := db.Model(&session).Update("expires_at", time.Now().Add(30*time.Minute)).Error; err != nil {
-		t.Fatal(err)
-	}
-	if err := cachedSessions.Delete(t.Context(), session.TokenHash); err != nil {
 		t.Fatal(err)
 	}
 	bearer, bearerRecorder := testContext()
@@ -87,9 +82,6 @@ func TestSessionLifecycle(t *testing.T) {
 		t.Fatalf("session not renewed: %+v, %v", session, err)
 	}
 	if err := db.Model(&session).Update("expires_at", time.Now().Add(30*time.Minute)).Error; err != nil {
-		t.Fatal(err)
-	}
-	if err := cachedSessions.Delete(t.Context(), session.TokenHash); err != nil {
 		t.Fatal(err)
 	}
 	cookieContext, cookieRecorder := testContext()
@@ -126,17 +118,8 @@ func TestSessionLifecycle(t *testing.T) {
 	if err := RevokeRaw(logout, raw); err != nil || ctx.Err() == nil {
 		t.Fatalf("revoke on disconnect: revoke=%v request=%v", err, ctx.Err())
 	}
-	if _, found, err := cachedSessions.Get(t.Context(), session.TokenHash); err != nil || found {
-		t.Fatalf("cached session after disconnect: found=%v err=%v", found, err)
-	}
-	if _, err := Authenticate(c, raw, true); err == nil {
-		t.Fatal("revoked session authenticated")
-	}
-
-	// An in-flight request can hold a near-expiry snapshot when revocation commits.
-	session.ExpiresAt = time.Now().Add(30 * time.Minute)
-	if err := cachedSessions.Set(t.Context(), session.TokenHash, session, sessionCacheTTL); err != nil {
-		t.Fatal(err)
+	if _, err := Authenticate(c, raw, false); !errors.Is(err, ErrInvalidSession) {
+		t.Fatal("revoked bearer authenticated")
 	}
 	stale, response := testContext()
 	if _, err := Authenticate(stale, raw, true); !errors.Is(err, ErrInvalidSession) || response.Header().Get("New-Token") != "" {
@@ -156,8 +139,26 @@ func TestSessionLifecycle(t *testing.T) {
 	if secondRaw == "" {
 		t.Fatal("second session cookie missing")
 	}
-	if _, err := Authenticate(second, secondRaw, true); err != nil {
+	current, err := Authenticate(second, secondRaw, true)
+	if err != nil {
 		t.Fatal(err)
+	}
+	other, otherRecorder := testContext()
+	if err := Issue(other, user.Id, user.TokenVersion, LoginDetails{Method: "password"}); err != nil {
+		t.Fatal(err)
+	}
+	otherRaw := otherRecorder.Header().Get("New-Token")
+	if _, err := Authenticate(other, otherRaw, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := RevokeOthers(second, user.Id, current.Session.Id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Authenticate(other, otherRaw, false); !errors.Is(err, ErrInvalidSession) {
+		t.Fatalf("revoked other session: %v", err)
+	}
+	if _, err := Authenticate(second, secondRaw, true); err != nil {
+		t.Fatalf("current session lost after revoking others: %v", err)
 	}
 
 	updated, err := users.UpdatePasswordByVersion(user.Id, 1, "changed")
@@ -165,7 +166,7 @@ func TestSessionLifecycle(t *testing.T) {
 		t.Fatalf("password update: %v, %v", updated, err)
 	}
 	if _, err := Authenticate(second, secondRaw, true); !errors.Is(err, ErrInvalidSession) {
-		t.Fatalf("external password change must invalidate even a cached session: %v", err)
+		t.Fatalf("external password change must invalidate session: %v", err)
 	}
 	LogPasswordChange(second, user.Id)
 	if _, err := Authenticate(second, secondRaw, true); err == nil {

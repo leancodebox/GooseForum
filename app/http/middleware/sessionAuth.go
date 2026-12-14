@@ -10,7 +10,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/eventbus"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
-	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/service/authsessionservice"
 	"github.com/leancodebox/GooseForum/app/service/eventhandlers"
 	"github.com/leancodebox/GooseForum/app/service/trustlevelservice"
@@ -81,7 +80,7 @@ func SessionAuthGetUserId(c *gin.Context) uint64 {
 		return 0
 	}
 	c.Set("sessionId", auth.Session.Id)
-	c.Set("authenticatedAccount", auth.Account)
+	component.SetAuthenticatedAccount(c, auth.Account)
 	c.Set("authTime", auth.Session.AuthTime.Unix())
 	// Old and federated sessions do not prove fresh credential verification.
 	if auth.Session.Reauthenticated {
@@ -104,12 +103,15 @@ func reviewTrust(c *gin.Context, id uint64) {
 		return
 	}
 	c.Set("trustReviewed", true)
-	state, ok := c.Get("authenticatedAccount")
-	account, valid := state.(users.AccountState)
-	if !ok || !valid || account.Id != id {
+	account := component.AuthenticatedAccount(c, id)
+	if account.Id != id {
 		return
 	}
-	if err := trustlevelservice.ReviewAuthenticated(account, time.Now()); err != nil {
+	reviewed, err := trustlevelservice.ReviewAuthenticatedWithResult(account, time.Now())
+	if reviewed {
+		component.InvalidateRequestTrust(c)
+	}
+	if err != nil {
 		slog.Warn("review trust failed", "userId", id, "error", err)
 	}
 }

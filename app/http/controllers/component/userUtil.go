@@ -10,6 +10,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/http/controllers/vo"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
+	"github.com/leancodebox/GooseForum/app/service/accesscontrol"
 	"github.com/leancodebox/GooseForum/app/service/registrationservice"
 	"github.com/leancodebox/GooseForum/app/service/userservice"
 )
@@ -68,6 +69,34 @@ func ValidatePassword(password string, minLength int) error {
 
 func LoginUserId(c *gin.Context) uint64 {
 	return c.GetUint64("userId")
+}
+
+const accountKey = "authenticatedAccount"
+
+func SetAuthenticatedAccount(c *gin.Context, account users.AccountState) {
+	c.Set(accountKey, account)
+}
+
+func AuthenticatedAccount(c *gin.Context, id uint64) users.AccountState {
+	if c != nil && id != 0 && LoginUserId(c) == id {
+		v, _ := c.Get(accountKey)
+		if state, ok := v.(users.AccountState); ok && state.Id == id {
+			return state
+		}
+	}
+	return users.AccountState{}
+}
+
+func InvalidateRequestTrust(c *gin.Context) {
+	c.Set("requestTrustChanged", true)
+}
+
+func RequestUser(c *gin.Context, id uint64) accesscontrol.UserContext {
+	u := accesscontrol.UserContext{ID: id}
+	if c != nil && !c.GetBool("requestTrustChanged") {
+		u.Account = AuthenticatedAccount(c, id)
+	}
+	return u
 }
 
 func GetLoginUser(c *gin.Context) *vo.UserInfoShow {

@@ -1,6 +1,9 @@
 package accessGroupMembers
 
 import (
+	"context"
+	"slices"
+
 	"github.com/leancodebox/GooseForum/app/bundles/queryopt"
 	"github.com/leancodebox/GooseForum/app/models/forum/accessGroups"
 	"gorm.io/gorm"
@@ -12,14 +15,27 @@ func ActiveGroupIDsByUser(userID uint64) ([]uint64, error) {
 	if userID == 0 {
 		return []uint64{}, nil
 	}
-	var groupIDs []uint64
-	err := builder().
+	groups, err := ActiveGroupIDsByUsers(context.Background(), []uint64{userID})
+	slices.Sort(groups[userID])
+	return groups[userID], err
+}
+
+func ActiveGroupIDsByUsers(ctx context.Context, userIDs []uint64) (map[uint64][]uint64, error) {
+	var rows []struct{ UserId, AccessGroupId uint64 }
+	err := builder().WithContext(ctx).
+		Select("access_group_members.user_id, access_group_members.access_group_id").
 		Joins("JOIN access_groups ON access_groups.id = access_group_members.access_group_id AND access_groups.status = ? AND access_groups.system_key IS NULL", accessGroups.StatusEnabled).
-		Where(queryopt.Eq("access_group_members.user_id", userID)).
+		Where(queryopt.In("access_group_members.user_id", userIDs)).
 		Where(queryopt.Eq("access_group_members.status", StatusEnabled)).
-		Order(queryopt.Asc("access_group_members.access_group_id")).
-		Pluck("access_group_members.access_group_id", &groupIDs).Error
-	return groupIDs, err
+		Find(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	groups := make(map[uint64][]uint64)
+	for _, row := range rows {
+		groups[row.UserId] = append(groups[row.UserId], row.AccessGroupId)
+	}
+	return groups, nil
 }
 
 // ActiveUserIDsWithCategoryCapability filters a notification/audience batch in

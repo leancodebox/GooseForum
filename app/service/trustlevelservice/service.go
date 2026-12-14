@@ -33,22 +33,29 @@ func ClearReviewCache() { reviewCache.Clear(context.Background()) }
 
 // Throttle authentication reviews. Topic visits always evaluate current policy.
 func ReviewAuthenticated(state users.AccountState, now time.Time) error {
+	_, err := ReviewAuthenticatedWithResult(state, now)
+	return err
+}
+
+// ReviewAuthenticatedWithResult reports whether a review ran and could have
+// changed the authenticated trust level, including a concurrent promotion.
+func ReviewAuthenticatedWithResult(state users.AccountState, now time.Time) (bool, error) {
 	if state.TrustLevelLocked || state.TrustLevel >= trustlevel.Regular {
-		return nil
+		return false, nil
 	}
 	ctx := context.Background()
 	key := strconv.FormatUint(state.Id, 10)
 	if _, found, err := reviewCache.Get(ctx, key); err == nil && found {
-		return nil
+		return false, nil
 	}
 	// Set before reviewing: a policy change can clear the mark during a review.
 	// Concurrent misses are harmless; UpdateTrust checks the database version.
 	_ = reviewCache.Set(ctx, key, true, time.Minute)
 	if err := ReviewWithState(state, 0, now); err != nil {
 		_ = reviewCache.Delete(ctx, key)
-		return err
+		return true, err
 	}
-	return nil
+	return true, nil
 }
 
 func Next(s users.TrustState, c pageConfig.TrustConfig, now time.Time, topicID uint64) users.TrustState {

@@ -1213,12 +1213,7 @@ func buildTopicDetailProps(c *gin.Context, topic *topics.Entity, firstPost *post
 	userMap := users.GetMapByIds(userIDs)
 	snapshot := cachedAccessSnapshot(c)
 	canModerate := snapshot.CanManageAnyCategory(topic.CategoryIds)
-	var account users.AccountState
-	if state, ok := c.Get("authenticatedAccount"); ok {
-		if authenticated, ok := state.(users.AccountState); ok && authenticated.Id == currentUserID {
-			account = authenticated
-		}
-	}
+	account := component.AuthenticatedAccount(c, currentUserID)
 	discussion, canPost := topicservice.DiscussionCapabilities(account, topic, snapshot)
 	selectedBadges := transform.SelectedWornBadgeCodes(userMap)
 	wornBadges := badgeservice.GetWornBadges(selectedBadges)

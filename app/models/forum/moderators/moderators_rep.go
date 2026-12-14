@@ -56,28 +56,37 @@ func GetByScope(scopeType string, scopeId uint64) (entities []*Entity) {
 	return
 }
 
-// EnabledScope returns the user's current moderator grants from the shared database.
-func EnabledScope(ctx context.Context, userID uint64) (bool, []uint64, error) {
+type Scope struct {
+	Global      bool
+	CategoryIDs []uint64
+}
+
+func EnabledScopes(ctx context.Context, userIDs []uint64) (map[uint64]Scope, error) {
 	var rows []struct {
+		UserId    uint64
 		ScopeType string
 		ScopeId   uint64
 	}
 	err := builder().WithContext(ctx).Model(&Entity{}).
-		Where(queryopt.Eq(fieldUserId, userID)).
+		Where(queryopt.In(fieldUserId, userIDs)).
 		Where(queryopt.Eq(fieldStatus, StatusEnabled)).Find(&rows).Error
 	if err != nil {
-		return false, nil, err
+		return nil, err
 	}
-	var categoryIDs []uint64
+	scopes := make(map[uint64]Scope)
 	for _, row := range rows {
+		scope := scopes[row.UserId]
 		switch row.ScopeType {
 		case ScopeGlobal:
-			return true, nil, nil
+			scope = Scope{Global: true}
 		case ScopeCategory:
-			categoryIDs = append(categoryIDs, row.ScopeId)
+			if !scope.Global {
+				scope.CategoryIDs = append(scope.CategoryIDs, row.ScopeId)
+			}
 		}
+		scopes[row.UserId] = scope
 	}
-	return false, categoryIDs, nil
+	return scopes, nil
 }
 
 func AllEnabled() (entities []*Entity) {

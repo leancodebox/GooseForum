@@ -4,7 +4,6 @@ import (
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	forumcontroller "github.com/leancodebox/GooseForum/app/http/controllers/forum"
 	"github.com/leancodebox/GooseForum/app/models/forum/eventNotification"
-	"github.com/leancodebox/GooseForum/app/service/accesscontrol"
 	"github.com/leancodebox/GooseForum/app/service/notificationservice"
 	"github.com/leancodebox/GooseForum/app/service/unreadservice"
 )
@@ -31,7 +30,7 @@ func NotificationList(req component.BetterRequest[NotificationListReq]) componen
 	default:
 		return component.FailResponseCode(component.MessageRequestInvalidParams, nil)
 	}
-	snapshot, err := accesscontrol.Resolve(req.UserId)
+	snapshot, err := component.RequestUser(req.GinContext, req.UserId).Resolve()
 	if err != nil {
 		return component.FailResponse()
 	}

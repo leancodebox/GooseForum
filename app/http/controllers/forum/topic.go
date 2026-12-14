@@ -62,9 +62,8 @@ func TopicDetail(c *gin.Context) {
 	}
 	postservice.EnsureRenderedHTML(&firstPost)
 	if loginUser.UserId > 0 && topic.UserId != loginUser.UserId && topic.IsPublished() && firstPost.Id > 0 && c.Request.Method == http.MethodGet && !strings.Contains(c.GetHeader("Purpose"), "prefetch") && !strings.Contains(c.GetHeader("Sec-Purpose"), "prefetch") {
-		state, exists := c.Get("authenticatedAccount")
-		account, valid := state.(users.AccountState)
-		if !exists || !valid {
+		account := component.AuthenticatedAccount(c, loginUser.UserId)
+		if account.Id == 0 {
 			account, _ = users.GetAccountState(loginUser.UserId)
 		}
 		if err := trustlevelservice.ReviewWithState(account, topic.Id, time.Now()); err != nil {
@@ -77,6 +76,7 @@ func TopicDetail(c *gin.Context) {
 		}
 	}
 	if current := component.GetUserShowByUserId(loginUser.UserId); current.TrustLevel != loginUser.TrustLevel {
+		component.InvalidateRequestTrust(c)
 		c.Set(accessSnapshotContextKey, nil)
 		snapshot, ok = requestAccessSnapshot(c)
 		if !ok {
@@ -131,7 +131,7 @@ func PostWindow(req component.BetterRequest[PostWindowReq]) component.Response {
 	if !canViewTopic(&topicEntity, req.UserId) {
 		return component.FailResponseCode(component.MessageTopicNotFound, nil)
 	}
-	snapshot, err := accesscontrol.Resolve(req.UserId)
+	snapshot, err := component.RequestUser(req.GinContext, req.UserId).Resolve()
 	if err != nil {
 		slog.Error("resolve post window access snapshot failed", "userId", req.UserId, "topicId", topicID, "err", err)
 		return component.FailResponse()

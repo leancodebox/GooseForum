@@ -25,14 +25,15 @@ type siteUnreadState struct {
 func GetSiteStatus(req component.BetterRequest[struct{}]) component.Response {
 	req.GinContext.Header("Cache-Control", "private, no-store")
 	result := publicSiteStatus(req.GinContext.Request.Context())
-	if err := addUnreadSnapshot(req.GinContext.Request.Context(), result, req.UserId, "", true); err != nil {
+	if err := addUnreadSnapshot(req.GinContext.Request.Context(), result, component.RequestUser(req.GinContext, req.UserId), "", true); err != nil {
 		return component.FailResponseCode(component.MessageOperationFailed, nil)
 	}
 	return component.SuccessResponse(result)
 }
 
 // Capture the position before reading state so concurrent changes remain replayable.
-func addUnreadSnapshot(ctx context.Context, result component.DataMap, userID uint64, cursor string, includeNotifications bool) error {
+func addUnreadSnapshot(ctx context.Context, result component.DataMap, viewer accesscontrol.UserContext, cursor string, includeNotifications bool) error {
+	userID := viewer.ID
 	if userID == 0 {
 		return nil
 	}
@@ -40,7 +41,7 @@ func addUnreadSnapshot(ctx context.Context, result component.DataMap, userID uin
 	if err != nil {
 		return err
 	}
-	unread, err := siteUnreadStatus(ctx, userID, result)
+	unread, err := siteUnreadStatus(ctx, viewer, result)
 	if err != nil {
 		return err
 	}
@@ -70,8 +71,9 @@ func publicSiteStatus(ctx context.Context) component.DataMap {
 	return result
 }
 
-func siteUnreadStatus(ctx context.Context, userID uint64, result component.DataMap) (*siteUnreadState, error) {
-	snapshot, err := accesscontrol.ResolveForSiteStatus(ctx, userID)
+func siteUnreadStatus(ctx context.Context, viewer accesscontrol.UserContext, result component.DataMap) (*siteUnreadState, error) {
+	userID := viewer.ID
+	snapshot, err := viewer.ResolveForSiteStatus(ctx)
 	if err != nil {
 		return nil, err
 	}

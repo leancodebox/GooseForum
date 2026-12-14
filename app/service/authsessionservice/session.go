@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/leancodebox/GooseForum/app/bundles/batchread"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 	"github.com/leancodebox/GooseForum/app/bundles/setting"
 	"github.com/leancodebox/GooseForum/app/models/forum/authsessions"
@@ -107,16 +108,9 @@ func issue(c *gin.Context, userID, tokenVersion uint64, details LoginDetails, ve
 	logEvent(c, session, "login_success")
 	// The limit is a convenience bound; validity always comes from the row lookup.
 	excess, _ := authsessions.ExcessTokens(userID, now, maxSessions)
-	var revokedHashes []string
 	for _, old := range excess {
 		if revokeID(old.Id, userID, now) {
-			revokedHashes = append(revokedHashes, old.TokenHash)
 			logEvent(c, old, "limit")
-		}
-	}
-	if len(revokedHashes) > 0 {
-		if err := invalidateHashes(c.Request.Context(), revokedHashes...); err != nil {
-			return err
 		}
 	}
 	SetCookie(c, raw, lifetime())
@@ -160,21 +154,19 @@ func AccessToken(c *gin.Context) (string, bool) {
 	return token, true
 }
 
+var sessionAccounts = batchread.New(authsessions.ActiveSessionAccounts)
+
 func Authenticate(c *gin.Context, raw string, fromCookie bool) (Authenticated, error) {
 	if len(raw) != 43 {
 		return Authenticated{}, ErrInvalidSession
 	}
 	key := hash(raw)
-	now := time.Now()
-	session, err := loadSession(c.Request.Context(), key, now)
+	current, err := loadSession(c.Request.Context(), key)
 	if err != nil {
 		return Authenticated{}, err
 	}
-	state, stateErr := users.GetAccountState(session.UserId)
-	if stateErr != nil || state.TokenVersion != session.TokenVersion || state.EffectiveRestriction(now) == users.RestrictionBanned || state.NeedsEmailVerification(hotdataserve.GetSecuritySettingsConfigCache().EnableEmailVerification) {
-		_ = cachedSessions.Delete(c.Request.Context(), key)
-		return Authenticated{}, ErrInvalidSession
-	}
+	session, state := current.Session, current.Account
+	now := time.Now()
 	var renewed bool
 	needsRenewal := session.ExpiresAt.Sub(now) < renewalWindow()
 	if needsRenewal {
@@ -186,27 +178,21 @@ func Authenticate(c *gin.Context, raw string, fromCookie bool) (Authenticated, e
 		if updated {
 			renewed = true
 			session.ExpiresAt = newExpiry
-			if err := updateCachedTimes(c.Request.Context(), session); err != nil {
-				return Authenticated{}, err
-			}
+
 		} else {
-			if err := cachedSessions.Delete(c.Request.Context(), key); err != nil {
-				return Authenticated{}, err
-			}
 			// A concurrent renewal and a revocation both affect zero rows.
-			session, err = loadSession(c.Request.Context(), key, time.Now())
+			current, err = loadSession(c.Request.Context(), key)
 			if err != nil {
 				return Authenticated{}, err
 			}
+			session, state = current.Session, current.Account
 		}
 	}
 	if session.LastSeenAt.Before(now.Add(-seenInterval)) {
 		updated, err := authsessions.TouchToken(session.Id, now.Add(-seenInterval), now)
 		if err == nil && updated {
 			session.LastSeenAt = now
-			if err := updateCachedTimes(c.Request.Context(), session); err != nil {
-				return Authenticated{}, err
-			}
+
 		}
 	}
 	if fromCookie && needsRenewal {
@@ -215,14 +201,26 @@ func Authenticate(c *gin.Context, raw string, fromCookie bool) (Authenticated, e
 	return Authenticated{Session: session, Account: state, Renewed: renewed}, nil
 }
 
-func loadSession(ctx context.Context, key string, now time.Time) (authsessions.Token, error) {
-	session, err := cachedSessions.GetOrLoad(ctx, key, sessionCacheTTL, func(ctx context.Context) (authsessions.Token, error) {
-		return authsessions.GetValidToken(ctx, key, now)
-	})
-	if err != nil || !session.ExpiresAt.After(time.Now()) {
-		return authsessions.Token{}, ErrInvalidSession
+// Recheck validates a waiting request without renewing or touching its session.
+func Recheck(c *gin.Context, userID uint64) (users.AccountState, error) {
+	raw, _ := AccessToken(c)
+	current, err := loadSession(c.Request.Context(), hash(raw))
+	if err != nil || current.Account.Id != userID || current.Session.Id != c.GetUint64("sessionId") {
+		return users.AccountState{}, ErrInvalidSession
 	}
-	return session, nil
+	return current.Account, nil
+}
+
+func loadSession(ctx context.Context, key string) (authsessions.SessionAccount, error) {
+	current, err := sessionAccounts.Get(ctx, key)
+	now := time.Now()
+	state := current.Account
+	if err != nil || state.Id == 0 || !current.Session.ExpiresAt.After(now) ||
+		state.EffectiveRestriction(now) == users.RestrictionBanned ||
+		state.NeedsEmailVerification(hotdataserve.GetSecuritySettingsConfigCache().EnableEmailVerification) {
+		return authsessions.SessionAccount{}, ErrInvalidSession
+	}
+	return current, nil
 }
 
 func SetCookie(c *gin.Context, raw string, ttl time.Duration) {
@@ -254,7 +252,7 @@ func RevokeRaw(c *gin.Context, raw string) error {
 	if revoked {
 		logEvent(c, session, "logout")
 	}
-	return invalidateHashes(c.Request.Context(), session.TokenHash)
+	return nil
 }
 
 func revokeID(id, userID uint64, now time.Time) bool {
@@ -277,17 +275,17 @@ func Revoke(c *gin.Context, userID, id, currentID uint64) error {
 	if revoked {
 		logEvent(c, session, "revoke")
 	}
-	return invalidateHashes(c.Request.Context(), session.TokenHash)
+	return nil
 }
 
 func RevokeOthers(c *gin.Context, userID, currentID uint64) error {
 	now := time.Now()
-	hashes, err := authsessions.RevokeOtherTokens(c.Request.Context(), userID, currentID, now)
+	err := authsessions.RevokeOtherTokens(c.Request.Context(), userID, currentID, now)
 	if err != nil {
 		return err
 	}
 	logEvent(c, authsessions.Token{UserId: userID, Id: currentID}, "revoke_others")
-	return invalidateHashes(c.Request.Context(), hashes...)
+	return nil
 }
 
 func List(userID, version uint64) ([]authsessions.Token, error) {
