@@ -68,11 +68,6 @@ func applyAudienceFilter(db *gorm.DB, readableCategoryIDs []uint64, filterAudien
 		)`, readableCategoryIDs)
 }
 
-// GetLastUnread 获取用户未读通知数量
-func GetLastUnread(userId uint64) (entity Entity) {
-	return GetLastUnreadForAudience(userId, nil, false)
-}
-
 func GetLastUnreadForAudience(userID uint64, readableCategoryIDs []uint64, filterAudience bool) (entity Entity) {
 	query := builder().
 		Where(queryopt.Eq("event_notification.user_id", userID)).

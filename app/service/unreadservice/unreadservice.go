@@ -45,19 +45,6 @@ type Status struct {
 	LatestNotificationType string `json:"latestNotificationType,omitempty"`
 }
 
-func GetStatus(userID uint64) Status {
-	if userID == 0 {
-		return Status{}
-	}
-	value, err := statusCache.GetOrLoad(context.Background(), cacheKey(userID), statusTTL, func(context.Context) (Status, error) {
-		return loadStatus(userID), nil
-	})
-	if err != nil {
-		slog.Error("cache load failed", "cache", "statusCache", "err", err)
-	}
-	return value
-}
-
 func GetStatusForAudience(userID uint64, readableCategoryIDs []uint64, filterAudience bool) Status {
 	if userID == 0 {
 		return Status{}
@@ -75,21 +62,11 @@ func Invalidate(userID uint64) {
 	if userID == 0 {
 		return
 	}
-	statusCache.Delete(context.Background(), cacheKey(userID))
 	statusCache.DeletePrefix(context.Background(), cacheKey(userID)+":audience:")
-}
-
-func loadStatus(userID uint64) Status {
-	latest := eventNotification.GetLastUnread(userID)
-	return statusFromLatest(userID, latest)
 }
 
 func loadStatusForAudience(userID uint64, readableCategoryIDs []uint64, filterAudience bool) Status {
 	latest := eventNotification.GetLastUnreadForAudience(userID, readableCategoryIDs, filterAudience)
-	return statusFromLatest(userID, latest)
-}
-
-func statusFromLatest(userID uint64, latest eventNotification.Entity) Status {
 	return Status{
 		Notifications:          latest.Id != 0,
 		Messages:               imUserChatConfigs.HasUnread(userID),
