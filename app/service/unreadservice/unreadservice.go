@@ -16,12 +16,12 @@ import (
 
 const statusTTL = 2 * time.Minute
 
-var statusCache = sharedcache.New[Status]("unread-status", cacheconfig.Current().UnreadStatus)
+var messageCache = sharedcache.New[bool]("message-unread", cacheconfig.Current().UnreadStatus)
 
-var dotCache = sharedcache.New[bool]("notification-dot", cacheconfig.Current().UnreadStatus)
+var notificationCache = sharedcache.New[bool]("notification-unread", cacheconfig.Current().UnreadStatus)
 
 func NotificationDot(ctx context.Context, userID uint64, categories []uint64, filter bool) (bool, error) {
-	return dotCache.GetOrLoad(ctx, audienceCacheKey(userID, categories, filter), statusTTL, func(context.Context) (bool, error) {
+	return notificationCache.GetOrLoad(ctx, audienceCacheKey(userID, categories, filter), statusTTL, func(context.Context) (bool, error) {
 		return eventNotification.HasUnreadForAudience(userID, categories, filter)
 	})
 }
@@ -40,46 +40,38 @@ func ReconcileNotificationDot(userID uint64, categories []uint64, filter, known 
 }
 
 type Status struct {
-	Notifications          bool   `json:"notifications"`
-	Messages               bool   `json:"messages"`
-	LatestNotificationType string `json:"latestNotificationType,omitempty"`
+	Notifications bool `json:"notifications"`
+	Messages      bool `json:"messages"`
 }
 
 func GetStatusForAudience(userID uint64, readableCategoryIDs []uint64, filterAudience bool) Status {
 	if userID == 0 {
 		return Status{}
 	}
-	value, err := statusCache.GetOrLoad(context.Background(), audienceCacheKey(userID, readableCategoryIDs, filterAudience), statusTTL, func(context.Context) (Status, error) {
-		return loadStatusForAudience(userID, readableCategoryIDs, filterAudience), nil
+	ctx := context.Background()
+	notifications, err := NotificationDot(ctx, userID, readableCategoryIDs, filterAudience)
+	if err != nil {
+		slog.Error("load unread notifications", "err", err)
+	}
+	messages, err := messageCache.GetOrLoad(ctx, strconv.FormatUint(userID, 10), statusTTL, func(context.Context) (bool, error) {
+		return imUserChatConfigs.HasUnread(userID)
 	})
 	if err != nil {
-		slog.Error("cache load failed", "cache", "statusCache", "err", err)
+		slog.Error("load unread messages", "err", err)
 	}
-	return value
+	return Status{Notifications: notifications, Messages: messages}
 }
 
-func Invalidate(userID uint64) {
-	if userID == 0 {
-		return
-	}
-	statusCache.DeletePrefix(context.Background(), cacheKey(userID)+":audience:")
+func InvalidateMessages(userID uint64) {
+	_ = messageCache.Delete(context.Background(), strconv.FormatUint(userID, 10))
 }
 
-func loadStatusForAudience(userID uint64, readableCategoryIDs []uint64, filterAudience bool) Status {
-	latest := eventNotification.GetLastUnreadForAudience(userID, readableCategoryIDs, filterAudience)
-	return Status{
-		Notifications:          latest.Id != 0,
-		Messages:               imUserChatConfigs.HasUnread(userID),
-		LatestNotificationType: latest.EventType,
-	}
-}
-
-func cacheKey(userID uint64) string {
-	return "user:unread:status:" + strconv.FormatUint(userID, 10)
+func notificationPrefix(userID uint64) string {
+	return strconv.FormatUint(userID, 10) + ":"
 }
 
 func audienceCacheKey(userID uint64, readableCategoryIDs []uint64, filterAudience bool) string {
-	key := cacheKey(userID) + ":audience:"
+	key := notificationPrefix(userID)
 	if !filterAudience {
 		return key + "all"
 	}

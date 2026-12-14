@@ -101,7 +101,7 @@ func SendMessage(senderId, peerId uint64, content string, msgType int8) (uint64,
 	messages.SaveOrCreateById(msg)
 	imUserChatConfigs.InvalidateConversationAccess(senderId, convId)
 	imUserChatConfigs.InvalidateConversationAccess(peerId, convId)
-	unreadservice.Invalidate(peerId)
+	unreadservice.InvalidateMessages(peerId)
 
 	return convId, msg.Id, nil
 }
@@ -222,6 +222,6 @@ func MarkRead(userId, convId uint64) error {
 	}
 	imUserChatConfigs.ClearUnread(convId, userId)
 	messages.MarkMessagesRead(convId, userId)
-	unreadservice.Invalidate(userId)
+	unreadservice.InvalidateMessages(userId)
 	return nil
 }

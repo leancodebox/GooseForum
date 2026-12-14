@@ -12,9 +12,8 @@ import (
 )
 
 type otherUnreadState struct {
-	Messages               bool   `json:"messages"`
-	ModerationReports      bool   `json:"moderationReports"`
-	LatestNotificationType string `json:"latestNotificationType"`
+	Messages          bool `json:"messages"`
+	ModerationReports bool `json:"moderationReports"`
 }
 
 type siteUnreadState struct {
@@ -51,9 +50,8 @@ func siteUnreadStatus(ctx context.Context, userID uint64) *siteUnreadState {
 	return &siteUnreadState{
 		Notifications: status.Notifications,
 		otherUnreadState: otherUnreadState{
-			Messages:               status.Messages,
-			ModerationReports:      moderationservice.HasOpenReportsForScope(snapshot.HasGlobalManage(), snapshot.ManageableCategoryIDs()),
-			LatestNotificationType: status.LatestNotificationType,
+			Messages:          status.Messages,
+			ModerationReports: moderationservice.HasOpenReportsForScope(snapshot.HasGlobalManage(), snapshot.ManageableCategoryIDs()),
 		},
 	}
 }

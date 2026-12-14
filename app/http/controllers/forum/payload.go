@@ -169,10 +169,9 @@ type ThemePayload struct {
 }
 
 type UnreadStatusPayload struct {
-	Notifications          bool   `json:"notifications"`
-	Messages               bool   `json:"messages"`
-	ModerationReports      bool   `json:"moderationReports"`
-	LatestNotificationType string `json:"latestNotificationType,omitempty"`
+	Notifications     bool `json:"notifications"`
+	Messages          bool `json:"messages"`
+	ModerationReports bool `json:"moderationReports"`
 }
 
 type SitePayload struct {
@@ -824,10 +823,9 @@ func buildAdminPermissions(userID uint64) []uint64 {
 func buildUnreadStatus(userID uint64, snapshot accesscontrol.Snapshot) UnreadStatusPayload {
 	status := unreadservice.GetStatusForAudience(userID, snapshot.ReadableCategoryIDs(), !snapshot.HasGlobalManage())
 	return UnreadStatusPayload{
-		Notifications:          status.Notifications,
-		Messages:               status.Messages,
-		ModerationReports:      moderationservice.HasOpenReportsForScope(snapshot.HasGlobalManage(), snapshot.ManageableCategoryIDs()),
-		LatestNotificationType: status.LatestNotificationType,
+		Notifications:     status.Notifications,
+		Messages:          status.Messages,
+		ModerationReports: moderationservice.HasOpenReportsForScope(snapshot.HasGlobalManage(), snapshot.ManageableCategoryIDs()),
 	}
 }
 

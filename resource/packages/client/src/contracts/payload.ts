@@ -225,7 +225,6 @@ export interface UnreadStatusPayload {
   notifications: boolean
   messages: boolean
   moderationReports?: boolean
-  latestNotificationType?: string
 }
 
 export interface SitePayload {

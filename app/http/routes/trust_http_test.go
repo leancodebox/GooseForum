@@ -655,8 +655,8 @@ func TestTrustHTTPContract(t *testing.T) {
 				t.Fatalf("invalid %s: %v", field, unread[field])
 			}
 		}
-		if _, ok := unread["latestNotificationType"].(string); !ok {
-			t.Fatalf("invalid latestNotificationType: %v", unread)
+		if _, ok := unread["latestNotificationType"]; ok {
+			t.Fatalf("unexpected latestNotificationType: %v", unread)
 		}
 	})
 	t.Run("profile-cover-permission", func(t *testing.T) {

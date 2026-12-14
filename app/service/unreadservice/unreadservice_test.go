@@ -2,6 +2,7 @@ package unreadservice
 
 import (
 	"github.com/leancodebox/GooseForum/app/bundles/clientbroadcast"
+	"github.com/leancodebox/GooseForum/app/models/chat/imUserChatConfigs"
 	"testing"
 
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
@@ -11,7 +12,7 @@ import (
 
 func TestAudienceStatusCacheSeparatesReadableCategorySets(t *testing.T) {
 	conn := dbconnect.Connect()
-	if err := conn.AutoMigrate(&topics.Entity{}, &eventNotification.Entity{}); err != nil {
+	if err := conn.AutoMigrate(&topics.Entity{}, &eventNotification.Entity{}, &imUserChatConfigs.Entity{}); err != nil {
 		t.Fatalf("migrate unread audience tables: %v", err)
 	}
 	const userID uint64 = 976001
@@ -20,7 +21,7 @@ func TestAudienceStatusCacheSeparatesReadableCategorySets(t *testing.T) {
 	const otherCategoryID uint64 = 976004
 	conn.Where("user_id = ?", userID).Delete(&eventNotification.Entity{})
 	conn.Unscoped().Delete(&topics.Entity{}, topicID)
-	statusCache.Clear(t.Context())
+	clearNotificationCaches(userID)
 	if err := conn.Create(&topics.Entity{Id: topicID, Title: "Audience notification", Status: 1, MainCategoryId: readableCategoryID, CategoryIds: []uint64{readableCategoryID}}).Error; err != nil {
 		t.Fatalf("create notification topic: %v", err)
 	}
@@ -43,9 +44,48 @@ func TestAudienceStatusCacheSeparatesReadableCategorySets(t *testing.T) {
 	if got := GetStatusForAudience(userID, []uint64{readableCategoryID}, true); !got.Notifications {
 		t.Fatal("expected cached notification before invalidation")
 	}
-	Invalidate(userID)
+	InvalidateNotifications(userID)
 	if got := GetStatusForAudience(userID, []uint64{readableCategoryID}, true); got.Notifications {
 		t.Fatal("audience status remained cached after invalidation")
+	}
+}
+
+func TestIndependentUnreadCaches(t *testing.T) {
+	db := dbconnect.Connect()
+	if err := db.AutoMigrate(&eventNotification.Entity{}, &imUserChatConfigs.Entity{}); err != nil {
+		t.Fatal(err)
+	}
+	const id uint64 = 976098
+	reset := func() {
+		db.Where("user_id = ?", id).Delete(&eventNotification.Entity{})
+		db.Where("user_id = ?", id).Delete(&imUserChatConfigs.Entity{})
+		clearNotificationCaches(id)
+		InvalidateMessages(id)
+	}
+	reset()
+	t.Cleanup(reset)
+	if got := GetStatusForAudience(id, nil, false); got != (Status{}) {
+		t.Fatalf("initial status: %+v", got)
+	}
+	if err := db.Create(&imUserChatConfigs.Entity{UserId: id, ConvId: id, UnreadCount: 1}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := eventNotification.Create(&eventNotification.Entity{UserId: id, EventType: eventNotification.EventTypeFollow}); err != nil {
+		t.Fatal(err)
+	}
+	InvalidateNotifications(id)
+	if got := GetStatusForAudience(id, nil, false); !got.Notifications || got.Messages {
+		t.Fatalf("notification invalidation: %+v", got)
+	}
+	if got := GetStatusForAudience(id, []uint64{1}, true); got.Messages {
+		t.Fatal("message cache should be shared across audiences")
+	}
+	if err := eventNotification.MarkAllAsRead(id); err != nil {
+		t.Fatal(err)
+	}
+	InvalidateMessages(id)
+	if got := GetStatusForAudience(id, nil, false); !got.Notifications || !got.Messages {
+		t.Fatalf("message invalidation: %+v", got)
 	}
 }
 

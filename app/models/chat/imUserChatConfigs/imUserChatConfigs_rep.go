@@ -77,13 +77,12 @@ func GetUserConfigs(userId uint64) []Entity {
 	return entities
 }
 
-func HasUnread(userId uint64) bool {
-	var entity Entity
-	return builder().
-		Select("id").
+func HasUnread(userId uint64) (bool, error) {
+	var one int
+	result := builder().Select("1").
 		Where("user_id = ? AND is_deleted = 0 AND unread_count > 0", userId).
-		Limit(1).
-		First(&entity).Error == nil && entity.Id != 0
+		Limit(1).Scan(&one)
+	return one != 0, result.Error
 }
 
 func IncrUnread(convId, userId uint64) {

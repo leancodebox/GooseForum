@@ -68,16 +68,6 @@ func applyAudienceFilter(db *gorm.DB, readableCategoryIDs []uint64, filterAudien
 		)`, readableCategoryIDs)
 }
 
-func GetLastUnreadForAudience(userID uint64, readableCategoryIDs []uint64, filterAudience bool) (entity Entity) {
-	query := builder().
-		Where(queryopt.Eq("event_notification.user_id", userID)).
-		Where(queryopt.Eq("event_notification.is_read", false))
-	query = applyAudienceFilter(query, readableCategoryIDs, filterAudience)
-	query.Order("event_notification.id DESC").
-		First(&entity)
-	return
-}
-
 // HasUnreadForAudience only reads the existence of a visible unread notification.
 func HasUnreadForAudience(userID uint64, categories []uint64, filter bool) (bool, error) {
 	query := builder().Where(queryopt.Eq("event_notification.user_id", userID)).Where(queryopt.Eq("event_notification.is_read", false))
