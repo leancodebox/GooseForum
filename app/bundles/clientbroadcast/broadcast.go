@@ -4,23 +4,55 @@ package clientbroadcast
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/leancodebox/GooseForum/app/bundles/connect/redisconnect"
 )
 
 type Backend interface {
+	Append(context.Context, Scope, Kind) error
+	Read(context.Context, Scope, string) (Batch, error)
 	Publish(context.Context, Scope) error
 	Close() error
 }
 
-type memory struct{ receive func(Scope) }
+type memory struct {
+	ringStore
+	receive func(Scope)
+	stop    context.CancelFunc
+}
 
-func NewMemory(receive func(Scope)) Backend { return memory{receive} }
+func NewMemory(receive func(Scope)) Backend {
+	ctx, cancel := context.WithCancel(context.Background())
+	m := memory{newRingStore(), receive, cancel}
+	go m.cleanup(ctx)
+	return m
+}
+
+func (m memory) cleanup(ctx context.Context) {
+	ticker := time.NewTicker(time.Minute)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			for _, pool := range m.ringStore {
+				pool.channels.DeleteExpired()
+			}
+		}
+	}
+}
 func (m memory) Publish(_ context.Context, scope Scope) error {
 	m.receive(scope)
 	return nil
 }
-func (memory) Close() error { return nil }
+func (m memory) Close() error {
+	if m.stop != nil {
+		m.stop()
+	}
+	return nil
+}
 
 func Open(receive func(Scope)) (Backend, error) {
 	conn, err := redisconnect.Connect(context.Background())

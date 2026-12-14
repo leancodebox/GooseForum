@@ -38,6 +38,9 @@ idleTimeoutSeconds = 120
 validTime = 604800
 
 [cache]
+# Optional process budget for sizing in-memory entry limits at startup.
+# 0 = auto. This does not reserve memory or change Go or Redis limits.
+memoryBudgetMiB = 0
 # One driver for caches and event delivery: memory (single instance) or redis (shared).
 # In memory mode, Badger stores topic and resend state. Restart after changes.
 driver = "memory"

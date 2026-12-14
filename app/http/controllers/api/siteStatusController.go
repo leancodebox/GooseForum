@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"github.com/leancodebox/GooseForum/app/bundles/clientbroadcast"
 
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
@@ -24,10 +25,37 @@ type siteUnreadState struct {
 func GetSiteStatus(req component.BetterRequest[struct{}]) component.Response {
 	req.GinContext.Header("Cache-Control", "private, no-store")
 	result := publicSiteStatus()
-	if unread := siteUnreadStatus(req.GinContext.Request.Context(), req.UserId); unread != nil {
-		result["unread"] = unread
+	if err := addUnreadSnapshot(req.GinContext.Request.Context(), result, req.UserId, "", true); err != nil {
+		return component.FailResponseCode(component.MessageOperationFailed, nil)
 	}
 	return component.SuccessResponse(result)
+}
+
+// Capture the position before reading state so concurrent changes remain replayable.
+func addUnreadSnapshot(ctx context.Context, result component.DataMap, userID uint64, cursor string, includeNotifications bool) error {
+	if userID == 0 {
+		return nil
+	}
+	batch, err := clientbroadcast.Read(ctx, clientbroadcast.User(userID), cursor)
+	if err != nil {
+		return err
+	}
+	unread, err := siteUnreadStatus(ctx, userID)
+	if err != nil {
+		return err
+	}
+	result["unreadCursor"] = batch.Cursor
+	if len(batch.Changes) > 0 {
+		result["unreadChanges"] = batch.Changes
+	}
+	if batch.Reset {
+		result["unreadReset"] = true
+	}
+	result["unread"] = unread.otherUnreadState
+	if includeNotifications {
+		result["unread"] = unread
+	}
+	return nil
 }
 
 func publicSiteStatus() component.DataMap {
@@ -38,20 +66,20 @@ func publicSiteStatus() component.DataMap {
 	return result
 }
 
-func siteUnreadStatus(ctx context.Context, userID uint64) *siteUnreadState {
-	if userID == 0 {
-		return nil
-	}
+func siteUnreadStatus(ctx context.Context, userID uint64) (*siteUnreadState, error) {
 	snapshot, err := accesscontrol.ResolveForSiteStatus(ctx, userID)
 	if err != nil {
-		return nil
+		return nil, err
 	}
-	status := unreadservice.GetStatusForAudience(userID, snapshot.ReadableCategoryIDs(), !snapshot.HasGlobalManage())
+	status, err := unreadservice.ReadStatus(ctx, userID, snapshot.ReadableCategoryIDs(), !snapshot.HasGlobalManage())
+	if err != nil {
+		return nil, err
+	}
 	return &siteUnreadState{
 		Notifications: status.Notifications,
 		otherUnreadState: otherUnreadState{
 			Messages:          status.Messages,
 			ModerationReports: moderationservice.HasOpenReportsForScope(snapshot.HasGlobalManage(), snapshot.ManageableCategoryIDs()),
 		},
-	}
+	}, nil
 }

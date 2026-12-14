@@ -18,6 +18,7 @@ import (
 )
 
 type SiteEventsQuery struct {
+	Cursor        string  `form:"unreadCursor" binding:"max=64"`
 	ViewerID      *uint64 `form:"viewerId"`
 	Notifications *bool   `form:"notifications"`
 	PublicMax     *uint64 `form:"publicMaxTopicId"`
@@ -93,11 +94,9 @@ func (stream SiteEventsController) GetSiteEvents(c *gin.Context) {
 	}
 
 	result := publicSiteStatus()
-	if unread := siteUnreadStatus(ctx, userID); unread != nil {
-		result["unread"] = unread.otherUnreadState
-		if q.Notifications == nil {
-			result["unread"] = unread
-		}
+	if err := addUnreadSnapshot(ctx, result, userID, q.Cursor, q.Notifications == nil || q.Cursor != ""); err != nil {
+		c.Status(http.StatusInternalServerError)
+		return
 	}
 	c.JSON(http.StatusOK, []clientMessage[component.DataMap]{{Channel: "site", Type: "status.snapshot", Data: result}})
 }
@@ -127,6 +126,20 @@ func (stream SiteEventsController) waitForSiteEvent(ctx context.Context, userID 
 		if q.PublicMax != nil {
 			siteChanged = clientbroadcast.SiteChanged()
 		}
+		// Read history after subscribing. A changed or expired cursor requires
+		// a fresh snapshot even when both dots are unchanged.
+		if userID != 0 && q.Cursor != "" {
+			batch, err := clientbroadcast.Read(ctx, clientbroadcast.User(userID), q.Cursor)
+			if err != nil {
+				return nil, err
+			}
+			if batch.Reset {
+				return nil, nil
+			}
+			if len(batch.Changes) > 0 {
+				return unreadDelta(ctx, userID, batch)
+			}
+		}
 		event, err := currentSiteEvent(ctx, userID, q)
 		if event != nil || err != nil {
 			return event, err
@@ -144,10 +157,39 @@ func (stream SiteEventsController) waitForSiteEvent(ctx context.Context, userID 
 	}
 }
 
+func unreadDelta(ctx context.Context, userID uint64, batch clientbroadcast.Batch) (any, error) {
+	unread := component.DataMap{}
+	for _, change := range batch.Changes {
+		key := change.Kind.String()
+		if _, ok := unread[key]; ok {
+			continue
+		}
+		switch change.Kind {
+		case clientbroadcast.Notifications:
+			snapshot, err := accesscontrol.ResolveForSiteStatus(ctx, userID)
+			if err != nil {
+				return nil, err
+			}
+			dot, err := unreadservice.NotificationDot(ctx, userID, snapshot.ReadableCategoryIDs(), !snapshot.HasGlobalManage())
+			if err != nil {
+				return nil, err
+			}
+			unread[key] = dot
+		case clientbroadcast.Messages:
+			dot, err := unreadservice.MessageDot(ctx, userID)
+			if err != nil {
+				return nil, err
+			}
+			unread[key] = dot
+		}
+	}
+	return clientMessage[component.DataMap]{"me", "unread.changed", component.DataMap{"unread": unread, "unreadCursor": batch.Cursor, "unreadChanges": batch.Changes}}, nil
+}
+
 func scopedEventSubscriptions(ctx context.Context, userID uint64, q SiteEventsQuery) ([]clientbroadcast.Scope, error) {
 	var scopes []clientbroadcast.Scope
 	if userID != 0 {
-		if q.Notifications != nil {
+		if q.Notifications != nil || q.Cursor != "" {
 			scopes = append(scopes, clientbroadcast.User(userID))
 		}
 		if q.Reports != nil {

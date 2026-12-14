@@ -40,7 +40,9 @@ func (s Scope) valid() bool {
 }
 
 var configMu sync.RWMutex
-var backend = NewMemory(deliver)
+
+// The pre-start fallback needs no cleanup worker.
+var backend Backend = memory{ringStore: newRingStore(), receive: deliver}
 
 type scopeReaders struct {
 	channels map[chan struct{}]struct{}

@@ -1,6 +1,7 @@
 import type { SiteEventsPayload } from '@gooseforum/client'
 
 interface SharedEvents {
+  fromCursor?: string
   startedAt: number
   events: SiteEventsPayload
 }

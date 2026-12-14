@@ -2,6 +2,7 @@ package unreadservice
 
 import (
 	"context"
+	"github.com/leancodebox/GooseForum/app/bundles/clientbroadcast"
 	"log/slog"
 	"slices"
 	"strconv"
@@ -48,22 +49,31 @@ func GetStatusForAudience(userID uint64, readableCategoryIDs []uint64, filterAud
 	if userID == 0 {
 		return Status{}
 	}
-	ctx := context.Background()
-	notifications, err := NotificationDot(ctx, userID, readableCategoryIDs, filterAudience)
+	status, err := ReadStatus(context.Background(), userID, readableCategoryIDs, filterAudience)
 	if err != nil {
-		slog.Error("load unread notifications", "err", err)
+		slog.Error("load unread status", "err", err)
 	}
-	messages, err := messageCache.GetOrLoad(ctx, strconv.FormatUint(userID, 10), statusTTL, func(context.Context) (bool, error) {
+	return status
+}
+
+func ReadStatus(ctx context.Context, userID uint64, categories []uint64, filter bool) (Status, error) {
+	notifications, err := NotificationDot(ctx, userID, categories, filter)
+	if err != nil {
+		return Status{}, err
+	}
+	messages, err := MessageDot(ctx, userID)
+	return Status{Notifications: notifications, Messages: messages}, err
+}
+
+func MessageDot(ctx context.Context, userID uint64) (bool, error) {
+	return messageCache.GetOrLoad(ctx, strconv.FormatUint(userID, 10), statusTTL, func(context.Context) (bool, error) {
 		return imUserChatConfigs.HasUnread(userID)
 	})
-	if err != nil {
-		slog.Error("load unread messages", "err", err)
-	}
-	return Status{Notifications: notifications, Messages: messages}
 }
 
 func InvalidateMessages(userID uint64) {
 	_ = messageCache.Delete(context.Background(), strconv.FormatUint(userID, 10))
+	clientbroadcast.Record(clientbroadcast.User(userID), clientbroadcast.Messages)
 }
 
 func notificationPrefix(userID uint64) string {

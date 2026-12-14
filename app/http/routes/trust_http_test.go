@@ -19,6 +19,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/bundles/markdownext"
 	"github.com/leancodebox/GooseForum/app/bundles/trustlevel"
 	"github.com/leancodebox/GooseForum/app/http/controllers/markdown2html"
+	"github.com/leancodebox/GooseForum/app/models/chat/imUserChatConfigs"
 	"github.com/leancodebox/GooseForum/app/models/defaultconfig"
 	"github.com/leancodebox/GooseForum/app/models/filemodel/filedata"
 	"github.com/leancodebox/GooseForum/app/models/forum/accessGroupMembers"
@@ -65,7 +66,7 @@ func TestTrustHTTPContract(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	db := dbconnect.Connect()
 	fileDB := db4fileconnect.Connect()
-	if err := db.AutoMigrate(&eventNotification.Entity{}); err != nil {
+	if err := db.AutoMigrate(&eventNotification.Entity{}, &imUserChatConfigs.Entity{}); err != nil {
 		t.Fatal(err)
 	}
 	if err := fileDB.AutoMigrate(&filedata.Entity{}); err != nil {
@@ -552,7 +553,7 @@ func TestTrustHTTPContract(t *testing.T) {
 			w := httptest.NewRecorder()
 			router.ServeHTTP(w, req)
 			var messages []map[string]any
-			if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &messages) != nil || len(messages) != 1 || messages[0]["type"] != "status.snapshot" {
+			if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &messages) != nil || len(messages) != 1 || (messages[0]["type"] != "status.snapshot" && messages[0]["type"] != "unread.changed") {
 				t.Fatalf("invalid event response: %d %s", w.Code, w.Body.String())
 			}
 			return messages[0]["data"].(map[string]any)
@@ -621,6 +622,7 @@ func TestTrustHTTPContract(t *testing.T) {
 		})
 
 		// The previous poll has returned. Both mutations happen with no poll in flight.
+		position := request(t, "GET", "/api/forum/status", recipientToken, nil, 200, "")["result"].(map[string]any)["unreadCursor"].(string)
 		reconnect := func(known bool) {
 			t.Helper()
 			req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("%s/api/forum/events?notifications=%t", server.URL, known), nil)
@@ -640,6 +642,13 @@ func TestTrustHTTPContract(t *testing.T) {
 		reconnect(false)
 		request(t, "POST", "/api/forum/notification/mark-all-read", recipientToken, map[string]any{}, 200, "")
 		reconnect(true)
+		for range 2 {
+			data := read(recipientToken, "false&unreadCursor="+position)
+			changes, ok := data["unreadChanges"].([]any)
+			if !ok || len(changes) != 2 || data["unreadCursor"] != changes[1].(map[string]any)["id"] || data["unread"].(map[string]any)["notifications"] != false {
+				t.Fatalf("missing replay after unchanged dot: %v", data)
+			}
+		}
 	})
 	t.Run("unified-status-preserves-unread", func(t *testing.T) {
 		unified := request(t, "GET", "/api/forum/status", memberToken, nil, 200, "")["result"].(map[string]any)

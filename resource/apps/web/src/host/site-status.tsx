@@ -33,6 +33,8 @@ export function SiteStatusNotice({ api, initialDeployment, viewerId, admin = fal
     let suspended = false
     const now = () => performance.timeOrigin + performance.now()
     let initialized = false
+    let unreadCursor: string | undefined
+    let catchUp = false
     let notifications: boolean | undefined
     let publicMaxTopicId: number | undefined
     let moderationReports: boolean | undefined
@@ -52,13 +54,22 @@ export function SiteStatusNotice({ api, initialDeployment, viewerId, admin = fal
       const unread: Partial<UnreadStatusPayload> = {}
       for (const event of events) {
         switch (event.type) {
+          case 'unread.changed':
           case 'status.snapshot': {
-            const { deploymentId, publicMaxTopicId: maximum } = event.data
-            if (deploymentId) {
-              baseline ??= deploymentId
-              if (deploymentId !== baseline) setAvailable(deploymentId)
+            if (event.type === 'status.snapshot') {
+              const { deploymentId, publicMaxTopicId: maximum } = event.data
+              if (deploymentId) {
+                baseline ??= deploymentId
+                if (deploymentId !== baseline) setAvailable(deploymentId)
+              }
+              if (typeof maximum === 'number') publicMaxTopicId = maximum
             }
-            if (typeof maximum === 'number') publicMaxTopicId = maximum
+            if (acceptUnread && event.data.unread && event.data.unreadCursor) {
+              if (event.data.unreadChanges?.length && unreadCursor !== event.data.unreadCursor) {
+                window.dispatchEvent(new CustomEvent('goose:unread-changes', { detail: event.data.unreadChanges }))
+              }
+              unreadCursor = event.data.unreadCursor
+            }
             Object.assign(unread, event.data.unread)
             receivedUpdate ||= Boolean(event.data.unread)
             break
@@ -85,15 +96,25 @@ export function SiteStatusNotice({ api, initialDeployment, viewerId, admin = fal
     const sharing = coordinateSiteEvents(viewerId, () => {
       nextSnapshot = 0
       void check()
-    }, ({ startedAt, events }) => {
-      if (!suspended) applyEvents(events, startedAt > lastUnreadActionAt)
+    }, ({ startedAt, events, fromCursor }) => {
+      if (suspended) return
+      // A shared response only covers the leader's interval, not necessarily ours.
+      if (startedAt <= lastUnreadActionAt || (fromCursor && fromCursor !== unreadCursor)) {
+        catchUp = true
+        void check()
+        return
+      }
+      applyEvents(events, true)
     })
     const canPoll = () => sharing?.canPoll() ?? true
     const isHidden = () => suspended || document.visibilityState === 'hidden'
     const check = async () => {
-      if (stopped || request || isHidden() || (initialized && !canPoll())) return
+      if (stopped || request || isHidden() || (initialized && !catchUp && !canPoll())) return
       window.clearTimeout(timer)
       const initializing = !initialized
+      const recovering = catchUp
+      catchUp = false
+      const fromCursor = unreadCursor
       let delay = 3_000
       const generation = unreadGeneration
       const startedAt = now()
@@ -101,10 +122,11 @@ export function SiteStatusNotice({ api, initialDeployment, viewerId, admin = fal
       request = controller
       const timeout = window.setTimeout(() => controller.abort(), initializing ? 10_000 : 35_000)
       try {
-        const calibrate = Date.now() >= nextSnapshot
+        const calibrate = recovering || Date.now() >= nextSnapshot
         const events = initializing
           ? [{ channel: 'site' as const, type: 'status.snapshot' as const, data: await api.status(controller.signal) }]
-          : await api.events(calibrate ? undefined : notifications, controller.signal, calibrate && !sharing ? undefined : {
+          : await api.events(calibrate ? undefined : notifications, controller.signal, calibrate && !sharing && !unreadCursor ? undefined : {
+              ...(unreadCursor ? { unreadCursor } : undefined),
               ...(calibrate ? undefined : { publicMaxTopicId, moderationReports }),
               ...(sharing ? { viewerId } : undefined),
             })
@@ -112,10 +134,13 @@ export function SiteStatusNotice({ api, initialDeployment, viewerId, admin = fal
         initialized = true
         retryWindow = 3_000
         if (!initializing && events.some(event => event.type === 'status.snapshot')) nextSnapshot = Date.now() + 25_000
-        const receivedUpdate = applyEvents(events, generation === unreadGeneration)
-        if (!initializing) sharing?.publish({ startedAt, events })
+        const acceptUnread = generation === unreadGeneration
+        if (recovering && !acceptUnread) catchUp = true
+        const receivedUpdate = applyEvents(events, acceptUnread)
+        if (!initializing && !recovering) sharing?.publish({ startedAt, events, fromCursor })
         delay = initializing ? 0 : (receivedUpdate || publicMaxTopicId !== undefined) ? 100 : 30_000
       } catch {
+        catchUp ||= recovering
         if (!stopped && !isHidden()) {
           delay = retryWindow * (0.5 + Math.random() * 0.5)
           retryWindow = Math.min(retryWindow * 2, 30_000)
@@ -123,7 +148,7 @@ export function SiteStatusNotice({ api, initialDeployment, viewerId, admin = fal
       } finally {
         window.clearTimeout(timeout)
         request = undefined
-        if (!stopped && !isHidden() && (!initialized || canPoll())) {
+        if (!stopped && !isHidden() && (!initialized || catchUp || canPoll())) {
           timer = window.setTimeout(() => void check(), delay)
         }
       }

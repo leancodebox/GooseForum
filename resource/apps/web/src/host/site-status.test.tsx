@@ -13,6 +13,55 @@ const snapshot = (data: object) => [{ channel: 'site', type: 'status.snapshot', 
 const apiFor = (status: (signal?: AbortSignal) => unknown, events = vi.fn().mockResolvedValue(snapshot({ deploymentId: 'old' }))) => ({ status, events }) as unknown as GooseSiteApi
 const flush = async () => { await act(async () => { await Promise.resolve() }) }
 
+it('replays changes and advances the cursor even when the dot is unchanged', async () => {
+  const unread = { notifications: true, messages: false }
+  const changes = [{ id: 'b', kind: 'notifications' }, { id: 'c', kind: 'messages' }]
+  const events = vi.fn().mockResolvedValue(snapshot({ unread, unreadCursor: 'c', unreadChanges: changes }))
+  const listener = vi.fn()
+  window.addEventListener('goose:unread-changes', listener)
+  try {
+    render(<SiteStatusNotice api={apiFor(() => ({ unread, unreadCursor: 'a' }), events)} />)
+    await flush()
+    await act(async () => { await vi.advanceTimersByTimeAsync(120) })
+    expect(events.mock.calls[0][2].unreadCursor).toBe('a')
+    expect(events.mock.calls[1][2].unreadCursor).toBe('c')
+    expect(listener).toHaveBeenCalledOnce()
+    expect(listener.mock.calls[0][0].detail).toEqual(changes)
+  } finally {
+    window.removeEventListener('goose:unread-changes', listener)
+  }
+})
+
+it('recovers a follower gap using its own cursor', async () => {
+  const original = Object.getOwnPropertyDescriptor(navigator, 'locks')
+  Object.defineProperty(navigator, 'locks', { configurable: true, value: { request: () => new Promise(() => {}) } })
+  let receive!: (message: unknown) => void
+  vi.stubGlobal('BroadcastChannel', class {
+    set onmessage(handler: typeof receive) { receive = handler }
+    close() {}
+  })
+  try {
+    const unread = { notifications: true, messages: false }
+    const events = vi.fn().mockResolvedValue(snapshot({ unread, unreadCursor: 'c' }))
+    events.mockImplementationOnce(async () => {
+      window.dispatchEvent(new CustomEvent('goose:unread-status', { detail: { notifications: false } }))
+      return snapshot({ unread, unreadCursor: 'b' })
+    })
+    const { unmount } = render(<SiteStatusNotice viewerId={42} api={apiFor(() => ({ unread, unreadCursor: 'a' }), events)} />)
+    await flush()
+    receive({ data: { fromCursor: 'b', startedAt: Date.now(), events: snapshot({ unread, unreadCursor: 'c' }) } })
+    await flush()
+    expect(events.mock.calls[0][2]).toEqual({ viewerId: 42, unreadCursor: 'a' })
+    await act(async () => { await vi.advanceTimersByTimeAsync(120) })
+    expect(events.mock.calls[1][2]).toEqual({ viewerId: 42, unreadCursor: 'a' })
+    unmount()
+  } finally {
+    vi.unstubAllGlobals()
+    if (original) Object.defineProperty(navigator, 'locks', original)
+    else Reflect.deleteProperty(navigator, 'locks')
+  }
+})
+
 it('uses initial HTML baseline, emits unread, and suppresses the same dismissed version', async () => {
   const status = vi.fn().mockResolvedValue({ deploymentId: 'new', unread: { notifications: true } })
   const unread = vi.fn()
