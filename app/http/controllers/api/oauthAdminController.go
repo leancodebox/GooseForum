@@ -14,11 +14,11 @@ func GetOAuthSettings(req component.BetterRequest[component.Null]) component.Res
 }
 
 type SaveOAuthSettingsReq struct {
-	Settings oauthservice.SettingsUpdate `json:"settings" validate:"required"`
+	Settings *oauthservice.SettingsUpdate `json:"settings" binding:"required"`
 }
 
 func SaveOAuthSettings(req component.BetterRequest[SaveOAuthSettingsReq]) component.Response {
-	if err := oauthservice.SaveSettings(req.Params.Settings); err != nil {
+	if err := oauthservice.SaveSettings(*req.Params.Settings); err != nil {
 		if errors.Is(err, configbroadcast.ErrPublish) || errors.Is(err, configbroadcast.ErrRefresh) {
 			return configSaveResult(err)
 		}

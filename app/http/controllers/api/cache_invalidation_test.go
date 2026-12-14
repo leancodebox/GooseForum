@@ -131,7 +131,7 @@ func TestThemeAndOIDCSettingsRejectFailedWrites(t *testing.T) {
 	}{
 		{"theme-save", pageConfig.SiteTheme, theme, func() component.Response {
 			return SaveSiteTheme(component.BetterRequest[SaveSiteThemeReq]{Params: SaveSiteThemeReq{
-				Settings: pageConfig.SiteThemeConfig{Enabled: true, Themes: theme.Themes},
+				Settings: &pageConfig.SiteThemeConfig{Enabled: true, Themes: theme.Themes},
 			}})
 		}},
 		{"theme-publish", pageConfig.SiteTheme, theme, func() component.Response {
@@ -247,7 +247,7 @@ func TestPageConfigSaveRefreshesWarmCache(t *testing.T) {
 	if got := pageConfig.GetByPageType(pageConfig.SiteSettings); got.Config != jsonopt.Encode(after) {
 		t.Fatalf("failed write changed persisted config: %+v", got)
 	}
-	response = SaveSiteSettings(component.BetterRequest[SaveSiteSettingsReq]{Params: SaveSiteSettingsReq{Settings: before}})
+	response = SaveSiteSettings(component.BetterRequest[SaveSiteSettingsReq]{Params: SaveSiteSettingsReq{Settings: &before}})
 	if response.Data.Code != component.FAIL {
 		t.Fatalf("site settings controller swallowed persistence failure: %+v", response)
 	}
@@ -276,7 +276,7 @@ func TestAnnouncementSaveUsesPersistedPublicationTime(t *testing.T) {
 	}
 	input := remote
 	input.PublishedAt = 0
-	response := SaveAnnouncement(component.BetterRequest[SaveAnnouncementReq]{Params: SaveAnnouncementReq{Settings: input}})
+	response := SaveAnnouncement(component.BetterRequest[SaveAnnouncementReq]{Params: SaveAnnouncementReq{Settings: &input}})
 	if response.Data.Code != component.SUCCESS || hotdataserve.GetAnnouncementConfigCache().PublishedAt != remote.PublishedAt {
 		t.Fatal("saving unchanged remote content changed its publication time", response)
 	}

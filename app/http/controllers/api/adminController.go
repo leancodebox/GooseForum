@@ -1011,7 +1011,7 @@ func GetFriendLinks(req component.BetterRequest[component.Null]) component.Respo
 }
 
 type SaveFriendLinksReq struct {
-	LinksInfo []pageConfig.FriendLinksGroup `json:"linksInfo"`
+	LinksInfo []pageConfig.FriendLinksGroup `json:"linksInfo" binding:"required"`
 }
 
 // SaveFriendLinks 保存友情链接
@@ -1036,12 +1036,12 @@ func GetSponsors(req component.BetterRequest[component.Null]) component.Response
 }
 
 type SaveSponsorsReq struct {
-	SponsorsInfo pageConfig.SponsorsConfig `json:"sponsorsInfo"`
+	SponsorsInfo *pageConfig.SponsorsConfig `json:"sponsorsInfo" binding:"required"`
 }
 
 // SaveSponsors 保存赞助商配置
 func SaveSponsors(req component.BetterRequest[SaveSponsorsReq]) component.Response {
-	config := req.Params.SponsorsInfo
+	config := *req.Params.SponsorsInfo
 	fillSponsorsConfigDefaults(&config)
 	return savePageConfig(pageConfig.SponsorsPage, config)
 }
@@ -1128,12 +1128,12 @@ func ServerVersion(req component.BetterRequest[component.Null]) component.Respon
 }
 
 type SaveSiteSettingsReq struct {
-	Settings pageConfig.SiteSettingsConfig `json:"settings"`
+	Settings *pageConfig.SiteSettingsConfig `json:"settings" binding:"required"`
 }
 
 // SaveSiteSettings 保存站点设置
 func SaveSiteSettings(req component.BetterRequest[SaveSiteSettingsReq]) component.Response {
-	settings := req.Params.Settings
+	settings := *req.Params.Settings
 	if settings.DefaultLocale != "" && !slices.Contains(i18n.SupportedLocales, settings.DefaultLocale) {
 		return component.FailResponseCode(component.MessageRequestInvalidParams, nil)
 	}
@@ -1197,7 +1197,7 @@ func GetSiteChrome(req component.BetterRequest[component.Null]) component.Respon
 }
 
 type SaveSiteChromeReq struct {
-	Settings pageConfig.SiteChromeConfig `json:"settings"`
+	Settings *pageConfig.SiteChromeConfig `json:"settings" binding:"required"`
 }
 
 func SaveSiteChrome(req component.BetterRequest[SaveSiteChromeReq]) component.Response {
@@ -1209,7 +1209,7 @@ func GetSiteTheme(req component.BetterRequest[component.Null]) component.Respons
 }
 
 type SaveSiteThemeReq struct {
-	Settings pageConfig.SiteThemeConfig `json:"settings" validate:"required"`
+	Settings *pageConfig.SiteThemeConfig `json:"settings" binding:"required"`
 }
 
 func SaveSiteTheme(req component.BetterRequest[SaveSiteThemeReq]) component.Response {
@@ -1262,7 +1262,7 @@ func GetMailSettings(req component.BetterRequest[component.Null]) component.Resp
 }
 
 type SaveMailSettingsReq struct {
-	Settings pageConfig.MailSettingsConfig `json:"settings" validate:"required"`
+	Settings *pageConfig.MailSettingsConfig `json:"settings" binding:"required"`
 }
 
 // SaveMailSettings 保存邮件设置
@@ -1311,7 +1311,7 @@ func GetAnnouncement(req component.BetterRequest[component.Null]) component.Resp
 }
 
 type SaveAnnouncementReq struct {
-	Settings pageConfig.AnnouncementConfig `json:"settings" validate:"required"`
+	Settings *pageConfig.AnnouncementConfig `json:"settings" binding:"required"`
 }
 
 // SaveAnnouncement 保存公告设置
@@ -1468,12 +1468,12 @@ func GetPostingSettings(req component.BetterRequest[component.Null]) component.R
 }
 
 type SavePostingSettingsReq struct {
-	Settings struct {
+	Settings *struct {
 		pageConfig.PostingContent
 		Discussion *struct {
 			AllowAuthorClose *bool `json:"allowAuthorClose"`
 		} `json:"discussion"`
-	} `json:"settings" validate:"required"`
+	} `json:"settings" binding:"required"`
 }
 
 // SavePostingSettings 保存发布内容设置
@@ -1501,11 +1501,11 @@ func GetHttpNotifySettings(req component.BetterRequest[component.Null]) componen
 }
 
 type SaveHttpNotifySettingsReq struct {
-	Settings pageConfig.HttpNotifyConfig `json:"settings" validate:"required"`
+	Settings *pageConfig.HttpNotifyConfig `json:"settings" binding:"required"`
 }
 
 func SaveHttpNotifySettings(req component.BetterRequest[SaveHttpNotifySettingsReq]) component.Response {
-	config := req.Params.Settings
+	config := *req.Params.Settings
 	if err := httpnotifyservice.ValidateConfig(config); err != nil {
 		slog.Warn("save HTTP notification settings rejected", "err", err)
 		return component.FailResponseCode(component.MessageRequestInvalidParams, nil)

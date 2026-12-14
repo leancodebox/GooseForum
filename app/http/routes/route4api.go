@@ -272,12 +272,12 @@ func apiRoute(ginApp *gin.Engine, stopEventPolls <-chan struct{}) {
 
 	adminApi.Group("", middleware.CheckPermission(permission.PageManager)).
 		GET("friend-links", UpButterReq(api.GetFriendLinks)).
-		POST("save-friend-links", UpButterReq(api.SaveFriendLinks)).
+		POST("save-friend-links", UpFormReq(api.SaveFriendLinks)).
 		GET("sponsors", UpButterReq(api.GetSponsors)).
-		POST("save-sponsors", UpButterReq(api.SaveSponsors)).
+		POST("save-sponsors", UpFormReq(api.SaveSponsors)).
 		GET("announcement", UpButterReq(api.GetAnnouncement)).
 		POST("announcement-preview", UpJsonReq(api.PreviewAnnouncementMarkdown)).
-		POST("save-announcement", UpButterReq(api.SaveAnnouncement))
+		POST("save-announcement", UpFormReq(api.SaveAnnouncement))
 
 	adminApi.Group("", middleware.CheckPermission(permission.SiteManager)).
 		GET("server-version", UpButterReq(api.ServerVersion)).
@@ -289,9 +289,9 @@ func apiRoute(ginApp *gin.Engine, stopEventPolls <-chan struct{}) {
 		GET("registration-agreements", UpButterReq(api.GetRegistrationAgreements)).
 		POST("save-registration-agreement", UpJsonReq(api.SaveRegistrationAgreement)).
 		POST("agreement-preview", UpJsonReq(api.PreviewAgreementMarkdown)).
-		POST("save-site-settings", UpButterReq(api.SaveSiteSettings)).
+		POST("save-site-settings", UpFormReq(api.SaveSiteSettings)).
 		GET("oauth-settings", UpButterReq(api.GetOAuthSettings)).
-		POST("save-oauth-settings", UpButterReq(api.SaveOAuthSettings)).
+		POST("save-oauth-settings", UpFormReq(api.SaveOAuthSettings)).
 		GET("oidc-provider", UpButterReq(api.GetOIDCProviderStatus)).
 		POST("oidc-provider", UpJsonReq(api.SaveOIDCProviderSettings)).
 		POST("oidc-provider/rotate-signing-key", UpButterReq(api.RotateOIDCSigningKey)).
@@ -304,12 +304,12 @@ func apiRoute(ginApp *gin.Engine, stopEventPolls <-chan struct{}) {
 		GET("oidc-clients/grants", UpButterReq(api.ListOIDCClientGrants)).
 		POST("oidc-clients/revoke-grant", UpJsonReq(api.RevokeOIDCClientGrant)).
 		GET("site-chrome", UpButterReq(api.GetSiteChrome)).
-		POST("save-site-chrome", UpButterReq(api.SaveSiteChrome)).
+		POST("save-site-chrome", UpFormReq(api.SaveSiteChrome)).
 		GET("site-theme", UpButterReq(api.GetSiteTheme)).
-		POST("save-site-theme", UpButterReq(api.SaveSiteTheme)).
+		POST("save-site-theme", UpFormReq(api.SaveSiteTheme)).
 		POST("publish-site-theme", UpButterReq(api.PublishSiteTheme)).
 		GET("mail-settings", UpButterReq(api.GetMailSettings)).
-		POST("save-mail-settings", UpButterReq(api.SaveMailSettings)).
+		POST("save-mail-settings", UpFormReq(api.SaveMailSettings)).
 		POST("test-mail-connection", UpButterReq(api.TestMailConnection)).
 		GET("security-settings", UpButterReq(api.GetSecuritySettings)).
 		POST("save-security-settings", UpJsonReq(api.SaveSecuritySettings)).
@@ -321,9 +321,9 @@ func apiRoute(ginApp *gin.Engine, stopEventPolls <-chan struct{}) {
 		GET("posting-settings", UpButterReq(api.GetPostingSettings)).
 		GET("agent-settings", UpButterReq(api.GetAgentSettings)).
 		POST("save-agent-settings", UpJsonReq(api.SaveAgentSettings)).
-		POST("save-posting-settings", UpButterReq(api.SavePostingSettings)).
+		POST("save-posting-settings", UpFormReq(api.SavePostingSettings)).
 		GET("http-notify-settings", UpButterReq(api.GetHttpNotifySettings)).
-		POST("save-http-notify-settings", UpButterReq(api.SaveHttpNotifySettings)).
+		POST("save-http-notify-settings", UpFormReq(api.SaveHttpNotifySettings)).
 		GET("badges", UpButterReq(api.BadgeList)).
 		POST("badge-save", UpButterReq(api.SaveBadge)).
 		POST("badge-delete", UpButterReq(api.DeleteBadge)).

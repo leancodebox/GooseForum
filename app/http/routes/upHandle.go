@@ -1,6 +1,7 @@
 package routes
 
 import (
+	"io"
 	"mime"
 	"net/http"
 
@@ -68,10 +69,11 @@ func bindAndExecute[T any](c *gin.Context, binder func(any) error, action func(c
 	userId := c.GetUint64("userId")
 	var params T
 	if err := binder(&params); err != nil {
-		if strict {
+		// Legacy actions can omit a body, but must not consume partially decoded input.
+		emptyBody := err == io.EOF && c.Request.Body == http.NoBody
+		if strict || (c.Request.Method == http.MethodPost && !emptyBody) {
 			c.JSON(http.StatusBadRequest, component.FailDataCode(
 				component.MessageRequestParseFailed,
-
 				component.MessageParams{"error": err.Error()}))
 			return
 		}
