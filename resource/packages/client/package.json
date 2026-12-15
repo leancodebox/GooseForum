@@ -1,6 +1,6 @@
 {
   "name": "@gooseforum/client",
-  "version": "0.2.0",
+  "version": "0.2.155",
   "description": "Framework-agnostic client and page payload contracts for GooseForum",
   "type": "module",
   "sideEffects": false,
