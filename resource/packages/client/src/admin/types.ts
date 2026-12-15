@@ -249,6 +249,10 @@ export interface TopicSource extends AdminTopic {
 }
 
 export interface ReviewPost {
+  username: string
+  nickname: string
+  userAvatarUrl: string
+  createdAt: string
   id: number
   topicId: number
   topicTitle: string

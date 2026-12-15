@@ -12,6 +12,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
+	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/contentmoderationservice"
 	"github.com/leancodebox/GooseForum/app/service/eventhandlers"
@@ -121,6 +122,10 @@ type ReviewPostsReq struct {
 }
 
 type ReviewPostVo struct {
+	Username          string    `json:"username"`
+	Nickname          string    `json:"nickname"`
+	UserAvatarUrl     string    `json:"userAvatarUrl"`
+	CreatedAt         time.Time `json:"createdAt"`
 	Id                uint64    `json:"id"`
 	TopicId           uint64    `json:"topicId"`
 	TopicTitle        string    `json:"topicTitle"`
@@ -138,7 +143,7 @@ func ReviewPostsList(req component.BetterRequest[ReviewPostsReq]) component.Resp
 	page, size := max(req.Params.Page, 1), min(max(req.Params.PageSize, 1), 50)
 	var rows []ReviewPostVo
 	q := dbconnect.Connect().Model(&posts.Entity{}).
-		Select("posts.id, posts.topic_id, topics.title AS topic_title, posts.user_id, posts.post_no, posts.content, posts.moderation_status, posts.moderation_reason, posts.moderation_version, posts.process_status, posts.updated_at").
+		Select("posts.id, posts.topic_id, topics.title AS topic_title, posts.user_id, posts.post_no, posts.content, posts.moderation_status, posts.moderation_reason, posts.moderation_version, posts.process_status, posts.created_at, posts.updated_at").
 		Joins("JOIN topics ON topics.id = posts.topic_id AND topics.deleted_at IS NULL").Where("posts.post_no > 1")
 	if req.Params.ModerationStatus == "rejected" {
 		q = q.Where("posts.moderation_status IN ?", []string{"rejected", "denied"})
@@ -152,6 +157,20 @@ func ReviewPostsList(req component.BetterRequest[ReviewPostsReq]) component.Resp
 		return component.FailResponseError(err)
 	}
 	rows, hasNext := pageutil.TrimPage(rows, size)
+	if len(rows) > 0 {
+		ids := make([]uint64, len(rows))
+		for i := range rows {
+			ids[i] = rows[i].UserId
+		}
+		authors := users.GetMapByIds(ids)
+		for i := range rows {
+			if author := authors[rows[i].UserId]; author != nil {
+				rows[i].Username = author.Username
+				rows[i].Nickname = author.Nickname
+				rows[i].UserAvatarUrl = author.GetWebAvatarUrl()
+			}
+		}
+	}
 	return component.SuccessResponse(component.Page[ReviewPostVo]{List: rows, Page: page, Size: size, HasNext: hasNext})
 }
 

@@ -65,6 +65,18 @@
       "fr": {"text":"Actif","sourceRevision":"8db6c559d1efc730588706ed4bb014b15063d2e7a3f6a8a4eed8f79042e35d5c","reviewed":true}
     }
   },
+  "activity": {
+    "source": "互动数据",
+    "context": "后台内容列表表头",
+    "translations": {
+      "en": {"text":"Activity","sourceRevision":"deb7a578d1b8dc336f75ef4d02e3bdc79c249007acada8108bd5be8276433689","reviewed":true},
+      "ja": {"text":"反応","sourceRevision":"deb7a578d1b8dc336f75ef4d02e3bdc79c249007acada8108bd5be8276433689","reviewed":true},
+      "it": {"text":"Attività","sourceRevision":"deb7a578d1b8dc336f75ef4d02e3bdc79c249007acada8108bd5be8276433689","reviewed":true},
+      "ru": {"text":"Активность","sourceRevision":"deb7a578d1b8dc336f75ef4d02e3bdc79c249007acada8108bd5be8276433689","reviewed":true},
+      "ko": {"text":"활동","sourceRevision":"deb7a578d1b8dc336f75ef4d02e3bdc79c249007acada8108bd5be8276433689","reviewed":true},
+      "fr": {"text":"Activité","sourceRevision":"deb7a578d1b8dc336f75ef4d02e3bdc79c249007acada8108bd5be8276433689","reviewed":true}
+    }
+  },
   "allCategories": {
     "source": "全部分类",
     "translations": {
@@ -285,6 +297,18 @@
       "fr": {"text":"Copier la source","sourceRevision":"7c3bf4ea103990cf2fe5a106a79a2ec525e4a0ee80c77f032f1188ded7a5c99b","reviewed":true}
     }
   },
+  "createdAt": {
+    "source": "发布时间",
+    "context": "后台内容列表表头",
+    "translations": {
+      "en": {"text":"Published","sourceRevision":"a759141ba6d6a3de4e6a01646a064e80edc2b3c94d195b6f9bb9d937e6551af4","reviewed":true},
+      "ja": {"text":"公開日時","sourceRevision":"a759141ba6d6a3de4e6a01646a064e80edc2b3c94d195b6f9bb9d937e6551af4","reviewed":true},
+      "it": {"text":"Pubblicato","sourceRevision":"a759141ba6d6a3de4e6a01646a064e80edc2b3c94d195b6f9bb9d937e6551af4","reviewed":true},
+      "ru": {"text":"Дата публикации","sourceRevision":"a759141ba6d6a3de4e6a01646a064e80edc2b3c94d195b6f9bb9d937e6551af4","reviewed":true},
+      "ko": {"text":"게시일","sourceRevision":"a759141ba6d6a3de4e6a01646a064e80edc2b3c94d195b6f9bb9d937e6551af4","reviewed":true},
+      "fr": {"text":"Publication","sourceRevision":"a759141ba6d6a3de4e6a01646a064e80edc2b3c94d195b6f9bb9d937e6551af4","reviewed":true}
+    }
+  },
   "delete": {
     "source": "删除",
     "translations": {
@@ -382,6 +406,18 @@
       "ru": {"text":"Нет подходящего контента","sourceRevision":"dc1a0dcf7c8f8b4662e92002793605b5f6efab2a3e5bcd6928bb0ba897a385e5","reviewed":true},
       "ko": {"text":"일치하는 내용 없음","sourceRevision":"dc1a0dcf7c8f8b4662e92002793605b5f6efab2a3e5bcd6928bb0ba897a385e5","reviewed":true},
       "fr": {"text":"Aucun contenu correspondant","sourceRevision":"dc1a0dcf7c8f8b4662e92002793605b5f6efab2a3e5bcd6928bb0ba897a385e5","reviewed":true}
+    }
+  },
+  "floor": {
+    "source": "楼层",
+    "context": "后台回复列表：回复在主题中的楼层编号",
+    "translations": {
+      "en": {"text":"Post no.","sourceRevision":"e876c4275e0b158a0938d32e933afdc582fd07a1f7a8141129b912a27fa8157d","reviewed":true},
+      "ja": {"text":"投稿番号","sourceRevision":"e876c4275e0b158a0938d32e933afdc582fd07a1f7a8141129b912a27fa8157d","reviewed":true},
+      "it": {"text":"N. messaggio","sourceRevision":"e876c4275e0b158a0938d32e933afdc582fd07a1f7a8141129b912a27fa8157d","reviewed":true},
+      "ru": {"text":"№ сообщения","sourceRevision":"e876c4275e0b158a0938d32e933afdc582fd07a1f7a8141129b912a27fa8157d","reviewed":true},
+      "ko": {"text":"게시물 번호","sourceRevision":"e876c4275e0b158a0938d32e933afdc582fd07a1f7a8141129b912a27fa8157d","reviewed":true},
+      "fr": {"text":"N° du message","sourceRevision":"e876c4275e0b158a0938d32e933afdc582fd07a1f7a8141129b912a27fa8157d","reviewed":true}
     }
   },
   "inactive": {

@@ -81,7 +81,7 @@ it("keeps failed batch items selected for an immediate retry", async () => {
   await user.click(within(dialog).getByRole("button", { name: /^通过$/ }));
 
   await waitFor(() => expect(reviewBatch).toHaveBeenCalled());
-  await waitFor(() => expect(screen.getByText(`${messages.selected} 1 · ${messages.selectedPageOnly}`)).toBeTruthy());
+  await waitFor(() => expect(screen.getByText("1", { selector: "span[aria-live] > span" })).toBeTruthy());
   expect(screen.getAllByRole("checkbox", { name: "选择 主题一" }).every((checkbox) => (checkbox as HTMLButtonElement).getAttribute("aria-checked") === "true")).toBe(true);
   expect(screen.getAllByRole("checkbox", { name: "选择 主题二" }).every((checkbox) => (checkbox as HTMLButtonElement).getAttribute("aria-checked") !== "true")).toBe(true);
 });
@@ -97,9 +97,14 @@ it("selects the whole topic page from the mobile toolbar", async () => {
     categories: [],
   }} />);
 
-  await user.click(screen.getAllByRole("checkbox", { name: messages.selectAll })[1]);
+  const approve = screen.getByRole("button", { name: messages.approve }) as HTMLButtonElement;
+  expect(approve.disabled).toBe(true);
+  expect(screen.queryByText(messages.active)).toBeNull();
+  await user.click(screen.getByRole("checkbox", { name: messages.selectAll }));
+  expect(screen.getByRole("button", { name: messages.approve })).toBe(approve);
+  expect(approve.disabled).toBe(false);
 
-  expect(screen.getByText(`${messages.selected} 2 · ${messages.selectedPageOnly}`)).toBeTruthy();
+  expect(screen.getByText("2", { selector: "span[aria-live] > span" })).toBeTruthy();
 });
 
 it("clears selected topics when the list is refreshed", async () => {
@@ -115,8 +120,59 @@ it("clears selected topics when the list is refreshed", async () => {
   }} />);
 
   await user.click(screen.getAllByRole("checkbox", { name: "选择 主题一" })[0]);
-  expect(screen.getByText(`${messages.selected} 1 · ${messages.selectedPageOnly}`)).toBeTruthy();
+  expect(screen.getByText("1", { selector: "span[aria-live] > span" })).toBeTruthy();
   await user.click(screen.getByRole("button", { name: messages.refresh }));
   await waitFor(() => expect(list).toHaveBeenCalled());
-  expect(screen.queryByText(`${messages.selected} 1 · ${messages.selectedPageOnly}`)).toBeNull();
+  expect(screen.queryByText("1", { selector: "span[aria-live] > span" })).toBeNull();
+});
+
+it("retains the previous page during loading and failure, then retries the requested page", async () => {
+  window.history.replaceState({}, "", "/admin/posts");
+  let reject!: (err: Error) => void;
+  const list = vi.fn().mockReturnValueOnce(new Promise((_, fail) => { reject = fail; }))
+    .mockResolvedValue({ list: [topic(11, "第二页")], hasNext: false });
+  const api = { topics: { list } } as unknown as GooseAdminApi;
+  const user = userEvent.setup();
+  render(<PostsManagementPage api={api} text={key => messages[key]} initialData={{
+    query: { kind: "topic", page: 1, pageSize: 10, search: "", moderationStatus: "all", categoryId: "all" },
+    result: { list: [topic(1, "第一页")], page: 1, pageSize: 10, hasNext: true, total: 11 },
+    categories: [],
+  }} />);
+  const original = screen.getByText("第一页");
+  await user.click(screen.getByRole("button", { name: messages.next }));
+  expect(screen.getByText("第一页")).toBe(original);
+  expect(original.closest("[inert]")).toBeTruthy();
+  expect(screen.getByText("1-1")).toBeTruthy();
+  reject(new Error("offline"));
+  await screen.findByRole("alert");
+  expect(screen.getByText("第一页")).toBe(original);
+  await user.click(screen.getByRole("button", { name: messages.refresh }));
+  await screen.findByText("第二页");
+  expect(screen.getByText("11-11")).toBeTruthy();
+  expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }));
+});
+
+it("uses the same list for replies with their author, floor and creation time", async () => {
+  window.history.replaceState({}, "", "/admin/posts");
+  const reviewPosts = vi.fn().mockResolvedValue({ list: [{
+    ...topic(3, "标题"), topicId: 1, topicTitle: "所属主题", content: "回复内容", postNo: 7,
+    moderationStatus: "rejected", processStatus: 1,
+    updatedAt: "2026-11-16T00:00:00Z",
+  }] });
+  const api = { topics: { reviewPosts } } as unknown as GooseAdminApi;
+  const user = userEvent.setup();
+  render(<PostsManagementPage api={api} text={key => messages[key]} initialData={{
+    query: { kind: "topic", page: 1, pageSize: 10, search: "", moderationStatus: "all", categoryId: "all" },
+    result: { list: [topic(1, "所属主题")], page: 1, pageSize: 10, hasNext: false, total: 1 },
+    categories: [],
+  }} />);
+  await user.click(screen.getByRole("tab", { name: messages.replies }));
+  await screen.findByText("回复内容");
+  const row = within(screen.getByRole("article"));
+  row.getByText("alice");
+  row.getByText("#7");
+  row.getByText(messages.rejected);
+  row.getByText("2026-11-14 00:00");
+  await user.click(row.getByText("回复内容"));
+  expect(screen.getByRole("dialog")).toBeTruthy();
 });
