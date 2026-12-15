@@ -24,7 +24,7 @@ type publishedSlot struct {
 	Plugins  []publishedPlugin `json:"plugins"`
 }
 
-func releaseHash(r themecatalog.Release) string {
+func releaseHash(r runtimeConfig) string {
 	if r.SlotsJSON == "" {
 		return hash(r.SettingsJSON)
 	}
@@ -34,7 +34,7 @@ func releaseHash(r themecatalog.Release) string {
 // ReleaseReady checks a pre-sampled node report without I/O under the publication lock.
 type ReleaseReady func(generation uint64, digest string, profiles bool, plugins []string) bool
 
-func (s *snapshot) checkAssets(r themecatalog.Release) ([]string, error) {
+func (s *snapshot) checkAssets(r runtimeConfig) ([]string, error) {
 	var required []string
 	if r.SlotsJSON == "" {
 		return nil, nil
@@ -54,13 +54,8 @@ func (s *snapshot) checkAssets(r themecatalog.Release) ([]string, error) {
 	return required, nil
 }
 
-func (store *pluginStore) freeze(b *Bundle, r *themecatalog.Release) error {
+func (store *pluginStore) freeze(b *Bundle, r *runtimeConfig) error {
 	config := store.Configs[b.Digest]
-	bindings, err := json.Marshal(config)
-	if err != nil {
-		return err
-	}
-	r.BindingsJSON = string(bindings)
 	slots := map[string]publishedSlot{}
 	for _, p := range store.Packages {
 		binding := config.Bindings[p.Digest]
@@ -101,7 +96,7 @@ func (store *pluginStore) freeze(b *Bundle, r *themecatalog.Release) error {
 	return nil
 }
 
-func (s *snapshot) prepareSlots(b *Bundle, r *themecatalog.Release, u *themecatalog.Update, rollback bool) error {
+func (s *snapshot) prepareSlots(b *Bundle, r *runtimeConfig, u *themecatalog.Update) error {
 	if b == nil || len(b.Slots) == 0 {
 		return nil
 	}
@@ -113,20 +108,7 @@ func (s *snapshot) prepareSlots(b *Bundle, r *themecatalog.Release, u *themecata
 	} else if _, err := store.load(b, s.Generation); err != nil {
 		return err
 	}
-	if rollback {
-		cfg := PluginConfig{Slots: map[string]Values{}, Bindings: map[string]Binding{}}
-		if r.BindingsJSON != "" {
-			if err := json.Unmarshal([]byte(r.BindingsJSON), &cfg); err != nil {
-				return err
-			}
-		}
-		store.Configs[b.Digest] = cfg
-		data, err := json.Marshal(store)
-		if err != nil || len(data) > 4<<20 {
-			return ErrInvalid
-		}
-		u.Plugins = &themecatalog.Plugins{Theme: b.ID, Data: string(data)}
-	} else if err := store.freeze(b, r); err != nil {
+	if err := store.freeze(b, r); err != nil {
 		return err
 	}
 	return nil

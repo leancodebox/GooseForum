@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
-	"slices"
 
 	"github.com/leancodebox/GooseForum/app/models/forum/themecatalog"
 )
@@ -17,8 +16,6 @@ type Profile struct {
 	Active     bool            `json:"active"`
 	Fields     []Field         `json:"fields"`
 	Values     json.RawMessage `json:"values"`
-	CopyFrom   string          `json:"copyFrom,omitempty"`
-	Compatible Values          `json:"compatible,omitempty"`
 }
 
 func (m *Manager) Profile(digest string) (Profile, error) {
@@ -27,23 +24,15 @@ func (m *Manager) Profile(digest string) (Profile, error) {
 	if err != nil || b == nil || len(b.Fields) == 0 || s.Fallback {
 		return Profile{}, ErrInvalid
 	}
-	values, err := themecatalog.Values(digest)
+	values, err := s.profileValues(b)
 	if err != nil {
 		return Profile{}, err
 	}
-	profile := Profile{Digest: digest, Generation: s.Generation, Revision: s.Revision, Active: digest == s.Active, Fields: b.Fields, Values: json.RawMessage(values)}
-	if values == "{}" && !profile.Active && s.current != nil && s.current.ID == b.ID {
-		source, err := themecatalog.Values(s.Active)
-		if err != nil {
-			return Profile{}, err
-		}
-		var inputs Values
-		if err = json.Unmarshal([]byte(source), &inputs); err != nil {
-			return Profile{}, err
-		}
-		profile.CopyFrom = s.current.Version
-		profile.Compatible = compatibleValues(s.current.Fields, b.Fields, inputs)
+	data, err := json.Marshal(compatibleValues(b.Fields, values))
+	if err != nil {
+		return Profile{}, err
 	}
+	profile := Profile{Digest: digest, Generation: s.Generation, Revision: s.Revision, Active: digest == s.Active, Fields: b.Fields, Values: data}
 	row, err := themecatalog.Read()
 	if err != nil {
 		return Profile{}, err
@@ -54,11 +43,31 @@ func (m *Manager) Profile(digest string) (Profile, error) {
 	return profile, nil
 }
 
-func compatibleValues(from, to []Field, inputs Values) Values {
+// The existing primary key is a 64-character digest. Use a stable, namespaced
+// key for all versions; legacy rows stay readable until the first shared save.
+func profileKey(id string) string { return hash("theme:" + id) }
+
+func (s *snapshot) profileValues(b *Bundle) (Values, error) {
+	legacy := b.Digest
+	if !s.Fallback && s.current != nil && s.current.ID == b.ID {
+		legacy = s.current.Digest
+	}
+	raw, err := themecatalog.Values(profileKey(b.ID), legacy)
+	if err != nil {
+		return nil, err
+	}
+	var values Values
+	if json.Unmarshal([]byte(raw), &values) != nil || values == nil {
+		return nil, ErrInvalid
+	}
+	return values, nil
+}
+
+func compatibleValues(to []Field, inputs Values) Values {
 	out := Values{}
 	for _, f := range to {
 		v, exists := inputs[f.Key]
-		if !exists || !slices.ContainsFunc(from, func(old Field) bool { return old.Key == f.Key && old.Type == f.Type }) {
+		if !exists {
 			continue
 		}
 		if _, err := resolve([]Field{f}, Values{f.Key: v}, "", map[string]string{}); err == nil {
@@ -68,11 +77,11 @@ func compatibleValues(from, to []Field, inputs Values) Values {
 	return out
 }
 
-func SaveProfile(ctx context.Context, userID, generation uint64, mode, digest string, values Values, ready ReleaseReady) (Catalog, error) {
-	if mode != "publish" && mode != "save" || values == nil {
+func SaveProfile(ctx context.Context, userID, generation uint64, digest string, values Values, ready ReleaseReady) (Catalog, error) {
+	if values == nil {
 		return Catalog{}, ErrInvalid
 	}
-	if err := Site.commit(ctx, userID, generation, mode, digest, nil, values, ready); err != nil {
+	if err := Site.commit(ctx, userID, generation, "save", digest, nil, values, ready); err != nil {
 		return Catalog{}, err
 	}
 	_ = changes.Changed(ctx)
@@ -81,26 +90,34 @@ func SaveProfile(ctx context.Context, userID, generation uint64, mode, digest st
 
 func hash(data string) string { return fmt.Sprintf("%x", sha256.Sum256([]byte(data))) }
 
-func (s *snapshot) release() (themecatalog.Release, error) {
-	// A theme configured in TOML predates the first durable catalog.
-	if s.Generation == 0 && s.SettingsHash != "" && s.current != nil {
-		return themecatalog.Release{Digest: s.Active, SettingsJSON: string(s.current.Settings), ValuesJSON: "{}", SettingsHash: s.SettingsHash}, nil
-	}
-	if s.SettingsHash == "" {
-		return themecatalog.Release{Revision: s.Revision, Digest: s.Active, SettingsJSON: "{}", ValuesJSON: "{}"}, nil
-	}
-	r, err := themecatalog.Published(s.Revision)
-	if err != nil {
-		return r, err
-	}
-	if r.Digest != s.Active || !validRelease(r) || r.SettingsHash != s.SettingsHash {
-		return r, ErrInvalid
-	}
-	return r, nil
+type runtimeConfig struct {
+	SettingsJSON, SlotsJSON, SettingsHash string
 }
 
-func validRelease(r themecatalog.Release) bool {
-	return json.Valid([]byte(r.SettingsJSON)) && json.Valid([]byte(r.ValuesJSON)) && (r.SettingsHash == releaseHash(r) || r.SettingsHash == "" && r.SettingsJSON == "{}" && r.SlotsJSON == "")
+func (s *snapshot) runtime(b *Bundle, values Values, u *themecatalog.Update) (runtimeConfig, error) {
+	r := runtimeConfig{SettingsJSON: "{}"}
+	if b == nil {
+		return r, nil
+	}
+	if b.InvalidFields {
+		return r, ErrInvalid
+	}
+	if len(b.Fields) > 0 {
+		var err error
+		if values == nil {
+			values, err = s.profileValues(b)
+			if err != nil {
+				return r, err
+			}
+		}
+		r.SettingsJSON, err = settings(b.Fields, compatibleValues(b.Fields, values))
+		if err != nil {
+			return r, err
+		}
+		r.SettingsHash = hash(r.SettingsJSON)
+	}
+	err := s.prepareSlots(b, &r, u)
+	return r, err
 }
 
 func (s *snapshot) publish(m *Manager, action, digest string, values Values, u *themecatalog.Update, ready ReleaseReady) error {
@@ -108,63 +125,78 @@ func (s *snapshot) publish(m *Manager, action, digest string, values Values, u *
 	if err != nil {
 		return err
 	}
-	editing := action == "save" || action == "publish"
-	if editing && (s.Fallback || b == nil || len(b.Fields) == 0 || (action == "publish") != (digest == s.Active)) {
-		return themecatalog.ErrConflict
-	}
-	r := themecatalog.Release{Digest: digest, SettingsJSON: "{}", ValuesJSON: "{}"}
-	rollback := action == "rollback" && s.PreviousRevision != nil
-	var stored string
-	if rollback {
-		r, err = themecatalog.Published(*s.PreviousRevision)
+	// Pin the old version's values before changing the legacy lookup target.
+	if action == "activate" && b != nil && !s.Fallback && s.current != nil && s.current.ID == b.ID && digest != s.Active {
+		values, err = s.profileValues(b)
 		if err != nil {
 			return err
 		}
-		if !validRelease(r) || r.Digest != digest {
+		data, err := json.Marshal(values)
+		if err != nil {
+			return err
+		}
+		u.Profile = &themecatalog.Profile{Digest: profileKey(b.ID), ValuesJSON: string(data)}
+	}
+	if action == "save" {
+		if s.Fallback || b == nil || len(b.Fields) == 0 || values == nil {
+			return themecatalog.ErrConflict
+		}
+		if _, err := settings(b.Fields, values); err != nil {
+			return err
+		}
+		stored, err := s.profileValues(b)
+		if err != nil {
+			return err
+		}
+		// Only omission of a visible key means reset. Other versions may
+		// declare a different type or constraint under the same key.
+		visible := compatibleValues(b.Fields, stored)
+		merged := make(Values, len(stored))
+		for key, v := range stored {
+			if _, ok := visible[key]; !ok {
+				merged[key] = v
+			}
+		}
+		for key, v := range values {
+			merged[key] = v
+		}
+		values = merged
+		data, err := json.Marshal(values)
+		if err != nil || len(data) > maxSettings {
 			return ErrInvalid
 		}
-		if b != nil && len(b.Fields) > 0 {
-			u.Profile = &themecatalog.Profile{Digest: digest, ValuesJSON: r.ValuesJSON}
-		}
-	} else if b != nil && len(b.Fields) > 0 {
-		stored, err = themecatalog.Values(digest)
+		old, err := json.Marshal(stored)
 		if err != nil {
 			return err
 		}
-		if editing {
-			input, err := json.Marshal(values)
-			if err != nil || len(input) > maxSettings {
-				return ErrInvalid
+		if string(old) != string(data) {
+			u.Profile = &themecatalog.Profile{Digest: profileKey(b.ID), ValuesJSON: string(data)}
+		}
+		for i, p := range s.Packages {
+			if p.ID != b.ID || !p.HasFields || p.Digest == digest {
+				continue
 			}
-			r.ValuesJSON = string(input)
-			u.Profile = &themecatalog.Profile{Digest: digest, ValuesJSON: r.ValuesJSON}
-		} else {
-			r.ValuesJSON = stored
-			if err = json.Unmarshal([]byte(stored), &values); err != nil {
+			if sibling, err := m.open(s.Catalog, p.Digest); err == nil {
+				_, err = settings(sibling.Fields, compatibleValues(sibling.Fields, values))
+				s.Packages[i].NeedsSetup = err != nil
+			}
+		}
+		if s.current == nil || b.ID != s.current.ID {
+			return nil
+		}
+		if digest != s.Active {
+			digest = s.Active
+			b, err = m.open(s.Catalog, digest)
+			if err != nil {
 				return err
 			}
 		}
-		r.SettingsJSON, err = settings(b.Fields, values)
-		if err != nil {
-			return err
-		}
-		r.SettingsHash = hash(r.SettingsJSON)
-	} else if b != nil && b.InvalidFields {
-		return ErrInvalid
 	}
-
-	if action != "save" {
-		if err := s.prepareSlots(b, &r, u, rollback); err != nil {
-			return err
-		}
+	r, err := s.runtime(b, values, u)
+	if err != nil {
+		return err
 	}
-	if action == "plugins" && s.SettingsHash == "" && r.SlotsJSON == "" && r.SettingsJSON == "{}" {
-		return nil
-	}
-	if action == "save" || ((action == "publish" || action == "plugins") && r.SettingsHash == s.SettingsHash) {
-		if stored == r.ValuesJSON {
-			u.Profile = nil
-		}
+	if action != "activate" && r.SettingsHash == s.SettingsHash {
 		return nil
 	}
 	required, err := s.checkAssets(r)
@@ -178,24 +210,7 @@ func (s *snapshot) publish(m *Manager, action, digest string, values Values, u *
 		}
 		return ErrPluginPending
 	}
-	if !s.Fallback {
-		old, err := s.release()
-		if err != nil {
-			return err
-		}
-		s.Previous = old.Digest
-		s.PreviousRevision = &old.Revision
-		u.Releases = append(u.Releases, old)
-	} else {
-		s.PreviousRevision = nil
-		s.Previous = Builtin
-		if digest == Builtin {
-			s.Previous = ""
-		}
-	}
 	s.Revision++
-	r.Revision = s.Revision
-	u.Releases = append(u.Releases, r)
 	s.Active, s.current, s.SettingsHash, s.Fallback = digest, b, r.SettingsHash, false
 	if b != nil {
 		b.Revision = s.Revision

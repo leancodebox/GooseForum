@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/leancodebox/GooseForum/app/models/forum/themecatalog"
 	"log/slog"
 
 	"github.com/leancodebox/GooseForum/app/service/filestorage"
@@ -120,8 +121,8 @@ func (m *Manager) syncPackages(ctx context.Context, s, old *snapshot) {
 	}
 	m.syncPlugins(ctx, s)
 	if s.current != nil && s.SettingsHash != "" {
-		r, err := s.release()
-		if err != nil {
+		r, err := s.runtime(s.current, nil, &themecatalog.Update{})
+		if err != nil || r.SettingsHash != s.SettingsHash {
 			s.current = nil
 			s.status.Error = "settings"
 		} else if _, err := s.checkAssets(r); err != nil {

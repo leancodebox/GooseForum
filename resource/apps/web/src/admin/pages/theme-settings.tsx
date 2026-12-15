@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { ArrowDown, ArrowUp, Plus, RotateCcw, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Info, Plus, RotateCcw, Trash2, X } from 'lucide-react'
 import type { GooseAdminApi, ThemeCatalog, ThemeField, ThemeProfile, ThemeValues } from '@gooseforum/client'
 import { Button } from '@gooseforum/ui/components/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@gooseforum/ui/components/dialog'
 import { Input } from '@gooseforum/ui/components/input'
 import { Spinner } from '@gooseforum/ui/components/spinner'
+import { Switch } from '@gooseforum/ui/components/switch'
 import type { createAdminText } from '../i18n'
 
 type Text = ReturnType<typeof createAdminText>
@@ -17,6 +18,7 @@ export function ThemeSettings({ api, catalog, theme, t, close }: {
   t: Text
   close: (next?: ThemeCatalog) => void
 }) {
+  const [showHint, setShowHint] = useState(false)
   const [profile, setProfile] = useState<ThemeProfile>()
   const [values, setValues] = useState<ThemeValues>({})
   const [busy, setBusy] = useState(false)
@@ -57,7 +59,7 @@ export function ThemeSettings({ api, catalog, theme, t, close }: {
     setInvalid('')
     try {
       close(await api.themes.saveProfile({
-        generation: profile.generation, digest: profile.digest, values, mode: profile.active ? 'publish' : 'save',
+        generation: profile.generation, digest: profile.digest, values,
       }))
     } catch (cause) {
       const { status, params } = cause as { status?: number; params?: { path?: string } }
@@ -68,25 +70,27 @@ export function ThemeSettings({ api, catalog, theme, t, close }: {
     } finally { setBusy(false) }
   }
   return <Dialog open onOpenChange={open => { if (!open) cancel() }}>
-    <DialogContent className="flex max-h-[90dvh] min-w-0 flex-col sm:max-w-xl">
+    <DialogContent className="flex max-h-[90dvh] min-w-0 flex-col sm:max-w-[460px]">
       <DialogHeader>
-        <DialogTitle className="wrap-anywhere pr-6">{theme.name} · {theme.version} · {t('settings')}</DialogTitle>
-        <DialogDescription>{profile?.active && t('currentTheme') + ' · '}{t('themePublic')}</DialogDescription>
+        <DialogTitle className="relative flex items-center gap-2 pr-6 wrap-anywhere">
+          {theme.name} · {t('settings')}
+          <button type="button" className="text-muted-foreground" aria-label={t('themePublic')} title={t('themePublic')} aria-expanded={showHint} onClick={() => setShowHint(!showHint)}>
+            <Info className="size-4" />
+          </button>
+        </DialogTitle>
+        <DialogDescription className={showHint ? "text-left text-xs" : "sr-only"}>{t('themePublic')}</DialogDescription>
       </DialogHeader>
       {!profile && !error && <Spinner />}
-      {profile && <fieldset disabled={busy} className="min-w-0 space-y-5 overflow-y-auto p-1">
-        {profile.compatible && <Button variant="outline" size="sm" disabled={dirty} onClick={() => setValues(profile.compatible ?? {})}>
-          {t('themeCopy')} · {profile.copyFrom}
-        </Button>}
+      {profile && <fieldset disabled={busy} className="min-w-0 space-y-3 overflow-y-auto px-3 py-1 -mx-3">
         <Fields fields={profile.fields} values={values} onChange={setValues} invalid={invalid} upload={upload} t={t} />
       </fieldset>}
       {(stale || error) && <p className="text-sm text-destructive" role="alert">{stale ? t('themeConflict') : error}</p>}
-      <DialogFooter className="flex-wrap">
-        <Button variant="ghost" className="sm:mr-auto" disabled={!profile || busy} onClick={() => { setValues({}); setInvalid(''); setError('') }}>
+      <DialogFooter className="flex-row flex-wrap justify-end">
+        <Button variant="ghost" className="mr-auto" disabled={!profile || busy} onClick={() => { setValues({}); setInvalid(''); setError('') }}>
           <RotateCcw />{t('themeReset')}
         </Button>
         <Button variant="outline" disabled={busy} onClick={cancel}>{t('cancel')}</Button>
-        <Button disabled={!profile || busy || stale} onClick={save}>{busy && <Spinner />}{t(profile?.active ? 'themePublish' : 'save')}</Button>
+        <Button disabled={!dirty || busy || stale} onClick={save}>{busy && <Spinner />}{t('save')}</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>
@@ -111,8 +115,6 @@ export function Fields({ fields, values, onChange, prefix = '', invalid, upload,
     const control = 'w-full rounded-md border bg-background p-2 text-sm'
     function input() {
       switch (field.type) {
-        case 'switch':
-          return <input id={id} type="checkbox" className="size-4 accent-primary" checked={value === true} onChange={e => update(e.target.checked)} />
         case 'number':
           return <Input id={id} type="number" step="any" min={field.min} max={field.max} value={text}
             onChange={e => update(e.target.value === '' ? null : e.target.valueAsNumber)} />
@@ -164,15 +166,17 @@ export function Fields({ fields, values, onChange, prefix = '', invalid, upload,
         }
       }
     }
-    return <div className="space-y-1.5 text-sm wrap-anywhere" key={key}>
+    const inline = ['text', 'number', 'select', 'color'].includes(field.type)
+    return <div className={inline ? 'grid items-center gap-1.5 text-sm wrap-anywhere sm:grid-cols-[32%_minmax(0,1fr)] sm:gap-x-3' : 'space-y-1.5 text-sm wrap-anywhere'} key={key}>
       <div className="flex items-center justify-between gap-2">
         <label htmlFor={id} className="font-medium">{field.label}{field.required && ' *'}</label>
-        {!field.required && value != null && (field.default != null || ['image', 'color', 'switch'].includes(field.type)) &&
+        {field.type === 'switch' ? <Switch id={id} checked={value === true} onCheckedChange={update} /> :
+          !field.required && value != null && (field.default != null || ['image', 'color'].includes(field.type)) &&
           <Button className="text-muted-foreground" variant="ghost" size="icon-sm" title={t('remove')} onClick={() => update(null)}><X /></Button>}
       </div>
-      {field.description && <p className="text-muted-foreground">{field.description}</p>}
-      {input()}
-      {invalid === path && <p className="text-destructive">{t('themeValue')}</p>}
+      {field.type !== 'switch' && input()}
+      {field.description && <p className="col-span-full text-xs text-muted-foreground">{field.description}</p>}
+      {invalid === path && <p className="col-span-full text-destructive">{t('themeValue')}</p>}
     </div>
   })
 }

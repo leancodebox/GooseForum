@@ -8,7 +8,7 @@ afterEach(cleanup)
 
 it.each([true, false])('pins generation and retains the input on conflict (active: %s)', async active => {
   const theme = { id: 'demo', name: 'Demo', version: '1.0.0', digest: 'abc' }
-  const catalog: ThemeCatalog = { generation: 2, revision: 1, active: active ? 'abc' : 'default', previous: '', packages: [theme] }
+  const catalog: ThemeCatalog = { generation: 2, revision: 1, active: active ? 'abc' : 'default', packages: [theme] }
   const profile = async () => ({ generation: 2, active, digest: 'abc', values: {}, fields: [
     { key: 'author', label: 'Author', type: 'switch', default: true },
     { key: 'items', label: 'Items', type: 'list', fields: [{ key: 'title', type: 'text', label: 'Title' }] },
@@ -21,8 +21,8 @@ it.each([true, false])('pins generation and retains the input on conflict (activ
   await user.click(await screen.findByLabelText('Author'))
   await user.click(screen.getByText('create'))
   await user.type(screen.getByLabelText('Title'), 'Hello')
-  await user.click(screen.getByText(active ? 'themePublish' : 'save'))
-  expect(saveProfile).toHaveBeenCalledWith({ generation: 2, digest: 'abc', mode: active ? 'publish' : 'save', values: { author: false, items: [{ title: 'Hello' }] } })
+  await user.click(screen.getByText('save'))
+  expect(saveProfile).toHaveBeenCalledWith({ generation: 2, digest: 'abc', values: { author: false, items: [{ title: 'Hello' }] } })
   expect(await screen.findByText('themeConflict')).toBeTruthy()
   expect(screen.getByDisplayValue('Hello')).toBeTruthy()
   expect(close).not.toHaveBeenCalled()

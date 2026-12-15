@@ -8,7 +8,7 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-// Entity stores the installed version index and the two release pointers together.
+// Entity stores the installed version index and the active theme together.
 type Entity struct {
 	ID         uint64 `gorm:"primaryKey;autoIncrement:false"`
 	Generation uint64 `gorm:"not null;default:0"`
@@ -35,30 +35,16 @@ type Profile struct {
 
 func (Profile) TableName() string { return "site_theme_profile" }
 
-type Release struct {
-	Revision     uint64 `gorm:"primaryKey;autoIncrement:false"`
-	Digest       string `gorm:"size:64;not null"`
-	ValuesJSON   string `gorm:"size:262144;not null"`
-	SettingsJSON string `gorm:"size:262144;not null"`
-	SlotsJSON    string `gorm:"size:4194304"`
-	BindingsJSON string `gorm:"size:4194304"`
-	SettingsHash string `gorm:"size:64;not null"`
-}
-
-func (Release) TableName() string { return "site_theme_release" }
-
-func Values(digest string) (string, error) {
+func Values(digest, legacy string) (string, error) {
 	var row Profile
 	err := dbconnect.Connect().Where("digest = ?", digest).Take(&row).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return "{}", nil
+		err = dbconnect.Connect().Where("digest = ?", legacy).Take(&row).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return "{}", nil
+		}
 	}
 	return row.ValuesJSON, err
-}
-func Published(revision uint64) (Release, error) {
-	var row Release
-	err := dbconnect.Connect().Where("revision = ?", revision).Take(&row).Error
-	return row, err
 }
 
 type Plugins struct {
@@ -77,10 +63,9 @@ func PluginData(theme string) (string, error) {
 }
 
 type Update struct {
-	Plugins  *Plugins
-	Profile  *Profile
-	Remove   string
-	Releases []Release
+	Plugins *Plugins
+	Profile *Profile
+	Remove  string
 }
 
 func (u Update) Save(expected uint64, catalog string) error {
@@ -101,14 +86,7 @@ func (u Update) Save(expected uint64, catalog string) error {
 				return err
 			}
 		}
-		if len(u.Releases) == 0 {
-			return nil
-		}
-		// The catalog CAS serializes writers. Replace the two retained snapshots together.
-		if err := db.Where("revision >= ?", 0).Delete(&Release{}).Error; err != nil {
-			return err
-		}
-		return db.Create(&u.Releases).Error
+		return nil
 	})
 }
 func advance(db *gorm.DB, expected uint64, catalog string) error {

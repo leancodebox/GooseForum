@@ -35,10 +35,10 @@ it('groups releases and shows hooks only in theme details', async () => {
   const user = userEvent.setup()
   render(<ThemesPage api={api} locale="zh" />)
   expect((await screen.findByRole('alert')).textContent).toContain('web-1')
-  expect(screen.getByRole('list', { name: '其他主题' }).children).toHaveLength(1)
+  expect(screen.getByRole('list', { name: '主题管理' }).children).toHaveLength(2)
   expect(api.themes.plugins).not.toHaveBeenCalled()
   expect(screen.queryByText('此主题未开放插件点')).toBeNull()
-  await user.click(screen.getAllByRole('button', { name: '主题详情' })[1])
+  await user.click(screen.getByRole('button', { name: 'Demo' }))
   await user.click(await screen.findByRole('combobox'))
   await user.click(await screen.findByRole('option', { name: '1.0.0' }))
   await screen.findByText('插件点 1')
@@ -94,7 +94,7 @@ it('lists each installed package once and only lets compatible plugins publish',
   screen.getByText('插件点不存在')
   await user.click(screen.getByRole('button', { name: '设置' }))
   await user.click(screen.getByLabelText('启用插件'))
-  await user.click(screen.getByRole('button', { name: '保存并发布' }))
+  await user.click(screen.getByRole('button', { name: '保存' }))
   await screen.findByText('已启用')
   expect(savePlugin).toHaveBeenCalledWith(expect.objectContaining({ digest: 'abc', plugin: 'p', enabled: true }))
 })
@@ -109,6 +109,48 @@ it('blocks editing when the catalog changes while plugin settings load', async (
   expect(screen.queryByText('Sidebar')).toBeNull()
 })
 
+it('keeps theme rows in place after activation without showing sync details when healthy', async () => {
+  const catalog = { generation: 1, active: 'default', packages: [{ id: 'demo', name: 'Demo', version: '1', digest: 'abc' }] }
+  const api = { themes: {
+    list: async () => catalog,
+    check: async () => ({ before: { digest: 'default' }, after: { digest: 'abc' }, revision: 2 }),
+    change: async () => ({ ...catalog, generation: 2, active: 'abc' }),
+  }, dashboard: { nodes: async () => ({ nodes: [] }) } } as unknown as GooseAdminApi
+  const user = userEvent.setup()
+  render(<ThemesPage api={api} locale="zh" />)
+  const list = await screen.findByRole('list', { name: '主题管理' })
+  const [builtin, demo] = Array.from(list.children)
+  expect(builtin.textContent).toContain('使用中')
+  await user.click(screen.getByRole('button', { name: '启用' }))
+  await user.click(await screen.findByRole('button', { name: '启用' }))
+  await screen.findByText('使用中')
+  expect(list.children[0]).toBe(builtin)
+  expect(list.children[1]).toBe(demo)
+  expect(demo.textContent).toContain('使用中')
+  expect(screen.queryByText('回滚')).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Demo' }))
+  await screen.findByRole('dialog')
+  expect(screen.queryByText('回滚')).toBeNull()
+})
+
+it('saves an explicit false when a default-on theme switch is turned off', async () => {
+  const catalog = { generation: 1, active: 'abc', packages: [{ id: 'simple', name: 'Simple', digest: 'abc', hasFields: true }] }
+  const saveProfile = vi.fn().mockResolvedValue(catalog)
+  const api = { themes: {
+    list: async () => catalog, saveProfile,
+    profile: async () => ({
+      generation: 1, digest: 'abc', active: true, values: {},
+      fields: [{ key: 'sidebar', label: '显示侧栏', type: 'switch', default: true }],
+    }),
+  }, dashboard: { nodes: async () => ({ nodes: [] }) } } as unknown as GooseAdminApi
+  const user = userEvent.setup()
+  render(<ThemesPage api={api} locale="zh" />)
+  await user.click(await screen.findByRole('button', { name: '设置' }))
+  await user.click(await screen.findByRole('switch', { name: '显示侧栏', checked: true }))
+  await user.click(screen.getByRole('button', { name: '保存' }))
+  expect(saveProfile).toHaveBeenCalledWith(expect.objectContaining({ values: { sidebar: false } }))
+})
+
 it('keeps the generation shown before a concurrent refresh when activating a theme', async () => {
   const catalog = { generation: 4, active: 'default', packages: [{ id: 'demo', name: 'Demo', version: '1.0.0', digest: 'abc' }] }
   const change = vi.fn().mockRejectedValue({ status: 409 })
@@ -121,9 +163,9 @@ it('keeps the generation shown before a concurrent refresh when activating a the
   render(<ThemesPage api={api} locale="zh" />)
   await user.click(await screen.findByRole('button', { name: '启用' }))
   refresh({ nodes: [{ instanceId: 'A', state: 'ready', theme: { generation: 5 } }] })
-  await screen.findByText(/目标版本.*r5/)
+  await screen.findByText('版本冲突，请刷新后重试')
   await user.click(screen.getByRole('button', { name: '启用' }))
-  expect(check).toHaveBeenCalledWith('activate', 'abc', 4, undefined)
+  expect(check).toHaveBeenCalledWith('activate', 'abc', 4)
   expect(change).not.toHaveBeenCalled()
 })
 

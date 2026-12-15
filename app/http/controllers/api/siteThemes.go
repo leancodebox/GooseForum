@@ -76,14 +76,14 @@ func InstallTheme(c *gin.Context) {
 
 type CheckThemeRequest struct {
 	ChangeThemeRequest
-	Action string `json:"action" binding:"required,oneof=activate rollback"`
+	Action string `json:"action" binding:"required,oneof=activate"`
 }
 
 func CheckTheme(req component.BetterRequest[CheckThemeRequest]) component.Response {
 	p := req.Params
 	c := req.GinContext
 	c.Header("Cache-Control", "no-store")
-	result, err := sitebundle.Site.Check(*p.Generation, p.Action, p.Digest, p.PreviousRevision, releaseCheck(c, p.Digest))
+	result, err := sitebundle.Site.Check(*p.Generation, p.Action, p.Digest, releaseCheck(c, p.Digest))
 	if err != nil {
 		return themeResult(c, sitebundle.Catalog{}, err)
 	}
@@ -91,16 +91,15 @@ func CheckTheme(req component.BetterRequest[CheckThemeRequest]) component.Respon
 }
 
 type ChangeThemeRequest struct {
-	PreviousRevision *uint64 `json:"previousRevision"`
-	Generation       *uint64 `json:"generation" binding:"required"`
-	Digest           string  `json:"digest" binding:"required"`
+	Generation *uint64 `json:"generation" binding:"required"`
+	Digest     string  `json:"digest" binding:"required"`
 }
 
 func ChangeTheme(req component.BetterRequest[ChangeThemeRequest]) component.Response {
 	c := req.GinContext
 	action := path.Base(c.FullPath())
 	current := sitebundle.Site.Overview()
-	if current.Generation != *req.Params.Generation || action == "rollback" && current.PreviousRevision != nil && (req.Params.PreviousRevision == nil || *current.PreviousRevision != *req.Params.PreviousRevision) {
+	if current.Generation != *req.Params.Generation {
 		return themeResult(c, current, themecatalog.ErrConflict)
 	}
 	var ready sitebundle.ReleaseReady
@@ -132,7 +131,6 @@ func SaveThemeProfile(c *gin.Context) {
 	var req struct {
 		Generation *uint64           `json:"generation"`
 		Digest     string            `json:"digest"`
-		Mode       string            `json:"mode"`
 		Values     sitebundle.Values `json:"values"`
 	}
 	data, err := io.ReadAll(http.MaxBytesReader(c.Writer, c.Request.Body, 128<<10))
@@ -140,15 +138,13 @@ func SaveThemeProfile(c *gin.Context) {
 		c.JSON(400, component.FailDataCode(component.MessageRequestInvalidParams, nil))
 		return
 	}
-	if *req.Generation != sitebundle.Site.Overview().Generation {
+	current := sitebundle.Site.Overview()
+	if *req.Generation != current.Generation {
 		c.JSON(409, component.FailDataCode(component.MessageOperationFailed, nil))
 		return
 	}
-	var ready sitebundle.ReleaseReady
-	if req.Mode == "publish" {
-		ready = releaseCheck(c, req.Digest)
-	}
-	catalog, err := sitebundle.SaveProfile(c.Request.Context(), c.GetUint64("userId"), *req.Generation, req.Mode, req.Digest, req.Values, ready)
+	ready := releaseCheck(c, current.Active)
+	catalog, err := sitebundle.SaveProfile(c.Request.Context(), c.GetUint64("userId"), *req.Generation, req.Digest, req.Values, ready)
 	result := themeResult(c, catalog, err)
 	c.JSON(result.Code, result.Data)
 }

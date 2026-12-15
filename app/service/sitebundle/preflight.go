@@ -145,13 +145,13 @@ type ChangeCheck struct {
 }
 
 // Build a candidate on a private copy. No Save, live.Store or broadcast.
-func (m *Manager) Check(generation uint64, action, digest string, previous *uint64, ready ReleaseReady) (ChangeCheck, error) {
+func (m *Manager) Check(generation uint64, action, digest string, ready ReleaseReady) (ChangeCheck, error) {
 	s := *m.live.Load()
 	var out ChangeCheck
-	if action != "activate" && action != "rollback" {
+	if action != "activate" {
 		return out, ErrInvalid
 	}
-	if generation != s.Generation || action == "rollback" && (digest == "" || digest != s.Previous || s.PreviousRevision != nil && (previous == nil || *previous != *s.PreviousRevision)) {
+	if generation != s.Generation {
 		return out, themecatalog.ErrConflict
 	}
 	out.Before = preview(s.current)

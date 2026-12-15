@@ -204,7 +204,6 @@ func apiRoute(ginApp *gin.Engine, stopEventPolls <-chan struct{}) {
 	appearance.POST("install", api.InstallTheme)
 	appearance.POST("resync", middleware.NoUpdateUserActivity, UpButterReq(api.ResyncThemes))
 	appearance.POST("activate", UpJsonReq(api.ChangeTheme))
-	appearance.POST("rollback", UpJsonReq(api.ChangeTheme))
 	appearance.POST("remove", UpJsonReq(api.ChangeTheme))
 
 	trustAdmin := adminApi.Group("", middleware.CheckPermission(permission.Admin))

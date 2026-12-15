@@ -6,6 +6,7 @@ import { Badge } from '@gooseforum/ui/components/badge'
 import { Button } from '@gooseforum/ui/components/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@gooseforum/ui/components/dialog'
 import { Spinner } from '@gooseforum/ui/components/spinner'
+import { Switch } from '@gooseforum/ui/components/switch'
 import { createAdminText } from '../i18n'
 import type { AuthLocale } from '@gooseforum/runtime/i18n/auth'
 import { AdminPage } from '../components/admin-page'
@@ -74,7 +75,7 @@ export default function PluginsPage({ api, locale, search = window.location.sear
   const binding = edit && view?.config.bindings[edit.plugin]
   const slotChanged = edit && slot && JSON.stringify(view?.config.slots[slot.id] ?? {}) !== JSON.stringify(edit.slotValues)
   const occupant = plugins.find(p => p.digest !== edit?.plugin && (p.slot === slot?.id || p.id === selected?.id) && view?.config.bindings[p.digest]?.enabled)
-  const publish = active && (edit?.enabled || binding?.enabled || (slotChanged && occupant?.slot === slot?.id && occupant))
+  const dirty = edit && (slotChanged || edit.enabled !== (binding?.enabled ?? false) || JSON.stringify(edit.values) !== JSON.stringify(binding?.values ?? {}))
   function configure(p: ThemePlugin) {
     if (!view) return
     const binding = view.config.bindings[p.digest]
@@ -85,7 +86,7 @@ export default function PluginsPage({ api, locale, search = window.location.sear
   }
   function cancel() {
     if (busy) return
-    if (edit && (slotChanged || edit.enabled !== (binding?.enabled ?? false) || JSON.stringify(edit.values) !== JSON.stringify(binding?.values ?? {})) && !window.confirm(t('themeLeave'))) return
+    if (dirty && !window.confirm(t('themeLeave'))) return
     setEdit(undefined)
     setError('')
   }
@@ -191,10 +192,10 @@ export default function PluginsPage({ api, locale, search = window.location.sear
           <DialogDescription>{theme.name} {theme.version} · {slot.name}</DialogDescription>
         </DialogHeader>
         <fieldset disabled={busy} className="min-w-0 space-y-4 overflow-y-auto p-1 text-sm wrap-anywhere">
-          <label className="flex items-center gap-2">
-            <input type="checkbox" className="size-4" disabled={!!occupant} checked={edit.enabled} onChange={e => setEdit({ ...edit, enabled: e.target.checked })} />
-            {t('pluginEnable')}
-          </label>
+          <div className="flex items-center justify-between gap-2">
+            <label className="font-medium" htmlFor="plugin-enable">{t('pluginEnable')}</label>
+            <Switch id="plugin-enable" disabled={!!occupant} checked={edit.enabled} onCheckedChange={enabled => setEdit({ ...edit, enabled })} />
+          </div>
           {occupant && <p className="text-muted-foreground">{t('pluginBusy')}: {occupant.name} {occupant.version}</p>}
           {!!slot.fields?.length && <section className="space-y-3 border-t pt-3">
             <h4 className="font-medium">{slot.name}</h4>
@@ -209,7 +210,7 @@ export default function PluginsPage({ api, locale, search = window.location.sear
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <DialogFooter>
           <Button variant="outline" disabled={busy} onClick={cancel}>{t('cancel')}</Button>
-          <Button disabled={busy} onClick={() => submit()}>{busy && <Spinner />}{t(publish ? 'themePublish' : 'save')}</Button>
+          <Button disabled={busy || !dirty} onClick={() => submit()}>{busy && <Spinner />}{t('save')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>}

@@ -13,21 +13,21 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/themecatalog"
 )
 
-func TestRollbackFromFallback(t *testing.T) {
+func TestActivateBuiltinFromFallback(t *testing.T) {
 	db := dbconnect.Connect()
-	if err := db.AutoMigrate(&themecatalog.Entity{}, &themecatalog.Profile{}, &themecatalog.Release{}); err != nil {
+	if err := db.AutoMigrate(&themecatalog.Entity{}, &themecatalog.Profile{}); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { db.Delete(&themecatalog.Entity{}, 1) })
 	m := Manager{dir: t.TempDir()}
-	m.live.Store(&snapshot{Catalog: Catalog{Active: "missing", Previous: Builtin, Fallback: true}})
-	err := m.commit(t.Context(), 0, 0, "rollback", Builtin, nil, nil, nil)
+	m.live.Store(&snapshot{Catalog: Catalog{Active: "missing", Fallback: true}})
+	err := m.commit(t.Context(), 0, 0, "activate", Builtin, nil, nil, nil)
 	c := m.Overview()
-	if err != nil || c.Fallback || c.Previous != "" || c.Active != Builtin {
-		t.Fatalf("rollback retained broken release: %+v %v", c, err)
+	if err != nil || c.Fallback || c.Active != Builtin {
+		t.Fatalf("activate retained broken release: %+v %v", c, err)
 	}
-	if err := m.reload(t.Context()); err != nil || m.Overview().Previous != "" {
-		t.Fatalf("reload after rollback: %+v %v", m.Overview(), err)
+	if err := m.reload(t.Context()); err != nil || m.Overview().Active != Builtin {
+		t.Fatalf("reload after activate: %+v %v", m.Overview(), err)
 	}
 }
 

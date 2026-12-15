@@ -40,14 +40,12 @@ type Package struct {
 }
 
 type Catalog struct {
-	PreviousRevision *uint64   `json:"previousRevision,omitempty"`
-	SettingsHash     string    `json:"settingsHash,omitempty"`
-	Generation       uint64    `json:"generation"`
-	Revision         uint64    `json:"revision"`
-	Active           string    `json:"active"`
-	Previous         string    `json:"previous"`
-	Fallback         bool      `json:"fallback,omitempty"`
-	Packages         []Package `json:"packages"`
+	SettingsHash string    `json:"settingsHash,omitempty"`
+	Generation   uint64    `json:"generation"`
+	Revision     uint64    `json:"revision"`
+	Active       string    `json:"active"`
+	Fallback     bool      `json:"fallback,omitempty"`
+	Packages     []Package `json:"packages"`
 }
 
 type snapshot struct {
@@ -167,7 +165,7 @@ func (m *Manager) open(c Catalog, digest string) (*Bundle, error) {
 	}
 	dir := filepath.Join(m.dir, digest)
 	b, err := readBundle(dir, digest)
-	// Upgrade a ZIP-only installation on first use, including a rollback target.
+	// Upgrade a ZIP-only installation on first use, including an inactive version.
 	if errors.Is(err, os.ErrNotExist) {
 		legacy, openErr := os.Open(dir + ".zip")
 		if openErr != nil {
@@ -262,6 +260,14 @@ func (m *Manager) install(s *snapshot, reader io.Reader) (*Bundle, error) {
 	if !slices.ContainsFunc(s.Packages, func(p Package) bool { return p.Digest == b.Digest }) {
 		p := Package{ID: b.ID, Name: b.Name, Version: b.Version, Digest: b.Digest}
 		p.describe(b)
+		if p.NeedsSetup {
+			values, err := s.profileValues(b)
+			if err != nil {
+				return nil, err
+			}
+			_, err = settings(b.Fields, compatibleValues(b.Fields, values))
+			p.NeedsSetup = err != nil
+		}
 		s.Packages = append(s.Packages, p)
 	}
 	return b, nil
@@ -319,7 +325,7 @@ func (m *Manager) commit(ctx context.Context, userID, generation uint64, action,
 			}
 		}
 	case "remove":
-		if digest == next.Active || digest == next.Previous || digest == Builtin {
+		if digest == next.Active || digest == Builtin {
 			return themecatalog.ErrConflict
 		}
 		index := slices.IndexFunc(next.Packages, func(p Package) bool { return p.Digest == digest })
@@ -328,14 +334,12 @@ func (m *Manager) commit(ctx context.Context, userID, generation uint64, action,
 		}
 		next.Packages = slices.Delete(next.Packages, index, index+1)
 		update.Remove = digest
-	case "activate", "rollback", "save", "publish":
-		if action == "rollback" && (digest == "" || digest != next.Previous) {
-			return themecatalog.ErrConflict
-		}
+	case "activate", "save":
+		before := next.Revision
 		if err := next.publish(m, action, digest, values, &update, ready); err != nil {
 			return err
 		}
-		if update.Profile == nil && len(update.Releases) == 0 {
+		if update.Profile == nil && next.Revision == before {
 			return checkGeneration(generation)
 		}
 		for i, p := range next.Packages {
@@ -345,13 +349,6 @@ func (m *Manager) commit(ctx context.Context, userID, generation uint64, action,
 		}
 	default:
 		return ErrInvalid
-	}
-	if generation == 0 && next.SettingsHash != "" && len(update.Releases) == 0 {
-		initial, err := next.release()
-		if err != nil {
-			return err
-		}
-		update.Releases = []themecatalog.Release{initial}
 	}
 	next.Generation++
 	return m.persist(&next, generation, update)

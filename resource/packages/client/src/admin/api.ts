@@ -19,7 +19,7 @@ export function createAdminApi(http: GooseHttpClient): GooseAdminApi {
         if (digest) body.append('digest', digest)
         return http.request('/api/admin/appearance/inspect', { method: 'POST', body })
       },
-      check: (action, digest, generation, previousRevision) => post(http, '/api/admin/appearance/check', { action, digest, generation, previousRevision }),
+      check: (action, digest, generation) => post(http, '/api/admin/appearance/check', { action, digest, generation }),
       install(file, generation, expectedDigest) {
         const body = new FormData()
         body.append('generation', String(generation))
@@ -39,7 +39,7 @@ export function createAdminApi(http: GooseHttpClient): GooseAdminApi {
         return http.request('/api/admin/appearance/plugins/install', { method: 'POST', body })
       },
       savePlugin: edit => post(http, '/api/admin/appearance/plugins', edit),
-      change: (action, digest, generation, previousRevision) => post(http, '/api/admin/appearance/' + action, { digest, generation, previousRevision }),
+      change: (action, digest, generation) => post(http, '/api/admin/appearance/' + action, { digest, generation }),
     },
     storage: {
       overview: () => http.request(storagePath + '/settings'),

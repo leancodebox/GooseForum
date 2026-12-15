@@ -122,7 +122,6 @@ func defaultSchemaModels() []any {
 		&pageConfig.Entity{},
 		&themecatalog.Entity{},
 		&themecatalog.Profile{},
-		&themecatalog.Release{},
 		&themecatalog.Plugins{},
 		&pointsRecord.Entity{},
 		&reports.Entity{},

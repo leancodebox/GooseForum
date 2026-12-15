@@ -103,7 +103,7 @@ func TestExamplePlugin(t *testing.T) {
 		t.Skip("run pnpm build:theme and set TEST_THEME_ZIPS=1")
 	}
 	db := dbconnect.Connect()
-	if err := db.AutoMigrate(&themecatalog.Entity{}, &themecatalog.Plugins{}, &themecatalog.Profile{}, &themecatalog.Release{}); err != nil {
+	if err := db.AutoMigrate(&themecatalog.Entity{}, &themecatalog.Plugins{}, &themecatalog.Profile{}); err != nil {
 		t.Fatal(err)
 	}
 	m := Manager{dir: t.TempDir()}
@@ -153,7 +153,6 @@ func TestExamplePlugin(t *testing.T) {
 	t.Cleanup(func() {
 		db.Delete(&row)
 		db.Delete(&themecatalog.Entity{}, 1)
-		db.Where("revision >= ?", 0).Delete(&themecatalog.Release{})
 		db.Where("digest = ?", b.Digest).Delete(&themecatalog.Profile{})
 	})
 	if err = m.cachePlugin(p, data); err != nil {
@@ -210,7 +209,7 @@ func TestExamplePlugin(t *testing.T) {
 		}
 	}
 	syncPeer()
-	if _, err := other.Check(1, "activate", b.Digest, nil, nil); err != nil {
+	if _, err := other.Check(1, "activate", b.Digest, nil); err != nil {
 		t.Fatal(err)
 	}
 	for _, asset := range append([]string{p.Entry}, p.Styles...) {
@@ -225,7 +224,7 @@ func TestExamplePlugin(t *testing.T) {
 		if err := m.commit(t.Context(), 0, m.Overview().Generation, action, digest, nil, nil, nil); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := other.Check(other.Overview().Generation, "activate", Builtin, nil, nil); !errors.Is(err, themecatalog.ErrConflict) {
+		if _, err := other.Check(other.Overview().Generation, "activate", Builtin, nil); !errors.Is(err, themecatalog.ErrConflict) {
 			t.Fatalf("stale peer preview: %v", err)
 		}
 		unready := func(uint64, string, bool, []string) bool { return false }
@@ -242,7 +241,7 @@ func TestExamplePlugin(t *testing.T) {
 		}
 		return false
 	}
-	check, err := m.Check(m.Overview().Generation, "activate", b.Digest, nil, block)
+	check, err := m.Check(m.Overview().Generation, "activate", b.Digest, block)
 	if err != nil || !check.Pending || !strings.Contains(string(check.After.Slots), "hello") || m.Current() != nil || m.Status().Revision != 0 {
 		t.Fatalf("activation preview: %+v %v", check, err)
 	}
@@ -280,32 +279,12 @@ func TestExamplePlugin(t *testing.T) {
 	if other.Status().Revision != 2 || !strings.Contains(string(other.Current().PublishedSlots), "second") {
 		t.Fatal("edit missing")
 	}
-	catalog := m.Overview()
-	if _, err = m.Check(catalog.Generation, "rollback", b.Digest, nil, nil); !errors.Is(err, themecatalog.ErrConflict) {
-		t.Fatal("missing rollback revision")
-	}
-	check, err = m.Check(catalog.Generation, "rollback", b.Digest, catalog.PreviousRevision, nil)
-	if err != nil || string(check.After.Slots) != first || string(m.Current().PublishedSlots) != string(check.Before.Slots) || m.Status().Revision != 2 {
-		t.Fatalf("rollback preview: %+v %v", check, err)
-	}
-	change("rollback", b.Digest)
-	restored, err := other.Plugins(edit)
-	if err != nil || string(other.Current().PublishedSlots) != first || restored.Config.Bindings[p.Digest].Values["message"] != "hello" {
-		t.Fatal("rollback lost plugin state")
-	}
 	update(false, "hello")
 	update(false, "draft")
-	if other.Status().Revision != 4 || len(other.Current().PublishedSlots) != 0 {
+	if other.Status().Revision != 3 || len(other.Current().PublishedSlots) != 0 {
 		t.Fatal("disabled change went live")
 	}
-	catalog = m.Overview()
-	check, err = m.Check(catalog.Generation, "rollback", b.Digest, catalog.PreviousRevision, func(_ uint64, _ string, _ bool, required []string) bool {
-		return len(required) == 0
-	})
-	if err != nil || !check.Pending || string(check.After.Slots) != first {
-		t.Fatalf("rollback ignored archived plugin requirements: %+v %v", check, err)
-	}
-	change("rollback", b.Digest)
+	update(true, "hello")
 	change("activate", Builtin)
 	if other.Current() != nil {
 		t.Fatal("plugin leaked to builtin")

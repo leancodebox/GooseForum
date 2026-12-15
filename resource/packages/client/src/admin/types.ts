@@ -402,8 +402,6 @@ export interface ThemeField {
   fields?: ThemeField[]
 }
 export interface ThemeProfile {
-  copyFrom?: string
-  compatible?: ThemeValues
   fields: ThemeField[]
   active: boolean
   generation: number
@@ -475,12 +473,10 @@ export interface ThemeCheck {
 export interface ThemeCatalog {
   about?: Record<string, PackageAbout>
   settingsHash?: string
-  previousRevision?: number
   fallback?: boolean
   generation: number
   revision: number
   active: string
-  previous: string
   packages: Array<{ id: string; name: string; version: string; digest: string; shared?: boolean; hasSlots?: boolean; hasFields?: boolean; needsSetup?: boolean; invalidFields?: boolean }>
 }
 
@@ -489,14 +485,14 @@ export interface GooseAdminApi {
     list(): Promise<ThemeCatalog>
     resync(): Promise<ThemeCatalog>
     inspect(file: File, digest?: string): Promise<PackageInspection>
-    check(action: 'activate' | 'rollback', digest: string, generation: number, previousRevision?: number): Promise<ThemeCheck>
+    check(action: 'activate', digest: string, generation: number): Promise<ThemeCheck>
     install(file: File, generation: number, expectedDigest: string): Promise<ThemeCatalog>
     profile(digest: string): Promise<ThemeProfile>
     plugins(digest: string): Promise<PluginView>
     installPlugin(digest: string, generation: number, file: File, expectedDigest: string): Promise<PluginView>
     savePlugin(edit: PluginEdit): Promise<PluginView>
-    saveProfile(input: Pick<ThemeProfile, 'digest' | 'generation' | 'values'> & { mode: 'save' | 'publish' }): Promise<ThemeCatalog>
-    change(action: 'activate' | 'rollback' | 'remove', digest: string, generation: number, previousRevision?: number): Promise<ThemeCatalog>
+    saveProfile(input: Pick<ThemeProfile, 'digest' | 'generation' | 'values'>): Promise<ThemeCatalog>
+    change(action: 'activate' | 'remove', digest: string, generation: number): Promise<ThemeCatalog>
   }
   storage: {
     overview(): Promise<StorageOverview>

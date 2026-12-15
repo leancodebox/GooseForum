@@ -282,13 +282,6 @@ func (m *Manager) commitPlugin(ctx context.Context, user uint64, e PluginEdit, p
 			return PluginView{}, err
 		}
 	}
-	if next.Generation == 0 && next.SettingsHash != "" && len(u.Releases) == 0 {
-		initial, err := next.release()
-		if err != nil {
-			return PluginView{}, err
-		}
-		u.Releases = []themecatalog.Release{initial}
-	}
 	next.Generation++
 	if err = m.persist(&next, *e.Generation, u); err != nil {
 		return PluginView{}, err
