@@ -1,7 +1,7 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@gooseforum/ui/components/select'
 import { useEffect, useState } from 'react'
 import { ExternalLink, Info, Server, Puzzle, RefreshCw, RotateCcw, Settings, Trash2, Upload } from 'lucide-react'
-import { About, TechnicalInfo, builtinAbout } from './package-about'
+import { About, AuthorLink, Screenshot, TechnicalInfo, builtinAbout } from './package-about'
 import { PackageGuide } from './package-guide'
 import { ThemeSettings } from './theme-settings'
 import type { GooseAdminApi, ThemeCheck, PluginView } from '@gooseforum/client'
@@ -149,7 +149,6 @@ export default function ThemesPage({ api, locale, search = window.location.searc
         </div>
         {catalog.fallback && <p role="alert" className="text-sm text-destructive">{t('themeTarget')}: {active.name} · {t('themeInvalid')}</p>}
         <About info={active === builtin ? builtinAbout : catalog.about?.[active.digest]} t={t} />
-        <SlotSummary key={active.digest} api={api} theme={active} generation={catalog.generation} locale={locale} />
         {active !== builtin && controls(active, true)}
       </section>
       <ThemeSync api={api} locale={locale} catalog={catalog} onChange={setCatalog} />
@@ -163,7 +162,6 @@ export default function ThemesPage({ api, locale, search = window.location.searc
               {group.length > 1 && <span className="text-muted-foreground"> · {t('themeVersions')} {group.length}</span>}
               {catalog.about?.[theme.digest]?.summary && <p className="text-muted-foreground">{catalog.about[theme.digest].summary}</p>}
               {theme.invalidFields && <p className="text-destructive">{t('themeInvalid')}</p>}
-              {!theme.hasSlots && <p className="text-xs text-muted-foreground">{t('pluginEmpty')}</p>}
             </div>
             {controls(theme, false)}
           </li>
@@ -250,10 +248,27 @@ function SlotSummary({ api, theme, generation, locale }: { api: GooseAdminApi; t
   }, [api, generation, theme.digest, theme.hasSlots])
   if (!theme.hasSlots || failed) return <p className="text-sm text-muted-foreground">{failed ? t('loadFailed') : t('pluginEmpty')}</p>
   if (!view || view.generation !== generation) return <Spinner />
-  return <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-    {t('pluginSlots')} {view.slots?.length ?? 0} · {t('pluginEnabled')} {Object.values(view.config.bindings).filter(b => b.enabled).length}
-    {view.slots?.map(slot => <a key={slot.id} className="text-primary hover:underline wrap-anywhere" href={'/admin/plugins?' + new URLSearchParams({ digest: theme.digest, slot: slot.id })}>{slot.name}</a>)}
-  </div>
+  const about = view.about?.[theme.digest]
+  return <section className="border-t pt-3 text-sm wrap-anywhere">
+    <h3 className="font-medium">{t('pluginSlots')} {view.slots?.length ?? 0}</h3>
+    <ul className="divide-y">
+      {view.slots?.map(s => {
+        const info = about?.slots?.[s.id]
+        const get = info?.plugins ?? about?.links?.plugins
+        return <li key={s.id} className="space-y-1 py-2">
+          <div>{s.name} <code className="text-xs text-muted-foreground">{s.id} · v{s.contract}</code></div>
+          {info?.description && <p className="text-muted-foreground">{info.description}</p>}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {info?.desktop && <Screenshot src={info.desktop} title={t('aboutPosition') + ' · ' + t('aboutDesktop')} />}
+            {info?.mobile && <Screenshot src={info.mobile} title={t('aboutPosition') + ' · ' + t('aboutMobile')} />}
+            <AuthorLink href={get} label={t('aboutGet')} />
+            <PackageGuide kind="plugin" locale={locale} docs={info?.docs ?? about?.links?.docs}
+              target={{ theme: theme.id, slot: s }} />
+          </div>
+        </li>
+      })}
+    </ul>
+  </section>
 }
 
 type Nodes = Awaited<ReturnType<GooseAdminApi['dashboard']['nodes']>>

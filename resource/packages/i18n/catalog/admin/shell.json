@@ -1491,15 +1491,15 @@
     }
   },
   "pluginNone": {
-    "source": "此位置尚未安装插件。",
+    "source": "尚未安装插件。",
     "context": "主题与插件管理页",
     "translations": {
-      "en": {"text":"No plugins installed for this slot.","sourceRevision":"3b7d22851e95506aa32ebc5a1abf8c20501ad44f33805b4f026b7a7b2c7d24bf","reviewed":true},
-      "ja": {"text":"この枠にはまだプラグインがありません。","sourceRevision":"3b7d22851e95506aa32ebc5a1abf8c20501ad44f33805b4f026b7a7b2c7d24bf","reviewed":true},
-      "it": {"text":"Nessun plugin installato in questo spazio.","sourceRevision":"3b7d22851e95506aa32ebc5a1abf8c20501ad44f33805b4f026b7a7b2c7d24bf","reviewed":true},
-      "ru": {"text":"В этом слоте нет плагинов.","sourceRevision":"3b7d22851e95506aa32ebc5a1abf8c20501ad44f33805b4f026b7a7b2c7d24bf","reviewed":true},
-      "ko": {"text":"이 슬롯에 설치된 플러그인이 없습니다.","sourceRevision":"3b7d22851e95506aa32ebc5a1abf8c20501ad44f33805b4f026b7a7b2c7d24bf","reviewed":true},
-      "fr": {"text":"Aucune extension installée ici.","sourceRevision":"3b7d22851e95506aa32ebc5a1abf8c20501ad44f33805b4f026b7a7b2c7d24bf","reviewed":true}
+      "en": {"text":"No plugins installed.","sourceRevision":"6e2021c846447ffd80aafcead8876f4f639069bddbec971f35577d9c2c7e9454","reviewed":true},
+      "ja": {"text":"プラグインはまだインストールされていません。","sourceRevision":"6e2021c846447ffd80aafcead8876f4f639069bddbec971f35577d9c2c7e9454","reviewed":true},
+      "it": {"text":"Nessun plugin installato.","sourceRevision":"6e2021c846447ffd80aafcead8876f4f639069bddbec971f35577d9c2c7e9454","reviewed":true},
+      "ru": {"text":"Нет установленных плагинов.","sourceRevision":"6e2021c846447ffd80aafcead8876f4f639069bddbec971f35577d9c2c7e9454","reviewed":true},
+      "ko": {"text":"설치된 플러그인이 없습니다.","sourceRevision":"6e2021c846447ffd80aafcead8876f4f639069bddbec971f35577d9c2c7e9454","reviewed":true},
+      "fr": {"text":"Aucune extension installée.","sourceRevision":"6e2021c846447ffd80aafcead8876f4f639069bddbec971f35577d9c2c7e9454","reviewed":true}
     }
   },
   "pluginPending": {

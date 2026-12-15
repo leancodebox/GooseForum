@@ -23,12 +23,12 @@ it('does not substitute the live version for a removed target', async () => {
   expect(plugins).not.toHaveBeenCalled()
 })
 
-it('groups releases and links a selected version to the declared slot', async () => {
+it('groups releases and shows hooks only in theme details', async () => {
   const packages = ['abc', 'def'].map((digest, i) => ({ id: 'demo', name: 'Demo', version: '1.0.' + i, digest, hasSlots: true }))
   const api = {
     themes: {
       list: async () => ({ generation: 1, revision: 1, active: 'default', packages }),
-      plugins: async () => ({ generation: 1, slots: [{ id: 'aside', name: 'Sidebar' }], config: { bindings: {} } }),
+      plugins: vi.fn(async () => ({ generation: 1, slots: [{ id: 'aside', name: 'Sidebar', contract: 1 }], config: { bindings: {} } })),
     },
     dashboard: { nodes: async () => ({ nodes: [{ instanceId: 'n', name: 'web-1', state: 'lost' }] }) },
   } as unknown as GooseAdminApi
@@ -36,13 +36,17 @@ it('groups releases and links a selected version to the declared slot', async ()
   render(<ThemesPage api={api} locale="zh" />)
   expect((await screen.findByRole('alert')).textContent).toContain('web-1')
   expect(screen.getByRole('list', { name: '其他主题' }).children).toHaveLength(1)
+  expect(api.themes.plugins).not.toHaveBeenCalled()
+  expect(screen.queryByText('此主题未开放插件点')).toBeNull()
   await user.click(screen.getAllByRole('button', { name: '主题详情' })[1])
   await user.click(await screen.findByRole('combobox'))
   await user.click(await screen.findByRole('option', { name: '1.0.0' }))
-  expect((await screen.findByRole('link', { name: 'Sidebar' })).getAttribute('href')).toBe('/admin/plugins?digest=abc&slot=aside')
+  await screen.findByText('插件点 1')
+  screen.getByText('aside · v1')
+  expect(api.themes.plugins).toHaveBeenLastCalledWith('abc')
 })
 
-it('browses installed and built-in plugin slots without activating a theme', async () => {
+it('switches between plugin empty states without activating a theme', async () => {
   const list = async () => ({ generation: 1, active: 'abc', packages: [{ name: 'Demo', digest: 'abc', version: '1.0.0' }] })
   const plugins = vi.fn(async (digest: string) => ({
     generation: 1, slots: digest === 'abc' ? [{ id: 'aside', name: 'Sidebar', contract: 1 }] : [],
@@ -52,7 +56,8 @@ it('browses installed and built-in plugin slots without activating a theme', asy
   const api = { themes: { list, plugins, change } } as unknown as GooseAdminApi
   const user = userEvent.setup()
   render(<PluginsPage api={api} locale="zh" />)
-  await screen.findByText('Sidebar')
+  await screen.findByText('尚未安装插件。')
+  expect(screen.queryByText('Sidebar')).toBeNull()
   const select = screen.getByRole('combobox')
   await user.click(select)
   await user.click(await screen.findByRole('option', { name: /内嵌主题/ }))
@@ -60,9 +65,38 @@ it('browses installed and built-in plugin slots without activating a theme', asy
   expect(screen.queryByText('Sidebar')).toBeNull()
   await user.click(select)
   await user.click(await screen.findByRole('option', { name: /Demo/ }))
-  await screen.findByText('Sidebar')
+  await screen.findByText('尚未安装插件。')
+  expect(screen.queryByText('Sidebar')).toBeNull()
   expect(plugins.mock.calls.flat()).toEqual(['abc', 'default', 'abc'])
   expect(change).not.toHaveBeenCalled()
+})
+
+it('lists each installed package once and only lets compatible plugins publish', async () => {
+  const view = {
+    generation: 1, slots: [{ id: 'aside', name: 'Sidebar', contract: 1 }],
+    packages: [
+      { id: 'notice', name: 'Notice', digest: 'p', slot: 'aside', contract: 1 },
+      { id: 'old', name: 'Old', digest: 'q', slot: 'aside', contract: 2 },
+      { id: 'other', name: 'Other', digest: 'r', slot: 'footer', contract: 1 },
+    ],
+    config: { slots: {}, bindings: {} },
+  }
+  const savePlugin = vi.fn().mockResolvedValue({ ...view, config: { slots: {}, bindings: { p: { enabled: true } } } })
+  const api = { themes: {
+    list: async () => ({ generation: 1, active: 'abc', packages: [{ name: 'Demo', digest: 'abc' }] }),
+    plugins: async () => view, savePlugin,
+  } } as unknown as GooseAdminApi
+  const user = userEvent.setup()
+  render(<PluginsPage api={api} locale="zh" />)
+  await screen.findByText('已停用')
+  expect(screen.getAllByRole('listitem')).toHaveLength(3)
+  screen.getByText('插件点协议版本不匹配')
+  screen.getByText('插件点不存在')
+  await user.click(screen.getByRole('button', { name: '设置' }))
+  await user.click(screen.getByLabelText('启用插件'))
+  await user.click(screen.getByRole('button', { name: '保存并发布' }))
+  await screen.findByText('已启用')
+  expect(savePlugin).toHaveBeenCalledWith(expect.objectContaining({ digest: 'abc', plugin: 'p', enabled: true }))
 })
 
 it('blocks editing when the catalog changes while plugin settings load', async () => {
