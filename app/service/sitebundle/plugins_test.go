@@ -81,6 +81,22 @@ func TestPluginContract(t *testing.T) {
 	}
 }
 
+func TestChangeCheckWithoutEnabledPlugins(t *testing.T) {
+	b := &Bundle{Digest: "simple", Settings: json.RawMessage(`{"sidebar":true}`), PublishedSlots: json.RawMessage("")}
+	for _, check := range []ChangeCheck{
+		{Before: preview(nil), After: preview(b)},
+		{Before: preview(b), After: preview(nil)},
+	} {
+		data, err := json.Marshal(check)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if bytes.Count(data, []byte(`"slots":null`)) != 2 {
+			t.Fatalf("expected null slots in both previews: %s", data)
+		}
+	}
+}
+
 func TestExamplePlugin(t *testing.T) {
 	dir := "../../../resource/dist/"
 	if os.Getenv("TEST_THEME_ZIPS") == "" {

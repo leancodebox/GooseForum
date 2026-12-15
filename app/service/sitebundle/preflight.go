@@ -129,7 +129,12 @@ func preview(b *Bundle) Preview {
 	if b == nil {
 		return Preview{Digest: Builtin}
 	}
-	return Preview{b.Digest, b.Settings, b.PublishedSlots}
+	// An empty stored slots string is not a JSON value. The API uses null.
+	slots := b.PublishedSlots
+	if len(slots) == 0 {
+		slots = nil
+	}
+	return Preview{b.Digest, b.Settings, slots}
 }
 
 type ChangeCheck struct {
