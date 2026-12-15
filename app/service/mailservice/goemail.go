@@ -104,6 +104,15 @@ func SendRegistrationInvitationEmail(to, code string, locale ...string) error {
 	return sendTemplatedEmail("注册邀请", to, "", i18n.T(emailBodyLang(locale...), "email.registrationInvitation.subject"), body)
 }
 
+// SendTopicSummaryEmail 渲染并发送社区摘要邮件
+func SendTopicSummaryEmail(to, token string, views []map[string]any, locale ...string) error {
+	body, err := generateTopicSummaryEmailBody(token, views, locale...)
+	if err != nil {
+		return fmt.Errorf("生成邮件内容失败: %w", err)
+	}
+	return sendTemplatedEmail("社区摘要", to, "", i18n.T(emailBodyLang(locale...), "email.topicSummary.subject"), body)
+}
+
 func sendTemplatedEmail(kind, to, username, subject, body string) error {
 	config := hotdataserve.GetMailSettingsConfigCache()
 	fromName, fromEmail := normalizeSender(config)

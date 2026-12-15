@@ -85,6 +85,8 @@ func viewRoute(ginApp *gin.Engine) {
 	viewRouteApp.GET("/admin/*path", middleware.CheckLogin, middleware.CheckAnyPermissionOrNotFound, forum.Manage)
 	viewRouteApp.GET("/login", forum.Login)
 	viewRouteApp.GET("/oauth2/consent", middleware.CheckLogin, forum.OIDCConsent)
+	viewRouteApp.GET("/email/unsubscribe", forum.UnsubscribeEmail)
+	viewRouteApp.GET("/email/resubscribe", middleware.CheckLogin, forum.ResubscribeEmail)
 	viewRouteApp.GET("/reset-password", forum.ResetPassword)
 
 	viewRouteApp.GET("/activate", controllers.ActivateAccount)

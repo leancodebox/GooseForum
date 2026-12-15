@@ -15,6 +15,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/attachmentservice"
 	"github.com/leancodebox/GooseForum/app/service/authsessionservice"
 	"github.com/leancodebox/GooseForum/app/service/filestorage"
+	"github.com/leancodebox/GooseForum/app/service/mailservice"
 	"github.com/leancodebox/GooseForum/app/service/topicservice"
 	"github.com/robfig/cron/v3"
 )
@@ -76,6 +77,15 @@ func Run() {
 		}
 	}))
 	slog.Info("reg pending upload cleanup", "entryID", entryID, "err", err)
+
+	// ==================== 新增：注册社区摘要定时任务 ====================
+	summaryCron := preferences.Get("emailsummary.cron", "0 9 * * *")
+	entryID, err = scheduler.AddFunc(summaryCron, upCmd(func() {
+		mailservice.BuildTopicSummaryURL(dbconnect.Connect())
+	}))
+	slog.Info("reg email digest task", "entryID", entryID, "spec", summaryCron, "err", err)
+	// =================================================================
+
 	running = true
 	scheduler.Start()
 }

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="{{.Lang}}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{call .T "email.topicSummary.subject"}}</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #f3f4f6;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        .email-wrapper {
+            width: 100%;
+            padding: 0 0 40px 0;
+            background-color: #f3f4f6;
+        }
+        .top-banner {
+            background-color: #337ab7;
+            padding: 32px 20px;
+            text-align: center;
+            color: #ffffff;
+            margin-bottom: -24px; /* 让卡片稍微嵌入蓝条中 */
+        }
+        .top-banner h2 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+        .top-banner p {
+            margin: 10px 0 0 0;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        .top-banner h3 {
+            margin: 20px 0 0 0;
+            font-size: 16px;
+            font-weight: 500;
+            opacity: 0.9;
+        }
+        .card-container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        .topic-card {
+            background-color: #ffffff;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            overflow: hidden;
+        }
+        .card-inner {
+            padding: 24px 24px 16px 24px;
+        }
+        .meta-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            font-size: 13px;
+        }
+        .category-tag {
+            color: #337ab7;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+        }
+        .category-icon {
+            font-size: 10px;
+            margin-right: 6px;
+        }
+        .post-date {
+            color: #9ca3af;
+        }
+        .topic-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0 0 16px 0;
+            line-height: 1.4;
+        }
+        .topic-title a {
+            color: #1f2937;
+            text-decoration: none;
+        }
+        .author-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            margin-right: 10px;
+            object-fit: cover;
+            display: block;
+        }
+        .avatar-placeholder {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background-color: #a3c14b;
+            color: #ffffff;
+            text-align: center;
+            line-height: 32px;
+            font-size: 14px;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        .author-name {
+            font-size: 14px;
+            color: #4b5563;
+        }
+        .topic-excerpt {
+            font-size: 14px;
+            color: #6b7280;
+            line-height: 1.6;
+            margin: 0;
+        }
+        .card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 24px;
+            background-color: #f9fafb;
+            border-top: 1px solid #f3f4f6;
+        }
+        .action-icons {
+            color: #9ca3af;
+            font-size: 14px;
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+        .btn-read {
+            background-color: #337ab7;
+            color: #ffffff;
+            padding: 6px 16px;
+            text-decoration: none;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .footer {
+            text-align: center;
+            color: #9ca3af;
+            font-size: 12px;
+            padding: 20px;
+            margin-top: 10px;
+        }
+        .footer a {
+            color: #9ca3af;
+            text-decoration: underline;
+        }
+        /* 适配手机端 */
+        @media only screen and (max-width: 600px) {
+            .card-container { padding: 0 12px !important; }
+            .top-banner { padding: 24px 12px !important; }
+        }
+    </style>
+</head>
+<body>
+<div class="email-wrapper">
+    <!-- 顶部蓝条 -->
+    <div class="top-banner">
+        <h2>{{call .T "email.topicSummary.heading"}}</h2>
+        <p>{{call .T "email.topicSummary.instruction"}}</p>
+        <h3>{{call .T "email.topicSummary.hotTopics"}}</h3>
+    </div>
+
+    <!-- 文章卡片列表 -->
+    <div class="card-container">
+        {{if .Topics}}
+            {{range .Topics}}
+            <div class="topic-card">
+                <div class="card-inner">
+                    <div class="meta-row">
+                        <span class="category-tag">
+                            <span class="category-icon">■</span> {{.CategoryName}}
+                        </span>
+                        <span class="post-date">{{.CreatedAt}}</span>
+                    </div>
+                    
+                    <h3 class="topic-title">
+                        <a href="{{.URL}}">{{.Title}}</a>
+                    </h3>
+                    
+                    <div class="author-row">
+                        {{if .AvatarURL}}
+                        <img src="{{.AvatarURL}}" class="avatar" alt="avatar">
+                        {{else}}
+                        <div class="avatar-placeholder">{{slice .AuthorName 0 1}}</div>
+                        {{end}}
+                        <span class="author-name">{{.AuthorName}}</span>
+                    </div>
+                    
+                    {{if .Excerpt}}
+                    <p class="topic-excerpt">{{.Excerpt}}</p>
+                    {{end}}
+                </div>
+                
+                <div class="card-footer">
+                    <div class="action-icons">
+                        <span>♡ {{.LikeCount}}</span>
+                        <span>💬 {{.ReplyCount}}</span>
+                    </div>
+                    <a href="{{.URL}}" class="btn-read">
+                        {{call $.T "email.topicSummary.button"}}
+                    </a>
+                </div>
+            </div>
+            {{end}}
+        {{else}}
+            <!-- 预览模式下的提示 -->
+            <div style="text-align: center; color: #9ca3af; padding: 40px 20px; font-size: 14px; background: #fff; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+                {{call .T "email.topicSummary.previewMode"}}
+            </div>
+        {{end}}
+    </div>
+    
+    <!-- 页脚及退订 -->
+    <div class="footer">
+        <p style="margin: 0 0 8px 0;">{{call .T "email.topicSummary.footer" "site" .SiteName}}</p>
+        <p style="margin: 0;">
+            <a href="{{.UnsubscribeLink}}">{{call .T "email.topicSummary.unsubscribe"}}</a>
+        </p>
+    </div>
+</div>
+</body>
+</html>
