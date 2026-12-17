@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 
 	"net/url"
+	"slices"
 	"strings"
 	"sync/atomic"
 
@@ -100,11 +101,24 @@ func NormalizeConfig(config pageConfig.SiteThemeConfig) pageConfig.SiteThemeConf
 	config = CloneConfig(config)
 	defaultConfig := defaultconfig.GetDefaultSiteThemeConfig()
 	fallbackTheme := pageConfig.FirstSiteThemeDefinition(defaultConfig.Themes)
-	if config.Version <= 0 {
-		config.Version = defaultConfig.Version
-	}
 	config.Themes = pageConfig.NormalizeSiteThemeDefinitions(config.Themes, defaultConfig.Themes, fallbackTheme)
 	config.Prepublish = NormalizePrepublish(config.Prepublish, defaultConfig.Themes, fallbackTheme)
+	if config.Version < 2 {
+		// Only upgrade the complete v1 Goose palette. Keep custom colors intact.
+		legacy := CloneDefinitions(defaultConfig.Themes)
+		for i := range legacy {
+			if legacy[i].Name == LightName {
+				legacy[i].Tokens.ColorLine = "#e2e8f0"
+			}
+		}
+		if slices.Equal(config.Themes, legacy) {
+			config.Themes = CloneDefinitions(defaultConfig.Themes)
+		}
+		if config.Prepublish != nil && slices.Equal(config.Prepublish.Themes, legacy) {
+			config.Prepublish.Themes = CloneDefinitions(defaultConfig.Themes)
+		}
+		config.Version = defaultConfig.Version
+	}
 	return config
 }
 
