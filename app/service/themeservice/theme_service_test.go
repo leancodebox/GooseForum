@@ -72,11 +72,11 @@ func TestDefaultLightThemeMatchesBrowserThemeColor(t *testing.T) {
 
 func TestNormalizeLegacyGooseBorders(t *testing.T) {
 	config := Defaults()
-	config.Version = 1
-	config.Themes[0].Tokens.ColorLine = "#e2e8f0"
+	config.Version = 2
+	config.Themes[0].Tokens.ColorLine = "#d1d8e2"
 	config.Prepublish = &pageConfig.SiteThemePrepublish{Themes: CloneDefinitions(config.Themes)}
 	got := NormalizeConfig(config)
-	if got.Version != 2 || got.Themes[0].Tokens.ColorLine != "#d1d8e2" || got.Prepublish.Themes[0].Tokens.ColorLine != "#d1d8e2" {
+	if got.Version != 3 || got.Themes[0].Tokens.ColorLine != "#e2e8f0" || got.Prepublish.Themes[0].Tokens.ColorLine != "#e2e8f0" {
 		t.Fatal("legacy Goose borders should follow the new default in preview and published themes")
 	}
 	config.Prepublish.Themes[0].Tokens.ColorPrimary = "#abcdef"
@@ -85,8 +85,8 @@ func TestNormalizeLegacyGooseBorders(t *testing.T) {
 	if !reflect.DeepEqual(custom.Themes, config.Themes) || !reflect.DeepEqual(custom.Prepublish, config.Prepublish) {
 		t.Fatal("custom themes must keep their colors")
 	}
-	got.Themes[0].Tokens.ColorLine = "#e2e8f0"
-	if NormalizeConfig(got).Themes[0].Tokens.ColorLine != "#e2e8f0" {
-		t.Fatal("v2 themes can explicitly select the old border")
+	got.Themes[0].Tokens.ColorLine = "#d1d8e2"
+	if NormalizeConfig(got).Themes[0].Tokens.ColorLine != "#d1d8e2" {
+		t.Fatal("v3 themes can explicitly select the darker border")
 	}
 }

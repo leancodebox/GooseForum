@@ -2174,7 +2174,7 @@ describe("AppShell and static pages", () => {
     }
     expect(document.documentElement.style.getPropertyValue("--gf-color-line")).toBe("#e2e8f0");
     await user.click(screen.getByRole("button", { name: /Goose/ }));
-    expect(document.documentElement.style.getPropertyValue("--gf-color-line")).toBe("#d1d8e2");
+    expect(document.documentElement.style.getPropertyValue("--gf-color-line")).toBe("#e2e8f0");
     await user.click(screen.getByRole("button", { name: /Warm/ }));
     await user.click(screen.getByRole('button', { name: 'Canvas color' }));
     await user.click(screen.getByRole('button', { name: '#ffffff' }));

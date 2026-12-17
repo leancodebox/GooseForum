@@ -103,12 +103,12 @@ func NormalizeConfig(config pageConfig.SiteThemeConfig) pageConfig.SiteThemeConf
 	fallbackTheme := pageConfig.FirstSiteThemeDefinition(defaultConfig.Themes)
 	config.Themes = pageConfig.NormalizeSiteThemeDefinitions(config.Themes, defaultConfig.Themes, fallbackTheme)
 	config.Prepublish = NormalizePrepublish(config.Prepublish, defaultConfig.Themes, fallbackTheme)
-	if config.Version < 2 {
-		// Only upgrade the complete v1 Goose palette. Keep custom colors intact.
+	if config.Version == 2 {
+		// Only restore the complete v2 Goose palette. Keep custom colors intact.
 		legacy := CloneDefinitions(defaultConfig.Themes)
 		for i := range legacy {
 			if legacy[i].Name == LightName {
-				legacy[i].Tokens.ColorLine = "#e2e8f0"
+				legacy[i].Tokens.ColorLine = "#d1d8e2"
 			}
 		}
 		if slices.Equal(config.Themes, legacy) {
@@ -117,6 +117,8 @@ func NormalizeConfig(config pageConfig.SiteThemeConfig) pageConfig.SiteThemeConf
 		if config.Prepublish != nil && slices.Equal(config.Prepublish.Themes, legacy) {
 			config.Prepublish.Themes = CloneDefinitions(defaultConfig.Themes)
 		}
+	}
+	if config.Version < 3 {
 		config.Version = defaultConfig.Version
 	}
 	return config

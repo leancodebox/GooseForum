@@ -6,8 +6,7 @@
   --gf-color-base-300: oklch(96.7% 0.003 264.542);
   --gf-color-base-content: oklch(12.9% 0.042 264.695);
   --gf-color-icon-muted: oklch(55.4% 0.046 257.417);
-  --gf-color-line: #d1d8e2;
-  --gf-color-input: color-mix(in oklab, var(--gf-color-line) 86%, var(--gf-color-base-content));
+  --gf-color-line: oklch(92.9% 0.013 255.508);
   --gf-color-primary: oklch(54.6% 0.215 262.88);
   --gf-color-primary-content: oklch(98.4% 0.003 247.858);
   --gf-color-secondary: oklch(96.8% 0.007 247.896);
@@ -41,7 +40,6 @@
   --gf-color-base-content: oklch(92.5% 0 0);
   --gf-color-icon-muted: oklch(73% 0 0);
   --gf-color-line: oklch(31% 0 0);
-  --gf-color-input: var(--gf-color-line);
   --gf-color-primary: oklch(68% 0.16 252);
   --gf-color-primary-content: oklch(12.8% 0 0);
   --gf-color-secondary: oklch(24% 0 0);

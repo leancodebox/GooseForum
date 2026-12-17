@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "enabled": false,
   "themes": [
     {
@@ -12,7 +12,7 @@
         "color-base-300": "#f1f5f9",
         "color-base-content": "#111827",
         "color-icon-muted": "#64748b",
-        "color-line": "#d1d8e2",
+        "color-line": "#e2e8f0",
         "color-primary": "#315ef4",
         "color-primary-content": "#ffffff",
         "color-secondary": "#f0f4f8",
