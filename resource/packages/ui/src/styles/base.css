@@ -48,7 +48,7 @@
   --success: var(--gf-color-success);
   --warning: var(--gf-color-warning);
   --border: var(--gf-color-line);
-  --input: var(--gf-color-line);
+  --input: var(--gf-color-input);
   --ring: var(--gf-color-primary);
   --chart-1: var(--gf-color-primary);
   --chart-2: var(--gf-color-accent);
