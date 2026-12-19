@@ -58,6 +58,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/userStatistics"
 	"github.com/leancodebox/GooseForum/app/models/forum/usermfa"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
+	"github.com/leancodebox/GooseForum/app/models/forum/indexnow"
 )
 
 func M() error {
@@ -157,5 +158,6 @@ func defaultSchemaModels() []any {
 		&messages.Entity{},
 		&dailyStats.Entity{},
 		&userActivities.Entity{},
+		&indexnow.IndexNowConfig{},
 	}, oidcProviderStore.Models()...)
 }

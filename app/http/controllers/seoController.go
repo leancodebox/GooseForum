@@ -20,6 +20,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/accesscontrol"
 	"github.com/leancodebox/GooseForum/app/service/postservice"
 	"github.com/leancodebox/GooseForum/app/service/urlconfig"
+	"github.com/leancodebox/GooseForum/app/models/forum/indexnow"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/feeds"
@@ -193,6 +194,16 @@ func RenderRss(c *gin.Context) {
 	c.Header("Content-Type", "application/xml; charset=utf-8")
 	c.Header("Cache-Control", "public, max-age=10")
 	c.String(http.StatusOK, rssString)
+}
+
+func RenderIndexNowKey(c *gin.Context) {
+	key := indexnow.GetIndexNowKey()
+	if key == "" {
+		c.Status(http.StatusNotFound)
+		return
+	}
+	c.Header("Cache-Control", "public, max-age=3600")
+	c.String(http.StatusOK, key)
 }
 
 func cacheableSEOHost(host string) bool {
