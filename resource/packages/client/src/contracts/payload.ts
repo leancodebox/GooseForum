@@ -382,6 +382,7 @@ export interface PostPayload {
   topicId: number
   postNo: number
   content: string
+  summary?: string
   renderedContent: string
   processStatus: number
   isHidden: boolean

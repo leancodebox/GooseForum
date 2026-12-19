@@ -86,6 +86,7 @@ import { emptyShellHeader, useShellHeader } from "../layout/shell-header";
 import { TopicCategoryLink } from "../topics/topic-category";
 import { TopicTable } from "../topics/topic-list";
 import { PostShare } from "../topics/post-share";
+import { PostSummary } from "../topics/post-summary";
 import { ReplyReference } from "../topics/reply-reference";
 import { LocalDraftPanel } from "../drafts/local-draft-panel";
 import { clearAccountDrafts, draftOwner, draftFingerprint, type DraftValues, type LocalDraft } from "@gooseforum/runtime/local-draft-store";
@@ -1565,6 +1566,7 @@ function PostRow({
     </span>
   );
   const hidden = post.isHidden && !post.canModerate;
+  const summary = typeof post.summary === "string" ? post.summary.trim() : "";
   return (
     <article
       id={`post-${post.id}`}
@@ -1695,6 +1697,9 @@ function PostRow({
           </div>
         ) : (
           <>
+            {summary ? (
+              <PostSummary summary={summary} label={t("aiSummary")} />
+            ) : null}
             <RenderedContent copyCode html={post.renderedContent} mermaidLabels={{ diagram: t("mermaidDiagram"), code: t("mermaidCode") }} />
             <AttachmentList files={post.attachments || []} />
           </>

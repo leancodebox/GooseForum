@@ -89,6 +89,16 @@ max_per_second = 20
 url = ""
 masterkey = ""
 
+[summary] # 兼容OpenAI接口
+enabled = true
+apiKey = "sk-xxxxxxxx"
+baseURL = "https://api.deepseek.com/chat/completions"
+model = "deepseek-chat"
+minLength = 200
+maxInputRunes = 6000
+timeoutSeconds = 60
+systemPrompt = "你是一个论坛编辑。请把用户给出的文章内容总结成一段不超过 150 字的中文摘要。只返回摘要文本，不要加任何前缀、解释或 Markdown 标记。"
+
 [log]
 type = "file"# LOG_TYPE stdout,file
 path = "./storage/logs/run.log"

@@ -244,6 +244,12 @@ func UpdateTopicProcessStatusWithDB(conn *gorm.DB, topic *topics.Entity, nextSta
 	return adjustCategoryTopicCounts(conn, wasCounted, topic.CategoryIds, isCountedTopic(topic), topic.CategoryIds)
 }
 
+func UpdateSummary(postID uint64, summary string) error {
+	return dbconnect.Connect().Model(&posts.Entity{}).
+		Where("id = ? AND summary = ''", postID).
+		UpdateColumn("summary", summary).Error
+}
+
 func refreshConcurrentTopicStatus(conn *gorm.DB, topic *topics.Entity, expected int8, processStatus bool) error {
 	var stored topics.Entity
 	if err := conn.Select("id", "status", "process_status").First(&stored, topic.Id).Error; err != nil {

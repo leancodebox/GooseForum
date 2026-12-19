@@ -365,6 +365,7 @@ type PostPayload struct {
 	PostNo          uint64             `json:"postNo"`
 	Content         string             `json:"content"`
 	RenderedContent string             `json:"renderedContent"`
+	Summary         string             `json:"summary,omitempty"`
 	ProcessStatus   int8               `json:"processStatus"`
 	IsHidden        bool               `json:"isHidden"`
 	CanModerate     bool               `json:"canModerate"`
@@ -1380,6 +1381,7 @@ func buildPostPayloads(postEntities []*posts.Entity, userMap map[uint64]*users.E
 			PostNo:          item.PostNo,
 			Content:         content,
 			RenderedContent: renderedContent,
+			Summary:         item.Summary,
 			ProcessStatus:   item.ProcessStatus,
 			IsHidden:        isHidden,
 			CanModerate:     canModerate,

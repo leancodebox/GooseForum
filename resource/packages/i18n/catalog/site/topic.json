@@ -54,6 +54,18 @@
       "fr": {"text":"Participants actifs","sourceRevision":"9390eea7c26bf289baa36d5fc54604075af8d877c48f2f239f6649e680cb1a67","reviewed":true}
     }
   },
+  "aiSummary": {
+    "source": "AI 摘要",
+    "context": "Topic post AI-generated summary label",
+    "translations": {
+      "en": {"text":"AI summary","sourceRevision":"d7e7d67d41acdf7a7761d911feed04c5d09589b7e5393b865c1e2f5dbc8bcdd1","reviewed":true},
+      "ja": {"text":"AI 概要","sourceRevision":"d7e7d67d41acdf7a7761d911feed04c5d09589b7e5393b865c1e2f5dbc8bcdd1","reviewed":true},
+      "it": {"text":"Riepilogo IA","sourceRevision":"d7e7d67d41acdf7a7761d911feed04c5d09589b7e5393b865c1e2f5dbc8bcdd1","reviewed":true},
+      "ru": {"text":"ИИ-сводка","sourceRevision":"d7e7d67d41acdf7a7761d911feed04c5d09589b7e5393b865c1e2f5dbc8bcdd1","reviewed":true},
+      "ko": {"text":"AI 요약","sourceRevision":"d7e7d67d41acdf7a7761d911feed04c5d09589b7e5393b865c1e2f5dbc8bcdd1","reviewed":true},
+      "fr": {"text":"Résumé IA","sourceRevision":"d7e7d67d41acdf7a7761d911feed04c5d09589b7e5393b865c1e2f5dbc8bcdd1","reviewed":true}
+    }
+  },
   "allRepliesShown": {
     "source": "已显示全部回复",
     "translations": {

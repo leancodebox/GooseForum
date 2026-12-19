@@ -21,6 +21,7 @@ type Entity struct {
 	UserId             uint64             `gorm:"column:user_id;not null;default:0;index;index:idx_posts_user_created,priority:1;" json:"userId"`
 	ReplyToPostId      uint64             `gorm:"column:reply_to_post_id;not null;default:0;" json:"replyToPostId"`
 	Content            string             `gorm:"column:content;type:text;" json:"content"`
+	Summary            string             `gorm:"column:summary;type:text;not null;default:'';" json:"summary"` // AI 摘要
 	SourceVersion      uint8              `gorm:"column:source_version;not null;default:0" json:"sourceVersion"` // Markdown source grammar, independent of renderer upgrades.
 	LegacyMentionIDs   []uint64           `gorm:"column:legacy_mention_ids;type:text;serializer:json" json:"-"`
 	RenderedHTML       string             `gorm:"column:rendered_html;type:text;" json:"renderedHTML"`

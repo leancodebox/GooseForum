@@ -20,10 +20,20 @@ const (
 func Increment(date time.Time, key StatType, delta int64) error {
 	dateStr := date.Format("2006-01-02")
 
-	return builder().Clauses(clause.OnConflict{
+	db := builder()
+	expr := "stat_value + ?" // SQLite 默认
+
+	switch db.Dialector.Name() {
+	case "postgres":
+		expr = "daily_stats.stat_value + ?" // PG 必须限定表名
+	case "mysql":
+		expr = "stat_value + ?" // MySQL 裸列名即可
+	}
+
+	return db.Clauses(clause.OnConflict{
 		Columns: []clause.Column{{Name: "stat_date"}, {Name: "stat_key"}},
 		DoUpdates: clause.Assignments(map[string]any{
-			"stat_value": gorm.Expr("stat_value + ?", delta),
+			"stat_value": gorm.Expr(expr, delta),
 		}),
 	}).Create(map[string]any{
 		"stat_date":  dateStr,
