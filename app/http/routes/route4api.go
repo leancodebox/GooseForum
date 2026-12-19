@@ -15,6 +15,8 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/permission"
 	"github.com/leancodebox/GooseForum/resource"
+	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
+	"github.com/leancodebox/GooseForum/app/models/forum/indexnow"	
 )
 
 func gzipEnabled() bool {
@@ -98,6 +100,14 @@ func siteInfoRoute(ginApp *gin.Engine) {
 	ginApp.GET("/robots.txt", controllers.RenderRobotsTxt)
 	ginApp.GET("/sitemap.xml", controllers.RenderSitemapXml)
 	ginApp.GET("/rss.xml", controllers.RenderRss)
+	indexnowkey := indexnow.GetIndexNowKey()
+    if indexnowkey == "" {
+      if err := indexnow.InitIndexNowKey(dbconnect.Connect()); err != nil {
+          slog.Warn("init indexnow key failed", "err", err)
+      }
+    indexnowkey = indexnow.GetIndexNowKey()
+    }	
+    ginApp.GET("/" + indexnowkey + ".txt", controllers.RenderIndexNowKey)
 }
 
 func apiRoute(ginApp *gin.Engine, stopEventPolls <-chan struct{}) {

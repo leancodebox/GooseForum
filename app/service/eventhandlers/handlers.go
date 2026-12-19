@@ -18,6 +18,7 @@ func Handlers() []cqrs.EventHandler {
 		cqrs.NewEventHandler("PointTopicPublishedHandler", handlePointTopicPublished),
 		cqrs.NewEventHandler("PointCommentCreatedHandler", handlePointCommentCreated),
 		cqrs.NewEventHandler("UserLastActiveUpdatedHandler", handleUserLastActiveUpdated),
+		cqrs.NewEventHandler("IndexNowTopicPublishedHandler", handleIndexNowTopicPublished),
 
 		// 用户行为记录处理器
 		cqrs.NewEventHandler("ActivitySignUpHandler", handleActivitySignUp),
