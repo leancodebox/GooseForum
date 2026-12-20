@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Search } from 'lucide-react'
+import { Cpu, Search } from 'lucide-react'
 import { Palette, Puzzle, Server } from 'lucide-react'
 import { Bot, Award, FileText, Files, Heart, KeyRound, Link, ListChecks, Mail, Megaphone, Monitor, PanelLeft, PanelsTopLeft, ShieldAlert, ShieldCheck, Tags, Ticket, UserCog, UsersRound, Webhook } from 'lucide-react'
 import { AdminPermission } from './access'
@@ -40,6 +40,9 @@ export const adminNavGroups: { label?: AdminTextKey; items: AdminNavItem[] }[] =
     { label: 'siteThemes', url: '/admin/themes', icon: <Palette />, permission: AdminPermission.Admin },
     { label: 'plugins', url: '/admin/plugins', icon: <Puzzle />, permission: AdminPermission.Admin, beta: true },
     { label: 'templateManagement', url: '/admin/settings/templates', icon: <FileText />, permission: AdminPermission.SiteManager },
+  ] },
+  { label: 'aiNav', items: [
+    { label: 'aiServices', url: '/admin/ai/providers', icon: <Cpu />, permission: AdminPermission.Admin },
   ] },
   { label: 'navSite', items: [
     { label: 'siteInfo', url: '/admin/settings/site-info', icon: <PanelsTopLeft />, permission: AdminPermission.SiteManager },

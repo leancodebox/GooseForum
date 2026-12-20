@@ -195,6 +195,32 @@ export interface AnnouncementConfig { enabled: boolean; content: string; publish
 export interface HttpNotifyEndpoint { id:string;name:string;enabled:boolean;url:string;secret:string;events:string[];timeoutSeconds:number;failureCount:number;lastError:string;abnormalTerminated:boolean }
 export interface HttpNotifySettings { enabled:boolean;endpoints:HttpNotifyEndpoint[] }
 export interface SubmissionResult { at:string; status:number }
+export interface AIModel { id:string; name:string; enabled:boolean; maxTokens:number }
+export interface AIProvider {
+  id:string
+  name:string
+  enabled:boolean
+  protocol:'chat'|'responses'|'anthropic'|'gemini'
+  baseUrl:string
+  apiKey?:string
+  hasKey?:boolean
+  clearKey?:boolean
+  proxy:{mode:'direct'|'custom';url?:string;username?:string;password?:string;hasPassword?:boolean;clearPassword?:boolean}
+  models:AIModel[]
+  timeout:number
+  concurrency:number
+  rpm:number
+  retries:number
+}
+export interface AISettings {
+  revision:number
+  enabled:boolean
+  defaultModel:{providerId:string;modelId:string}|null
+  providers:AIProvider[]
+}
+export interface AIProbe {revision:number; provider:AIProvider; modelId?:string}
+export interface AIResult {text:string; elapsed:number; inputTokens:number; outputTokens:number}
+
 export interface SEOSettings {
   enabled: boolean
   siteUrl: string
@@ -587,6 +613,10 @@ export interface GooseAdminApi {
     previewAnnouncement(content: string, signal?: AbortSignal): Promise<string>
     saveAnnouncement(settings: AnnouncementConfig): Promise<unknown>
     httpNotify(): Promise<HttpNotifySettings>
+    ai(): Promise<AISettings>
+    saveAI(settings: AISettings): Promise<unknown>
+    aiModels(probe: AIProbe): Promise<string[]>
+    testAI(probe: AIProbe): Promise<AIResult>
     seo(): Promise<SEOSettings>
     saveSEO(enabled:boolean): Promise<unknown>
     testIndexNow(): Promise<SubmissionResult>

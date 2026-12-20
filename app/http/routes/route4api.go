@@ -193,6 +193,11 @@ func apiRoute(ginApp *gin.Engine, stopEventPolls <-chan struct{}) {
 	adminApi := baseApi.Group("admin", middleware.SessionAuthCheck, middleware.CheckWritableAccount)
 	api.RegisterStorage(adminApi.Group("storage", middleware.CheckPermission(permission.SiteManager)))
 	adminApi.GET("cluster/nodes", middleware.NoUpdateUserActivity, middleware.CheckPermission(permission.Admin), UpButterReq(api.ClusterNodes))
+	adminApi.Group("ai", middleware.CheckPermission(permission.Admin)).
+		GET("settings", UpButterReq(api.GetAISettings)).
+		POST("settings", UpFormReq(api.SaveAISettings)).
+		POST("models", UpFormReq(api.ListAIModels)).
+		POST("test", UpFormReq(api.TestAIModel))
 	appearance := adminApi.Group("appearance", middleware.CheckPermission(permission.Admin))
 	appearance.GET("", api.ThemeOverview)
 	appearance.GET("profile", api.ThemeProfile)

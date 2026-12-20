@@ -299,6 +299,510 @@
       "fr": {"text":"Accès aux agents","sourceRevision":"8770323afecad5695b4c441a2be95a58b3f76c3e26a8c6c984deb8c9c7ac3226","reviewed":true}
     }
   },
+  "aiAdd": {
+    "source": "添加服务商",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Add provider","sourceRevision":"4e327163ed7e6d8d2954c56534b92e9c540fee966d205f43cba707179ade5e70","reviewed":true},
+      "ja": {"text":"プロバイダーを追加","sourceRevision":"4e327163ed7e6d8d2954c56534b92e9c540fee966d205f43cba707179ade5e70","reviewed":true},
+      "it": {"text":"Aggiungi provider","sourceRevision":"4e327163ed7e6d8d2954c56534b92e9c540fee966d205f43cba707179ade5e70","reviewed":true},
+      "ru": {"text":"Добавить провайдера","sourceRevision":"4e327163ed7e6d8d2954c56534b92e9c540fee966d205f43cba707179ade5e70","reviewed":true},
+      "ko": {"text":"공급자 추가","sourceRevision":"4e327163ed7e6d8d2954c56534b92e9c540fee966d205f43cba707179ade5e70","reviewed":true},
+      "fr": {"text":"Ajouter un fournisseur","sourceRevision":"4e327163ed7e6d8d2954c56534b92e9c540fee966d205f43cba707179ade5e70","reviewed":true}
+    }
+  },
+  "aiAddModel": {
+    "source": "添加模型",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Add model","sourceRevision":"3569d750f1d5fbd33aa606a7b7f605c575f1fbae35a4735e120709d1015f44cb","reviewed":true},
+      "ja": {"text":"モデルを追加","sourceRevision":"3569d750f1d5fbd33aa606a7b7f605c575f1fbae35a4735e120709d1015f44cb","reviewed":true},
+      "it": {"text":"Aggiungi modello","sourceRevision":"3569d750f1d5fbd33aa606a7b7f605c575f1fbae35a4735e120709d1015f44cb","reviewed":true},
+      "ru": {"text":"Добавить модель","sourceRevision":"3569d750f1d5fbd33aa606a7b7f605c575f1fbae35a4735e120709d1015f44cb","reviewed":true},
+      "ko": {"text":"모델 추가","sourceRevision":"3569d750f1d5fbd33aa606a7b7f605c575f1fbae35a4735e120709d1015f44cb","reviewed":true},
+      "fr": {"text":"Ajouter un modèle","sourceRevision":"3569d750f1d5fbd33aa606a7b7f605c575f1fbae35a4735e120709d1015f44cb","reviewed":true}
+    }
+  },
+  "aiAdvanced": {
+    "source": "高级设置",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Advanced settings","sourceRevision":"e96c507a7b2ee220c317f1a7911ea3dc4cc311037ba3082a5af0aecc4e018529","reviewed":true},
+      "ja": {"text":"詳細設定","sourceRevision":"e96c507a7b2ee220c317f1a7911ea3dc4cc311037ba3082a5af0aecc4e018529","reviewed":true},
+      "it": {"text":"Impostazioni avanzate","sourceRevision":"e96c507a7b2ee220c317f1a7911ea3dc4cc311037ba3082a5af0aecc4e018529","reviewed":true},
+      "ru": {"text":"Дополнительно","sourceRevision":"e96c507a7b2ee220c317f1a7911ea3dc4cc311037ba3082a5af0aecc4e018529","reviewed":true},
+      "ko": {"text":"고급 설정","sourceRevision":"e96c507a7b2ee220c317f1a7911ea3dc4cc311037ba3082a5af0aecc4e018529","reviewed":true},
+      "fr": {"text":"Paramètres avancés","sourceRevision":"e96c507a7b2ee220c317f1a7911ea3dc4cc311037ba3082a5af0aecc4e018529","reviewed":true}
+    }
+  },
+  "aiAuth": {
+    "source": "API Key 无效或权限不足",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Invalid API key or insufficient permissions","sourceRevision":"089a4dce7ca10de74dfedae9156e09e5498a185bf50b6f6fddb359bf720757f8","reviewed":true},
+      "ja": {"text":"API キーまたは権限が無効です","sourceRevision":"089a4dce7ca10de74dfedae9156e09e5498a185bf50b6f6fddb359bf720757f8","reviewed":true},
+      "it": {"text":"Chiave API o permessi non validi","sourceRevision":"089a4dce7ca10de74dfedae9156e09e5498a185bf50b6f6fddb359bf720757f8","reviewed":true},
+      "ru": {"text":"Проверьте ключ API и права","sourceRevision":"089a4dce7ca10de74dfedae9156e09e5498a185bf50b6f6fddb359bf720757f8","reviewed":true},
+      "ko": {"text":"API 키 또는 권한 오류","sourceRevision":"089a4dce7ca10de74dfedae9156e09e5498a185bf50b6f6fddb359bf720757f8","reviewed":true},
+      "fr": {"text":"Clé API invalide ou droits insuffisants","sourceRevision":"089a4dce7ca10de74dfedae9156e09e5498a185bf50b6f6fddb359bf720757f8","reviewed":true}
+    }
+  },
+  "aiBlocked": {
+    "source": "请检查服务和代理地址，公网模型服务需使用 HTTPS",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Check the service and proxy addresses. Public model endpoints require HTTPS.","sourceRevision":"936c73ac540996deaf0027edbfc817ccca53cd7d65602a1d32fa9c9a1ee3f247","reviewed":true},
+      "ja": {"text":"サービスとプロキシのアドレスを確認してください。公開モデルには HTTPS が必要です。","sourceRevision":"936c73ac540996deaf0027edbfc817ccca53cd7d65602a1d32fa9c9a1ee3f247","reviewed":true},
+      "it": {"text":"Verifica gli indirizzi del servizio e del proxy. I modelli pubblici richiedono HTTPS.","sourceRevision":"936c73ac540996deaf0027edbfc817ccca53cd7d65602a1d32fa9c9a1ee3f247","reviewed":true},
+      "ru": {"text":"Проверьте адреса сервиса и прокси. Для внешних моделей требуется HTTPS.","sourceRevision":"936c73ac540996deaf0027edbfc817ccca53cd7d65602a1d32fa9c9a1ee3f247","reviewed":true},
+      "ko": {"text":"서비스와 프록시 주소를 확인하세요. 외부 모델에는 HTTPS가 필요합니다.","sourceRevision":"936c73ac540996deaf0027edbfc817ccca53cd7d65602a1d32fa9c9a1ee3f247","reviewed":true},
+      "fr": {"text":"Vérifiez les adresses du service et du proxy. Les modèles publics nécessitent HTTPS.","sourceRevision":"936c73ac540996deaf0027edbfc817ccca53cd7d65602a1d32fa9c9a1ee3f247","reviewed":true}
+    }
+  },
+  "aiChanged": {
+    "source": "配置已变更，请刷新后重试",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Settings changed. Refresh and retry.","sourceRevision":"03ba32a9d997fe28bf903b8ff97b8313b63cc554ef3cdbbd9d9c4c0c16db7598","reviewed":true},
+      "ja": {"text":"設定が変更されました。再読み込みしてください","sourceRevision":"03ba32a9d997fe28bf903b8ff97b8313b63cc554ef3cdbbd9d9c4c0c16db7598","reviewed":true},
+      "it": {"text":"Configurazione modificata. Ricarica.","sourceRevision":"03ba32a9d997fe28bf903b8ff97b8313b63cc554ef3cdbbd9d9c4c0c16db7598","reviewed":true},
+      "ru": {"text":"Настройки изменены. Обновите страницу","sourceRevision":"03ba32a9d997fe28bf903b8ff97b8313b63cc554ef3cdbbd9d9c4c0c16db7598","reviewed":true},
+      "ko": {"text":"설정이 변경되었습니다. 새로고침하세요","sourceRevision":"03ba32a9d997fe28bf903b8ff97b8313b63cc554ef3cdbbd9d9c4c0c16db7598","reviewed":true},
+      "fr": {"text":"Paramètres modifiés. Actualisez la page","sourceRevision":"03ba32a9d997fe28bf903b8ff97b8313b63cc554ef3cdbbd9d9c4c0c16db7598","reviewed":true}
+    }
+  },
+  "aiClear": {
+    "source": "清除已保存凭据",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Clear saved credential","sourceRevision":"02467b211ba261f338d58a3f905951346059cc67840d56ba935c10c3c4098f5e","reviewed":true},
+      "ja": {"text":"保存済みの認証情報を消去","sourceRevision":"02467b211ba261f338d58a3f905951346059cc67840d56ba935c10c3c4098f5e","reviewed":true},
+      "it": {"text":"Elimina credenziale salvata","sourceRevision":"02467b211ba261f338d58a3f905951346059cc67840d56ba935c10c3c4098f5e","reviewed":true},
+      "ru": {"text":"Удалить сохранённые данные","sourceRevision":"02467b211ba261f338d58a3f905951346059cc67840d56ba935c10c3c4098f5e","reviewed":true},
+      "ko": {"text":"저장된 인증 정보 삭제","sourceRevision":"02467b211ba261f338d58a3f905951346059cc67840d56ba935c10c3c4098f5e","reviewed":true},
+      "fr": {"text":"Effacer cet identifiant","sourceRevision":"02467b211ba261f338d58a3f905951346059cc67840d56ba935c10c3c4098f5e","reviewed":true}
+    }
+  },
+  "aiConcurrency": {
+    "source": "最大并发",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Max concurrency","sourceRevision":"40c3bc221cb638b0b91f338c02b74704f1182dec4ce6a62c93c59a506b47eb2d","reviewed":true},
+      "ja": {"text":"最大同時実行数","sourceRevision":"40c3bc221cb638b0b91f338c02b74704f1182dec4ce6a62c93c59a506b47eb2d","reviewed":true},
+      "it": {"text":"Richieste simultanee","sourceRevision":"40c3bc221cb638b0b91f338c02b74704f1182dec4ce6a62c93c59a506b47eb2d","reviewed":true},
+      "ru": {"text":"Одновременные запросы","sourceRevision":"40c3bc221cb638b0b91f338c02b74704f1182dec4ce6a62c93c59a506b47eb2d","reviewed":true},
+      "ko": {"text":"최대 동시 요청","sourceRevision":"40c3bc221cb638b0b91f338c02b74704f1182dec4ce6a62c93c59a506b47eb2d","reviewed":true},
+      "fr": {"text":"Requêtes simultanées","sourceRevision":"40c3bc221cb638b0b91f338c02b74704f1182dec4ce6a62c93c59a506b47eb2d","reviewed":true}
+    }
+  },
+  "aiCustom": {
+    "source": "自定义",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Custom","sourceRevision":"4076450d6f29a55366de0a1c598e8c8bd7abb2785901173b5ff7e4dfeb27b49c","reviewed":true},
+      "ja": {"text":"カスタム","sourceRevision":"4076450d6f29a55366de0a1c598e8c8bd7abb2785901173b5ff7e4dfeb27b49c","reviewed":true},
+      "it": {"text":"Personalizzato","sourceRevision":"4076450d6f29a55366de0a1c598e8c8bd7abb2785901173b5ff7e4dfeb27b49c","reviewed":true},
+      "ru": {"text":"Свой вариант","sourceRevision":"4076450d6f29a55366de0a1c598e8c8bd7abb2785901173b5ff7e4dfeb27b49c","reviewed":true},
+      "ko": {"text":"사용자 지정","sourceRevision":"4076450d6f29a55366de0a1c598e8c8bd7abb2785901173b5ff7e4dfeb27b49c","reviewed":true},
+      "fr": {"text":"Personnalisé","sourceRevision":"4076450d6f29a55366de0a1c598e8c8bd7abb2785901173b5ff7e4dfeb27b49c","reviewed":true}
+    }
+  },
+  "aiDefault": {
+    "source": "默认模型",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Default model","sourceRevision":"434038491da4eff33f481f49d6870b06b49dec4fc653561ab3bfa03b4dc73429","reviewed":true},
+      "ja": {"text":"既定のモデル","sourceRevision":"434038491da4eff33f481f49d6870b06b49dec4fc653561ab3bfa03b4dc73429","reviewed":true},
+      "it": {"text":"Modello predefinito","sourceRevision":"434038491da4eff33f481f49d6870b06b49dec4fc653561ab3bfa03b4dc73429","reviewed":true},
+      "ru": {"text":"Модель по умолчанию","sourceRevision":"434038491da4eff33f481f49d6870b06b49dec4fc653561ab3bfa03b4dc73429","reviewed":true},
+      "ko": {"text":"기본 모델","sourceRevision":"434038491da4eff33f481f49d6870b06b49dec4fc653561ab3bfa03b4dc73429","reviewed":true},
+      "fr": {"text":"Modèle par défaut","sourceRevision":"434038491da4eff33f481f49d6870b06b49dec4fc653561ab3bfa03b4dc73429","reviewed":true}
+    }
+  },
+  "aiDefaultMissing": {
+    "source": "请先选择已启用的默认模型",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Select an enabled default model first","sourceRevision":"89a00a519b22ab0f9ea299c832332fad9628d6eb00fb00f5942798110f9b589c","reviewed":true},
+      "ja": {"text":"有効な既定モデルを選択してください","sourceRevision":"89a00a519b22ab0f9ea299c832332fad9628d6eb00fb00f5942798110f9b589c","reviewed":true},
+      "it": {"text":"Seleziona un modello predefinito attivo","sourceRevision":"89a00a519b22ab0f9ea299c832332fad9628d6eb00fb00f5942798110f9b589c","reviewed":true},
+      "ru": {"text":"Выберите активную модель по умолчанию","sourceRevision":"89a00a519b22ab0f9ea299c832332fad9628d6eb00fb00f5942798110f9b589c","reviewed":true},
+      "ko": {"text":"활성화된 기본 모델을 선택하세요","sourceRevision":"89a00a519b22ab0f9ea299c832332fad9628d6eb00fb00f5942798110f9b589c","reviewed":true},
+      "fr": {"text":"Sélectionnez un modèle par défaut actif","sourceRevision":"89a00a519b22ab0f9ea299c832332fad9628d6eb00fb00f5942798110f9b589c","reviewed":true}
+    }
+  },
+  "aiDelete": {
+    "source": "删除服务商及其模型？",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Delete provider and its models?","sourceRevision":"8c3e197daa3a7aea77f974c6def981cfd49d6172a7a42aa666b75881cfabe2ce","reviewed":true},
+      "ja": {"text":"プロバイダーとモデルを削除しますか？","sourceRevision":"8c3e197daa3a7aea77f974c6def981cfd49d6172a7a42aa666b75881cfabe2ce","reviewed":true},
+      "it": {"text":"Eliminare il provider e i suoi modelli?","sourceRevision":"8c3e197daa3a7aea77f974c6def981cfd49d6172a7a42aa666b75881cfabe2ce","reviewed":true},
+      "ru": {"text":"Удалить провайдера и его модели?","sourceRevision":"8c3e197daa3a7aea77f974c6def981cfd49d6172a7a42aa666b75881cfabe2ce","reviewed":true},
+      "ko": {"text":"공급자와 모델을 삭제할까요?","sourceRevision":"8c3e197daa3a7aea77f974c6def981cfd49d6172a7a42aa666b75881cfabe2ce","reviewed":true},
+      "fr": {"text":"Supprimer le fournisseur et ses modèles ?","sourceRevision":"8c3e197daa3a7aea77f974c6def981cfd49d6172a7a42aa666b75881cfabe2ce","reviewed":true}
+    }
+  },
+  "aiDirect": {
+    "source": "直连",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Direct","sourceRevision":"be7b4b86b64fc37aa4685fc78704fb5c5abe0a9bf62fe15ff111b2b037348444","reviewed":true},
+      "ja": {"text":"直接接続","sourceRevision":"be7b4b86b64fc37aa4685fc78704fb5c5abe0a9bf62fe15ff111b2b037348444","reviewed":true},
+      "it": {"text":"Diretta","sourceRevision":"be7b4b86b64fc37aa4685fc78704fb5c5abe0a9bf62fe15ff111b2b037348444","reviewed":true},
+      "ru": {"text":"Напрямую","sourceRevision":"be7b4b86b64fc37aa4685fc78704fb5c5abe0a9bf62fe15ff111b2b037348444","reviewed":true},
+      "ko": {"text":"직접 연결","sourceRevision":"be7b4b86b64fc37aa4685fc78704fb5c5abe0a9bf62fe15ff111b2b037348444","reviewed":true},
+      "fr": {"text":"Connexion directe","sourceRevision":"be7b4b86b64fc37aa4685fc78704fb5c5abe0a9bf62fe15ff111b2b037348444","reviewed":true}
+    }
+  },
+  "aiEmpty": {
+    "source": "尚未添加模型服务",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"No providers yet","sourceRevision":"a35ab512f877036b3ad27d83ac5644af27eab3db4f9b685aae0807898ccdfe4b","reviewed":true},
+      "ja": {"text":"サービスがありません","sourceRevision":"a35ab512f877036b3ad27d83ac5644af27eab3db4f9b685aae0807898ccdfe4b","reviewed":true},
+      "it": {"text":"Nessun provider","sourceRevision":"a35ab512f877036b3ad27d83ac5644af27eab3db4f9b685aae0807898ccdfe4b","reviewed":true},
+      "ru": {"text":"Нет провайдеров","sourceRevision":"a35ab512f877036b3ad27d83ac5644af27eab3db4f9b685aae0807898ccdfe4b","reviewed":true},
+      "ko": {"text":"공급자가 없습니다","sourceRevision":"a35ab512f877036b3ad27d83ac5644af27eab3db4f9b685aae0807898ccdfe4b","reviewed":true},
+      "fr": {"text":"Aucun fournisseur","sourceRevision":"a35ab512f877036b3ad27d83ac5644af27eab3db4f9b685aae0807898ccdfe4b","reviewed":true}
+    }
+  },
+  "aiEnable": {
+    "source": "启用 AI 服务",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Enable AI services","sourceRevision":"ca0ece89551a835af94e6998066caad353c9ad79065b0a27d8885b83976cfc54","reviewed":true},
+      "ja": {"text":"AI サービスを有効化","sourceRevision":"ca0ece89551a835af94e6998066caad353c9ad79065b0a27d8885b83976cfc54","reviewed":true},
+      "it": {"text":"Attiva servizi IA","sourceRevision":"ca0ece89551a835af94e6998066caad353c9ad79065b0a27d8885b83976cfc54","reviewed":true},
+      "ru": {"text":"Включить сервисы ИИ","sourceRevision":"ca0ece89551a835af94e6998066caad353c9ad79065b0a27d8885b83976cfc54","reviewed":true},
+      "ko": {"text":"AI 서비스 사용","sourceRevision":"ca0ece89551a835af94e6998066caad353c9ad79065b0a27d8885b83976cfc54","reviewed":true},
+      "fr": {"text":"Activer les services IA","sourceRevision":"ca0ece89551a835af94e6998066caad353c9ad79065b0a27d8885b83976cfc54","reviewed":true}
+    }
+  },
+  "aiFetch": {
+    "source": "获取模型列表",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Fetch models","sourceRevision":"4a9a62245852cb0ff1feb48aa68e5ca925b5ba658b7ce49c286d75365ab7ae18","reviewed":true},
+      "ja": {"text":"モデルを取得","sourceRevision":"4a9a62245852cb0ff1feb48aa68e5ca925b5ba658b7ce49c286d75365ab7ae18","reviewed":true},
+      "it": {"text":"Carica modelli","sourceRevision":"4a9a62245852cb0ff1feb48aa68e5ca925b5ba658b7ce49c286d75365ab7ae18","reviewed":true},
+      "ru": {"text":"Загрузить модели","sourceRevision":"4a9a62245852cb0ff1feb48aa68e5ca925b5ba658b7ce49c286d75365ab7ae18","reviewed":true},
+      "ko": {"text":"모델 목록 가져오기","sourceRevision":"4a9a62245852cb0ff1feb48aa68e5ca925b5ba658b7ce49c286d75365ab7ae18","reviewed":true},
+      "fr": {"text":"Charger les modèles","sourceRevision":"4a9a62245852cb0ff1feb48aa68e5ca925b5ba658b7ce49c286d75365ab7ae18","reviewed":true}
+    }
+  },
+  "aiFormat": {
+    "source": "返回内容为空或格式不兼容",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Empty or incompatible response","sourceRevision":"3334dc5ee1c7a18c82a4f00b4006301421c4e1243376b72669003b7e1843eb34","reviewed":true},
+      "ja": {"text":"応答が空または非対応です","sourceRevision":"3334dc5ee1c7a18c82a4f00b4006301421c4e1243376b72669003b7e1843eb34","reviewed":true},
+      "it": {"text":"Risposta vuota o incompatibile","sourceRevision":"3334dc5ee1c7a18c82a4f00b4006301421c4e1243376b72669003b7e1843eb34","reviewed":true},
+      "ru": {"text":"Пустой или несовместимый ответ","sourceRevision":"3334dc5ee1c7a18c82a4f00b4006301421c4e1243376b72669003b7e1843eb34","reviewed":true},
+      "ko": {"text":"비어 있거나 지원되지 않는 응답","sourceRevision":"3334dc5ee1c7a18c82a4f00b4006301421c4e1243376b72669003b7e1843eb34","reviewed":true},
+      "fr": {"text":"Réponse vide ou incompatible","sourceRevision":"3334dc5ee1c7a18c82a4f00b4006301421c4e1243376b72669003b7e1843eb34","reviewed":true}
+    }
+  },
+  "aiInvalid": {
+    "source": "请检查服务地址、模型 ID 和参数范围",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Check the endpoint, model IDs and limits","sourceRevision":"4ab82aa0c9004f2a313a2f9644b508f5ae4464ada587081a4840d100805c720c","reviewed":true},
+      "ja": {"text":"URL、モデル ID、制限を確認してください","sourceRevision":"4ab82aa0c9004f2a313a2f9644b508f5ae4464ada587081a4840d100805c720c","reviewed":true},
+      "it": {"text":"Verifica URL, ID modello e limiti","sourceRevision":"4ab82aa0c9004f2a313a2f9644b508f5ae4464ada587081a4840d100805c720c","reviewed":true},
+      "ru": {"text":"Проверьте адрес, ID моделей и лимиты","sourceRevision":"4ab82aa0c9004f2a313a2f9644b508f5ae4464ada587081a4840d100805c720c","reviewed":true},
+      "ko": {"text":"주소, 모델 ID 및 제한을 확인하세요","sourceRevision":"4ab82aa0c9004f2a313a2f9644b508f5ae4464ada587081a4840d100805c720c","reviewed":true},
+      "fr": {"text":"Vérifiez l’URL, les modèles et les limites","sourceRevision":"4ab82aa0c9004f2a313a2f9644b508f5ae4464ada587081a4840d100805c720c","reviewed":true}
+    }
+  },
+  "aiLimit": {
+    "source": "请求过于频繁或超出并发限制",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Rate or concurrency limit reached","sourceRevision":"5f845dd842a44fb0699acf0923cc2d22d610eb56dc33d62c05e54af10d8a53c5","reviewed":true},
+      "ja": {"text":"リクエスト上限に達しました","sourceRevision":"5f845dd842a44fb0699acf0923cc2d22d610eb56dc33d62c05e54af10d8a53c5","reviewed":true},
+      "it": {"text":"Limite di richieste raggiunto","sourceRevision":"5f845dd842a44fb0699acf0923cc2d22d610eb56dc33d62c05e54af10d8a53c5","reviewed":true},
+      "ru": {"text":"Превышен лимит запросов","sourceRevision":"5f845dd842a44fb0699acf0923cc2d22d610eb56dc33d62c05e54af10d8a53c5","reviewed":true},
+      "ko": {"text":"요청 한도 초과","sourceRevision":"5f845dd842a44fb0699acf0923cc2d22d610eb56dc33d62c05e54af10d8a53c5","reviewed":true},
+      "fr": {"text":"Limite de requêtes atteinte","sourceRevision":"5f845dd842a44fb0699acf0923cc2d22d610eb56dc33d62c05e54af10d8a53c5","reviewed":true}
+    }
+  },
+  "aiModels": {
+    "source": "模型",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Models","sourceRevision":"b650f5d786007ccf405c4e67f225f68cd4a7c3472bd19d2cdac46740d2dddce1","reviewed":true},
+      "ja": {"text":"モデル","sourceRevision":"b650f5d786007ccf405c4e67f225f68cd4a7c3472bd19d2cdac46740d2dddce1","reviewed":true},
+      "it": {"text":"Modelli","sourceRevision":"b650f5d786007ccf405c4e67f225f68cd4a7c3472bd19d2cdac46740d2dddce1","reviewed":true},
+      "ru": {"text":"Модели","sourceRevision":"b650f5d786007ccf405c4e67f225f68cd4a7c3472bd19d2cdac46740d2dddce1","reviewed":true},
+      "ko": {"text":"모델","sourceRevision":"b650f5d786007ccf405c4e67f225f68cd4a7c3472bd19d2cdac46740d2dddce1","reviewed":true},
+      "fr": {"text":"Modèles","sourceRevision":"b650f5d786007ccf405c4e67f225f68cd4a7c3472bd19d2cdac46740d2dddce1","reviewed":true}
+    }
+  },
+  "aiName": {
+    "source": "名称",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Name","sourceRevision":"0576a03a441f26feb402b56aa93c0e829313d5888ed9eebe7941d781f1ad014b","reviewed":true},
+      "ja": {"text":"名前","sourceRevision":"0576a03a441f26feb402b56aa93c0e829313d5888ed9eebe7941d781f1ad014b","reviewed":true},
+      "it": {"text":"Nome","sourceRevision":"0576a03a441f26feb402b56aa93c0e829313d5888ed9eebe7941d781f1ad014b","reviewed":true},
+      "ru": {"text":"Имя","sourceRevision":"0576a03a441f26feb402b56aa93c0e829313d5888ed9eebe7941d781f1ad014b","reviewed":true},
+      "ko": {"text":"이름","sourceRevision":"0576a03a441f26feb402b56aa93c0e829313d5888ed9eebe7941d781f1ad014b","reviewed":true},
+      "fr": {"text":"Nom","sourceRevision":"0576a03a441f26feb402b56aa93c0e829313d5888ed9eebe7941d781f1ad014b","reviewed":true}
+    }
+  },
+  "aiNav": {
+    "source": "AI 管理",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"AI management","sourceRevision":"80772b523d58415b7dd8a28e5ad4ffd7b40709739df87a054cb1cb87a4eea3b8","reviewed":true},
+      "ja": {"text":"AI 管理","sourceRevision":"80772b523d58415b7dd8a28e5ad4ffd7b40709739df87a054cb1cb87a4eea3b8","reviewed":true},
+      "it": {"text":"Gestione IA","sourceRevision":"80772b523d58415b7dd8a28e5ad4ffd7b40709739df87a054cb1cb87a4eea3b8","reviewed":true},
+      "ru": {"text":"Управление ИИ","sourceRevision":"80772b523d58415b7dd8a28e5ad4ffd7b40709739df87a054cb1cb87a4eea3b8","reviewed":true},
+      "ko": {"text":"AI 관리","sourceRevision":"80772b523d58415b7dd8a28e5ad4ffd7b40709739df87a054cb1cb87a4eea3b8","reviewed":true},
+      "fr": {"text":"Gestion IA","sourceRevision":"80772b523d58415b7dd8a28e5ad4ffd7b40709739df87a054cb1cb87a4eea3b8","reviewed":true}
+    }
+  },
+  "aiNetwork": {
+    "source": "无法连接模型服务",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Cannot reach model service","sourceRevision":"f46d35fe0c1ddec11ba4d2cdf882489a0c55c72253298beb45f86de33217ea72","reviewed":true},
+      "ja": {"text":"接続できません","sourceRevision":"f46d35fe0c1ddec11ba4d2cdf882489a0c55c72253298beb45f86de33217ea72","reviewed":true},
+      "it": {"text":"Servizio non raggiungibile","sourceRevision":"f46d35fe0c1ddec11ba4d2cdf882489a0c55c72253298beb45f86de33217ea72","reviewed":true},
+      "ru": {"text":"Сервис недоступен","sourceRevision":"f46d35fe0c1ddec11ba4d2cdf882489a0c55c72253298beb45f86de33217ea72","reviewed":true},
+      "ko": {"text":"서비스 연결 실패","sourceRevision":"f46d35fe0c1ddec11ba4d2cdf882489a0c55c72253298beb45f86de33217ea72","reviewed":true},
+      "fr": {"text":"Service inaccessible","sourceRevision":"f46d35fe0c1ddec11ba4d2cdf882489a0c55c72253298beb45f86de33217ea72","reviewed":true}
+    }
+  },
+  "aiNone": {
+    "source": "未选择",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Not selected","sourceRevision":"4b2158b2a58671fb7c283086b6f8ffe15b3a94e858cf7f990946fa6f69508156","reviewed":true},
+      "ja": {"text":"未選択","sourceRevision":"4b2158b2a58671fb7c283086b6f8ffe15b3a94e858cf7f990946fa6f69508156","reviewed":true},
+      "it": {"text":"Non selezionato","sourceRevision":"4b2158b2a58671fb7c283086b6f8ffe15b3a94e858cf7f990946fa6f69508156","reviewed":true},
+      "ru": {"text":"Не выбрано","sourceRevision":"4b2158b2a58671fb7c283086b6f8ffe15b3a94e858cf7f990946fa6f69508156","reviewed":true},
+      "ko": {"text":"선택 안 함","sourceRevision":"4b2158b2a58671fb7c283086b6f8ffe15b3a94e858cf7f990946fa6f69508156","reviewed":true},
+      "fr": {"text":"Non sélectionné","sourceRevision":"4b2158b2a58671fb7c283086b6f8ffe15b3a94e858cf7f990946fa6f69508156","reviewed":true}
+    }
+  },
+  "aiNotFound": {
+    "source": "接口或模型不存在",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Endpoint or model not found","sourceRevision":"2d0e56312acb073366148c8c08b3e9959107006ad6590e58d2149e77e1c0e0c7","reviewed":true},
+      "ja": {"text":"API またはモデルが見つかりません","sourceRevision":"2d0e56312acb073366148c8c08b3e9959107006ad6590e58d2149e77e1c0e0c7","reviewed":true},
+      "it": {"text":"Endpoint o modello non trovato","sourceRevision":"2d0e56312acb073366148c8c08b3e9959107006ad6590e58d2149e77e1c0e0c7","reviewed":true},
+      "ru": {"text":"Адрес или модель не найдены","sourceRevision":"2d0e56312acb073366148c8c08b3e9959107006ad6590e58d2149e77e1c0e0c7","reviewed":true},
+      "ko": {"text":"API 또는 모델을 찾을 수 없음","sourceRevision":"2d0e56312acb073366148c8c08b3e9959107006ad6590e58d2149e77e1c0e0c7","reviewed":true},
+      "fr": {"text":"API ou modèle introuvable","sourceRevision":"2d0e56312acb073366148c8c08b3e9959107006ad6590e58d2149e77e1c0e0c7","reviewed":true}
+    }
+  },
+  "aiOK": {
+    "source": "连接成功",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Connected","sourceRevision":"9c9c89bae2fa83155028e2607f67a5d0ed97d1d6d4a3a42400294a0750915c2c","reviewed":true},
+      "ja": {"text":"接続成功","sourceRevision":"9c9c89bae2fa83155028e2607f67a5d0ed97d1d6d4a3a42400294a0750915c2c","reviewed":true},
+      "it": {"text":"Connesso","sourceRevision":"9c9c89bae2fa83155028e2607f67a5d0ed97d1d6d4a3a42400294a0750915c2c","reviewed":true},
+      "ru": {"text":"Подключено","sourceRevision":"9c9c89bae2fa83155028e2607f67a5d0ed97d1d6d4a3a42400294a0750915c2c","reviewed":true},
+      "ko": {"text":"연결 성공","sourceRevision":"9c9c89bae2fa83155028e2607f67a5d0ed97d1d6d4a3a42400294a0750915c2c","reviewed":true},
+      "fr": {"text":"Connexion réussie","sourceRevision":"9c9c89bae2fa83155028e2607f67a5d0ed97d1d6d4a3a42400294a0750915c2c","reviewed":true}
+    }
+  },
+  "aiPreset": {
+    "source": "服务商预设",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Provider preset","sourceRevision":"36763942cc3381fd73d146cf0d4d8a4b774129a2916a11c1a7a43107c91dc762","reviewed":true},
+      "ja": {"text":"プリセット","sourceRevision":"36763942cc3381fd73d146cf0d4d8a4b774129a2916a11c1a7a43107c91dc762","reviewed":true},
+      "it": {"text":"Preimpostazione","sourceRevision":"36763942cc3381fd73d146cf0d4d8a4b774129a2916a11c1a7a43107c91dc762","reviewed":true},
+      "ru": {"text":"Шаблон провайдера","sourceRevision":"36763942cc3381fd73d146cf0d4d8a4b774129a2916a11c1a7a43107c91dc762","reviewed":true},
+      "ko": {"text":"공급자 프리셋","sourceRevision":"36763942cc3381fd73d146cf0d4d8a4b774129a2916a11c1a7a43107c91dc762","reviewed":true},
+      "fr": {"text":"Préréglage","sourceRevision":"36763942cc3381fd73d146cf0d4d8a4b774129a2916a11c1a7a43107c91dc762","reviewed":true}
+    }
+  },
+  "aiProtocol": {
+    "source": "接口协议",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"API protocol","sourceRevision":"1df7f288952b19995f5d269400401301b896da61b17f68b9ed97cb63fa9af5dd","reviewed":true},
+      "ja": {"text":"API プロトコル","sourceRevision":"1df7f288952b19995f5d269400401301b896da61b17f68b9ed97cb63fa9af5dd","reviewed":true},
+      "it": {"text":"Protocollo API","sourceRevision":"1df7f288952b19995f5d269400401301b896da61b17f68b9ed97cb63fa9af5dd","reviewed":true},
+      "ru": {"text":"Протокол API","sourceRevision":"1df7f288952b19995f5d269400401301b896da61b17f68b9ed97cb63fa9af5dd","reviewed":true},
+      "ko": {"text":"API 프로토콜","sourceRevision":"1df7f288952b19995f5d269400401301b896da61b17f68b9ed97cb63fa9af5dd","reviewed":true},
+      "fr": {"text":"Protocole API","sourceRevision":"1df7f288952b19995f5d269400401301b896da61b17f68b9ed97cb63fa9af5dd","reviewed":true}
+    }
+  },
+  "aiProvider": {
+    "source": "服务商",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Provider","sourceRevision":"cf0c6fa6f91b42783a6f474c52403d99b1a43fb9a55934e18f5286a4cf31400f","reviewed":true},
+      "ja": {"text":"プロバイダー","sourceRevision":"cf0c6fa6f91b42783a6f474c52403d99b1a43fb9a55934e18f5286a4cf31400f","reviewed":true},
+      "it": {"text":"Provider","sourceRevision":"cf0c6fa6f91b42783a6f474c52403d99b1a43fb9a55934e18f5286a4cf31400f","reviewed":true},
+      "ru": {"text":"Провайдер","sourceRevision":"cf0c6fa6f91b42783a6f474c52403d99b1a43fb9a55934e18f5286a4cf31400f","reviewed":true},
+      "ko": {"text":"공급자","sourceRevision":"cf0c6fa6f91b42783a6f474c52403d99b1a43fb9a55934e18f5286a4cf31400f","reviewed":true},
+      "fr": {"text":"Fournisseur","sourceRevision":"cf0c6fa6f91b42783a6f474c52403d99b1a43fb9a55934e18f5286a4cf31400f","reviewed":true}
+    }
+  },
+  "aiProxy": {
+    "source": "自定义代理",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Custom proxy","sourceRevision":"03e2c6887f1fe4f576f5225734afd85b620a64c506b25513e539c677de59fe3d","reviewed":true},
+      "ja": {"text":"カスタムプロキシ","sourceRevision":"03e2c6887f1fe4f576f5225734afd85b620a64c506b25513e539c677de59fe3d","reviewed":true},
+      "it": {"text":"Proxy personalizzato","sourceRevision":"03e2c6887f1fe4f576f5225734afd85b620a64c506b25513e539c677de59fe3d","reviewed":true},
+      "ru": {"text":"Свой прокси","sourceRevision":"03e2c6887f1fe4f576f5225734afd85b620a64c506b25513e539c677de59fe3d","reviewed":true},
+      "ko": {"text":"사용자 지정 프록시","sourceRevision":"03e2c6887f1fe4f576f5225734afd85b620a64c506b25513e539c677de59fe3d","reviewed":true},
+      "fr": {"text":"Proxy personnalisé","sourceRevision":"03e2c6887f1fe4f576f5225734afd85b620a64c506b25513e539c677de59fe3d","reviewed":true}
+    }
+  },
+  "aiProxyAuth": {
+    "source": "代理认证失败",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Proxy authentication failed","sourceRevision":"3a5dd8725b83e7e8bf53e873bbf590bc159e822c317422c59c4ada99669a31bc","reviewed":true},
+      "ja": {"text":"プロキシ認証失敗","sourceRevision":"3a5dd8725b83e7e8bf53e873bbf590bc159e822c317422c59c4ada99669a31bc","reviewed":true},
+      "it": {"text":"Autenticazione proxy fallita","sourceRevision":"3a5dd8725b83e7e8bf53e873bbf590bc159e822c317422c59c4ada99669a31bc","reviewed":true},
+      "ru": {"text":"Ошибка авторизации прокси","sourceRevision":"3a5dd8725b83e7e8bf53e873bbf590bc159e822c317422c59c4ada99669a31bc","reviewed":true},
+      "ko": {"text":"프록시 인증 실패","sourceRevision":"3a5dd8725b83e7e8bf53e873bbf590bc159e822c317422c59c4ada99669a31bc","reviewed":true},
+      "fr": {"text":"Échec d’authentification du proxy","sourceRevision":"3a5dd8725b83e7e8bf53e873bbf590bc159e822c317422c59c4ada99669a31bc","reviewed":true}
+    }
+  },
+  "aiProxyError": {
+    "source": "代理连接失败",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Proxy connection failed","sourceRevision":"a352176db9d0ee8b9f4935c6eeb51dcea94cafce3acff5e9a1bb5f9995cb545f","reviewed":true},
+      "ja": {"text":"プロキシ接続失敗","sourceRevision":"a352176db9d0ee8b9f4935c6eeb51dcea94cafce3acff5e9a1bb5f9995cb545f","reviewed":true},
+      "it": {"text":"Connessione proxy fallita","sourceRevision":"a352176db9d0ee8b9f4935c6eeb51dcea94cafce3acff5e9a1bb5f9995cb545f","reviewed":true},
+      "ru": {"text":"Не удалось подключиться к прокси","sourceRevision":"a352176db9d0ee8b9f4935c6eeb51dcea94cafce3acff5e9a1bb5f9995cb545f","reviewed":true},
+      "ko": {"text":"프록시 연결 실패","sourceRevision":"a352176db9d0ee8b9f4935c6eeb51dcea94cafce3acff5e9a1bb5f9995cb545f","reviewed":true},
+      "fr": {"text":"Échec de connexion au proxy","sourceRevision":"a352176db9d0ee8b9f4935c6eeb51dcea94cafce3acff5e9a1bb5f9995cb545f","reviewed":true}
+    }
+  },
+  "aiQuota": {
+    "source": "服务商额度不足",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Insufficient provider credit","sourceRevision":"1135ecbd5fc83e772db85346c790189e8980224aa039427393e54ebba2f77ced","reviewed":true},
+      "ja": {"text":"残高不足","sourceRevision":"1135ecbd5fc83e772db85346c790189e8980224aa039427393e54ebba2f77ced","reviewed":true},
+      "it": {"text":"Credito insufficiente","sourceRevision":"1135ecbd5fc83e772db85346c790189e8980224aa039427393e54ebba2f77ced","reviewed":true},
+      "ru": {"text":"Недостаточно средств","sourceRevision":"1135ecbd5fc83e772db85346c790189e8980224aa039427393e54ebba2f77ced","reviewed":true},
+      "ko": {"text":"잔액 부족","sourceRevision":"1135ecbd5fc83e772db85346c790189e8980224aa039427393e54ebba2f77ced","reviewed":true},
+      "fr": {"text":"Crédit insuffisant","sourceRevision":"1135ecbd5fc83e772db85346c790189e8980224aa039427393e54ebba2f77ced","reviewed":true}
+    }
+  },
+  "aiRPM": {
+    "source": "每分钟请求数",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Requests per minute","sourceRevision":"a6088ee4dadf4e618b2441643c352a8045981a52d9bc00068ea0293cf6560fcd","reviewed":true},
+      "ja": {"text":"毎分リクエスト数","sourceRevision":"a6088ee4dadf4e618b2441643c352a8045981a52d9bc00068ea0293cf6560fcd","reviewed":true},
+      "it": {"text":"Richieste al minuto","sourceRevision":"a6088ee4dadf4e618b2441643c352a8045981a52d9bc00068ea0293cf6560fcd","reviewed":true},
+      "ru": {"text":"Запросы в минуту","sourceRevision":"a6088ee4dadf4e618b2441643c352a8045981a52d9bc00068ea0293cf6560fcd","reviewed":true},
+      "ko": {"text":"분당 요청","sourceRevision":"a6088ee4dadf4e618b2441643c352a8045981a52d9bc00068ea0293cf6560fcd","reviewed":true},
+      "fr": {"text":"Requêtes par minute","sourceRevision":"a6088ee4dadf4e618b2441643c352a8045981a52d9bc00068ea0293cf6560fcd","reviewed":true}
+    }
+  },
+  "aiReenter": {
+    "source": "地址或代理已变更，请重新输入或清除原有凭据",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Endpoint or proxy changed. Re-enter or clear stored credentials.","sourceRevision":"a3983a78c1dfad8e4a4778df399a1274af33d2fd93b346534442b134a0cbe4ee","reviewed":true},
+      "ja": {"text":"接続先の変更後は認証情報を再入力または消去してください","sourceRevision":"a3983a78c1dfad8e4a4778df399a1274af33d2fd93b346534442b134a0cbe4ee","reviewed":true},
+      "it": {"text":"Indirizzo cambiato. Reinserisci o cancella le credenziali","sourceRevision":"a3983a78c1dfad8e4a4778df399a1274af33d2fd93b346534442b134a0cbe4ee","reviewed":true},
+      "ru": {"text":"Адрес изменён. Введите заново или удалите данные доступа","sourceRevision":"a3983a78c1dfad8e4a4778df399a1274af33d2fd93b346534442b134a0cbe4ee","reviewed":true},
+      "ko": {"text":"주소 변경 후 인증 정보를 다시 입력하거나 지우세요","sourceRevision":"a3983a78c1dfad8e4a4778df399a1274af33d2fd93b346534442b134a0cbe4ee","reviewed":true},
+      "fr": {"text":"Adresse modifiée. Ressaisissez ou effacez les identifiants","sourceRevision":"a3983a78c1dfad8e4a4778df399a1274af33d2fd93b346534442b134a0cbe4ee","reviewed":true}
+    }
+  },
+  "aiRejected": {
+    "source": "服务商拒绝请求，请检查协议和参数",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Request rejected. Check protocol and parameters.","sourceRevision":"6bf52ccfb9226963003b4ac4b1dac33195a991dec45077530b445e93b1641cab","reviewed":true},
+      "ja": {"text":"プロトコルと設定を確認してください","sourceRevision":"6bf52ccfb9226963003b4ac4b1dac33195a991dec45077530b445e93b1641cab","reviewed":true},
+      "it": {"text":"Richiesta rifiutata. Verifica i parametri","sourceRevision":"6bf52ccfb9226963003b4ac4b1dac33195a991dec45077530b445e93b1641cab","reviewed":true},
+      "ru": {"text":"Запрос отклонён. Проверьте протокол и параметры","sourceRevision":"6bf52ccfb9226963003b4ac4b1dac33195a991dec45077530b445e93b1641cab","reviewed":true},
+      "ko": {"text":"요청이 거부되었습니다. 설정을 확인하세요","sourceRevision":"6bf52ccfb9226963003b4ac4b1dac33195a991dec45077530b445e93b1641cab","reviewed":true},
+      "fr": {"text":"Requête refusée. Vérifiez les paramètres","sourceRevision":"6bf52ccfb9226963003b4ac4b1dac33195a991dec45077530b445e93b1641cab","reviewed":true}
+    }
+  },
+  "aiRetries": {
+    "source": "重试次数",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Retries","sourceRevision":"3a530ed4dd7165ff55ca17556c34729445c1e724df46129c655cc20a445869c4","reviewed":true},
+      "ja": {"text":"再試行回数","sourceRevision":"3a530ed4dd7165ff55ca17556c34729445c1e724df46129c655cc20a445869c4","reviewed":true},
+      "it": {"text":"Tentativi aggiuntivi","sourceRevision":"3a530ed4dd7165ff55ca17556c34729445c1e724df46129c655cc20a445869c4","reviewed":true},
+      "ru": {"text":"Повторы","sourceRevision":"3a530ed4dd7165ff55ca17556c34729445c1e724df46129c655cc20a445869c4","reviewed":true},
+      "ko": {"text":"재시도 횟수","sourceRevision":"3a530ed4dd7165ff55ca17556c34729445c1e724df46129c655cc20a445869c4","reviewed":true},
+      "fr": {"text":"Nouvelles tentatives","sourceRevision":"3a530ed4dd7165ff55ca17556c34729445c1e724df46129c655cc20a445869c4","reviewed":true}
+    }
+  },
+  "aiServices": {
+    "source": "模型服务",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Model services","sourceRevision":"d4ee0e1fc6a57b2ef92a6c305d7545dbd76a52991671c7717cc65b16b6d32956","reviewed":true},
+      "ja": {"text":"モデルサービス","sourceRevision":"d4ee0e1fc6a57b2ef92a6c305d7545dbd76a52991671c7717cc65b16b6d32956","reviewed":true},
+      "it": {"text":"Servizi modelli","sourceRevision":"d4ee0e1fc6a57b2ef92a6c305d7545dbd76a52991671c7717cc65b16b6d32956","reviewed":true},
+      "ru": {"text":"Сервисы моделей","sourceRevision":"d4ee0e1fc6a57b2ef92a6c305d7545dbd76a52991671c7717cc65b16b6d32956","reviewed":true},
+      "ko": {"text":"모델 서비스","sourceRevision":"d4ee0e1fc6a57b2ef92a6c305d7545dbd76a52991671c7717cc65b16b6d32956","reviewed":true},
+      "fr": {"text":"Services de modèles","sourceRevision":"d4ee0e1fc6a57b2ef92a6c305d7545dbd76a52991671c7717cc65b16b6d32956","reviewed":true}
+    }
+  },
+  "aiTestModel": {
+    "source": "测试模型",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Test model","sourceRevision":"b5237f7f411151a9cd7cdd9c661c0a7aaec88157f43efc28951ebf788d132bfd","reviewed":true},
+      "ja": {"text":"テストモデル","sourceRevision":"b5237f7f411151a9cd7cdd9c661c0a7aaec88157f43efc28951ebf788d132bfd","reviewed":true},
+      "it": {"text":"Modello di prova","sourceRevision":"b5237f7f411151a9cd7cdd9c661c0a7aaec88157f43efc28951ebf788d132bfd","reviewed":true},
+      "ru": {"text":"Тестовая модель","sourceRevision":"b5237f7f411151a9cd7cdd9c661c0a7aaec88157f43efc28951ebf788d132bfd","reviewed":true},
+      "ko": {"text":"테스트 모델","sourceRevision":"b5237f7f411151a9cd7cdd9c661c0a7aaec88157f43efc28951ebf788d132bfd","reviewed":true},
+      "fr": {"text":"Modèle à tester","sourceRevision":"b5237f7f411151a9cd7cdd9c661c0a7aaec88157f43efc28951ebf788d132bfd","reviewed":true}
+    }
+  },
+  "aiTimeout": {
+    "source": "模型请求超时",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Model request timed out","sourceRevision":"fc6cb6bfee68d438b2f81a798eabaff3a37af5b7a3cdca8364948e43a932171a","reviewed":true},
+      "ja": {"text":"リクエストがタイムアウトしました","sourceRevision":"fc6cb6bfee68d438b2f81a798eabaff3a37af5b7a3cdca8364948e43a932171a","reviewed":true},
+      "it": {"text":"Richiesta scaduta","sourceRevision":"fc6cb6bfee68d438b2f81a798eabaff3a37af5b7a3cdca8364948e43a932171a","reviewed":true},
+      "ru": {"text":"Время запроса истекло","sourceRevision":"fc6cb6bfee68d438b2f81a798eabaff3a37af5b7a3cdca8364948e43a932171a","reviewed":true},
+      "ko": {"text":"모델 요청 시간 초과","sourceRevision":"fc6cb6bfee68d438b2f81a798eabaff3a37af5b7a3cdca8364948e43a932171a","reviewed":true},
+      "fr": {"text":"Délai dépassé","sourceRevision":"fc6cb6bfee68d438b2f81a798eabaff3a37af5b7a3cdca8364948e43a932171a","reviewed":true}
+    }
+  },
+  "aiTimeoutLabel": {
+    "source": "超时（秒）",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Timeout (s)","sourceRevision":"34bd6f108180824fec06d98a3eacb74b376e1b7a0c074568b64ffe4b03223769","reviewed":true},
+      "ja": {"text":"タイムアウト（秒）","sourceRevision":"34bd6f108180824fec06d98a3eacb74b376e1b7a0c074568b64ffe4b03223769","reviewed":true},
+      "it": {"text":"Timeout (s)","sourceRevision":"34bd6f108180824fec06d98a3eacb74b376e1b7a0c074568b64ffe4b03223769","reviewed":true},
+      "ru": {"text":"Тайм-аут (с)","sourceRevision":"34bd6f108180824fec06d98a3eacb74b376e1b7a0c074568b64ffe4b03223769","reviewed":true},
+      "ko": {"text":"시간 제한(초)","sourceRevision":"34bd6f108180824fec06d98a3eacb74b376e1b7a0c074568b64ffe4b03223769","reviewed":true},
+      "fr": {"text":"Délai (s)","sourceRevision":"34bd6f108180824fec06d98a3eacb74b376e1b7a0c074568b64ffe4b03223769","reviewed":true}
+    }
+  },
+  "aiTokens": {
+    "source": "最大输出 Token",
+    "context": "AI 模型服务",
+    "translations": {
+      "en": {"text":"Max output tokens","sourceRevision":"23821ecc81aa38a0302231b7deed7f9c26054ff41533e5477ade0c423e0f136b","reviewed":true},
+      "ja": {"text":"最大出力トークン","sourceRevision":"23821ecc81aa38a0302231b7deed7f9c26054ff41533e5477ade0c423e0f136b","reviewed":true},
+      "it": {"text":"Token massimi in uscita","sourceRevision":"23821ecc81aa38a0302231b7deed7f9c26054ff41533e5477ade0c423e0f136b","reviewed":true},
+      "ru": {"text":"Лимит токенов ответа","sourceRevision":"23821ecc81aa38a0302231b7deed7f9c26054ff41533e5477ade0c423e0f136b","reviewed":true},
+      "ko": {"text":"최대 출력 토큰","sourceRevision":"23821ecc81aa38a0302231b7deed7f9c26054ff41533e5477ade0c423e0f136b","reviewed":true},
+      "fr": {"text":"Jetons de sortie max.","sourceRevision":"23821ecc81aa38a0302231b7deed7f9c26054ff41533e5477ade0c423e0f136b","reviewed":true}
+    }
+  },
   "announcement": {
     "source": "公告",
     "translations": {
