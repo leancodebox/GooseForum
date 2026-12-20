@@ -92,6 +92,9 @@ export function createAdminApi(http: GooseHttpClient): GooseAdminApi {
       previewAnnouncement: (content, signal) => http.request('/api/admin/announcement-preview', { method: 'POST', json: { content }, signal }),
       saveAnnouncement: (settings) => post(http, '/api/admin/save-announcement', { settings }),
       httpNotify: () => http.request('/api/admin/http-notify-settings'),
+      seo: () => http.request('/api/admin/seo-settings'),
+      saveSEO: (enabled) => post(http, '/api/admin/save-seo-settings', { enabled }),
+      testIndexNow: () => post(http, '/api/admin/test-indexnow', {}),
       saveHttpNotify: (settings) => post(http, '/api/admin/save-http-notify-settings', { settings }),
       sensitiveWordSettings: async () => {
         const { settings, hasToken } = await http.request<{ settings: import('./types.js').SensitiveWordSettings; hasToken: boolean }>('/api/admin/sensitive-word-settings')

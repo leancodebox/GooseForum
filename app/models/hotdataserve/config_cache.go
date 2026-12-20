@@ -76,6 +76,8 @@ func GetPostingSettingsConfigCache() pageConfig.PostingContent {
 	return v
 }
 
+func GetSEOConfigCache() pageConfig.SEOConfig { return currentPageConfigs().seo }
+
 func GetHttpNotifyConfigCache() pageConfig.HttpNotifyConfig {
 	v := currentPageConfigs().notify
 	v.Endpoints = slices.Clone(v.Endpoints)

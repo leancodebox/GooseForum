@@ -1873,6 +1873,222 @@
       "fr": {"text":"Mots sensibles","sourceRevision":"a9c3723a538d4d2bc5d0d5b59437db585a72748264704750e642224519331425","reviewed":true}
     }
   },
+  "seo": {
+    "source": "SEO 管理",
+    "context": "SEO 管理页",
+    "translations": {
+      "en": {"text":"SEO management","sourceRevision":"1390753389304c1fc89085596b31fc8ed4f247a780798942084d0b00e406a169","reviewed":true},
+      "ja": {"text":"SEO 管理","sourceRevision":"1390753389304c1fc89085596b31fc8ed4f247a780798942084d0b00e406a169","reviewed":true},
+      "it": {"text":"Gestione SEO","sourceRevision":"1390753389304c1fc89085596b31fc8ed4f247a780798942084d0b00e406a169","reviewed":true},
+      "ru": {"text":"Управление SEO","sourceRevision":"1390753389304c1fc89085596b31fc8ed4f247a780798942084d0b00e406a169","reviewed":true},
+      "ko": {"text":"SEO 관리","sourceRevision":"1390753389304c1fc89085596b31fc8ed4f247a780798942084d0b00e406a169","reviewed":true},
+      "fr": {"text":"Gestion SEO","sourceRevision":"1390753389304c1fc89085596b31fc8ed4f247a780798942084d0b00e406a169","reviewed":true}
+    }
+  },
+  "seoAccepted": {
+    "source": "已受理",
+    "context": "SEO 管理页",
+    "translations": {
+      "en": {"text":"Accepted","sourceRevision":"131bc04505b30092c5e2c6bf8c920a1897830e932972457b9f288c33da4bff8f","reviewed":true},
+      "ja": {"text":"受付済み","sourceRevision":"131bc04505b30092c5e2c6bf8c920a1897830e932972457b9f288c33da4bff8f","reviewed":true},
+      "it": {"text":"Accettato","sourceRevision":"131bc04505b30092c5e2c6bf8c920a1897830e932972457b9f288c33da4bff8f","reviewed":true},
+      "ru": {"text":"Принято","sourceRevision":"131bc04505b30092c5e2c6bf8c920a1897830e932972457b9f288c33da4bff8f","reviewed":true},
+      "ko": {"text":"접수됨","sourceRevision":"131bc04505b30092c5e2c6bf8c920a1897830e932972457b9f288c33da4bff8f","reviewed":true},
+      "fr": {"text":"Accepté","sourceRevision":"131bc04505b30092c5e2c6bf8c920a1897830e932972457b9f288c33da4bff8f","reviewed":true}
+    }
+  },
+  "seoConfigure": {
+    "source": "前往站点信息",
+    "context": "SEO 管理页",
+    "translations": {
+      "en": {"text":"Go to site information","sourceRevision":"356b1fc370a37e3f1cf4bf534afbee79a473427fe73eb12e60a576f20ba485f9","reviewed":true},
+      "ja": {"text":"サイト情報へ","sourceRevision":"356b1fc370a37e3f1cf4bf534afbee79a473427fe73eb12e60a576f20ba485f9","reviewed":true},
+      "it": {"text":"Vai alle informazioni del sito","sourceRevision":"356b1fc370a37e3f1cf4bf534afbee79a473427fe73eb12e60a576f20ba485f9","reviewed":true},
+      "ru": {"text":"К информации о сайте","sourceRevision":"356b1fc370a37e3f1cf4bf534afbee79a473427fe73eb12e60a576f20ba485f9","reviewed":true},
+      "ko": {"text":"사이트 정보로 이동","sourceRevision":"356b1fc370a37e3f1cf4bf534afbee79a473427fe73eb12e60a576f20ba485f9","reviewed":true},
+      "fr": {"text":"Voir les informations du site","sourceRevision":"356b1fc370a37e3f1cf4bf534afbee79a473427fe73eb12e60a576f20ba485f9","reviewed":true}
+    }
+  },
+  "seoCopy": {
+    "source": "复制链接",
+    "context": "SEO 管理页",
+    "translations": {
+      "en": {"text":"Copy link","sourceRevision":"569889e5ff6c70c66db1fd137e152f745d83638c6685cabd3ed6f2317ab0b3b8","reviewed":true},
+      "ja": {"text":"リンクをコピー","sourceRevision":"569889e5ff6c70c66db1fd137e152f745d83638c6685cabd3ed6f2317ab0b3b8","reviewed":true},
+      "it": {"text":"Copia link","sourceRevision":"569889e5ff6c70c66db1fd137e152f745d83638c6685cabd3ed6f2317ab0b3b8","reviewed":true},
+      "ru": {"text":"Скопировать ссылку","sourceRevision":"569889e5ff6c70c66db1fd137e152f745d83638c6685cabd3ed6f2317ab0b3b8","reviewed":true},
+      "ko": {"text":"링크 복사","sourceRevision":"569889e5ff6c70c66db1fd137e152f745d83638c6685cabd3ed6f2317ab0b3b8","reviewed":true},
+      "fr": {"text":"Copier le lien","sourceRevision":"569889e5ff6c70c66db1fd137e152f745d83638c6685cabd3ed6f2317ab0b3b8","reviewed":true}
+    }
+  },
+  "seoCopyFailed": {
+    "source": "复制失败，请手动复制地址",
+    "context": "SEO 管理页",
+    "translations": {
+      "en": {"text":"Could not copy. Copy the URL manually.","sourceRevision":"a543b8f5e69e81e6f4cb7eed70d7951ff959179de4b869f058288f776aac87f5","reviewed":true},
+      "ja": {"text":"コピーできませんでした。手動でコピーしてください。","sourceRevision":"a543b8f5e69e81e6f4cb7eed70d7951ff959179de4b869f058288f776aac87f5","reviewed":true},
+      "it": {"text":"Copia non riuscita. Copia l’URL manualmente.","sourceRevision":"a543b8f5e69e81e6f4cb7eed70d7951ff959179de4b869f058288f776aac87f5","reviewed":true},
+      "ru": {"text":"Не удалось скопировать. Скопируйте адрес вручную.","sourceRevision":"a543b8f5e69e81e6f4cb7eed70d7951ff959179de4b869f058288f776aac87f5","reviewed":true},
+      "ko": {"text":"복사할 수 없습니다. 주소를 직접 복사하세요.","sourceRevision":"a543b8f5e69e81e6f4cb7eed70d7951ff959179de4b869f058288f776aac87f5","reviewed":true},
+      "fr": {"text":"Échec de la copie. Copiez l’adresse manuellement.","sourceRevision":"a543b8f5e69e81e6f4cb7eed70d7951ff959179de4b869f058288f776aac87f5","reviewed":true}
+    }
+  },
+  "seoEmpty": {
+    "source": "暂无推送记录",
+    "context": "SEO 管理页",
+    "translations": {
+      "en": {"text":"No submissions recorded","sourceRevision":"b7366907dedd6ca6a01f9b3e5d471a599ee87acc2734a4bf79cc3845d1353307","reviewed":true},
+      "ja": {"text":"送信履歴なし","sourceRevision":"b7366907dedd6ca6a01f9b3e5d471a599ee87acc2734a4bf79cc3845d1353307","reviewed":true},
+      "it": {"text":"Nessun invio registrato","sourceRevision":"b7366907dedd6ca6a01f9b3e5d471a599ee87acc2734a4bf79cc3845d1353307","reviewed":true},
+      "ru": {"text":"Записей об отправке нет","sourceRevision":"b7366907dedd6ca6a01f9b3e5d471a599ee87acc2734a4bf79cc3845d1353307","reviewed":true},
+      "ko": {"text":"전송 기록 없음","sourceRevision":"b7366907dedd6ca6a01f9b3e5d471a599ee87acc2734a4bf79cc3845d1353307","reviewed":true},
+      "fr": {"text":"Aucun envoi enregistré","sourceRevision":"b7366907dedd6ca6a01f9b3e5d471a599ee87acc2734a4bf79cc3845d1353307","reviewed":true}
+    }
+  },
+  "seoEnable": {
+    "source": "启用自动推送",
+    "context": "SEO 管理页",
+    "translations": {
+      "en": {"text":"Enable automatic submissions","sourceRevision":"4ccb27f2af349336a1168cf96a70469dadebee629f36bfe1dccc4b43c3ee858a","reviewed":true},
+      "ja": {"text":"自動送信を有効化","sourceRevision":"4ccb27f2af349336a1168cf96a70469dadebee629f36bfe1dccc4b43c3ee858a","reviewed":true},
+      "it": {"text":"Attiva gli invii automatici","sourceRevision":"4ccb27f2af349336a1168cf96a70469dadebee629f36bfe1dccc4b43c3ee858a","reviewed":true},
+      "ru": {"text":"Автоматическая отправка","sourceRevision":"4ccb27f2af349336a1168cf96a70469dadebee629f36bfe1dccc4b43c3ee858a","reviewed":true},
+      "ko": {"text":"자동 전송 사용","sourceRevision":"4ccb27f2af349336a1168cf96a70469dadebee629f36bfe1dccc4b43c3ee858a","reviewed":true},
+      "fr": {"text":"Activer l’envoi automatique","sourceRevision":"4ccb27f2af349336a1168cf96a70469dadebee629f36bfe1dccc4b43c3ee858a","reviewed":true}
+    }
+  },
+  "seoFailed": {
+    "source": "推送失败",
+    "context": "SEO 管理页",
+    "translations": {
+      "en": {"text":"Submission failed","sourceRevision":"414b08306109d15da573f5d0705ccef7a3a3f5b129986561cd5f1991930da13e","reviewed":true},
+      "ja": {"text":"送信失敗","sourceRevision":"414b08306109d15da573f5d0705ccef7a3a3f5b129986561cd5f1991930da13e","reviewed":true},
+      "it": {"text":"Invio non riuscito","sourceRevision":"414b08306109d15da573f5d0705ccef7a3a3f5b129986561cd5f1991930da13e","reviewed":true},
+      "ru": {"text":"Ошибка отправки","sourceRevision":"414b08306109d15da573f5d0705ccef7a3a3f5b129986561cd5f1991930da13e","reviewed":true},
+      "ko": {"text":"전송 실패","sourceRevision":"414b08306109d15da573f5d0705ccef7a3a3f5b129986561cd5f1991930da13e","reviewed":true},
+      "fr": {"text":"Échec de l’envoi","sourceRevision":"414b08306109d15da573f5d0705ccef7a3a3f5b129986561cd5f1991930da13e","reviewed":true}
+    }
+  },
+  "seoGuide": {
+    "source": "IndexNow 需要验证网站所有权。请在「站点信息」中填写公开访问的站点地址，例如 https://example.com。",
+    "context": "SEO 管理页",
+    "translations": {
+      "en": {"text":"IndexNow needs to verify site ownership. Enter the public site URL in Site information, e.g. https://example.com.","sourceRevision":"cb60286b18c40a511f8c0ea79a3f83cb5de26d465f99b9cdd0bd217c51c214a5","reviewed":true},
+      "ja": {"text":"IndexNow で所有権を確認するため、サイト情報に公開 URL（例：https://example.com）を入力してください。","sourceRevision":"cb60286b18c40a511f8c0ea79a3f83cb5de26d465f99b9cdd0bd217c51c214a5","reviewed":true},
+      "it": {"text":"Per verificare la proprietà con IndexNow, inserisci l’URL pubblico nelle informazioni del sito, ad esempio https://example.com.","sourceRevision":"cb60286b18c40a511f8c0ea79a3f83cb5de26d465f99b9cdd0bd217c51c214a5","reviewed":true},
+      "ru": {"text":"Для подтверждения прав в IndexNow укажите в информации о сайте его публичный адрес, например https://example.com.","sourceRevision":"cb60286b18c40a511f8c0ea79a3f83cb5de26d465f99b9cdd0bd217c51c214a5","reviewed":true},
+      "ko": {"text":"IndexNow 소유권 확인을 위해 사이트 정보에 공개 사이트 주소를 입력하세요. 예: https://example.com","sourceRevision":"cb60286b18c40a511f8c0ea79a3f83cb5de26d465f99b9cdd0bd217c51c214a5","reviewed":true},
+      "fr": {"text":"Pour vérifier la propriété du site avec IndexNow, saisissez son adresse publique dans les informations du site, par exemple https://example.com.","sourceRevision":"cb60286b18c40a511f8c0ea79a3f83cb5de26d465f99b9cdd0bd217c51c214a5","reviewed":true}
+    }
+  },
+  "seoHint": {
+    "source": "公开主题发布或更新时，通知支持 IndexNow 的搜索引擎。",
+    "context": "SEO 管理页",
+    "translations": {
+      "en": {"text":"Notify participating search engines when public topics are published or updated.","sourceRevision":"7609079950ecae5a944093557b447d317c0a8cb3fddcbcbddd798da1e21515a3","reviewed":true},
+      "ja": {"text":"公開トピックの作成・更新時に対応する検索エンジンに通知します。","sourceRevision":"7609079950ecae5a944093557b447d317c0a8cb3fddcbcbddd798da1e21515a3","reviewed":true},
+      "it": {"text":"Avvisa i motori di ricerca compatibili alla pubblicazione e all’aggiornamento delle discussioni pubbliche.","sourceRevision":"7609079950ecae5a944093557b447d317c0a8cb3fddcbcbddd798da1e21515a3","reviewed":true},
+      "ru": {"text":"Уведомлять поисковые системы с поддержкой IndexNow о новых и обновлённых публичных темах.","sourceRevision":"7609079950ecae5a944093557b447d317c0a8cb3fddcbcbddd798da1e21515a3","reviewed":true},
+      "ko": {"text":"공개 주제를 게시하거나 수정할 때 IndexNow 지원 검색 엔진에 알립니다.","sourceRevision":"7609079950ecae5a944093557b447d317c0a8cb3fddcbcbddd798da1e21515a3","reviewed":true},
+      "fr": {"text":"Notifier les moteurs de recherche compatibles lors de la publication ou de la modification de sujets publics.","sourceRevision":"7609079950ecae5a944093557b447d317c0a8cb3fddcbcbddd798da1e21515a3","reviewed":true}
+    }
+  },
+  "seoInvalid": {
+    "source": "站点地址格式不正确",
+    "context": "SEO 管理页",
+    "translations": {
+      "en": {"text":"Invalid site URL","sourceRevision":"2233b9465fa824bf4042642351a608276409666341bdf23cd54bd75115f749ea","reviewed":true},
+      "ja": {"text":"サイト URL の形式が正しくありません","sourceRevision":"2233b9465fa824bf4042642351a608276409666341bdf23cd54bd75115f749ea","reviewed":true},
+      "it": {"text":"URL del sito non valido","sourceRevision":"2233b9465fa824bf4042642351a608276409666341bdf23cd54bd75115f749ea","reviewed":true},
+      "ru": {"text":"Неверный формат адреса сайта","sourceRevision":"2233b9465fa824bf4042642351a608276409666341bdf23cd54bd75115f749ea","reviewed":true},
+      "ko": {"text":"사이트 주소 형식 오류","sourceRevision":"2233b9465fa824bf4042642351a608276409666341bdf23cd54bd75115f749ea","reviewed":true},
+      "fr": {"text":"Adresse du site invalide","sourceRevision":"2233b9465fa824bf4042642351a608276409666341bdf23cd54bd75115f749ea","reviewed":true}
+    }
+  },
+  "seoKey": {
+    "source": "验证文件",
+    "context": "SEO 管理页",
+    "translations": {
+      "en": {"text":"Verification file","sourceRevision":"378fd2acde75cc1b108275173c5805a256453685c955547a179beac310659c75","reviewed":true},
+      "ja": {"text":"確認ファイル","sourceRevision":"378fd2acde75cc1b108275173c5805a256453685c955547a179beac310659c75","reviewed":true},
+      "it": {"text":"File di verifica","sourceRevision":"378fd2acde75cc1b108275173c5805a256453685c955547a179beac310659c75","reviewed":true},
+      "ru": {"text":"Файл подтверждения","sourceRevision":"378fd2acde75cc1b108275173c5805a256453685c955547a179beac310659c75","reviewed":true},
+      "ko": {"text":"인증 파일","sourceRevision":"378fd2acde75cc1b108275173c5805a256453685c955547a179beac310659c75","reviewed":true},
+      "fr": {"text":"Fichier de vérification","sourceRevision":"378fd2acde75cc1b108275173c5805a256453685c955547a179beac310659c75","reviewed":true}
+    }
+  },
+  "seoLast": {
+    "source": "最近推送",
+    "context": "SEO 管理页",
+    "translations": {
+      "en": {"text":"Last submission","sourceRevision":"0bf1c8d47905fd7ef458d0ab8a1f2b3d4939e5b70cb4078da18729e4573a710e","reviewed":true},
+      "ja": {"text":"前回の送信","sourceRevision":"0bf1c8d47905fd7ef458d0ab8a1f2b3d4939e5b70cb4078da18729e4573a710e","reviewed":true},
+      "it": {"text":"Ultimo invio","sourceRevision":"0bf1c8d47905fd7ef458d0ab8a1f2b3d4939e5b70cb4078da18729e4573a710e","reviewed":true},
+      "ru": {"text":"Последняя отправка","sourceRevision":"0bf1c8d47905fd7ef458d0ab8a1f2b3d4939e5b70cb4078da18729e4573a710e","reviewed":true},
+      "ko": {"text":"최근 전송","sourceRevision":"0bf1c8d47905fd7ef458d0ab8a1f2b3d4939e5b70cb4078da18729e4573a710e","reviewed":true},
+      "fr": {"text":"Dernier envoi","sourceRevision":"0bf1c8d47905fd7ef458d0ab8a1f2b3d4939e5b70cb4078da18729e4573a710e","reviewed":true}
+    }
+  },
+  "seoPath": {
+    "source": "站点地址不能包含子路径",
+    "context": "SEO 管理页",
+    "translations": {
+      "en": {"text":"Remove the path from the site URL","sourceRevision":"a4b7eaca7298b5007400bfbb35f7f1dbb88b617fa2dc6b9c5539e54af452461d","reviewed":true},
+      "ja": {"text":"サイト URL にサブパスは指定できません","sourceRevision":"a4b7eaca7298b5007400bfbb35f7f1dbb88b617fa2dc6b9c5539e54af452461d","reviewed":true},
+      "it": {"text":"Rimuovi il percorso dall’URL del sito","sourceRevision":"a4b7eaca7298b5007400bfbb35f7f1dbb88b617fa2dc6b9c5539e54af452461d","reviewed":true},
+      "ru": {"text":"Уберите путь из адреса сайта","sourceRevision":"a4b7eaca7298b5007400bfbb35f7f1dbb88b617fa2dc6b9c5539e54af452461d","reviewed":true},
+      "ko": {"text":"사이트 주소에 하위 경로를 포함할 수 없습니다","sourceRevision":"a4b7eaca7298b5007400bfbb35f7f1dbb88b617fa2dc6b9c5539e54af452461d","reviewed":true},
+      "fr": {"text":"Retirez le chemin de l’adresse du site","sourceRevision":"a4b7eaca7298b5007400bfbb35f7f1dbb88b617fa2dc6b9c5539e54af452461d","reviewed":true}
+    }
+  },
+  "seoPaused": {
+    "source": "推送已暂停",
+    "context": "SEO 管理页",
+    "translations": {
+      "en": {"text":"Submissions paused","sourceRevision":"8da34c5ec1f110a0b43db036b63eab94578d395270f88f705bc871a7ffd4232b","reviewed":true},
+      "ja": {"text":"送信を一時停止中","sourceRevision":"8da34c5ec1f110a0b43db036b63eab94578d395270f88f705bc871a7ffd4232b","reviewed":true},
+      "it": {"text":"Invii in pausa","sourceRevision":"8da34c5ec1f110a0b43db036b63eab94578d395270f88f705bc871a7ffd4232b","reviewed":true},
+      "ru": {"text":"Отправка приостановлена","sourceRevision":"8da34c5ec1f110a0b43db036b63eab94578d395270f88f705bc871a7ffd4232b","reviewed":true},
+      "ko": {"text":"전송 일시 중지","sourceRevision":"8da34c5ec1f110a0b43db036b63eab94578d395270f88f705bc871a7ffd4232b","reviewed":true},
+      "fr": {"text":"Envois suspendus","sourceRevision":"8da34c5ec1f110a0b43db036b63eab94578d395270f88f705bc871a7ffd4232b","reviewed":true}
+    }
+  },
+  "seoResources": {
+    "source": "搜索引擎资源",
+    "context": "SEO 管理页",
+    "translations": {
+      "en": {"text":"Search engine resources","sourceRevision":"c19d0b2314baad49f048ca4098c7b3a3528994c6e498122d1edc1cff13686200","reviewed":true},
+      "ja": {"text":"検索エンジン向けリソース","sourceRevision":"c19d0b2314baad49f048ca4098c7b3a3528994c6e498122d1edc1cff13686200","reviewed":true},
+      "it": {"text":"Risorse per i motori di ricerca","sourceRevision":"c19d0b2314baad49f048ca4098c7b3a3528994c6e498122d1edc1cff13686200","reviewed":true},
+      "ru": {"text":"Ресурсы для поисковых систем","sourceRevision":"c19d0b2314baad49f048ca4098c7b3a3528994c6e498122d1edc1cff13686200","reviewed":true},
+      "ko": {"text":"검색 엔진 리소스","sourceRevision":"c19d0b2314baad49f048ca4098c7b3a3528994c6e498122d1edc1cff13686200","reviewed":true},
+      "fr": {"text":"Ressources pour les moteurs de recherche","sourceRevision":"c19d0b2314baad49f048ca4098c7b3a3528994c6e498122d1edc1cff13686200","reviewed":true}
+    }
+  },
+  "seoTest": {
+    "source": "测试推送首页",
+    "context": "SEO 管理页",
+    "translations": {
+      "en": {"text":"Submit homepage as a test","sourceRevision":"36119fcd50d8dafc4ad27335b28ac54584c80e7c2e822cb258f8203b6658ca08","reviewed":true},
+      "ja": {"text":"トップページをテスト送信","sourceRevision":"36119fcd50d8dafc4ad27335b28ac54584c80e7c2e822cb258f8203b6658ca08","reviewed":true},
+      "it": {"text":"Invio di prova della homepage","sourceRevision":"36119fcd50d8dafc4ad27335b28ac54584c80e7c2e822cb258f8203b6658ca08","reviewed":true},
+      "ru": {"text":"Тестовая отправка главной страницы","sourceRevision":"36119fcd50d8dafc4ad27335b28ac54584c80e7c2e822cb258f8203b6658ca08","reviewed":true},
+      "ko": {"text":"홈페이지 테스트 전송","sourceRevision":"36119fcd50d8dafc4ad27335b28ac54584c80e7c2e822cb258f8203b6658ca08","reviewed":true},
+      "fr": {"text":"Tester l’envoi de la page d’accueil","sourceRevision":"36119fcd50d8dafc4ad27335b28ac54584c80e7c2e822cb258f8203b6658ca08","reviewed":true}
+    }
+  },
+  "seoUrl": {
+    "source": "尚未配置站点地址",
+    "context": "SEO 管理页",
+    "translations": {
+      "en": {"text":"Site URL not set","sourceRevision":"bbbb40ba905b1bd4145025d9ac7a6c8de40d67be6a9580a193494bc0241dc207","reviewed":true},
+      "ja": {"text":"サイト URL が未設定です","sourceRevision":"bbbb40ba905b1bd4145025d9ac7a6c8de40d67be6a9580a193494bc0241dc207","reviewed":true},
+      "it": {"text":"URL del sito non impostato","sourceRevision":"bbbb40ba905b1bd4145025d9ac7a6c8de40d67be6a9580a193494bc0241dc207","reviewed":true},
+      "ru": {"text":"Адрес сайта не задан","sourceRevision":"bbbb40ba905b1bd4145025d9ac7a6c8de40d67be6a9580a193494bc0241dc207","reviewed":true},
+      "ko": {"text":"사이트 주소 미설정","sourceRevision":"bbbb40ba905b1bd4145025d9ac7a6c8de40d67be6a9580a193494bc0241dc207","reviewed":true},
+      "fr": {"text":"Adresse du site non définie","sourceRevision":"bbbb40ba905b1bd4145025d9ac7a6c8de40d67be6a9580a193494bc0241dc207","reviewed":true}
+    }
+  },
   "setModerator": {
     "source": "设置版主",
     "translations": {

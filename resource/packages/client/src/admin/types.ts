@@ -194,6 +194,13 @@ export interface AnnouncementItemConfig { id: string; title: string; content: st
 export interface AnnouncementConfig { enabled: boolean; content: string; publishedAt?: number | string; items?: AnnouncementItemConfig[] }
 export interface HttpNotifyEndpoint { id:string;name:string;enabled:boolean;url:string;secret:string;events:string[];timeoutSeconds:number;failureCount:number;lastError:string;abnormalTerminated:boolean }
 export interface HttpNotifySettings { enabled:boolean;endpoints:HttpNotifyEndpoint[] }
+export interface SubmissionResult { at:string; status:number }
+export interface SEOSettings {
+  enabled: boolean
+  siteUrl: string
+  siteStatus: 'ready' | 'missing' | 'invalid' | 'path'
+  last: SubmissionResult | null
+}
 export interface SensitiveWordSettings { provider?:'local'|'external';url?:string;token?:string;hasToken?:boolean;enabled:boolean;mode:'after_review'|'visible_then_review' }
 export interface SensitiveWord { id:number;word:string;action:'reject'|'replace'|'record';replacement:string;enabled:boolean }
 export interface OAuthProviderSettings { key:string;displayName:string;kind:string;enabled:boolean;clientId:string;clientSecret?:string;clientSecretConfigured:boolean;clearClientSecret?:boolean;callbackUrl:string;discoveryUrl?:string;scopes?:string[] }
@@ -574,6 +581,9 @@ export interface GooseAdminApi {
     previewAnnouncement(content: string, signal?: AbortSignal): Promise<string>
     saveAnnouncement(settings: AnnouncementConfig): Promise<unknown>
     httpNotify(): Promise<HttpNotifySettings>
+    seo(): Promise<SEOSettings>
+    saveSEO(enabled:boolean): Promise<unknown>
+    testIndexNow(): Promise<SubmissionResult>
     saveHttpNotify(settings: HttpNotifySettings): Promise<unknown>
     sensitiveWordSettings(): Promise<SensitiveWordSettings>
     saveSensitiveWordSettings(settings: SensitiveWordSettings, clearToken?: boolean): Promise<unknown>

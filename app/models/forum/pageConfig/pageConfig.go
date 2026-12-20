@@ -40,6 +40,7 @@ const (
 	SecuritySettings                  = `securitySettings`
 	PostingSettings                   = `postingSettings`
 	HttpNotify                        = `httpNotify`
+	SEO                               = "seo"
 	OAuthSettings                     = `oauthSettings`
 	OIDCProvider                      = `oidcProviderSettings`
 	SiteTheme                         = `siteTheme`
@@ -282,6 +283,14 @@ type PostingContent struct {
 		AuthorizedExtensions []string `json:"authorizedExtensions"`
 		MaxAttachmentSizeKb  int      `json:"maxAttachmentSizeKb"`
 	} `json:"uploadControl"`
+}
+
+type SEOConfig struct {
+	IndexNow IndexNowConfig `json:"indexNow"`
+}
+type IndexNowConfig struct {
+	Enabled bool   `json:"enabled"`
+	Key     string `json:"key"`
 }
 
 type HttpNotifyConfig struct {

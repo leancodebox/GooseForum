@@ -28,6 +28,7 @@ type pageSnapshot struct {
 	oauth                           pageConfig.OAuthSettingsConfig
 	oidc                            pageConfig.OIDCProviderSettingsConfig
 	notify                          pageConfig.HttpNotifyConfig
+	seo                             pageConfig.SEOConfig
 	securityErr, trustErr, agentErr error
 	sensitiveErr                    error
 	inputs                          map[string]string
@@ -166,6 +167,8 @@ func loadPageSnapshot(ctx context.Context, onlyIfMissing bool) (*pageSnapshot, *
 					next.sensitive = *config
 				}
 			}
+		case pageConfig.SEO:
+			next.seo = decodePage(row, pageConfig.SEOConfig{})
 		case pageConfig.HttpNotify:
 			next.notify = decodePage(row, pageConfig.HttpNotifyConfig{})
 		case pageConfig.SecuritySettings:

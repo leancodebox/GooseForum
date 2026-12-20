@@ -95,6 +95,7 @@ func viewRoute(ginApp *gin.Engine) {
 func siteInfoRoute(ginApp *gin.Engine) {
 	ginApp.GET("/manifest.webmanifest", forum.WebManifest)
 	ginApp.GET("/favicon.ico", controllers.RenderFavicon)
+	ginApp.GET("/indexnow-key.txt", controllers.RenderIndexNowKey)
 	ginApp.GET("/robots.txt", controllers.RenderRobotsTxt)
 	ginApp.GET("/sitemap.xml", controllers.RenderSitemapXml)
 	ginApp.GET("/rss.xml", controllers.RenderRss)
@@ -321,6 +322,9 @@ func apiRoute(ginApp *gin.Engine, stopEventPolls <-chan struct{}) {
 		GET("agent-settings", UpButterReq(api.GetAgentSettings)).
 		POST("save-agent-settings", UpJsonReq(api.SaveAgentSettings)).
 		POST("save-posting-settings", UpFormReq(api.SavePostingSettings)).
+		GET("seo-settings", UpButterReq(api.GetSEOSettings)).
+		POST("save-seo-settings", UpFormReq(api.SaveSEOSettings)).
+		POST("test-indexnow", UpFormReq(api.TestIndexNow)).
 		GET("http-notify-settings", UpButterReq(api.GetHttpNotifySettings)).
 		POST("save-http-notify-settings", UpFormReq(api.SaveHttpNotifySettings)).
 		GET("badges", UpButterReq(api.BadgeList)).

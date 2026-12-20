@@ -57,6 +57,16 @@ func faviconLocation(siteLogo string) string {
 }
 
 // RenderRobotsTxt renders robots.txt.
+func RenderIndexNowKey(c *gin.Context) {
+	cfg := hotdataserve.GetSEOConfigCache().IndexNow
+	c.Header("Cache-Control", "no-store")
+	if !cfg.Enabled || cfg.Key == "" {
+		c.Status(http.StatusNotFound)
+		return
+	}
+	c.String(http.StatusOK, "%s", cfg.Key)
+}
+
 func RenderRobotsTxt(c *gin.Context) {
 	host := component.GetHost(c)
 	c.Header("Content-Type", "text/plain")
