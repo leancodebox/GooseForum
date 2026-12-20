@@ -359,6 +359,18 @@
       "fr": {"text":"Clé API invalide ou droits insuffisants","sourceRevision":"089a4dce7ca10de74dfedae9156e09e5498a185bf50b6f6fddb359bf720757f8","reviewed":true}
     }
   },
+  "aiBasic": {
+    "source": "基础配置",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"General","sourceRevision":"e3d9f6d9cbacf1eb01173f971b894903106bb22d86283a588b0b756b39bf4b3a","reviewed":true},
+      "ja": {"text":"基本設定","sourceRevision":"e3d9f6d9cbacf1eb01173f971b894903106bb22d86283a588b0b756b39bf4b3a","reviewed":true},
+      "it": {"text":"Generale","sourceRevision":"e3d9f6d9cbacf1eb01173f971b894903106bb22d86283a588b0b756b39bf4b3a","reviewed":true},
+      "ru": {"text":"Основные","sourceRevision":"e3d9f6d9cbacf1eb01173f971b894903106bb22d86283a588b0b756b39bf4b3a","reviewed":true},
+      "ko": {"text":"기본 설정","sourceRevision":"e3d9f6d9cbacf1eb01173f971b894903106bb22d86283a588b0b756b39bf4b3a","reviewed":true},
+      "fr": {"text":"Général","sourceRevision":"e3d9f6d9cbacf1eb01173f971b894903106bb22d86283a588b0b756b39bf4b3a","reviewed":true}
+    }
+  },
   "aiBlocked": {
     "source": "请检查服务和代理地址，公网模型服务需使用 HTTPS",
     "context": "AI 模型服务",
@@ -405,6 +417,18 @@
       "ru": {"text":"Одновременные запросы","sourceRevision":"40c3bc221cb638b0b91f338c02b74704f1182dec4ce6a62c93c59a506b47eb2d","reviewed":true},
       "ko": {"text":"최대 동시 요청","sourceRevision":"40c3bc221cb638b0b91f338c02b74704f1182dec4ce6a62c93c59a506b47eb2d","reviewed":true},
       "fr": {"text":"Requêtes simultanées","sourceRevision":"40c3bc221cb638b0b91f338c02b74704f1182dec4ce6a62c93c59a506b47eb2d","reviewed":true}
+    }
+  },
+  "aiConfigured": {
+    "source": "已配置",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"Configured","sourceRevision":"210cae7276bd60efda0d1b9cedf4463c36e2a2953923518e9ed8729b0340d360","reviewed":true},
+      "ja": {"text":"設定済み","sourceRevision":"210cae7276bd60efda0d1b9cedf4463c36e2a2953923518e9ed8729b0340d360","reviewed":true},
+      "it": {"text":"Configurato","sourceRevision":"210cae7276bd60efda0d1b9cedf4463c36e2a2953923518e9ed8729b0340d360","reviewed":true},
+      "ru": {"text":"Настроено","sourceRevision":"210cae7276bd60efda0d1b9cedf4463c36e2a2953923518e9ed8729b0340d360","reviewed":true},
+      "ko": {"text":"설정됨","sourceRevision":"210cae7276bd60efda0d1b9cedf4463c36e2a2953923518e9ed8729b0340d360","reviewed":true},
+      "fr": {"text":"Configuré","sourceRevision":"210cae7276bd60efda0d1b9cedf4463c36e2a2953923518e9ed8729b0340d360","reviewed":true}
     }
   },
   "aiCustom": {
@@ -851,6 +875,90 @@
       "fr": {"text":"Résumés des sujets","sourceRevision":"65fa65b5dbecbf13cf3e57ff7c89cec6df4ee8dbc836bb0c105189558d2c197c","reviewed":true}
     }
   },
+  "aiSummaryAuth": {
+    "source": "外部接口认证失败",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"External API authentication failed","sourceRevision":"daf757c4c5b58bc311a6fd41a70e511589d68596a232076f6c1f06b776dc058e","reviewed":true},
+      "ja": {"text":"外部 API の認証に失敗しました","sourceRevision":"daf757c4c5b58bc311a6fd41a70e511589d68596a232076f6c1f06b776dc058e","reviewed":true},
+      "it": {"text":"Autenticazione API esterna non riuscita","sourceRevision":"daf757c4c5b58bc311a6fd41a70e511589d68596a232076f6c1f06b776dc058e","reviewed":true},
+      "ru": {"text":"Ошибка авторизации внешнего API","sourceRevision":"daf757c4c5b58bc311a6fd41a70e511589d68596a232076f6c1f06b776dc058e","reviewed":true},
+      "ko": {"text":"외부 API 인증 실패","sourceRevision":"daf757c4c5b58bc311a6fd41a70e511589d68596a232076f6c1f06b776dc058e","reviewed":true},
+      "fr": {"text":"Échec de l’authentification de l’API externe","sourceRevision":"daf757c4c5b58bc311a6fd41a70e511589d68596a232076f6c1f06b776dc058e","reviewed":true}
+    }
+  },
+  "aiSummaryBody": {
+    "source": "测试正文",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"Sample text","sourceRevision":"677e24e8088544bcb3da9cc9fe599f257217ab293fa053e267925409e185436e","reviewed":true},
+      "ja": {"text":"テスト本文","sourceRevision":"677e24e8088544bcb3da9cc9fe599f257217ab293fa053e267925409e185436e","reviewed":true},
+      "it": {"text":"Testo di esempio","sourceRevision":"677e24e8088544bcb3da9cc9fe599f257217ab293fa053e267925409e185436e","reviewed":true},
+      "ru": {"text":"Тестовый текст","sourceRevision":"677e24e8088544bcb3da9cc9fe599f257217ab293fa053e267925409e185436e","reviewed":true},
+      "ko": {"text":"테스트 본문","sourceRevision":"677e24e8088544bcb3da9cc9fe599f257217ab293fa053e267925409e185436e","reviewed":true},
+      "fr": {"text":"Texte de test","sourceRevision":"677e24e8088544bcb3da9cc9fe599f257217ab293fa053e267925409e185436e","reviewed":true}
+    }
+  },
+  "aiSummaryChars": {
+    "source": "字",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"chars","sourceRevision":"45cb93518e02d62af5194048bb0451c2069ccc6df37e2a5a05fab466b0db24d5","reviewed":true},
+      "ja": {"text":"文字","sourceRevision":"45cb93518e02d62af5194048bb0451c2069ccc6df37e2a5a05fab466b0db24d5","reviewed":true},
+      "it": {"text":"car.","sourceRevision":"45cb93518e02d62af5194048bb0451c2069ccc6df37e2a5a05fab466b0db24d5","reviewed":true},
+      "ru": {"text":"зн.","sourceRevision":"45cb93518e02d62af5194048bb0451c2069ccc6df37e2a5a05fab466b0db24d5","reviewed":true},
+      "ko": {"text":"자","sourceRevision":"45cb93518e02d62af5194048bb0451c2069ccc6df37e2a5a05fab466b0db24d5","reviewed":true},
+      "fr": {"text":"car.","sourceRevision":"45cb93518e02d62af5194048bb0451c2069ccc6df37e2a5a05fab466b0db24d5","reviewed":true}
+    }
+  },
+  "aiSummaryEmpty": {
+    "source": "请输入有效正文",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"Enter readable text","sourceRevision":"c8a501311f4af73d4c752f7d49a10caa034196c862cf01adfa533f051de9226f","reviewed":true},
+      "ja": {"text":"本文を入力してください","sourceRevision":"c8a501311f4af73d4c752f7d49a10caa034196c862cf01adfa533f051de9226f","reviewed":true},
+      "it": {"text":"Inserisci testo leggibile","sourceRevision":"c8a501311f4af73d4c752f7d49a10caa034196c862cf01adfa533f051de9226f","reviewed":true},
+      "ru": {"text":"Введите текст","sourceRevision":"c8a501311f4af73d4c752f7d49a10caa034196c862cf01adfa533f051de9226f","reviewed":true},
+      "ko": {"text":"본문을 입력하세요","sourceRevision":"c8a501311f4af73d4c752f7d49a10caa034196c862cf01adfa533f051de9226f","reviewed":true},
+      "fr": {"text":"Saisissez du texte lisible","sourceRevision":"c8a501311f4af73d4c752f7d49a10caa034196c862cf01adfa533f051de9226f","reviewed":true}
+    }
+  },
+  "aiSummaryEndpoint": {
+    "source": "请填写有效的接口地址和令牌",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"Check the endpoint and token","sourceRevision":"3e6cc278aecf79510b2ab148bb4280b988ee9b02f6d2239132e5766579eba740","reviewed":true},
+      "ja": {"text":"URL とトークンを確認してください","sourceRevision":"3e6cc278aecf79510b2ab148bb4280b988ee9b02f6d2239132e5766579eba740","reviewed":true},
+      "it": {"text":"Controlla URL e token","sourceRevision":"3e6cc278aecf79510b2ab148bb4280b988ee9b02f6d2239132e5766579eba740","reviewed":true},
+      "ru": {"text":"Проверьте адрес и токен","sourceRevision":"3e6cc278aecf79510b2ab148bb4280b988ee9b02f6d2239132e5766579eba740","reviewed":true},
+      "ko": {"text":"주소와 토큰을 확인하세요","sourceRevision":"3e6cc278aecf79510b2ab148bb4280b988ee9b02f6d2239132e5766579eba740","reviewed":true},
+      "fr": {"text":"Vérifiez l’adresse et le jeton","sourceRevision":"3e6cc278aecf79510b2ab148bb4280b988ee9b02f6d2239132e5766579eba740","reviewed":true}
+    }
+  },
+  "aiSummaryExternal": {
+    "source": "外部接口",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"External API","sourceRevision":"694a0144c8e624db43397496aca22a8c8275bac17e132ca967dae83e050cd532","reviewed":true},
+      "ja": {"text":"外部 API","sourceRevision":"694a0144c8e624db43397496aca22a8c8275bac17e132ca967dae83e050cd532","reviewed":true},
+      "it": {"text":"API esterna","sourceRevision":"694a0144c8e624db43397496aca22a8c8275bac17e132ca967dae83e050cd532","reviewed":true},
+      "ru": {"text":"Внешний API","sourceRevision":"694a0144c8e624db43397496aca22a8c8275bac17e132ca967dae83e050cd532","reviewed":true},
+      "ko": {"text":"외부 API","sourceRevision":"694a0144c8e624db43397496aca22a8c8275bac17e132ca967dae83e050cd532","reviewed":true},
+      "fr": {"text":"API externe","sourceRevision":"694a0144c8e624db43397496aca22a8c8275bac17e132ca967dae83e050cd532","reviewed":true}
+    }
+  },
+  "aiSummaryFailed": {
+    "source": "外部接口请求失败",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"External API request failed","sourceRevision":"ccc4cb86d8cc5bfdd9ff50195a92ef174e0aed8c0a3dcc44b9e5465fed529900","reviewed":true},
+      "ja": {"text":"外部 API リクエストに失敗しました","sourceRevision":"ccc4cb86d8cc5bfdd9ff50195a92ef174e0aed8c0a3dcc44b9e5465fed529900","reviewed":true},
+      "it": {"text":"Richiesta API esterna non riuscita","sourceRevision":"ccc4cb86d8cc5bfdd9ff50195a92ef174e0aed8c0a3dcc44b9e5465fed529900","reviewed":true},
+      "ru": {"text":"Ошибка запроса к внешнему API","sourceRevision":"ccc4cb86d8cc5bfdd9ff50195a92ef174e0aed8c0a3dcc44b9e5465fed529900","reviewed":true},
+      "ko": {"text":"외부 API 요청 실패","sourceRevision":"ccc4cb86d8cc5bfdd9ff50195a92ef174e0aed8c0a3dcc44b9e5465fed529900","reviewed":true},
+      "fr": {"text":"Échec de la requête à l’API externe","sourceRevision":"ccc4cb86d8cc5bfdd9ff50195a92ef174e0aed8c0a3dcc44b9e5465fed529900","reviewed":true}
+    }
+  },
   "aiSummaryInvalid": {
     "source": "请检查字数设置和提示词，输入上限不能小于正文最少字数。",
     "context": "AI 摘要",
@@ -861,6 +969,42 @@
       "ru": {"text":"Проверьте инструкцию и длину. Лимит ввода не может быть меньше минимальной длины текста.","sourceRevision":"ca6abfc7473efcabe9ff5db4bc073f3a63d9b4fc1021ceda6ebecf672afad2a7","reviewed":true},
       "ko": {"text":"프롬프트와 글자 수를 확인하세요. 최대 입력 글자 수는 본문 최소 글자 수 이상이어야 합니다.","sourceRevision":"ca6abfc7473efcabe9ff5db4bc073f3a63d9b4fc1021ceda6ebecf672afad2a7","reviewed":true},
       "fr": {"text":"Vérifiez l’instruction et les longueurs. La limite de saisie doit être au moins égale à la longueur minimale du texte.","sourceRevision":"ca6abfc7473efcabe9ff5db4bc073f3a63d9b4fc1021ceda6ebecf672afad2a7","reviewed":true}
+    }
+  },
+  "aiSummaryLocal": {
+    "source": "本地提取",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"Local extraction","sourceRevision":"24a790e197979afb4514fdfc50e77afd23f13f4bafd7ba7bb8109e63d00a6029","reviewed":true},
+      "ja": {"text":"ローカル抽出","sourceRevision":"24a790e197979afb4514fdfc50e77afd23f13f4bafd7ba7bb8109e63d00a6029","reviewed":true},
+      "it": {"text":"Estrazione locale","sourceRevision":"24a790e197979afb4514fdfc50e77afd23f13f4bafd7ba7bb8109e63d00a6029","reviewed":true},
+      "ru": {"text":"Локальное извлечение","sourceRevision":"24a790e197979afb4514fdfc50e77afd23f13f4bafd7ba7bb8109e63d00a6029","reviewed":true},
+      "ko": {"text":"로컬 추출","sourceRevision":"24a790e197979afb4514fdfc50e77afd23f13f4bafd7ba7bb8109e63d00a6029","reviewed":true},
+      "fr": {"text":"Extraction locale","sourceRevision":"24a790e197979afb4514fdfc50e77afd23f13f4bafd7ba7bb8109e63d00a6029","reviewed":true}
+    }
+  },
+  "aiSummaryLocalHint": {
+    "source": "从正文中提取前 200 个字符，不调用外部服务。",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"Use the first 200 characters of the text without an external request.","sourceRevision":"3f41a6d96af2ee2feb58afcc11e835fbf90d3c1c9d33c40ef29ff439d9e789f2","reviewed":true},
+      "ja": {"text":"外部サービスを使わずに本文の先頭 200 文字を抽出します。","sourceRevision":"3f41a6d96af2ee2feb58afcc11e835fbf90d3c1c9d33c40ef29ff439d9e789f2","reviewed":true},
+      "it": {"text":"Estrae i primi 200 caratteri del testo senza richieste esterne.","sourceRevision":"3f41a6d96af2ee2feb58afcc11e835fbf90d3c1c9d33c40ef29ff439d9e789f2","reviewed":true},
+      "ru": {"text":"Первые 200 символов текста без внешних запросов.","sourceRevision":"3f41a6d96af2ee2feb58afcc11e835fbf90d3c1c9d33c40ef29ff439d9e789f2","reviewed":true},
+      "ko": {"text":"외부 요청 없이 본문의 처음 200자를 추출합니다.","sourceRevision":"3f41a6d96af2ee2feb58afcc11e835fbf90d3c1c9d33c40ef29ff439d9e789f2","reviewed":true},
+      "fr": {"text":"Les 200 premiers caractères du texte, sans requête externe.","sourceRevision":"3f41a6d96af2ee2feb58afcc11e835fbf90d3c1c9d33c40ef29ff439d9e789f2","reviewed":true}
+    }
+  },
+  "aiSummaryMethod": {
+    "source": "生成方式",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"Generation method","sourceRevision":"fb80ba2c68a3f22ce1ae628665f1765fea584cf599e61d67ad0b91503812b5fa","reviewed":true},
+      "ja": {"text":"生成方法","sourceRevision":"fb80ba2c68a3f22ce1ae628665f1765fea584cf599e61d67ad0b91503812b5fa","reviewed":true},
+      "it": {"text":"Metodo di generazione","sourceRevision":"fb80ba2c68a3f22ce1ae628665f1765fea584cf599e61d67ad0b91503812b5fa","reviewed":true},
+      "ru": {"text":"Способ создания","sourceRevision":"fb80ba2c68a3f22ce1ae628665f1765fea584cf599e61d67ad0b91503812b5fa","reviewed":true},
+      "ko": {"text":"생성 방식","sourceRevision":"fb80ba2c68a3f22ce1ae628665f1765fea584cf599e61d67ad0b91503812b5fa","reviewed":true},
+      "fr": {"text":"Mode de génération","sourceRevision":"fb80ba2c68a3f22ce1ae628665f1765fea584cf599e61d67ad0b91503812b5fa","reviewed":true}
     }
   },
   "aiSummaryModel": {
@@ -876,27 +1020,123 @@
     }
   },
   "aiSummaryModelMissing": {
-    "source": "主题摘要正在使用该模型，请先在 AI 应用中切换模型或关闭摘要。",
+    "source": "请先在主题摘要中切换生成方式或模型",
     "context": "AI 摘要",
     "translations": {
-      "en": {"text":"This model is used for topic summaries. Change the model or disable summaries in AI applications first.","sourceRevision":"1a9368a87c0048f58f87c0a4360d36cc69648de01f626514f37c4143138a092a","reviewed":true},
-      "ja": {"text":"要約に使用中のモデルです。先に AI アプリでモデルを変更するか要約を無効にしてください。","sourceRevision":"1a9368a87c0048f58f87c0a4360d36cc69648de01f626514f37c4143138a092a","reviewed":true},
-      "it": {"text":"Modello in uso per i riepiloghi. Cambia modello o disattiva i riepiloghi in Applicazioni IA.","sourceRevision":"1a9368a87c0048f58f87c0a4360d36cc69648de01f626514f37c4143138a092a","reviewed":true},
-      "ru": {"text":"Модель используется для аннотаций. Смените модель или отключите аннотации в приложениях ИИ.","sourceRevision":"1a9368a87c0048f58f87c0a4360d36cc69648de01f626514f37c4143138a092a","reviewed":true},
-      "ko": {"text":"주제 요약에 사용 중인 모델입니다. AI 응용 프로그램에서 모델을 변경하거나 요약을 끄세요.","sourceRevision":"1a9368a87c0048f58f87c0a4360d36cc69648de01f626514f37c4143138a092a","reviewed":true},
-      "fr": {"text":"Ce modèle sert aux résumés. Changez de modèle ou désactivez les résumés dans Applications IA.","sourceRevision":"1a9368a87c0048f58f87c0a4360d36cc69648de01f626514f37c4143138a092a","reviewed":true}
+      "en": {"text":"Change the method or model in Topic summaries first","sourceRevision":"28df0355589e63102aba0dcad50e242554e36c37aee8710de44ef8c16b5e8269","reviewed":true},
+      "ja": {"text":"先にトピックの要約で生成方法またはモデルを変更してください","sourceRevision":"28df0355589e63102aba0dcad50e242554e36c37aee8710de44ef8c16b5e8269","reviewed":true},
+      "it": {"text":"Cambia prima metodo o modello nel riepilogo degli argomenti","sourceRevision":"28df0355589e63102aba0dcad50e242554e36c37aee8710de44ef8c16b5e8269","reviewed":true},
+      "ru": {"text":"Сначала смените способ или модель в аннотациях тем","sourceRevision":"28df0355589e63102aba0dcad50e242554e36c37aee8710de44ef8c16b5e8269","reviewed":true},
+      "ko": {"text":"주제 요약에서 방식 또는 모델을 먼저 변경하세요","sourceRevision":"28df0355589e63102aba0dcad50e242554e36c37aee8710de44ef8c16b5e8269","reviewed":true},
+      "fr": {"text":"Changez d’abord le mode ou le modèle dans Résumés des sujets","sourceRevision":"28df0355589e63102aba0dcad50e242554e36c37aee8710de44ef8c16b5e8269","reviewed":true}
+    }
+  },
+  "aiSummaryPreview": {
+    "source": "测试摘要",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"Test summary","sourceRevision":"9dfab8f2d243c7fd2218fb04ac17e6143e79f949ef80e1af70763d47903f6198","reviewed":true},
+      "ja": {"text":"要約をテスト","sourceRevision":"9dfab8f2d243c7fd2218fb04ac17e6143e79f949ef80e1af70763d47903f6198","reviewed":true},
+      "it": {"text":"Prova riepilogo","sourceRevision":"9dfab8f2d243c7fd2218fb04ac17e6143e79f949ef80e1af70763d47903f6198","reviewed":true},
+      "ru": {"text":"Проверить аннотацию","sourceRevision":"9dfab8f2d243c7fd2218fb04ac17e6143e79f949ef80e1af70763d47903f6198","reviewed":true},
+      "ko": {"text":"요약 테스트","sourceRevision":"9dfab8f2d243c7fd2218fb04ac17e6143e79f949ef80e1af70763d47903f6198","reviewed":true},
+      "fr": {"text":"Tester le résumé","sourceRevision":"9dfab8f2d243c7fd2218fb04ac17e6143e79f949ef80e1af70763d47903f6198","reviewed":true}
+    }
+  },
+  "aiSummaryRejected": {
+    "source": "摘要未通过内容检测",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"Summary did not pass moderation","sourceRevision":"64b60926faceca94a1fb02e10656beb963f795fb8ac10ab39a6598295af517ea","reviewed":true},
+      "ja": {"text":"要約が審査を通過しませんでした","sourceRevision":"64b60926faceca94a1fb02e10656beb963f795fb8ac10ab39a6598295af517ea","reviewed":true},
+      "it": {"text":"Riepilogo non approvato","sourceRevision":"64b60926faceca94a1fb02e10656beb963f795fb8ac10ab39a6598295af517ea","reviewed":true},
+      "ru": {"text":"Аннотация не прошла проверку","sourceRevision":"64b60926faceca94a1fb02e10656beb963f795fb8ac10ab39a6598295af517ea","reviewed":true},
+      "ko": {"text":"요약이 검토를 통과하지 못했습니다","sourceRevision":"64b60926faceca94a1fb02e10656beb963f795fb8ac10ab39a6598295af517ea","reviewed":true},
+      "fr": {"text":"Résumé non approuvé","sourceRevision":"64b60926faceca94a1fb02e10656beb963f795fb8ac10ab39a6598295af517ea","reviewed":true}
+    }
+  },
+  "aiSummaryRun": {
+    "source": "生成摘要",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"Generate summary","sourceRevision":"b2571b8c3b686d8afc23e9e998e86b85bf878b6fac586db3b42d170aceb84847","reviewed":true},
+      "ja": {"text":"要約を生成","sourceRevision":"b2571b8c3b686d8afc23e9e998e86b85bf878b6fac586db3b42d170aceb84847","reviewed":true},
+      "it": {"text":"Genera riepilogo","sourceRevision":"b2571b8c3b686d8afc23e9e998e86b85bf878b6fac586db3b42d170aceb84847","reviewed":true},
+      "ru": {"text":"Создать аннотацию","sourceRevision":"b2571b8c3b686d8afc23e9e998e86b85bf878b6fac586db3b42d170aceb84847","reviewed":true},
+      "ko": {"text":"요약 생성","sourceRevision":"b2571b8c3b686d8afc23e9e998e86b85bf878b6fac586db3b42d170aceb84847","reviewed":true},
+      "fr": {"text":"Générer le résumé","sourceRevision":"b2571b8c3b686d8afc23e9e998e86b85bf878b6fac586db3b42d170aceb84847","reviewed":true}
     }
   },
   "aiSummaryScope": {
-    "source": "仅将公开主题的首帖正文发送给模型。生成失败时保留原摘要。",
+    "source": "仅发送公开主题的首帖正文。生成失败时保留原摘要。",
     "context": "AI 摘要",
     "translations": {
-      "en": {"text":"Only the first post of a public topic is sent to the model. If generation fails, the original excerpt is kept.","sourceRevision":"f2288f1f4431568fc1b902fbd3d14b3dad2ac9197f2494ff219ed3aae1164bbd","reviewed":true},
-      "ja": {"text":"公開トピックの最初の投稿本文のみをモデルに送信します。生成に失敗した場合は元の要約を保持します。","sourceRevision":"f2288f1f4431568fc1b902fbd3d14b3dad2ac9197f2494ff219ed3aae1164bbd","reviewed":true},
-      "it": {"text":"Solo il primo messaggio degli argomenti pubblici viene inviato al modello. In caso di errore viene mantenuto il riepilogo originale.","sourceRevision":"f2288f1f4431568fc1b902fbd3d14b3dad2ac9197f2494ff219ed3aae1164bbd","reviewed":true},
-      "ru": {"text":"Модели отправляется только текст первого сообщения публичной темы. При ошибке исходная аннотация сохраняется.","sourceRevision":"f2288f1f4431568fc1b902fbd3d14b3dad2ac9197f2494ff219ed3aae1164bbd","reviewed":true},
-      "ko": {"text":"공개 주제의 첫 게시물 본문만 모델에 전송합니다. 생성에 실패하면 기존 요약을 유지합니다.","sourceRevision":"f2288f1f4431568fc1b902fbd3d14b3dad2ac9197f2494ff219ed3aae1164bbd","reviewed":true},
-      "fr": {"text":"Seul le texte du premier message des sujets publics est envoyé au modèle. En cas d’échec, le résumé initial est conservé.","sourceRevision":"f2288f1f4431568fc1b902fbd3d14b3dad2ac9197f2494ff219ed3aae1164bbd","reviewed":true}
+      "en": {"text":"Only the first post of a public topic is sent. The original excerpt is kept on failure.","sourceRevision":"5cac4691bfa51afdc756a1a4f197bcf9f58f69b1c2c5e9c8000fe35ab90177d1","reviewed":true},
+      "ja": {"text":"公開トピックの最初の投稿本文だけを送信します。失敗時は元の要約を保持します。","sourceRevision":"5cac4691bfa51afdc756a1a4f197bcf9f58f69b1c2c5e9c8000fe35ab90177d1","reviewed":true},
+      "it": {"text":"Viene inviato solo il primo messaggio dei temi pubblici. In caso di errore resta il riepilogo originale.","sourceRevision":"5cac4691bfa51afdc756a1a4f197bcf9f58f69b1c2c5e9c8000fe35ab90177d1","reviewed":true},
+      "ru": {"text":"Отправляется только первое сообщение публичной темы. При ошибке сохраняется исходный текст.","sourceRevision":"5cac4691bfa51afdc756a1a4f197bcf9f58f69b1c2c5e9c8000fe35ab90177d1","reviewed":true},
+      "ko": {"text":"공개 주제의 첫 게시물 본문만 전송합니다. 실패하면 원래 요약을 유지합니다.","sourceRevision":"5cac4691bfa51afdc756a1a4f197bcf9f58f69b1c2c5e9c8000fe35ab90177d1","reviewed":true},
+      "fr": {"text":"Seul le premier message des sujets publics est envoyé. En cas d’échec, le résumé initial est conservé.","sourceRevision":"5cac4691bfa51afdc756a1a4f197bcf9f58f69b1c2c5e9c8000fe35ab90177d1","reviewed":true}
+    }
+  },
+  "aiSummarySetup": {
+    "source": "前往模型服务",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"Open model services","sourceRevision":"e1ddd775a9d369b1a0af017d0873ed103ab6d309c7a04487ebf2d50de3f4c43d","reviewed":true},
+      "ja": {"text":"モデルサービスを開く","sourceRevision":"e1ddd775a9d369b1a0af017d0873ed103ab6d309c7a04487ebf2d50de3f4c43d","reviewed":true},
+      "it": {"text":"Apri servizi modello","sourceRevision":"e1ddd775a9d369b1a0af017d0873ed103ab6d309c7a04487ebf2d50de3f4c43d","reviewed":true},
+      "ru": {"text":"К сервисам моделей","sourceRevision":"e1ddd775a9d369b1a0af017d0873ed103ab6d309c7a04487ebf2d50de3f4c43d","reviewed":true},
+      "ko": {"text":"모델 서비스 열기","sourceRevision":"e1ddd775a9d369b1a0af017d0873ed103ab6d309c7a04487ebf2d50de3f4c43d","reviewed":true},
+      "fr": {"text":"Ouvrir les services de modèles","sourceRevision":"e1ddd775a9d369b1a0af017d0873ed103ab6d309c7a04487ebf2d50de3f4c43d","reviewed":true}
+    }
+  },
+  "aiSummarySetupHint": {
+    "source": "选择默认模型并启用 AI 服务后，即可生成主题摘要。",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"Select a default model and enable AI to generate topic summaries.","sourceRevision":"e709687ad687340ce4fb349942a95a405a2a2501cc909b4acfbb4cfce67413bc","reviewed":true},
+      "ja": {"text":"既定のモデルを選択し、AI サービスを有効にすると要約を生成できます。","sourceRevision":"e709687ad687340ce4fb349942a95a405a2a2501cc909b4acfbb4cfce67413bc","reviewed":true},
+      "it": {"text":"Scegli un modello predefinito e attiva il servizio IA per generare i riepiloghi.","sourceRevision":"e709687ad687340ce4fb349942a95a405a2a2501cc909b4acfbb4cfce67413bc","reviewed":true},
+      "ru": {"text":"Выберите модель по умолчанию и включите ИИ для создания аннотаций.","sourceRevision":"e709687ad687340ce4fb349942a95a405a2a2501cc909b4acfbb4cfce67413bc","reviewed":true},
+      "ko": {"text":"기본 모델을 선택하고 AI 서비스를 켜면 주제 요약을 생성할 수 있습니다.","sourceRevision":"e709687ad687340ce4fb349942a95a405a2a2501cc909b4acfbb4cfce67413bc","reviewed":true},
+      "fr": {"text":"Sélectionnez un modèle par défaut et activez le service IA pour générer des résumés.","sourceRevision":"e709687ad687340ce4fb349942a95a405a2a2501cc909b4acfbb4cfce67413bc","reviewed":true}
+    }
+  },
+  "aiSummaryToken": {
+    "source": "访问令牌（可选）",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"Access token (optional)","sourceRevision":"5b57e5f9cdecb71ffa447a28da5949c6936b57b1327cdd608f3b28e286e11a6f","reviewed":true},
+      "ja": {"text":"アクセストークン（任意）","sourceRevision":"5b57e5f9cdecb71ffa447a28da5949c6936b57b1327cdd608f3b28e286e11a6f","reviewed":true},
+      "it": {"text":"Token di accesso (facoltativo)","sourceRevision":"5b57e5f9cdecb71ffa447a28da5949c6936b57b1327cdd608f3b28e286e11a6f","reviewed":true},
+      "ru": {"text":"Токен доступа (необязательно)","sourceRevision":"5b57e5f9cdecb71ffa447a28da5949c6936b57b1327cdd608f3b28e286e11a6f","reviewed":true},
+      "ko": {"text":"액세스 토큰(선택 사항)","sourceRevision":"5b57e5f9cdecb71ffa447a28da5949c6936b57b1327cdd608f3b28e286e11a6f","reviewed":true},
+      "fr": {"text":"Jeton d’accès (facultatif)","sourceRevision":"5b57e5f9cdecb71ffa447a28da5949c6936b57b1327cdd608f3b28e286e11a6f","reviewed":true}
+    }
+  },
+  "aiSummaryTokenChanged": {
+    "source": "接口地址已变更，请重新填写或清除令牌",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"Endpoint changed. Re-enter or clear the token.","sourceRevision":"c2e2b3907dd90b266eb0674f21468cf0b78809f7456c582870b76d0d57ad3de8","reviewed":true},
+      "ja": {"text":"URL が変わりました。トークンを再入力または削除してください","sourceRevision":"c2e2b3907dd90b266eb0674f21468cf0b78809f7456c582870b76d0d57ad3de8","reviewed":true},
+      "it": {"text":"URL modificato. Reinserisci o rimuovi il token.","sourceRevision":"c2e2b3907dd90b266eb0674f21468cf0b78809f7456c582870b76d0d57ad3de8","reviewed":true},
+      "ru": {"text":"Адрес изменён. Введите токен заново или удалите его.","sourceRevision":"c2e2b3907dd90b266eb0674f21468cf0b78809f7456c582870b76d0d57ad3de8","reviewed":true},
+      "ko": {"text":"주소가 변경되었습니다. 토큰을 다시 입력하거나 지우세요.","sourceRevision":"c2e2b3907dd90b266eb0674f21468cf0b78809f7456c582870b76d0d57ad3de8","reviewed":true},
+      "fr": {"text":"Adresse modifiée. Saisissez à nouveau ou supprimez le jeton.","sourceRevision":"c2e2b3907dd90b266eb0674f21468cf0b78809f7456c582870b76d0d57ad3de8","reviewed":true}
+    }
+  },
+  "aiSummaryUnavailable": {
+    "source": "所选模型不可用，请重新选择摘要模型。",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"The selected model is unavailable. Choose another summary model.","sourceRevision":"897ffbf8c76ef5ab06120c1531b304d05f65ac495473cd2c35c22013a75310e5","reviewed":true},
+      "ja": {"text":"選択したモデルは使用できません。別の要約モデルを選択してください。","sourceRevision":"897ffbf8c76ef5ab06120c1531b304d05f65ac495473cd2c35c22013a75310e5","reviewed":true},
+      "it": {"text":"Modello non disponibile. Scegli un altro modello per il riepilogo.","sourceRevision":"897ffbf8c76ef5ab06120c1531b304d05f65ac495473cd2c35c22013a75310e5","reviewed":true},
+      "ru": {"text":"Модель недоступна. Выберите другую модель для аннотаций.","sourceRevision":"897ffbf8c76ef5ab06120c1531b304d05f65ac495473cd2c35c22013a75310e5","reviewed":true},
+      "ko": {"text":"선택한 모델을 사용할 수 없습니다. 다른 요약 모델을 선택하세요.","sourceRevision":"897ffbf8c76ef5ab06120c1531b304d05f65ac495473cd2c35c22013a75310e5","reviewed":true},
+      "fr": {"text":"Modèle indisponible. Sélectionnez un autre modèle de résumé.","sourceRevision":"897ffbf8c76ef5ab06120c1531b304d05f65ac495473cd2c35c22013a75310e5","reviewed":true}
     }
   },
   "aiTargetLength": {

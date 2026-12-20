@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"github.com/leancodebox/GooseForum/app/bundles/endpoint"
 	"io"
-	"net"
 	"net/http"
 	"net/url"
 	"strings"
@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-var blocked = errors.New("aiBlocked")
+var blocked = endpoint.ErrBlocked
 var throttled = errors.New("aiLimit")
 
 type usage struct {
@@ -49,24 +49,6 @@ func (p Provider) acquire() (func(), error) {
 	return func() { mu.Lock(); v.active--; mu.Unlock() }, nil
 }
 
-func resolve(ctx context.Context, host string, localOnly bool) ([]net.IPAddr, error) {
-	ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
-	if err != nil || len(ips) == 0 {
-		return nil, errors.New("aiNetwork")
-	}
-	for _, a := range ips {
-		ip := a.IP
-		if ip.IsPrivate() || ip.IsLoopback() {
-			continue
-		}
-		v4 := ip.To4()
-		if localOnly || !ip.IsGlobalUnicast() || v4 != nil && v4[0] == 100 && v4[1]&192 == 64 {
-			return nil, blocked
-		}
-	}
-	return ips, nil
-}
-
 func (p Provider) client(ctx context.Context) (*http.Client, error) {
 	target, err := url.Parse(p.BaseURL)
 	if err != nil {
@@ -81,7 +63,7 @@ func (p Provider) client(ctx context.Context) (*http.Client, error) {
 		if err != nil {
 			return nil, invalid
 		}
-		if _, err = resolve(ctx, target.Hostname(), localOnly); err != nil {
+		if _, err = endpoint.Resolve(ctx, target.Hostname(), localOnly); err != nil {
 			return nil, err
 		}
 		if p.Proxy.Username != "" {
@@ -97,25 +79,7 @@ func (p Provider) client(ctx context.Context) (*http.Client, error) {
 		localOnly = false // DialContext connects to the configured proxy.
 	}
 	// Resolve and dial the same IP. No second lookup by the underlying dialer.
-	tr.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
-		host, port, err := net.SplitHostPort(addr)
-		if err != nil {
-			return nil, err
-		}
-		ips, err := resolve(ctx, host, localOnly)
-		if err != nil {
-			return nil, err
-		}
-		var dialer net.Dialer
-		for _, ip := range ips {
-			var conn net.Conn
-			conn, err = dialer.DialContext(ctx, network, net.JoinHostPort(ip.String(), port))
-			if err == nil {
-				return conn, nil
-			}
-		}
-		return nil, err
-	}
+	tr.DialContext = endpoint.Dial(localOnly)
 	return &http.Client{Transport: tr, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, nil
 }
 func (p Provider) request(ctx context.Context, path string, body []byte) ([]byte, error) {

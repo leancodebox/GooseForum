@@ -9,22 +9,21 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/accesscontrol"
-	"github.com/leancodebox/GooseForum/app/service/aiservice"
-	"github.com/leancodebox/GooseForum/app/service/contentmoderationservice"
+	"github.com/leancodebox/GooseForum/app/service/topicsummaryservice"
 	"github.com/leancodebox/GooseForum/app/service/userservice"
 )
 
 type TopicSummaryRequestedEvent struct {
 	Source   topics.ExcerptSource
 	AuthorID uint64
-	Revision uint64
+	Revision topicsummaryservice.Version
 }
 
 func requestTopicSummary(topic *topics.Entity, post *posts.Entity) {
 	if !topic.IsPublished() || (topic.ModerationStatus != "none" && topic.ModerationStatus != "approved") || post.ProcessStatus != 0 {
 		return
 	}
-	if revision := aiservice.SummaryRevision(); revision != 0 {
+	if revision := topicsummaryservice.CurrentVersion(); revision != (topicsummaryservice.Version{}) {
 		eventbus.Publish(context.Background(), &TopicSummaryRequestedEvent{
 			AuthorID: topic.UserId,
 			Revision: revision,
@@ -37,7 +36,7 @@ func requestTopicSummary(topic *topics.Entity, post *posts.Entity) {
 }
 
 func handleTopicSummaryRequested(ctx context.Context, event *TopicSummaryRequestedEvent) error {
-	if event == nil || event.Revision == 0 || event.Revision != aiservice.SummaryRevision() {
+	if event == nil || event.Revision == (topicsummaryservice.Version{}) || event.Revision != topicsummaryservice.CurrentVersion() {
 		return nil
 	}
 	source := event.Source
@@ -49,21 +48,13 @@ func handleTopicSummaryRequested(ctx context.Context, event *TopicSummaryRequest
 	if err != nil || body.Content == "" {
 		return err
 	}
-	value, err := aiservice.Summarize(ctx, event.Revision, body.Content, body.SourceVersion)
+	value, err := topicsummaryservice.Generate(ctx, event.Revision, body.Content, body.SourceVersion)
 	if err != nil {
 		// Keep the local excerpt. Do not retry a paid request via the event bus.
 		slog.Warn("topic summary unavailable", "topic", source.TopicID, "err", err)
 		return nil
 	}
-	if value == "" || event.Revision != aiservice.SummaryRevision() {
-		return nil
-	}
-	value, err = contentmoderationservice.ReviewExcerpt(ctx, value)
-	if err != nil {
-		slog.Warn("topic summary review unavailable", "topic", source.TopicID, "err", err)
-		return nil
-	}
-	if value == "" || event.Revision != aiservice.SummaryRevision() {
+	if value == "" || event.Revision != topicsummaryservice.CurrentVersion() {
 		return nil
 	}
 	updated, err := posts.UpdateTopicExcerpt(ctx, source, value)

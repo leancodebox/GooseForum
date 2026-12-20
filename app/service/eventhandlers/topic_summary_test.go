@@ -17,6 +17,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/aiservice"
 	"github.com/leancodebox/GooseForum/app/service/sensitivewordservice"
+	"github.com/leancodebox/GooseForum/app/service/topicsummaryservice"
 )
 
 func TestTopicSummary(t *testing.T) {
@@ -47,7 +48,7 @@ func TestTopicSummary(t *testing.T) {
 		db.Delete(&grant)
 		db.Delete(&group)
 		db.Delete(&registered)
-		db.Where("page_type = ?", pageConfig.AISettings).Delete(&pageConfig.Entity{})
+		db.Where("page_type IN ?", []string{pageConfig.AISettings, pageConfig.TopicSummarySettings}).Delete(&pageConfig.Entity{})
 		_ = hotdataserve.PageConfigsChanged(t.Context())
 	})
 	var calls atomic.Int32
@@ -78,11 +79,18 @@ func TestTopicSummary(t *testing.T) {
 	config.Default = &aiservice.ModelRef{ProviderID: "one", ModelID: "test"}
 	config.Providers = []aiservice.Provider{{ID: "one", Name: "Test", Enabled: true, Protocol: aiservice.ChatCompletions, BaseURL: server.URL, Timeout: 5, Concurrency: 1, RPM: 60, Proxy: aiservice.Proxy{Mode: "direct"}, Models: []aiservice.Model{{ID: "test", Enabled: true, MaxTokens: 100}}}}
 	config.Providers[0].Retries = 2
-	config.Summary.Enabled = true
-	config.Summary.MinLength, config.Summary.TargetLength, config.Summary.MaxInput = 5, 5, 6
 	check(aiservice.Save(config))
 	check(hotdataserve.PageConfigsChanged(t.Context()))
-	event := TopicSummaryRequestedEvent{Revision: aiservice.SummaryRevision(), Source: topics.ExcerptSource{TopicID: topic.Id, TopicVersion: 2, PostID: post.Id, PostVersion: 3, CategoryID: 42}}
+	settings, err := topicsummaryservice.Settings()
+	check(err)
+	settings.Method = topicsummaryservice.Model
+	storedAI, err := aiservice.Settings()
+	check(err)
+	settings.ModelRevision = storedAI.Revision
+	settings.MinLength, settings.TargetLength, settings.MaxInput = 5, 5, 6
+	check(topicsummaryservice.Save(settings))
+	check(hotdataserve.PageConfigsChanged(t.Context()))
+	event := TopicSummaryRequestedEvent{Revision: topicsummaryservice.CurrentVersion(), Source: topics.ExcerptSource{TopicID: topic.Id, TopicVersion: 2, PostID: post.Id, PostVersion: 3, CategoryID: 42}}
 	run := func(wantCalls int32, wantExcerpt string) {
 		t.Helper()
 		check(handleTopicSummaryRequested(t.Context(), &event))

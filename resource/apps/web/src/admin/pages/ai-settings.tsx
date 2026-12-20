@@ -8,6 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
   SelectContent,
+  SelectGroup,
   SelectItem,
 } from "@gooseforum/ui/components/select";
 type Text = (key: AdminTextKey) => string;
@@ -18,12 +19,14 @@ export function failure(e: unknown, t: Text) {
     : t("saveFailed");
 }
 export function Choice({
+  id,
   label,
   value,
   options,
   onChange,
   placeholder,
 }: {
+  id?: string;
   label: string;
   value: string;
   options: Record<string, string>;
@@ -32,15 +35,21 @@ export function Choice({
 }) {
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className="w-full min-w-0" aria-label={label}>
+      <SelectTrigger id={id} className="w-full min-w-0" aria-label={label}>
         <SelectValue placeholder={placeholder || label} />
       </SelectTrigger>
-      <SelectContent className="max-h-72 max-w-[min(90vw,32rem)]">
-        {Object.entries(options).map(([key, name]) => (
-          <SelectItem key={key} value={key} className="break-all">
-            {name}
-          </SelectItem>
-        ))}
+      <SelectContent
+        position="popper"
+        align="start"
+        className="max-h-[min(18rem,var(--radix-select-content-available-height))] w-(--radix-select-trigger-width) min-w-0"
+      >
+        <SelectGroup>
+          {Object.entries(options).map(([key, name]) => (
+            <SelectItem key={key} value={key} className="break-all">
+              {name}
+            </SelectItem>
+          ))}
+        </SelectGroup>
       </SelectContent>
     </Select>
   );

@@ -12,7 +12,8 @@ import (
 type ChatRequest struct {
 	Model        *ModelRef
 	System, User string
-	noRetry      bool
+	Revision     uint64
+	NoRetry      bool
 }
 type Result struct {
 	Text         string `json:"text"`
@@ -28,6 +29,9 @@ func Chat(ctx context.Context, in ChatRequest) (Result, error) {
 	c, _, err := read()
 	if err != nil {
 		return Result{}, err
+	}
+	if in.Revision != 0 && c.Revision != in.Revision {
+		return Result{}, changed
 	}
 	return c.chat(ctx, in)
 }
@@ -47,7 +51,7 @@ func (c Config) chat(ctx context.Context, in ChatRequest) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	if in.noRetry {
+	if in.NoRetry {
 		p.Retries = 0
 	}
 	return p.chat(ctx, m, in.System, in.User)

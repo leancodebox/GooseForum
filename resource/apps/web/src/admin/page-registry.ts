@@ -55,7 +55,7 @@ export const TrustSettingsPage = preparedPage('admin:/admin/settings/trust', loa
 export const AnnouncementSettingsPage = preparedPage('admin:/admin/settings/announcement', loadAnnouncementPage)
 export const HttpNotifySettingsPage = preparedPage('admin:/admin/settings/http-notify', loadHttpNotifyPage)
 export const AIPage = preparedPage('admin:/admin/ai/providers', () => import('./pages/ai-page'))
-export const AIAppsPage = preparedPage('admin:/admin/ai/apps', () => import('./pages/ai-apps-page'))
+export const TopicSummaryPage = preparedPage('admin:/admin/settings/topic-summary', () => import('./pages/topic-summary-page'))
 export const SEOPage = preparedPage('admin:/admin/settings/seo', () => import('./pages/seo-page'))
 export const SensitiveWordsSettingsPage = preparedPage('admin:/admin/settings/sensitive-words', loadSensitiveWordsPage)
 export const OAuthSettingsPage = preparedPage('admin:/admin/settings/oauth', loadOAuthPage)

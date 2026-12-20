@@ -198,6 +198,10 @@ func apiRoute(ginApp *gin.Engine, stopEventPolls <-chan struct{}) {
 		POST("settings", UpFormReq(api.SaveAISettings)).
 		POST("models", UpFormReq(api.ListAIModels)).
 		POST("test", UpFormReq(api.TestAIModel))
+	adminApi.Group("topic-summary", middleware.CheckPermission(permission.Admin)).
+		GET("settings", UpButterReq(api.GetTopicSummarySettings)).
+		POST("settings", UpFormReq(api.SaveTopicSummarySettings)).
+		POST("preview", UpFormReq(api.PreviewTopicSummary))
 	appearance := adminApi.Group("appearance", middleware.CheckPermission(permission.Admin))
 	appearance.GET("", api.ThemeOverview)
 	appearance.GET("profile", api.ThemeProfile)

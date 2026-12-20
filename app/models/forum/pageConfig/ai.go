@@ -9,17 +9,19 @@ import (
 
 const AISettings = "aiSettings"
 
+const TopicSummarySettings = "topicSummarySettings"
+
 var ErrAIConflict = errors.New("AI settings changed")
 
 // Never include credentials in GORM's SQL trace. Compare against the snapshot
 // used to merge credentials, not a fresh row that may have rotated them.
-func SaveAISettings(previous, next string) error {
+func SaveVersionedSettings(pageType, previous, next string) error {
 	db := builder().Session(&gorm.Session{Logger: logger.Discard})
 	var result *gorm.DB
 	if previous == "" {
-		result = db.Clauses(clause.OnConflict{DoNothing: true}).Create(&Entity{PageType: AISettings, Config: next})
+		result = db.Clauses(clause.OnConflict{DoNothing: true}).Create(&Entity{PageType: pageType, Config: next})
 	} else {
-		result = db.Model(&Entity{}).Where("page_type = ? AND config = ?", AISettings, previous).Update("config", next)
+		result = db.Model(&Entity{}).Where("page_type = ? AND config = ?", pageType, previous).Update("config", next)
 	}
 	if result.Error != nil {
 		return result.Error

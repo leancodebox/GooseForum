@@ -29,7 +29,38 @@ import {
   DialogFooter,
   DialogDescription,
 } from "@gooseforum/ui/components/dialog";
-import { Tabs, TabsList, TabsTrigger } from "@gooseforum/ui/components/tabs";
+import { Checkbox } from "@gooseforum/ui/components/checkbox";
+
+import {
+  ItemGroup,
+  Item,
+  ItemContent,
+  ItemActions,
+  ItemMedia,
+} from "@gooseforum/ui/components/item";
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyDescription,
+} from "@gooseforum/ui/components/empty";
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@gooseforum/ui/components/toggle-group";
+import {
+  TooltipProvider,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@gooseforum/ui/components/tooltip";
+import { FieldError } from "@gooseforum/ui/components/field";
+import {
+  TabsContent,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+} from "@gooseforum/ui/components/tabs";
 import { Spinner } from "@gooseforum/ui/components/spinner";
 import { toast } from "@gooseforum/ui/components/sonner";
 import { AdminPage } from "../components/admin-page";
@@ -153,68 +184,86 @@ export default function AIPage({
       <section>
         <h3 className="mb-2 text-sm font-semibold">{t("aiProvider")}</h3>
         {!data.providers.length && (
-          <div className="flex flex-col items-center gap-3 py-12 text-sm text-muted-foreground">
-            <Cpu className="size-7" />
-            {t("aiEmpty")}
-          </div>
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Cpu />
+              </EmptyMedia>
+              <EmptyDescription>{t("aiEmpty")}</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         )}
-        <ul className="divide-y">
-          {data.providers.map((p) => (
-            <li key={p.id} className="flex flex-wrap items-center gap-3 py-4">
-              <Server className="size-5 text-muted-foreground" />
-              <div className="min-w-0 flex-1 basis-60 space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium break-all">{p.name}</span>
-                  <Badge variant="secondary">
-                    {p.enabled ? t("pluginEnabled") : t("disabled")}
-                  </Badge>
-                </div>
-                <p className="text-xs break-all text-muted-foreground">
-                  {p.baseUrl}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {protocols[p.protocol]} · {t("aiModels")} {p.models.length} ·{" "}
-                  {t(p.proxy.mode === "direct" ? "aiDirect" : "aiProxy")}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={busy || !p.models.some((m) => m.enabled)}
-                  onClick={() => setProbe(p)}
-                >
-                  <PlugZap />
-                  {t("testConnection")}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  disabled={busy}
-                  onClick={() => setEditing(p)}
-                  title={t("edit")}
-                  aria-label={t("edit")}
-                >
-                  <Pencil />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  disabled={busy}
-                  title={t("remove")}
-                  aria-label={t("remove")}
-                  onClick={() => {
-                    if (p.id === ref?.providerId)
-                      toast.error(t("aiDefaultMissing"));
-                    else setRemove(p);
-                  }}
-                >
-                  <Trash2 />
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <TooltipProvider>
+          <ItemGroup className="divide-y">
+            {data.providers.map((p) => (
+              <Item key={p.id} className="px-0 rounded-none">
+                <ItemMedia>
+                  <Server />
+                </ItemMedia>
+                <ItemContent className="basis-60">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium break-all">{p.name}</span>
+                    <Badge variant="secondary">
+                      {p.enabled ? t("pluginEnabled") : t("disabled")}
+                    </Badge>
+                  </div>
+                  <p className="text-xs break-all text-muted-foreground">
+                    {p.baseUrl}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {protocols[p.protocol]} · {t("aiModels")} {p.models.length}{" "}
+                    · {t(p.proxy.mode === "direct" ? "aiDirect" : "aiProxy")}
+                  </p>
+                </ItemContent>
+                <ItemActions className="gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy || !p.models.some((m) => m.enabled)}
+                    onClick={() => setProbe(p)}
+                  >
+                    <PlugZap />
+                    {t("testConnection")}
+                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        disabled={busy}
+                        onClick={() => setEditing(p)}
+
+                        aria-label={t("edit")}
+                      >
+                        <Pencil />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>{t("edit")}</TooltipContent>
+                  </Tooltip>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        disabled={busy}
+
+                        aria-label={t("remove")}
+                        onClick={() => {
+                          if (p.id === ref?.providerId)
+                            toast.error(t("aiDefaultMissing"));
+                          else setRemove(p);
+                        }}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>{t("remove")}</TooltipContent>
+                  </Tooltip>
+                </ItemActions>
+              </Item>
+            ))}
+          </ItemGroup>
+        </TooltipProvider>
       </section>
       {editing && (
         <ProviderDialog
@@ -255,7 +304,11 @@ export default function AIPage({
             if (!open) setRemove(undefined);
           }}
         >
-          <DialogContent>
+          <DialogContent
+            role="alertdialog"
+            showCloseButton={false}
+            onInteractOutside={(e) => e.preventDefault()}
+          >
             <DialogHeader>
               <DialogTitle>{t("aiDelete")}</DialogTitle>
               <DialogDescription>{remove.name}</DialogDescription>
@@ -394,14 +447,16 @@ function ProviderDialog({
           onChange={(e) => change(e.target.value, false)}
         />
         {configured && (
-          <label className="flex items-center gap-2 text-xs">
-            <input
-              type="checkbox"
+          <Field orientation="horizontal">
+            <Checkbox
+              id={"clear-" + label.replaceAll(" ", "-")}
               checked={!!clear}
-              onChange={(e) => change("", e.target.checked)}
+              onCheckedChange={(v) => change("", v === true)}
             />
-            {t("aiClear")}
-          </label>
+            <FieldLabel htmlFor={"clear-" + label.replaceAll(" ", "-")}>
+              {t("aiClear")}
+            </FieldLabel>
+          </Field>
         )}
       </Field>
     );
@@ -434,202 +489,234 @@ function ProviderDialog({
         if (!open) cancel();
       }}
     >
-      <DialogContent className="flex max-h-[92dvh] min-w-0 flex-col sm:max-w-2xl">
+      <DialogContent className="flex h-[min(36rem,90dvh)] min-w-0 flex-col sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{t(existing ? "aiProvider" : "aiAdd")}</DialogTitle>
           <DialogDescription className="sr-only">
             {t("aiServices")}
           </DialogDescription>
         </DialogHeader>
-        <div className="min-h-0 overflow-y-auto">
-          <fieldset disabled={busy} className="min-w-0 space-y-4 p-1 text-sm">
-            {!existing && (
-              <Field>
-                <FieldLabel>{t("aiPreset")}</FieldLabel>
-                <Choice
-                  label={t("aiPreset")}
-                  value={preset}
-                  onChange={choose}
-                  options={{
-                    "-": t("aiCustom"),
-                    ...Object.fromEntries(
-                      Object.keys(presets).map((k) => [k, k]),
-                    ),
-                  }}
-                />
-              </Field>
-            )}
-            <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-              {field(t("aiName"), p.name, (name) => edit({ name }))}
-              <Field>
-                <FieldLabel>{t("aiProtocol")}</FieldLabel>
-                <Choice
-                  label={t("aiProtocol")}
-                  value={p.protocol}
-                  options={protocols}
-                  onChange={(protocol) => {
-                    setRemote([]);
-                    edit({ protocol: protocol as AIProvider["protocol"] });
-                  }}
-                />
-              </Field>
-            </div>
-            {field(
-              "Base URL",
-              p.baseUrl,
-              (baseUrl) => {
-                setRemote([]);
-                edit({ baseUrl });
-              },
-              "https://api.example.com/v1",
-            )}
-            {secret(
-              "API Key",
-              p.apiKey,
-              p.hasKey,
-              p.clearKey,
-              (apiKey, clearKey) => edit({ apiKey, clearKey }),
-            )}
-            <Field orientation="horizontal">
-              <Switch
-                id="provider-toggle"
-                checked={p.enabled}
-                onCheckedChange={(enabled) => edit({ enabled })}
-              />
-              <FieldLabel htmlFor="provider-toggle">{t("active")}</FieldLabel>
-            </Field>
-            <section className="space-y-3 border-t pt-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <strong>{t("aiModels")}</strong>
-                <div className="flex flex-wrap gap-2">
-                  <Button size="sm" variant="outline" onClick={() => add("")}>
-                    <Plus />
-                    {t("aiAddModel")}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={!p.baseUrl || !p.name || busy}
-                    onClick={fetchModels}
-                  >
-                    {fetching ? <Spinner /> : <ListRestart />}
-                    {t("aiFetch")}
-                  </Button>
-                </div>
-              </div>
-              {!!remaining.length && (
-                <Choice
-                  label={t("aiAddModel")}
-                  value=""
-                  options={Object.fromEntries(remaining.map((id) => [id, id]))}
-                  onChange={add}
-                />
-              )}
-              {p.models.map((m, i) => (
-                <div
-                  key={i}
-                  className="grid min-w-0 grid-cols-2 items-end gap-2 sm:grid-cols-[1.5fr_1fr_8rem_auto]"
-                >
-                  {field("Model ID", m.id, (id) => model(i, { id }))}
-                  {field(
-                    t("aiName"),
-                    m.name,
-                    (name) => model(i, { name }),
-                    m.id,
-                  )}
+        <Tabs defaultValue="basic" className="min-h-0 flex-1 gap-4">
+          <TabsList className="grid h-auto w-full grid-cols-3">
+            {(
+              [
+                ["basic", "aiBasic"],
+                ["models", "aiModels"],
+                ["advanced", "aiAdvanced"],
+              ] as const
+            ).map(([key, label]) => (
+              <TabsTrigger
+                key={key}
+                value={key}
+                className="h-auto min-w-0 whitespace-normal"
+              >
+                {t(label)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          <div className="min-h-0 flex-1 overflow-y-auto pb-2">
+            <fieldset disabled={busy} className="min-w-0 p-1 text-sm">
+              <TabsContent value="basic" className="space-y-4">
+                {!existing && (
                   <Field>
-                    <FieldLabel>{t("aiTokens")}</FieldLabel>
-                    <Input
-                      aria-label={t("aiTokens")}
-                      type="number"
-                      min={1}
-                      max={131072}
-                      value={m.maxTokens || ""}
-                      onChange={(e) =>
-                        model(i, { maxTokens: Number(e.target.value) })
-                      }
+                    <FieldLabel>{t("aiPreset")}</FieldLabel>
+                    <Choice
+                      label={t("aiPreset")}
+                      value={preset}
+                      onChange={choose}
+                      options={{
+                        "-": t("aiCustom"),
+                        ...Object.fromEntries(
+                          Object.keys(presets).map((k) => [k, k]),
+                        ),
+                      }}
                     />
                   </Field>
-                  <div className="flex h-8 items-center justify-end gap-2">
-                    <Switch
-                      aria-label={t("active") + " " + m.id}
-                      checked={m.enabled}
-                      onCheckedChange={(enabled) => model(i, { enabled })}
+                )}
+                <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+                  {field(t("aiName"), p.name, (name) => edit({ name }))}
+                  <Field>
+                    <FieldLabel>{t("aiProtocol")}</FieldLabel>
+                    <Choice
+                      label={t("aiProtocol")}
+                      value={p.protocol}
+                      options={protocols}
+                      onChange={(protocol) => {
+                        setRemote([]);
+                        edit({ protocol: protocol as AIProvider["protocol"] });
+                      }}
                     />
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      title={t("remove")}
-                      aria-label={t("remove") + " " + m.id}
-                      onClick={() =>
-                        edit({ models: p.models.filter((_, j) => i !== j) })
-                      }
+                  </Field>
+                </div>
+                {field(
+                  "Base URL",
+                  p.baseUrl,
+                  (baseUrl) => {
+                    setRemote([]);
+                    edit({ baseUrl });
+                  },
+                  "https://api.example.com/v1",
+                )}
+                {secret(
+                  "API Key",
+                  p.apiKey,
+                  p.hasKey,
+                  p.clearKey,
+                  (apiKey, clearKey) => edit({ apiKey, clearKey }),
+                )}
+                <Field orientation="horizontal">
+                  <Switch
+                    id="provider-toggle"
+                    checked={p.enabled}
+                    onCheckedChange={(enabled) => edit({ enabled })}
+                  />
+                  <FieldLabel htmlFor="provider-toggle">
+                    {t("active")}
+                  </FieldLabel>
+                </Field>
+              </TabsContent>
+              <TabsContent value="models" className="space-y-4">
+                <section className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <strong>{t("aiModels")}</strong>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => add("")}
+                      >
+                        <Plus />
+                        {t("aiAddModel")}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={!p.baseUrl || !p.name || busy}
+                        onClick={fetchModels}
+                      >
+                        {fetching ? <Spinner /> : <ListRestart />}
+                        {t("aiFetch")}
+                      </Button>
+                    </div>
+                  </div>
+                  {!!remaining.length && (
+                    <Choice
+                      label={t("aiAddModel")}
+                      value=""
+                      options={Object.fromEntries(
+                        remaining.map((id) => [id, id]),
+                      )}
+                      onChange={add}
+                    />
+                  )}
+                  {p.models.map((m, i) => (
+                    <div
+                      key={i}
+                      className="grid min-w-0 grid-cols-2 items-end gap-2 sm:grid-cols-[1.5fr_1fr_8rem_auto]"
                     >
-                      <Trash2 />
-                    </Button>
+                      {field("Model ID", m.id, (id) => model(i, { id }))}
+                      {field(
+                        t("aiName"),
+                        m.name,
+                        (name) => model(i, { name }),
+                        m.id,
+                      )}
+                      <Field>
+                        <FieldLabel>{t("aiTokens")}</FieldLabel>
+                        <Input
+                          aria-label={t("aiTokens")}
+                          type="number"
+                          min={1}
+                          max={131072}
+                          value={m.maxTokens || ""}
+                          onChange={(e) =>
+                            model(i, { maxTokens: Number(e.target.value) })
+                          }
+                        />
+                      </Field>
+                      <div className="flex h-8 items-center justify-end gap-2">
+                        <Switch
+                          aria-label={t("active") + " " + m.id}
+                          checked={m.enabled}
+                          onCheckedChange={(enabled) => model(i, { enabled })}
+                        />
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          title={t("remove")}
+                          aria-label={t("remove") + " " + m.id}
+                          onClick={() =>
+                            edit({ models: p.models.filter((_, j) => i !== j) })
+                          }
+                        >
+                          <Trash2 />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </section>{" "}
+                <TestModel
+                  api={api}
+                  provider={p}
+                  revision={config.revision}
+                  t={t}
+                />
+              </TabsContent>
+              <TabsContent value="advanced" className="space-y-4">
+                <ToggleGroup
+                  type="single"
+                  variant="outline"
+                  value={p.proxy.mode}
+                  onValueChange={(mode) => {
+                    if (mode === "direct" || mode === "custom") proxy({ mode });
+                  }}
+                >
+                  <ToggleGroupItem value="direct">
+                    {t("aiDirect")}
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="custom">
+                    {t("aiProxy")}
+                  </ToggleGroupItem>
+                </ToggleGroup>
+                {p.proxy.mode === "custom" && (
+                  <div className="space-y-3">
+                    {field(
+                      "Proxy URL",
+                      p.proxy.url,
+                      (url) => proxy({ url }),
+                      "http:// · https:// · socks5://",
+                    )}
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {field(
+                        t("storageUsername"),
+                        p.proxy.username,
+                        (username) => proxy({ username }),
+                      )}
+                      {secret(
+                        t("storagePassword"),
+                        p.proxy.password,
+                        p.proxy.hasPassword,
+                        p.proxy.clearPassword,
+                        (password, clearPassword) =>
+                          proxy({ password, clearPassword }),
+                      )}
+                    </div>
+                  </div>
+                )}
+                <div className="border-t pt-3">
+                  <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    {numeric("timeout", "aiTimeoutLabel", 1, 300)}
+                    {numeric("concurrency", "aiConcurrency", 1, 32)}
+                    {numeric("rpm", "aiRPM", 1, 600)}
+                    {numeric("retries", "aiRetries", 0, 3)}
                   </div>
                 </div>
-              ))}
-            </section>
-            <Tabs
-              value={p.proxy.mode}
-              onValueChange={(mode) =>
-                proxy({ mode: mode as "custom" | "direct" })
-              }
-            >
-              <TabsList>
-                <TabsTrigger value="direct">{t("aiDirect")}</TabsTrigger>
-                <TabsTrigger value="custom">{t("aiProxy")}</TabsTrigger>
-              </TabsList>
-            </Tabs>
-            {p.proxy.mode === "custom" && (
-              <div className="space-y-3">
-                {field(
-                  "Proxy URL",
-                  p.proxy.url,
-                  (url) => proxy({ url }),
-                  "http:// · https:// · socks5://",
-                )}
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {field(t("storageUsername"), p.proxy.username, (username) =>
-                    proxy({ username }),
-                  )}
-                  {secret(
-                    t("storagePassword"),
-                    p.proxy.password,
-                    p.proxy.hasPassword,
-                    p.proxy.clearPassword,
-                    (password, clearPassword) =>
-                      proxy({ password, clearPassword }),
-                  )}
-                </div>
-              </div>
-            )}
-            <details className="border-t pt-3">
-              <summary className="cursor-pointer font-medium">
-                {t("aiAdvanced")}
-              </summary>
-              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {numeric("timeout", "aiTimeoutLabel", 1, 300)}
-                {numeric("concurrency", "aiConcurrency", 1, 32)}
-                {numeric("rpm", "aiRPM", 1, 600)}
-                {numeric("retries", "aiRetries", 0, 3)}
-              </div>
-            </details>
-            <TestModel
-              api={api}
-              provider={p}
-              revision={config.revision}
-              t={t}
-            />
-          </fieldset>
-        </div>
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
-        <DialogFooter>
+              </TabsContent>
+            </fieldset>
+          </div>
+        </Tabs>
+        {error && <FieldError>{error}</FieldError>}
+        <DialogFooter className="shrink-0 flex-row justify-end border-t pt-4">
           <Button variant="outline" disabled={busy} onClick={cancel}>
             {t("cancel")}
           </Button>
@@ -706,11 +793,7 @@ function TestModel({
           {t("testConnection")}
         </Button>
       </fieldset>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      {error && <FieldError>{error}</FieldError>}
       {result && (
         <div
           role="status"

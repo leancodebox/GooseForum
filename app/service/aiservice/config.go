@@ -19,12 +19,10 @@ const (
 )
 
 type Config struct {
-	Revision             uint64           `json:"revision"`
-	Enabled              bool             `json:"enabled"`
-	Default              *ModelRef        `json:"defaultModel"`
-	Providers            []Provider       `json:"providers"`
-	Summary              *SummarySettings `json:"summary,omitempty"`
-	DefaultSummaryPrompt string           `json:"defaultSummaryPrompt,omitempty"`
+	Revision  uint64     `json:"revision"`
+	Enabled   bool       `json:"enabled"`
+	Default   *ModelRef  `json:"defaultModel"`
+	Providers []Provider `json:"providers"`
 }
 type ModelRef struct {
 	ProviderID string `json:"providerId"`
@@ -80,10 +78,7 @@ func read() (Config, string, error) {
 
 func Settings() (Config, error) {
 	c, _, err := read()
-	if c.Summary == nil {
-		c.Summary = &SummarySettings{MinLength: 500, TargetLength: 150, MaxInput: 8000, Prompt: defaultSummaryPrompt}
-	}
-	c.DefaultSummaryPrompt = defaultSummaryPrompt
+
 	for i := range c.Providers {
 		p := &c.Providers[i]
 		p.HasKey = p.APIKey != ""
@@ -208,11 +203,7 @@ func (c Config) validate(next *Config) error {
 	} else if next.Enabled {
 		return errors.New("aiDefaultMissing")
 	}
-	next.DefaultSummaryPrompt = ""
-	if next.Summary == nil {
-		next.Summary = c.Summary
-	}
-	return next.validateSummary()
+	return nil
 }
 func Save(next Config) error {
 	c, raw, err := read()
@@ -223,15 +214,40 @@ func Save(next Config) error {
 		return err
 	}
 	next.Revision++
-	data, err := json.Marshal(next)
+	// Keep pre-split settings intact until the independent summary page is saved.
+	payload := struct {
+		Config
+		Legacy json.RawMessage `json:"summary,omitempty"`
+	}{Config: next}
+	if _, migrated := hotdataserve.RawPageConfig(pageConfig.TopicSummarySettings); !migrated && raw != "" {
+		var old struct {
+			Summary json.RawMessage `json:"summary"`
+		}
+		if err := json.Unmarshal([]byte(raw), &old); err != nil {
+			return invalid
+		}
+		payload.Legacy = old.Summary
+	}
+	data, err := json.Marshal(payload)
 	// page_config.config is TEXT, limited to 65,535 bytes on MySQL.
 	if err != nil || len(data) > 65535 {
 		return invalid
 	}
-	if err = pageConfig.SaveAISettings(raw, string(data)); errors.Is(err, pageConfig.ErrAIConflict) {
+	if err = pageConfig.SaveVersionedSettings(pageConfig.AISettings, raw, string(data)); errors.Is(err, pageConfig.ErrAIConflict) {
 		return changed
 	} else if err != nil {
 		return errors.New("saveFailed")
 	}
 	return nil
+}
+func (c Config) ModelEnabled(ref *ModelRef) bool {
+	if ref == nil {
+		ref = c.Default
+	}
+	if ref == nil {
+		return false
+	}
+	p := c.provider(ref.ProviderID)
+	_, err := p.model(ref.ModelID)
+	return p.Enabled && err == nil
 }

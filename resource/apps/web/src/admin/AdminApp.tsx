@@ -37,7 +37,7 @@ import { errorMessage } from './error-message'
 import { AdminPermission, hasAdminPermission } from './access'
 
 import { DashboardPage, CategoriesManagementPage, AccessGroupsManagementPage, RolesManagementPage, UsersManagementPage, RegistrationInvitationsPage, PostsManagementPage, LinksManagementPage, SponsorsManagementPage, BadgesManagementPage, FileResourcesManagementPage, OptRecordsManagementPage, TemplatesPage, RegistrationAgreementsPage, SiteInfoManagementPage, SiteChromeManagementPage, StoragePage, MailSettingsPage, SecuritySettingsPage, PostingSettingsPage, AnnouncementSettingsPage, HttpNotifySettingsPage, SensitiveWordsSettingsPage, OAuthSettingsPage, OIDCProviderSettingsPage, prepareAdminPage } from './page-registry'
-import { AIAppsPage, AIPage, SEOPage } from './page-registry'
+import { TopicSummaryPage, AIPage, SEOPage } from './page-registry'
 
 const SettingsSectionLayout = lazy(() => import('./components/settings-section-layout').then(module => ({ default: module.SettingsSectionLayout })))
 const Toaster = lazy(() => import('@gooseforum/ui/components/sonner').then(module => ({ default: module.Toaster })))
@@ -311,8 +311,8 @@ export function AdminApp({ page, api, initialListData, navigateArea }: { navigat
           ? <RegistrationAgreementsPage title={text('registrationAgreements')} editorText={contentSettingsText} api={api} text={settingsText} />
         : pathname === '/admin/ai/providers'
           ? <AIPage api={api} text={text} />
-        : pathname === '/admin/ai/apps'
-          ? <AIAppsPage api={api} text={text} />
+        : pathname === '/admin/settings/topic-summary' || pathname === '/admin/ai/apps'
+          ? <TopicSummaryPage api={api} text={text} />
         : pathname === '/admin/settings/seo'
           ? <SEOPage api={api} text={text} />
         : pathname === '/admin/settings/site-info'

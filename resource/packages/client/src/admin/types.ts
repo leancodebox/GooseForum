@@ -217,16 +217,23 @@ export interface AISettings {
   enabled:boolean
   defaultModel:{providerId:string;modelId:string}|null
   providers:AIProvider[]
-  defaultSummaryPrompt:string
-  summary:{
-    enabled:boolean
-    model:AISettings['defaultModel']
-    minLength:number
-    targetLength:number
-    maxInput:number
-    prompt:string
-  }
 }
+export interface TopicSummarySettings {
+  revision:number
+  modelRevision?:number
+  method:'local'|'model'|'external'
+  model:AISettings['defaultModel']
+  minLength:number
+  targetLength:number
+  maxInput:number
+  prompt:string
+  defaultPrompt:string
+  url:string
+  token?:string
+  hasToken?:boolean
+  clearToken?:boolean
+}
+export interface TopicSummaryPreview { summary:string; elapsed:number; length:number }
 export interface AIProbe {revision:number; provider:AIProvider; modelId?:string}
 export interface AIResult {text:string; elapsed:number; inputTokens:number; outputTokens:number}
 
@@ -622,6 +629,9 @@ export interface GooseAdminApi {
     previewAnnouncement(content: string, signal?: AbortSignal): Promise<string>
     saveAnnouncement(settings: AnnouncementConfig): Promise<unknown>
     httpNotify(): Promise<HttpNotifySettings>
+    topicSummary(): Promise<TopicSummarySettings>
+    saveTopicSummary(settings:TopicSummarySettings): Promise<unknown>
+    previewTopicSummary(settings:TopicSummarySettings,content:string): Promise<TopicSummaryPreview>
     ai(): Promise<AISettings>
     saveAI(settings: AISettings): Promise<unknown>
     aiModels(probe: AIProbe): Promise<string[]>
