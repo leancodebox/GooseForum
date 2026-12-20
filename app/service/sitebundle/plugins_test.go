@@ -38,11 +38,11 @@ func TestPluginContract(t *testing.T) {
 	}
 	b := &Bundle{Manifest: Manifest{ID: "other"}, Digest: "theme-a"}
 	store := pluginStore{Configs: map[string]PluginConfig{b.Digest: {map[string]Values{}, map[string]Binding{}}}}
-	if store.install(b, p) == nil {
+	if store.install(b.ID, p) == nil {
 		t.Fatal("wrong theme")
 	}
 	b.ID = p.Theme
-	if err = store.install(b, p); err != nil {
+	if err = store.install(b.ID, p); err != nil {
 		t.Fatal(err)
 	}
 	e := PluginEdit{Plugin: p.Digest, Enabled: true, Values: Values{}, SlotValues: Values{}}
@@ -68,11 +68,11 @@ func TestPluginContract(t *testing.T) {
 	}
 	other := p
 	other.Digest = "different"
-	if !errors.Is(store.install(b, other), themecatalog.ErrConflict) {
+	if !errors.Is(store.install(b.ID, other), themecatalog.ErrConflict) {
 		t.Fatal("conflicting version")
 	}
 	other.Version = "2.0.0"
-	if err = store.install(b, other); err != nil {
+	if err = store.install(b.ID, other); err != nil {
 		t.Fatal(err)
 	}
 	e.Plugin = other.Digest
@@ -139,7 +139,7 @@ func TestExamplePlugin(t *testing.T) {
 		t.Fatal(err)
 	}
 	var store pluginStore
-	if err = store.install(b, p); err != nil {
+	if err = store.install(b.ID, p); err != nil {
 		t.Fatal(err)
 	}
 	raw, err := json.Marshal(store)

@@ -120,6 +120,10 @@ func (m *Manager) syncPackages(ctx context.Context, s, old *snapshot) {
 		}
 	}
 	m.syncPlugins(ctx, s)
+	if s.Active == Builtin && s.SettingsHash != "" {
+		s.current = builtinHost()
+		s.current.Revision = s.Revision
+	}
 	if s.current != nil && s.SettingsHash != "" {
 		r, err := s.runtime(s.current, nil, &themecatalog.Update{})
 		if err != nil || r.SettingsHash != s.SettingsHash {
@@ -133,7 +137,7 @@ func (m *Manager) syncPackages(ctx context.Context, s, old *snapshot) {
 			s.current.PublishedSlots = json.RawMessage(r.SlotsJSON)
 		}
 	}
-	if s.Active != Builtin && s.current == nil {
+	if (s.Active != Builtin || s.SettingsHash != "") && s.current == nil {
 		s.Fallback = true
 		if s.status.Error != "settings" && s.status.Error != "activePlugin" {
 			s.status.Error = "active"

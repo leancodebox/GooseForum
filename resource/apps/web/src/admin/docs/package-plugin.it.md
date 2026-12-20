@@ -1,6 +1,6 @@
 ### Crea un plugin per uno slot
 
-Metti `plugin.json` nella radice dello ZIP e lo script in `assets/`. Il tema integrato non ha slot. Senza una selezione, l’esempio usa la barra laterale del tema esterno di esempio.
+Inserisci `plugin.json` nella radice dello ZIP e gli script in `assets/`. L’esempio è specifico per un tema. Per i plugin globali usa `format: 2`, `target: "global"` senza `theme`, `slot` e `contract`. Per la barra laterale standard, supportata dal tema integrato, usa `format: 2`, `target: "slot"`, `slot: "sidebar"`, `contract: 1` senza `theme`.
 
 #### plugin.json
 

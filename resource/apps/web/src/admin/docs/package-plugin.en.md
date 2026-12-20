@@ -1,6 +1,6 @@
 ### Build for a slot
 
-Place `plugin.json` at the ZIP root and the script in `assets/`. The built-in theme has no slots. Without a selection, this example targets the external sample theme’s sidebar.
+Put `plugin.json` at the ZIP root and scripts in `assets/`. The example below is theme-specific. For a site plugin use `format: 2`, `target: "global"` and omit `theme`, `slot` and `contract`. For the portable sidebar use `format: 2`, `target: "slot"`, `slot: "sidebar"`, `contract: 1` without `theme`. The built-in theme supports this slot; external themes must implement its mount API and declare `standard: true`.
 
 #### plugin.json
 

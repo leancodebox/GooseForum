@@ -50,6 +50,20 @@ func TestExternalSiteEntryIsolatedFromAdmin(t *testing.T) {
 	}
 }
 
+func TestGlobalPluginUsesBuiltinEntry(t *testing.T) {
+	bundle := &sitebundle.Bundle{Manifest: sitebundle.Manifest{ID: sitebundle.Builtin}, PublishedSlots: []byte(`{"@global":{"plugins":[]}}`)}
+	for _, name := range []string{"app_shell.gohtml", "admin.gohtml"} {
+		response := httptest.NewRecorder()
+		if err := currentRegistry.render(response, name, templateData{Bundle: bundle, Lang: "en"}); err != nil {
+			t.Fatal(err)
+		}
+		html := response.Body.String()
+		if strings.Contains(html, "/static/js/site-plugins.js") != (name == "app_shell.gohtml") || strings.Contains(html, `type="module" src=""`) {
+			t.Fatalf("wrong entry for %s", name)
+		}
+	}
+}
+
 func TestSiteSplashPrecedesApplicationAssets(t *testing.T) {
 	reg, err := newRegistry(resource.GetTemplateFS())
 	if err != nil {

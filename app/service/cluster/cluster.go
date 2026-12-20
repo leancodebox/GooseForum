@@ -170,7 +170,7 @@ func (v Overview) ReleaseReady(generation uint64, digest string, profiles bool, 
 	if !v.ThemeReady(generation, digest) {
 		return false
 	}
-	if digest == sitebundle.Builtin || !profiles && len(plugins) == 0 {
+	if (digest == sitebundle.Builtin || !profiles) && len(plugins) == 0 {
 		return true
 	}
 	for _, node := range v.Nodes {

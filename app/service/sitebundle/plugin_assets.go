@@ -13,17 +13,16 @@ import (
 )
 
 func (m *Manager) syncPlugins(ctx context.Context, s *snapshot) {
-	seen := map[string]bool{}
-	for _, theme := range s.Packages {
-		if !theme.HasSlots || seen[theme.ID] {
-			continue
-		}
-		seen[theme.ID] = true
-		data, err := themecatalog.PluginData(theme.ID)
+	rows, err := themecatalog.PluginDirectories()
+	if err != nil {
+		s.status.Error = "plugins"
+		return
+	}
+	for _, row := range rows {
 		var index struct {
 			Packages []Plugin `json:"packages"`
 		}
-		if err != nil || json.Unmarshal([]byte(data), &index) != nil {
+		if json.Unmarshal([]byte(row.Data), &index) != nil {
 			s.status.Error = "plugins"
 			continue
 		}

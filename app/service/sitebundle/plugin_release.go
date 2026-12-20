@@ -54,7 +54,20 @@ func (s *snapshot) checkAssets(r runtimeConfig) ([]string, error) {
 	return required, nil
 }
 
-func (store *pluginStore) freeze(b *Bundle, r *runtimeConfig) error {
+func (p Plugin) published(values Values) (publishedPlugin, error) {
+	data, err := settings(p.Fields, values)
+	if err != nil {
+		return publishedPlugin{}, err
+	}
+	prefix := "/site-assets/" + p.Digest + "/"
+	styles := make([]string, len(p.Styles))
+	for i, file := range p.Styles {
+		styles[i] = prefix + file
+	}
+	return publishedPlugin{p.ID, p.Version, p.Digest, prefix + p.Entry, styles, json.RawMessage(data)}, nil
+}
+
+func (store *pluginStore) freeze(b *Bundle, site *pluginStore, r *runtimeConfig) error {
 	config := store.Configs[b.Digest]
 	slots := map[string]publishedSlot{}
 	for _, p := range store.Packages {
@@ -70,17 +83,34 @@ func (store *pluginStore) freeze(b *Bundle, r *runtimeConfig) error {
 		if err != nil {
 			return err
 		}
-		data, err := settings(p.Fields, binding.Values)
+		plugin, err := p.published(binding.Values)
 		if err != nil {
 			return err
 		}
-		prefix := "/site-assets/" + p.Digest + "/"
-		styles := make([]string, len(p.Styles))
-		for i, file := range p.Styles {
-			styles[i] = prefix + file
-		}
-		plugin := publishedPlugin{p.ID, p.Version, p.Digest, prefix + p.Entry, styles, json.RawMessage(data)}
 		slots[p.Slot] = publishedSlot{p.Contract, json.RawMessage(slotData), []publishedPlugin{plugin}}
+	}
+	// An explicitly bound theme plugin takes precedence over a portable slot.
+	for _, p := range site.Packages {
+		binding := site.Configs[sitePlugins].Bindings[p.Digest]
+		if !binding.Enabled || !p.compatible(b) {
+			continue
+		}
+		name := globalSlot
+		if p.Target == "slot" {
+			name = p.Slot
+			if _, used := slots[name]; used {
+				continue
+			}
+		}
+		plugin, err := p.published(binding.Values)
+		if err != nil {
+			return err
+		}
+		slot := slots[name]
+		slot.Contract = 1
+		slot.Settings = json.RawMessage("{}")
+		slot.Plugins = append(slot.Plugins, plugin)
+		slots[name] = slot
 	}
 	if len(slots) > 0 {
 		raw, err := json.Marshal(slots)
@@ -97,19 +127,27 @@ func (store *pluginStore) freeze(b *Bundle, r *runtimeConfig) error {
 }
 
 func (s *snapshot) prepareSlots(b *Bundle, r *runtimeConfig, u *themecatalog.Update) error {
-	if b == nil || len(b.Slots) == 0 {
-		return nil
-	}
-	var store pluginStore
-	if u.Plugins != nil {
-		if err := json.Unmarshal([]byte(u.Plugins.Data), &store); err != nil {
+	read := func(key string, store *pluginStore) error {
+		if u.Plugins != nil && u.Plugins.Theme == key {
+			return json.Unmarshal([]byte(u.Plugins.Data), store)
+		}
+		data, err := themecatalog.PluginData(key)
+		if err != nil {
 			return err
 		}
-	} else if _, err := store.load(b, s.Generation); err != nil {
+		return json.Unmarshal([]byte(data), store)
+	}
+	var local, site pluginStore
+	if len(b.Slots) > 0 {
+		if err := read(b.ID, &local); err != nil {
+			return err
+		}
+	}
+	if err := read(sitePlugins, &site); err != nil {
 		return err
 	}
-	if err := store.freeze(b, r); err != nil {
+	if err := checkGeneration(s.Generation); err != nil {
 		return err
 	}
-	return nil
+	return local.freeze(b, &site, r)
 }

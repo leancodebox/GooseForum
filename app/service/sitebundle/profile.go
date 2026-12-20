@@ -192,6 +192,9 @@ func (s *snapshot) publish(m *Manager, action, digest string, values Values, u *
 			}
 		}
 	}
+	if b == nil {
+		b = builtinHost()
+	}
 	r, err := s.runtime(b, values, u)
 	if err != nil {
 		return err
@@ -209,6 +212,9 @@ func (s *snapshot) publish(m *Manager, action, digest string, values Values, u *
 			return err
 		}
 		return ErrPluginPending
+	}
+	if digest == Builtin && r.SlotsJSON == "" {
+		b = nil
 	}
 	s.Revision++
 	s.Active, s.current, s.SettingsHash, s.Fallback = digest, b, r.SettingsHash, false

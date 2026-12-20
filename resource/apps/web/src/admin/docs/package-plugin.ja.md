@@ -1,6 +1,6 @@
 ### 設置場所に合わせて開発する
 
-ZIP 直下に `plugin.json`、`assets/` にスクリプトを置きます。内蔵テーマには設置場所がありません。未選択の場合は外部サンプルテーマのサイドバーを例にします。
+ZIP 直下に `plugin.json`、`assets/` にスクリプトを置きます。以下はテーマ専用の例です。全体向けは `format: 2`、`target: "global"` とし、`theme`、`slot`、`contract` は省きます。共通サイドバーは `format: 2`、`target: "slot"`、`slot: "sidebar"`、`contract: 1` とし、`theme` は省きます。内蔵テーマで利用できます。
 
 #### plugin.json
 

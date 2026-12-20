@@ -132,7 +132,7 @@ func (m *Manager) Overview() Catalog {
 
 func (m *Manager) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if s := m.live.Load(); s != nil {
-		if s.current != nil && strings.HasPrefix(r.URL.Path, s.current.Prefix) {
+		if s.current != nil && s.current.Prefix != "" && strings.HasPrefix(r.URL.Path, s.current.Prefix) {
 			s.current.ServeHTTP(w, r)
 			return
 		}

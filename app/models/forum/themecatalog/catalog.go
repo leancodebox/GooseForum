@@ -53,6 +53,12 @@ type Plugins struct {
 }
 
 func (Plugins) TableName() string { return "site_theme_plugins" }
+func PluginDirectories() ([]Plugins, error) {
+	var rows []Plugins
+	err := dbconnect.Connect().Order("theme").Find(&rows).Error
+	return rows, err
+}
+
 func PluginData(theme string) (string, error) {
 	var row Plugins
 	err := dbconnect.Connect().Where("theme = ?", theme).Take(&row).Error

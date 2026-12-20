@@ -1,6 +1,6 @@
 ### Créer une extension
 
-Placez `plugin.json` à la racine du ZIP et le script dans `assets/`. Le thème intégré ne propose aucun emplacement. Sans sélection, l’exemple cible la barre latérale du thème externe de démonstration.
+Placez `plugin.json` à la racine du ZIP et le script dans `assets/`. L’exemple cible un thème. Pour un plugin global, utilisez `format: 2`, `target: "global"` sans `theme`, `slot` ni `contract`. Pour la barre latérale standard du thème intégré, utilisez `format: 2`, `target: "slot"`, `slot: "sidebar"`, `contract: 1` sans `theme`.
 
 #### plugin.json
 

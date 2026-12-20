@@ -111,9 +111,6 @@ func ChangeTheme(req component.BetterRequest[ChangeThemeRequest]) component.Resp
 }
 
 func releaseCheck(c *gin.Context, digest string) sitebundle.ReleaseReady {
-	if digest == sitebundle.Builtin {
-		return nil
-	}
 	return cluster.Nodes(c.Request.Context()).ReleaseReady
 }
 
@@ -188,8 +185,8 @@ func ThemePlugins(c *gin.Context) {
 			return
 		}
 		var ready sitebundle.ReleaseReady
-		if data == nil && e.Digest == current.Active {
-			ready = releaseCheck(c, e.Digest)
+		if data == nil {
+			ready = releaseCheck(c, current.Active)
 		}
 		view, err = sitebundle.ChangePlugin(c.Request.Context(), c.GetUint64("userId"), e, data, ready)
 		if err == nil {

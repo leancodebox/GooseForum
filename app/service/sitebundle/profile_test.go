@@ -11,7 +11,7 @@ import (
 
 func TestProfilePublishing(t *testing.T) {
 	db := dbconnect.Connect()
-	if err := db.AutoMigrate(&themecatalog.Entity{}, &themecatalog.Profile{}); err != nil {
+	if err := db.AutoMigrate(&themecatalog.Entity{}, &themecatalog.Profile{}, &themecatalog.Plugins{}); err != nil {
 		t.Fatal(err)
 	}
 	var buf bytes.Buffer
@@ -100,7 +100,7 @@ func TestProfilePublishing(t *testing.T) {
 
 func TestSharedProfileSwitch(t *testing.T) {
 	db := dbconnect.Connect()
-	if err := db.AutoMigrate(&themecatalog.Entity{}, &themecatalog.Profile{}); err != nil {
+	if err := db.AutoMigrate(&themecatalog.Entity{}, &themecatalog.Profile{}, &themecatalog.Plugins{}); err != nil {
 		t.Fatal(err)
 	}
 	m := Manager{dir: t.TempDir()}

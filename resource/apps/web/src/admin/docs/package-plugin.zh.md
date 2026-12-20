@@ -1,6 +1,6 @@
 ### 为一个插件点开发
 
-将 `plugin.json` 放在 ZIP 根目录，脚本放在 `assets/`。官方内嵌主题没有插件点，未选位置时以下示例使用外部示例主题的侧栏。
+ZIP 根目录放 `plugin.json`，脚本放 `assets/`。下例是主题专属插件。全局插件使用 `format: 2`、`target: "global"`，去掉 `theme`、`slot`、`contract`。标准侧栏插件使用 `format: 2`、`target: "slot"`、`slot: "sidebar"`、`contract: 1`，不填 `theme`。内嵌主题支持标准侧栏，外部主题需要在位置声明中指定 `standard: true` 并实现相同的挂载接口。
 
 #### plugin.json
 

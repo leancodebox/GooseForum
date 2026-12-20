@@ -421,12 +421,15 @@ export interface ThemeProfile {
   values: ThemeValues
 }
 export interface PluginSlot {
+  standard?: boolean
   id: string
   name: string
   contract: number
   fields?: ThemeField[]
 }
 export interface ThemePlugin extends PluginSlot {
+  theme?: string
+  target?: 'global' | 'slot'
   slot: string
   version: string
   digest: string
@@ -440,6 +443,8 @@ export interface PackageAbout {
   slots?: Record<string, { description?: string; desktop?: string; mobile?: string; docs?: string; plugins?: string }>
 }
 export interface PluginView {
+  published?: Record<string, boolean>
+  references?: Record<string, string[]>
   about?: Record<string, PackageAbout>
   generation: number
   slots: PluginSlot[] | null
@@ -450,6 +455,7 @@ export interface PluginView {
   }
 }
 export interface PluginEdit {
+  action?: 'remove' | 'disableAll'
   generation: number
   digest: string
   plugin: string

@@ -1394,6 +1394,18 @@
       "fr": {"text":"Emplacement ou extension déjà utilisé","sourceRevision":"542f8c58f3f6757eafb06273c858ea593876812d2071be37fb3d2f2cc305ee60","reviewed":true}
     }
   },
+  "pluginContext": {
+    "source": "查看主题兼容性",
+    "context": "插件管理页",
+    "translations": {
+      "en": {"text":"Check theme compatibility","sourceRevision":"d8360281012bdf1fc68b8df8c6d8937ffdd86e14157952d4839ec54346ce985b","reviewed":true},
+      "ja": {"text":"テーマの互換性を確認","sourceRevision":"d8360281012bdf1fc68b8df8c6d8937ffdd86e14157952d4839ec54346ce985b","reviewed":true},
+      "it": {"text":"Verifica compatibilità del tema","sourceRevision":"d8360281012bdf1fc68b8df8c6d8937ffdd86e14157952d4839ec54346ce985b","reviewed":true},
+      "ru": {"text":"Проверка совместимости темы","sourceRevision":"d8360281012bdf1fc68b8df8c6d8937ffdd86e14157952d4839ec54346ce985b","reviewed":true},
+      "ko": {"text":"테마 호환성 확인","sourceRevision":"d8360281012bdf1fc68b8df8c6d8937ffdd86e14157952d4839ec54346ce985b","reviewed":true},
+      "fr": {"text":"Vérifier la compatibilité du thème","sourceRevision":"d8360281012bdf1fc68b8df8c6d8937ffdd86e14157952d4839ec54346ce985b","reviewed":true}
+    }
+  },
   "pluginContract": {
     "source": "插件点协议版本不匹配",
     "context": "主题设置",
@@ -1404,6 +1416,18 @@
       "ru": {"text":"Версия контракта не совпадает","sourceRevision":"b5a56bb613280d993487bff4bdc45ff6b3e33b5d132e632ccffc847be52bfde5","reviewed":true},
       "ko": {"text":"슬롯 규약 버전 불일치","sourceRevision":"b5a56bb613280d993487bff4bdc45ff6b3e33b5d132e632ccffc847be52bfde5","reviewed":true},
       "fr": {"text":"Version du contrat incompatible","sourceRevision":"b5a56bb613280d993487bff4bdc45ff6b3e33b5d132e632ccffc847be52bfde5","reviewed":true}
+    }
+  },
+  "pluginDisableAll": {
+    "source": "停用此版本",
+    "context": "插件管理页",
+    "translations": {
+      "en": {"text":"Disable this version","sourceRevision":"1e34ded32bd1447ce23fbcd602d2dbf9fcaee0b4f62d5eff83387c206ad18286","reviewed":true},
+      "ja": {"text":"このバージョンを無効化","sourceRevision":"1e34ded32bd1447ce23fbcd602d2dbf9fcaee0b4f62d5eff83387c206ad18286","reviewed":true},
+      "it": {"text":"Disattiva questa versione","sourceRevision":"1e34ded32bd1447ce23fbcd602d2dbf9fcaee0b4f62d5eff83387c206ad18286","reviewed":true},
+      "ru": {"text":"Отключить эту версию","sourceRevision":"1e34ded32bd1447ce23fbcd602d2dbf9fcaee0b4f62d5eff83387c206ad18286","reviewed":true},
+      "ko": {"text":"이 버전 비활성화","sourceRevision":"1e34ded32bd1447ce23fbcd602d2dbf9fcaee0b4f62d5eff83387c206ad18286","reviewed":true},
+      "fr": {"text":"Désactiver cette version","sourceRevision":"1e34ded32bd1447ce23fbcd602d2dbf9fcaee0b4f62d5eff83387c206ad18286","reviewed":true}
     }
   },
   "pluginEmpty": {
@@ -1440,6 +1464,30 @@
       "ru": {"text":"Включено","sourceRevision":"caddca63dafed3fdd170c26a590682a6e3240813292289b15c4c24f4e9ec4d3b","reviewed":true},
       "ko": {"text":"활성화됨","sourceRevision":"caddca63dafed3fdd170c26a590682a6e3240813292289b15c4c24f4e9ec4d3b","reviewed":true},
       "fr": {"text":"Activé","sourceRevision":"caddca63dafed3fdd170c26a590682a6e3240813292289b15c4c24f4e9ec4d3b","reviewed":true}
+    }
+  },
+  "pluginGlobal": {
+    "source": "全局",
+    "context": "插件管理页",
+    "translations": {
+      "en": {"text":"Global","sourceRevision":"2706c9834fa48859d70c687f80daf03b8d73a42a07c810b4fe123f0b275da61d","reviewed":true},
+      "ja": {"text":"グローバル","sourceRevision":"2706c9834fa48859d70c687f80daf03b8d73a42a07c810b4fe123f0b275da61d","reviewed":true},
+      "it": {"text":"Globale","sourceRevision":"2706c9834fa48859d70c687f80daf03b8d73a42a07c810b4fe123f0b275da61d","reviewed":true},
+      "ru": {"text":"Глобальный","sourceRevision":"2706c9834fa48859d70c687f80daf03b8d73a42a07c810b4fe123f0b275da61d","reviewed":true},
+      "ko": {"text":"전역","sourceRevision":"2706c9834fa48859d70c687f80daf03b8d73a42a07c810b4fe123f0b275da61d","reviewed":true},
+      "fr": {"text":"Global","sourceRevision":"2706c9834fa48859d70c687f80daf03b8d73a42a07c810b4fe123f0b275da61d","reviewed":true}
+    }
+  },
+  "pluginInUse": {
+    "source": "请先停用此版本。以下位置仍在使用：",
+    "context": "插件管理页",
+    "translations": {
+      "en": {"text":"Disable this version first. Enabled in:","sourceRevision":"1df427984418c5bf79ffe6edc4074d7ed614c323f326e19cf9e3cbb1c8438092","reviewed":true},
+      "ja": {"text":"先にこのバージョンを無効にしてください。使用先：","sourceRevision":"1df427984418c5bf79ffe6edc4074d7ed614c323f326e19cf9e3cbb1c8438092","reviewed":true},
+      "it": {"text":"Prima disattiva questa versione. Attiva in:","sourceRevision":"1df427984418c5bf79ffe6edc4074d7ed614c323f326e19cf9e3cbb1c8438092","reviewed":true},
+      "ru": {"text":"Сначала отключите эту версию. Используется в:","sourceRevision":"1df427984418c5bf79ffe6edc4074d7ed614c323f326e19cf9e3cbb1c8438092","reviewed":true},
+      "ko": {"text":"먼저 이 버전을 비활성화하세요. 사용 위치:","sourceRevision":"1df427984418c5bf79ffe6edc4074d7ed614c323f326e19cf9e3cbb1c8438092","reviewed":true},
+      "fr": {"text":"Désactivez d’abord cette version. Utilisée dans :","sourceRevision":"1df427984418c5bf79ffe6edc4074d7ed614c323f326e19cf9e3cbb1c8438092","reviewed":true}
     }
   },
   "pluginInactive": {
@@ -1502,6 +1550,18 @@
       "fr": {"text":"Aucune extension installée.","sourceRevision":"6e2021c846447ffd80aafcead8876f4f639069bddbec971f35577d9c2c7e9454","reviewed":true}
     }
   },
+  "pluginPaused": {
+    "source": "已暂停",
+    "context": "插件管理页",
+    "translations": {
+      "en": {"text":"Paused","sourceRevision":"abfddf8e79c49fcfcad3a746f4f007f2f703a9422967ca1abffd26638cfa45b0","reviewed":true},
+      "ja": {"text":"一時停止","sourceRevision":"abfddf8e79c49fcfcad3a746f4f007f2f703a9422967ca1abffd26638cfa45b0","reviewed":true},
+      "it": {"text":"In pausa","sourceRevision":"abfddf8e79c49fcfcad3a746f4f007f2f703a9422967ca1abffd26638cfa45b0","reviewed":true},
+      "ru": {"text":"Приостановлено","sourceRevision":"abfddf8e79c49fcfcad3a746f4f007f2f703a9422967ca1abffd26638cfa45b0","reviewed":true},
+      "ko": {"text":"일시 중지","sourceRevision":"abfddf8e79c49fcfcad3a746f4f007f2f703a9422967ca1abffd26638cfa45b0","reviewed":true},
+      "fr": {"text":"En pause","sourceRevision":"abfddf8e79c49fcfcad3a746f4f007f2f703a9422967ca1abffd26638cfa45b0","reviewed":true}
+    }
+  },
   "pluginPending": {
     "source": "待处理",
     "context": "主题设置",
@@ -1512,6 +1572,30 @@
       "ru": {"text":"Ожидают","sourceRevision":"ea83587509c8d4f1c00c87d71b02b849db4a33cd187efb2a653365fe2d1d9257","reviewed":true},
       "ko": {"text":"대기 중","sourceRevision":"ea83587509c8d4f1c00c87d71b02b849db4a33cd187efb2a653365fe2d1d9257","reviewed":true},
       "fr": {"text":"En attente","sourceRevision":"ea83587509c8d4f1c00c87d71b02b849db4a33cd187efb2a653365fe2d1d9257","reviewed":true}
+    }
+  },
+  "pluginPortable": {
+    "source": "标准扩展点",
+    "context": "插件管理页",
+    "translations": {
+      "en": {"text":"Standard slot","sourceRevision":"84aa47f551718065da2232dc418565d161d16b2f03adc0698ab4bd75e2ac12b5","reviewed":true},
+      "ja": {"text":"標準スロット","sourceRevision":"84aa47f551718065da2232dc418565d161d16b2f03adc0698ab4bd75e2ac12b5","reviewed":true},
+      "it": {"text":"Slot standard","sourceRevision":"84aa47f551718065da2232dc418565d161d16b2f03adc0698ab4bd75e2ac12b5","reviewed":true},
+      "ru": {"text":"Стандартный слот","sourceRevision":"84aa47f551718065da2232dc418565d161d16b2f03adc0698ab4bd75e2ac12b5","reviewed":true},
+      "ko": {"text":"표준 슬롯","sourceRevision":"84aa47f551718065da2232dc418565d161d16b2f03adc0698ab4bd75e2ac12b5","reviewed":true},
+      "fr": {"text":"Emplacement standard","sourceRevision":"84aa47f551718065da2232dc418565d161d16b2f03adc0698ab4bd75e2ac12b5","reviewed":true}
+    }
+  },
+  "pluginRemoveHint": {
+    "source": "将删除此版本的安装记录及所有主题下的插件配置。其他版本和位置设置不受影响。",
+    "context": "插件管理页",
+    "translations": {
+      "en": {"text":"This removes this version and its settings across all themes. Other versions and slot settings are kept.","sourceRevision":"b67dedd724b71e17778a0e61eb6bddde60a45c25bc82d370a5b3977b93b26892","reviewed":true},
+      "ja": {"text":"このバージョンと全テーマでの設定を削除します。他のバージョンとスロット設定は保持されます。","sourceRevision":"b67dedd724b71e17778a0e61eb6bddde60a45c25bc82d370a5b3977b93b26892","reviewed":true},
+      "it": {"text":"Rimuove questa versione e le sue impostazioni in tutti i temi. Conserva le altre versioni e le impostazioni degli slot.","sourceRevision":"b67dedd724b71e17778a0e61eb6bddde60a45c25bc82d370a5b3977b93b26892","reviewed":true},
+      "ru": {"text":"Эта версия и её настройки во всех темах будут удалены. Остальные версии и настройки слотов сохранятся.","sourceRevision":"b67dedd724b71e17778a0e61eb6bddde60a45c25bc82d370a5b3977b93b26892","reviewed":true},
+      "ko": {"text":"모든 테마에서 이 버전과 설정을 삭제합니다. 다른 버전과 슬롯 설정은 유지됩니다.","sourceRevision":"b67dedd724b71e17778a0e61eb6bddde60a45c25bc82d370a5b3977b93b26892","reviewed":true},
+      "fr": {"text":"Cette version et ses réglages seront supprimés pour tous les thèmes. Les autres versions et les paramètres des emplacements seront conservés.","sourceRevision":"b67dedd724b71e17778a0e61eb6bddde60a45c25bc82d370a5b3977b93b26892","reviewed":true}
     }
   },
   "pluginShared": {
@@ -1551,15 +1635,15 @@
     }
   },
   "pluginStage": {
-    "source": "插件使用主站权限运行。请只安装可信来源的插件。",
-    "context": "主题插件安装提示",
+    "source": "仅安装可信的插件。安装后需手动启用。",
+    "context": "插件管理页",
     "translations": {
-      "en": {"text":"Plugins run with site privileges. Install only trusted plugins.","sourceRevision":"fa5bff7c1023ed4a10d891c8b76ec5d3318d48e90d7878726676d08cf55b828e","reviewed":true},
-      "ja": {"text":"プラグインはサイトの権限で実行されます。信頼できるものだけをインストールしてください。","sourceRevision":"fa5bff7c1023ed4a10d891c8b76ec5d3318d48e90d7878726676d08cf55b828e","reviewed":true},
-      "it": {"text":"I plugin operano con i privilegi del sito. Installa solo plugin affidabili.","sourceRevision":"fa5bff7c1023ed4a10d891c8b76ec5d3318d48e90d7878726676d08cf55b828e","reviewed":true},
-      "ru": {"text":"Плагины работают с правами сайта. Устанавливайте только проверенные плагины.","sourceRevision":"fa5bff7c1023ed4a10d891c8b76ec5d3318d48e90d7878726676d08cf55b828e","reviewed":true},
-      "ko": {"text":"플러그인은 사이트 권한으로 실행됩니다. 신뢰할 수 있는 플러그인만 설치하세요.","sourceRevision":"fa5bff7c1023ed4a10d891c8b76ec5d3318d48e90d7878726676d08cf55b828e","reviewed":true},
-      "fr": {"text":"Les extensions utilisent les droits du site. Installez uniquement des extensions fiables.","sourceRevision":"fa5bff7c1023ed4a10d891c8b76ec5d3318d48e90d7878726676d08cf55b828e","reviewed":true}
+      "en": {"text":"Install trusted plugins only. Enable them separately.","sourceRevision":"c2e5acb39254d3710833457d3e02ee74e6010e5920d9702964196ebe5470b7f5","reviewed":true},
+      "ja": {"text":"信頼できるプラグインのみをインストールし、手動で有効にしてください。","sourceRevision":"c2e5acb39254d3710833457d3e02ee74e6010e5920d9702964196ebe5470b7f5","reviewed":true},
+      "it": {"text":"Installa solo plugin affidabili e attivali manualmente.","sourceRevision":"c2e5acb39254d3710833457d3e02ee74e6010e5920d9702964196ebe5470b7f5","reviewed":true},
+      "ru": {"text":"Устанавливайте только проверенные плагины. Включите их вручную.","sourceRevision":"c2e5acb39254d3710833457d3e02ee74e6010e5920d9702964196ebe5470b7f5","reviewed":true},
+      "ko": {"text":"신뢰하는 플러그인만 설치하고 수동으로 활성화하세요.","sourceRevision":"c2e5acb39254d3710833457d3e02ee74e6010e5920d9702964196ebe5470b7f5","reviewed":true},
+      "fr": {"text":"Installez uniquement des plugins de confiance. Activez-les manuellement.","sourceRevision":"c2e5acb39254d3710833457d3e02ee74e6010e5920d9702964196ebe5470b7f5","reviewed":true}
     }
   },
   "pluginStaged": {
@@ -1584,6 +1668,18 @@
       "ru": {"text":"Тема не совпадает","sourceRevision":"fd4043887cf662c6835e6e023d04808d42839a3ef8e5475909ac75cd800e20e8","reviewed":true},
       "ko": {"text":"테마 불일치","sourceRevision":"fd4043887cf662c6835e6e023d04808d42839a3ef8e5475909ac75cd800e20e8","reviewed":true},
       "fr": {"text":"Thème incompatible","sourceRevision":"fd4043887cf662c6835e6e023d04808d42839a3ef8e5475909ac75cd800e20e8","reviewed":true}
+    }
+  },
+  "pluginUninstall": {
+    "source": "卸载插件",
+    "context": "插件管理页",
+    "translations": {
+      "en": {"text":"Uninstall plugin","sourceRevision":"d86295da05d6a0a3afda9ee20a1f265bcfbec8d2bc1c7b5cc3ef8f6715d148a0","reviewed":true},
+      "ja": {"text":"プラグインを削除","sourceRevision":"d86295da05d6a0a3afda9ee20a1f265bcfbec8d2bc1c7b5cc3ef8f6715d148a0","reviewed":true},
+      "it": {"text":"Disinstalla plugin","sourceRevision":"d86295da05d6a0a3afda9ee20a1f265bcfbec8d2bc1c7b5cc3ef8f6715d148a0","reviewed":true},
+      "ru": {"text":"Удалить плагин","sourceRevision":"d86295da05d6a0a3afda9ee20a1f265bcfbec8d2bc1c7b5cc3ef8f6715d148a0","reviewed":true},
+      "ko": {"text":"플러그인 제거","sourceRevision":"d86295da05d6a0a3afda9ee20a1f265bcfbec8d2bc1c7b5cc3ef8f6715d148a0","reviewed":true},
+      "fr": {"text":"Désinstaller le plugin","sourceRevision":"d86295da05d6a0a3afda9ee20a1f265bcfbec8d2bc1c7b5cc3ef8f6715d148a0","reviewed":true}
     }
   },
   "plugins": {

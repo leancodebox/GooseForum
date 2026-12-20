@@ -85,35 +85,32 @@ func (m *Manager) Inspect(kind, target string, data []byte) (Inspection, error) 
 			return out, err
 		}
 		out.Name, out.ID, out.Version = p.Name, p.ID, p.Version
-		out.Theme, out.Contract, out.Slots = p.Theme, p.Contract, []string{p.Slot}
-		b, err := m.open(s.Catalog, target)
-		if err != nil || b == nil || b.InvalidSlots {
-			return out, ErrInvalid
+		out.Theme, out.Contract = p.Theme, p.Contract
+		if p.Slot != "" {
+			out.Slots = []string{p.Slot}
 		}
-		if b.ID != p.Theme {
-			out.Block = "pluginTheme"
-			return out, nil
-		}
-		var store pluginStore
-		view, err := store.load(b, s.Generation)
+		d, err := loadDirectory(s.Generation)
 		if err != nil {
 			return out, err
 		}
-		if err = store.install(b, p); errors.Is(err, themecatalog.ErrConflict) {
+		store := d.store(p.directory())
+		n := len(store.Packages)
+		if err = store.install(p.directory(), p); errors.Is(err, themecatalog.ErrConflict) {
 			out.Block = "pkgConflict"
 		} else if err != nil {
 			return out, err
-		} else if len(view.Packages) == len(store.Packages) {
+		} else if n == len(store.Packages) {
 			out.Block = "pkgInstalled"
 		}
-		out.Warning = "pluginSlot"
-		for _, slot := range b.Slots {
-			if slot.ID == p.Slot {
-				out.Warning = ""
-				if slot.Contract != p.Contract {
-					out.Warning = "pluginContract"
-				}
-			}
+		if target == "" {
+			target = s.Active
+		}
+		b, err := m.pluginHost(s.Catalog, target)
+		if err != nil {
+			return out, err
+		}
+		if !p.compatible(b) {
+			out.Warning = "pluginSlot"
 		}
 	}
 	return out, nil

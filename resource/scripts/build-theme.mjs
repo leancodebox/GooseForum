@@ -19,7 +19,7 @@ const theme = {
   styles: [stylesheet, ...(entry.css ?? [])],
   useSiteColors: true,
   fields: [{ key: 'footerNote', type: 'text', label: '侧栏页脚附言', maxLength: 100 }],
-  slots: [{ id: 'sidebar', name: '侧栏', contract: 1, fields: [
+  slots: [{ id: 'sidebar', standard: true, name: '侧栏', contract: 1, fields: [
     { key: 'compact', type: 'switch', label: '紧凑布局', default: false },
   ] }],
 }

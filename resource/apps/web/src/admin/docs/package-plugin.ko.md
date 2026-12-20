@@ -1,6 +1,6 @@
 ### 슬롯에 맞는 플러그인 만들기
 
-ZIP 루트에 `plugin.json`을, `assets/`에 스크립트를 넣으세요. 내장 테마에는 슬롯이 없습니다. 선택한 슬롯이 없으면 외부 예제 테마의 사이드바를 사용합니다.
+ZIP 루트에 `plugin.json`을, `assets/`에 스크립트를 넣으세요. 아래는 테마 전용 예제입니다. 전역 플러그인은 `format: 2`, `target: "global"`을 사용하며 `theme`, `slot`, `contract`를 생략합니다. 내장 테마가 지원하는 표준 사이드바는 `theme` 없이 `format: 2`, `target: "slot"`, `slot: "sidebar"`, `contract: 1`을 사용합니다.
 
 #### plugin.json
 

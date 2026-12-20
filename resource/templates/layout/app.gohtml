@@ -42,10 +42,15 @@
 <body class="bg-base-200 text-base-content antialiased">
     {{template "partials/site_splash.gohtml" .}}
     {{with .Bundle}}
+    <script id="goose-site-bundle" type="application/json">{"id":{{.ID}},"version":{{.Version}},"revision":{{.Revision}},"settings":{{if .Settings}}{{.Settings}}{{else}}{}{{end}},"slots":{{if .PublishedSlots}}{{.PublishedSlots}}{{else}}{}{{end}}}</script>
+    {{if .PublishedSlots}}<script type="module" src="/static/js/site-plugins.js"></script>{{end}}
+    {{end}}
+    {{if and .Bundle .Bundle.Entry}}
+    {{with .Bundle}}
     {{$prefix := .Prefix}}
     {{range $index, $style := .Styles}}<link {{if eq $index 0}}id="goose-layout-style"{{end}} rel="stylesheet" href="{{$prefix}}{{$style}}" crossorigin>{{end}}
-    <script id="goose-site-bundle" type="application/json">{"id":{{.ID}},"version":{{.Version}},"revision":{{.Revision}},"settings":{{if .Settings}}{{.Settings}}{{else}}{}{{end}},"slots":{{if .PublishedSlots}}{{.PublishedSlots}}{{else}}{}{{end}}}</script>
     <script type="module" src="{{.Prefix}}{{.Entry}}"></script>
+    {{end}}
     {{else}}
     <link id="goose-layout-style"{{with LayoutStylesheet "src/site/entry.tsx"}} rel="stylesheet" href="{{.}}" crossorigin{{end}}>
     {{ResourceEntry "src/site/entry.tsx"}}

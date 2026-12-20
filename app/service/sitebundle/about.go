@@ -156,11 +156,23 @@ func (m *Manager) AdminCatalog(c Catalog) AdminCatalog {
 
 type AdminPluginView struct {
 	PluginView
-	About map[string]*About `json:"about,omitempty"`
+	Published map[string]bool   `json:"published"`
+	About     map[string]*About `json:"about,omitempty"`
 }
 
 func (m *Manager) AdminPlugins(digest string, v PluginView) AdminPluginView {
-	out := AdminPluginView{PluginView: v, About: map[string]*About{}}
+	out := AdminPluginView{PluginView: v, About: map[string]*About{}, Published: map[string]bool{}}
+	// The theme being inspected need not be the one serving requests.
+	if current := m.Current(); current != nil && len(current.PublishedSlots) != 0 {
+		var slots map[string]publishedSlot
+		if json.Unmarshal(current.PublishedSlots, &slots) == nil {
+			for _, slot := range slots {
+				for _, plugin := range slot.Plugins {
+					out.Published[plugin.Digest] = true
+				}
+			}
+		}
+	}
 	if a := m.about(digest); a != nil {
 		out.About[digest] = a
 	}

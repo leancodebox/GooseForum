@@ -15,7 +15,7 @@ import (
 
 func TestActivateBuiltinFromFallback(t *testing.T) {
 	db := dbconnect.Connect()
-	if err := db.AutoMigrate(&themecatalog.Entity{}, &themecatalog.Profile{}); err != nil {
+	if err := db.AutoMigrate(&themecatalog.Entity{}, &themecatalog.Profile{}, &themecatalog.Plugins{}); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { db.Delete(&themecatalog.Entity{}, 1) })

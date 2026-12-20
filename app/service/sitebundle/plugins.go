@@ -16,6 +16,7 @@ type Slot struct {
 	ID       string  `json:"id"`
 	Name     string  `json:"name"`
 	Contract int     `json:"contract"`
+	Standard bool    `json:"standard,omitempty"`
 	Multiple bool    `json:"multiple,omitempty"`
 	Fields   []Field `json:"fields,omitempty"`
 }
@@ -39,6 +40,7 @@ func parseSlots(data []byte) ([]Slot, bool) {
 }
 
 type PluginManifest struct {
+	Target   string   `json:"target,omitempty"`
 	Format   int      `json:"format"`
 	ID       string   `json:"id"`
 	Name     string   `json:"name"`
@@ -50,6 +52,25 @@ type PluginManifest struct {
 	Styles   []string `json:"styles,omitempty"`
 	Fields   []Field  `json:"fields,omitempty"`
 }
+
+func (p PluginManifest) validTarget() bool {
+	switch p.Format {
+	case 1:
+		return p.Target == "" && idPattern.MatchString(p.Theme) && idPattern.MatchString(p.Slot) && p.Contract > 0
+	case 2:
+		if p.Theme != "" {
+			return false
+		}
+		switch p.Target {
+		case "global":
+			return p.Slot == "" && p.Contract == 0
+		case "slot":
+			return p.Slot == "sidebar" && p.Contract == 1
+		}
+	}
+	return false
+}
+
 type Plugin struct {
 	PluginManifest
 	Digest string `json:"digest"`
@@ -71,8 +92,8 @@ func readPlugin(dir, digest string) (Plugin, error) {
 	var p Plugin
 	budget := 64
 	if err != nil || jsonv2.Unmarshal(raw, &p.PluginManifest, jsonv2.RejectUnknownMembers(true)) != nil ||
-		p.Format != 1 || !idPattern.MatchString(p.ID) || !versionPattern.MatchString(p.Version) || strings.TrimSpace(p.Name) == "" ||
-		!idPattern.MatchString(p.Theme) || !idPattern.MatchString(p.Slot) || p.Contract < 1 || !validFields(p.Fields, &budget, false) {
+		!p.validTarget() || !idPattern.MatchString(p.ID) || !versionPattern.MatchString(p.Version) || strings.TrimSpace(p.Name) == "" ||
+		!validFields(p.Fields, &budget, false) {
 		return Plugin{}, ErrInvalid
 	}
 	valid := func(name string) bool {
@@ -107,12 +128,14 @@ type pluginStore struct {
 	Configs  map[string]PluginConfig `json:"configs"`
 }
 type PluginView struct {
-	Generation uint64       `json:"generation"`
-	Slots      []Slot       `json:"slots"`
-	Packages   []Plugin     `json:"packages"`
-	Config     PluginConfig `json:"config"`
+	References map[string][]string `json:"references,omitempty"`
+	Generation uint64              `json:"generation"`
+	Slots      []Slot              `json:"slots"`
+	Packages   []Plugin            `json:"packages"`
+	Config     PluginConfig        `json:"config"`
 }
 type PluginEdit struct {
+	Action     string  `json:"action,omitempty"`
 	Generation *uint64 `json:"generation"`
 	Digest     string  `json:"digest"`
 	Plugin     string  `json:"plugin"`
@@ -121,28 +144,8 @@ type PluginEdit struct {
 	SlotValues Values  `json:"slotValues"`
 }
 
-func (s *pluginStore) load(b *Bundle, generation uint64) (PluginView, error) {
-	data, err := themecatalog.PluginData(b.ID)
-	if err != nil {
-		return PluginView{}, err
-	}
-	if err = json.Unmarshal([]byte(data), s); err != nil {
-		return PluginView{}, err
-	}
-	if s.Configs == nil {
-		s.Configs = map[string]PluginConfig{}
-	}
-	if _, ok := s.Configs[b.Digest]; !ok {
-		s.Configs[b.Digest] = PluginConfig{map[string]Values{}, map[string]Binding{}}
-	}
-	if err := checkGeneration(generation); err != nil {
-		return PluginView{}, err
-	}
-	return PluginView{generation, b.Slots, s.Packages, s.Configs[b.Digest]}, nil
-}
-
-func (s *pluginStore) install(b *Bundle, p Plugin) error {
-	if p.Theme != b.ID {
+func (s *pluginStore) install(owner string, p Plugin) error {
+	if p.directory() != owner {
 		return &FieldError{"theme", "pluginTheme"}
 	}
 	for _, old := range s.Packages {
@@ -199,19 +202,6 @@ func (s *pluginStore) edit(b *Bundle, e PluginEdit) error {
 	return nil
 }
 
-func (m *Manager) Plugins(e PluginEdit) (PluginView, error) {
-	s := m.live.Load()
-	if e.Digest == Builtin {
-		return PluginView{Generation: s.Generation}, nil
-	}
-	b, err := m.open(s.Catalog, e.Digest)
-	if err != nil || b.InvalidSlots {
-		return PluginView{}, ErrInvalid
-	}
-	var store pluginStore
-	return store.load(b, s.Generation)
-}
-
 func ChangePlugin(ctx context.Context, user uint64, e PluginEdit, archive []byte, ready ReleaseReady) (PluginView, error) {
 	var p Plugin
 	if archive != nil {
@@ -235,25 +225,66 @@ func (m *Manager) commitPlugin(ctx context.Context, user uint64, e PluginEdit, p
 	if e.Generation == nil || *e.Generation != next.Generation {
 		return PluginView{}, themecatalog.ErrConflict
 	}
-	b, err := m.open(next.Catalog, e.Digest)
-	if err != nil || b == nil || b.InvalidSlots {
-		return PluginView{}, ErrInvalid
+	if e.Digest == "" {
+		e.Digest = next.Active
 	}
-	var store pluginStore
-	view, err := store.load(b, next.Generation)
+	b, err := m.pluginHost(next.Catalog, e.Digest)
 	if err != nil {
 		return PluginView{}, err
 	}
-	if archive != nil {
-		if err = store.install(b, p); err != nil {
+	d, err := loadDirectory(next.Generation)
+	if err != nil {
+		return PluginView{}, err
+	}
+	view := d.view(b, next.Generation)
+	if archive == nil {
+		i := slices.IndexFunc(view.Packages, func(item Plugin) bool { return item.Digest == e.Plugin })
+		if i < 0 {
+			return PluginView{}, ErrInvalid
+		}
+		p = view.Packages[i]
+	}
+	store := d.store(p.directory())
+	publish := false
+	switch {
+	case archive != nil:
+		n := len(store.Packages)
+		if err = store.install(p.directory(), p); err != nil {
 			return PluginView{}, err
 		}
-		if len(view.Packages) == len(store.Packages) {
+		if n == len(store.Packages) {
 			return view, nil
 		}
-		view.Packages = store.Packages
-	} else if err = store.edit(b, e); err != nil {
-		return PluginView{}, err
+	case e.Action == "remove":
+		if err = store.remove(p); err != nil {
+			return PluginView{}, err
+		}
+		_, publish = store.Configs[next.Active]
+	case e.Action == "disableAll":
+		for digest, c := range store.Configs {
+			binding := c.Bindings[p.Digest]
+			if binding.Enabled {
+				binding.Enabled = false
+				c.Bindings[p.Digest] = binding
+				publish = publish || digest == sitePlugins || digest == next.Active
+			}
+		}
+	case e.Action != "":
+		return PluginView{}, ErrInvalid
+	case p.Format == 2:
+		if err = store.editSite(p, e); err != nil {
+			return PluginView{}, err
+		}
+		publish = true
+	default:
+		if b.ID != p.Theme || b.InvalidSlots {
+			return PluginView{}, ErrInvalid
+		}
+		store.config(b.Digest)
+		if err = store.edit(b, e); err != nil {
+			return PluginView{}, err
+		}
+		publish = e.Digest == next.Active
 	}
 	data, err := json.Marshal(store)
 	if err != nil || len(data) > 4<<20 {
@@ -267,18 +298,16 @@ func (m *Manager) commitPlugin(ctx context.Context, user uint64, e PluginEdit, p
 			return PluginView{}, err
 		}
 	}
-	u := themecatalog.Update{Plugins: &themecatalog.Plugins{Theme: b.ID, Data: string(data)}}
-	if archive == nil && next.Active == e.Digest {
+	u := themecatalog.Update{Plugins: &themecatalog.Plugins{Theme: p.directory(), Data: string(data)}}
+	if publish {
 		if next.Fallback {
-			// The published snapshot is intact. Allow disabling the missing asset;
-			// publish still checks every plugin left in the candidate release.
 			if next.status.Error != "activePlugin" || e.Enabled || !slices.Contains(next.status.Missing, e.Plugin) {
 				return PluginView{}, ErrPluginPending
 			}
 			next.Fallback = false
 			next.status.Error = "plugins"
 		}
-		if err = next.publish(m, "plugins", e.Digest, nil, &u, ready); err != nil {
+		if err = next.publish(m, "plugins", next.Active, nil, &u, ready); err != nil {
 			return PluginView{}, err
 		}
 	}
@@ -286,6 +315,5 @@ func (m *Manager) commitPlugin(ctx context.Context, user uint64, e PluginEdit, p
 	if err = m.persist(&next, *e.Generation, u); err != nil {
 		return PluginView{}, err
 	}
-	view.Generation = next.Generation
-	return view, nil
+	return d.view(b, next.Generation), nil
 }
