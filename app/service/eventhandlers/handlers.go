@@ -39,8 +39,7 @@ func Handlers() []cqrs.EventHandler {
 		cqrs.NewEventHandler("BadgeFollowHandler", handleBadgeFollow),
 
 		// HTTP 事件通知
-		cqrs.NewEventHandler("IndexNowPublished", handleIndexNowPublished),
-		cqrs.NewEventHandler("IndexNowUpdated", handleIndexNowUpdated),
+		cqrs.NewEventHandler("IndexNowRequested", handleIndexNowRequested),
 		cqrs.NewEventHandler("HttpNotifyTopicPublishedHandler", handleHttpNotifyTopicPublished),
 		cqrs.NewEventHandler("HttpNotifyTopicUpdatedHandler", handleHttpNotifyTopicUpdated),
 		cqrs.NewEventHandler("HttpNotifyCommentCreatedHandler", handleHttpNotifyCommentCreated),

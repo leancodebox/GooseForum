@@ -41,16 +41,18 @@ var (
 	changed = errors.New("aiChanged")
 )
 
-func read() (Config, string, error) {
+var read = hotdataserve.PageConfigReader(decodeConfig)
+
+func decodeConfig(get func(string) (string, bool)) (Config, string, error) {
 	c := Config{Method: Local, MinLength: 500, TargetLength: 150, MaxInput: 8000, Prompt: defaultSummaryPrompt}
-	if raw, ok := hotdataserve.RawPageConfig(pageConfig.TopicSummarySettings); ok {
+	if raw, ok := get(pageConfig.TopicSummarySettings); ok {
 		if json.Unmarshal([]byte(raw), &c) != nil {
 			return Config{}, "", invalid
 		}
 		return c, raw, nil
 	}
 	// Read the original embedded configuration until the first independent save.
-	if raw, ok := hotdataserve.RawPageConfig(pageConfig.AISettings); ok {
+	if raw, ok := get(pageConfig.AISettings); ok {
 		var old struct {
 			Summary *struct {
 				Config
@@ -70,6 +72,10 @@ func read() (Config, string, error) {
 
 func Settings() (Config, error) {
 	c, _, err := read()
+	if c.Model != nil {
+		ref := *c.Model
+		c.Model = &ref
+	}
 	c.DefaultPrompt = defaultSummaryPrompt
 	c.HasToken, c.Token = c.Token != "", ""
 	return c, err
@@ -166,9 +172,8 @@ func CurrentVersion() Version {
 	case External:
 		return Version{Summary: c.Revision}
 	case Model:
-		ai, e := aiservice.Settings()
-		if e == nil && ai.Enabled && ai.ModelEnabled(c.Model) {
-			return Version{Summary: c.Revision, AI: ai.Revision}
+		if revision := aiservice.ModelRevision(c.Model); revision != 0 {
+			return Version{Summary: c.Revision, AI: revision}
 		}
 	}
 	return Version{}

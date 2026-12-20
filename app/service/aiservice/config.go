@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
@@ -29,6 +30,7 @@ type ModelRef struct {
 	ModelID    string `json:"modelId"`
 }
 type Provider struct {
+	revision    uint64
 	ID          string  `json:"id"`
 	Name        string  `json:"name"`
 	Enabled     bool    `json:"enabled"`
@@ -67,26 +69,45 @@ var (
 	modelPattern = regexp.MustCompile("^[a-zA-Z0-9_][a-zA-Z0-9_.:/@+-]{0,199}$")
 )
 
-func read() (Config, string, error) {
-	raw, found := hotdataserve.RawPageConfig(pageConfig.AISettings)
+var read = hotdataserve.PageConfigReader(decodeConfig)
+
+func decodeConfig(get func(string) (string, bool)) (Config, string, error) {
+	raw, found := get(pageConfig.AISettings)
 	cfg := Config{Providers: []Provider{}}
 	if found && json.Unmarshal([]byte(raw), &cfg) != nil {
 		return Config{}, "", invalid
+	}
+	for i := range cfg.Providers {
+		cfg.Providers[i].revision = cfg.Revision
 	}
 	return cfg, raw, nil
 }
 
 func Settings() (Config, error) {
 	c, _, err := read()
-
+	if c.Default != nil {
+		ref := *c.Default
+		c.Default = &ref
+	}
+	c.Providers = slices.Clone(c.Providers)
 	for i := range c.Providers {
 		p := &c.Providers[i]
+		p.revision = 0
+		p.Models = slices.Clone(p.Models)
 		p.HasKey = p.APIKey != ""
 		p.APIKey = ""
 		p.Proxy.HasPassword = p.Proxy.Password != ""
 		p.Proxy.Password = ""
 	}
 	return c, err
+}
+
+func ModelRevision(ref *ModelRef) uint64 {
+	c, _, err := read()
+	if err != nil || !c.Enabled || !c.ModelEnabled(ref) {
+		return 0
+	}
+	return c.Revision
 }
 
 func validURL(raw string, proxy bool) bool {
@@ -155,6 +176,10 @@ func (c Config) prepare(p Provider) (Provider, error) {
 		p.APIKey = old.APIKey
 	}
 	p.ClearKey, p.HasKey, proxy.ClearPassword, proxy.HasPassword = false, false, false, false
+	p.revision = 0
+	if p.BaseURL == old.BaseURL && p.Protocol == old.Protocol && p.Proxy == old.Proxy && p.APIKey == old.APIKey {
+		p.revision = old.revision
+	}
 	if strings.ContainsAny(p.APIKey, "\r\n") || len(p.APIKey) > 4096 {
 		return p, invalid
 	}

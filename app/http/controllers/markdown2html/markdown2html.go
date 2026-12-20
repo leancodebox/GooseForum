@@ -91,6 +91,7 @@ func PostMarkdownToHTML(markdown string) string {
 type ContentAnalysis struct {
 	RenderedHTML  string
 	Description   string
+	PlainText     string `json:"-"`
 	ImageURLs     []string
 	FirstImageURL string
 }
@@ -136,7 +137,8 @@ func analyzeDocument(source []byte, doc ast.Node, maxDescriptionLength int, rend
 		result.FirstImageURL = imageURLs[0]
 	}
 	if maxDescriptionLength > 0 {
-		result.Description = extractDescriptionFromDocument(source, doc, maxDescriptionLength)
+		result.PlainText = descriptionText(source, doc)
+		result.Description = truncateDescription(result.PlainText, maxDescriptionLength)
 	}
 	if render {
 		result.RenderedHTML = normalizePostHTML(renderMarkdown(source, doc))
@@ -303,10 +305,10 @@ func ExtractDescriptionVersion(content string, maxLength int, version uint8) str
 	} else {
 		source, doc = parseMarkdown(content)
 	}
-	return extractDescriptionFromDocument(source, doc, maxLength)
+	return truncateDescription(descriptionText(source, doc), maxLength)
 }
 
-func extractDescriptionFromDocument(source []byte, doc ast.Node, maxLength int) string {
+func descriptionText(source []byte, doc ast.Node) string {
 	var textParts []string
 	err := ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if entering {
@@ -327,7 +329,7 @@ func extractDescriptionFromDocument(source []byte, doc ast.Node, maxLength int) 
 	})
 
 	if err != nil {
-		return fallbackExtractDescription(string(source), maxLength)
+		return fallbackExtractDescription(string(source), len(source))
 	}
 
 	description := strings.Join(textParts, " ")
@@ -336,15 +338,16 @@ func extractDescriptionFromDocument(source []byte, doc ast.Node, maxLength int) 
 	for strings.Contains(description, "  ") {
 		description = strings.ReplaceAll(description, "  ", " ")
 	}
-	description = strings.TrimSpace(description)
+	return strings.TrimSpace(description)
+}
 
-	if utf8.RuneCountInString(description) > maxLength {
-		runes := []rune(description)
-		if len(runes) > maxLength {
-			description = string(runes[:maxLength]) + "..."
+func truncateDescription(description string, maxLength int) string {
+	for i := range description {
+		if maxLength == 0 {
+			return description[:i] + "..."
 		}
+		maxLength--
 	}
-
 	return description
 }
 

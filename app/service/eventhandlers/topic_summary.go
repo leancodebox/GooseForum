@@ -10,22 +10,21 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/accesscontrol"
 	"github.com/leancodebox/GooseForum/app/service/topicsummaryservice"
-	"github.com/leancodebox/GooseForum/app/service/userservice"
 )
 
 type TopicSummaryRequestedEvent struct {
 	Source   topics.ExcerptSource
-	AuthorID uint64
+	Text     string
 	Revision topicsummaryservice.Version
 }
 
-func requestTopicSummary(topic *topics.Entity, post *posts.Entity) {
+func requestTopicSummary(topic *topics.Entity, post *posts.Entity, text *string) {
 	if !topic.IsPublished() || (topic.ModerationStatus != "none" && topic.ModerationStatus != "approved") || post.ProcessStatus != 0 {
 		return
 	}
-	if revision := topicsummaryservice.CurrentVersion(); revision != (topicsummaryservice.Version{}) {
+	if revision, input := topicsummaryservice.PrepareText(text); revision != (topicsummaryservice.Version{}) {
 		eventbus.Publish(context.Background(), &TopicSummaryRequestedEvent{
-			AuthorID: topic.UserId,
+			Text:     input,
 			Revision: revision,
 			Source: topics.ExcerptSource{
 				TopicID: topic.Id, TopicVersion: topic.ModerationVersion,
@@ -44,11 +43,19 @@ func handleTopicSummaryRequested(ctx context.Context, event *TopicSummaryRequest
 	if err != nil || !guest.CanReadCategory(source.CategoryID) {
 		return nil
 	}
-	body, err := posts.GetExcerptBody(ctx, source)
-	if err != nil || body.Content == "" {
-		return err
+	var value string
+	if event.Text != "" {
+		if current, err := posts.ExcerptSourceCurrent(ctx, source); err != nil || !current {
+			return err
+		}
+		value, err = topicsummaryservice.GenerateText(ctx, event.Revision, event.Text)
+	} else {
+		body, readErr := posts.GetExcerptBody(ctx, source)
+		if readErr != nil || body.Content == "" {
+			return readErr
+		}
+		value, err = topicsummaryservice.Generate(ctx, event.Revision, body.Content, body.SourceVersion)
 	}
-	value, err := topicsummaryservice.Generate(ctx, event.Revision, body.Content, body.SourceVersion)
 	if err != nil {
 		// Keep the local excerpt. Do not retry a paid request via the event bus.
 		slog.Warn("topic summary unavailable", "topic", source.TopicID, "err", err)
@@ -63,8 +70,7 @@ func handleTopicSummaryRequested(ctx context.Context, event *TopicSummaryRequest
 		return nil
 	}
 	if updated {
-		hotdataserve.ClearTopicListCache()
-		userservice.InvalidateUserPublicProfileCache(event.AuthorID)
+		hotdataserve.ClearTopicListRows()
 	}
 	return nil
 }

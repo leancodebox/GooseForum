@@ -135,6 +135,10 @@ func TestTopicSummary(t *testing.T) {
 	event.Source.CategoryID = 42
 	check(db.Model(&topic).UpdateColumn("main_category_id", 42).Error)
 	run(1, "local")
+	event.Revision, event.Text = topicsummaryservice.PrepareText(&content)
+	if event.Text != string([]rune(content)[:6]) {
+		t.Fatal("unexpected prepared text", event.Text)
+	}
 	run(2, "模型 摘要")
 	check(db.Model(&topic).UpdateColumn("excerpt", "local").Error)
 	run(3, "local")

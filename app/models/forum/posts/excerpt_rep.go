@@ -23,10 +23,20 @@ func excerptFirstPost(ctx context.Context, source topics.ExcerptSource) *gorm.DB
 		Where(queryopt.In("moderation_status", []string{"none", "approved"}))
 }
 
+func excerptSource(ctx context.Context, source topics.ExcerptSource) *gorm.DB {
+	topic := topics.ExcerptTopicQuery(ctx, source).Select("id")
+	return excerptFirstPost(ctx, source).Where("topic_id IN (?)", topic)
+}
+
+func ExcerptSourceCurrent(ctx context.Context, source topics.ExcerptSource) (bool, error) {
+	var row struct{ Id uint64 }
+	result := excerptSource(ctx, source).Find(&row)
+	return result.RowsAffected > 0, result.Error
+}
+
 func GetExcerptBody(ctx context.Context, source topics.ExcerptSource) (ExcerptBody, error) {
 	var body ExcerptBody
-	topic := topics.ExcerptTopicQuery(ctx, source).Select("id")
-	err := excerptFirstPost(ctx, source).Where("topic_id IN (?)", topic).Find(&body).Error
+	err := excerptSource(ctx, source).Find(&body).Error
 	return body, err
 }
 

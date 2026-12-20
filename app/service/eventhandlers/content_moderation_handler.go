@@ -57,7 +57,8 @@ func reviewTopicContent(ctx context.Context, event *ContentReviewRequestedEvent)
 	// Pending is assigned only after an explicit publication request.
 	topic.Status = 1
 	originalContent := post.Content
-	if err := contentmoderationservice.ReviewTopic(ctx, &topic, &post); err != nil {
+	text, err := contentmoderationservice.ReviewTopicText(ctx, &topic, &post)
+	if err != nil {
 		return err
 	}
 	if err := topicservice.SaveTopicAndFirstPost(topicservice.FirstPostWrite{
@@ -68,7 +69,7 @@ func reviewTopicContent(ctx context.Context, event *ContentReviewRequestedEvent)
 	}
 	fileusageservice.ReplaceTopic(topic.Id, topic.UserId, post.Content, post.SourceVersion)
 	hotdataserve.ClearTopicWriteCaches(wasCounted != topic.IsPublished())
-	PublishTopicReviewResult(&topic, &post, firstPublication, event.KeepExcerpt && post.Content == originalContent)
+	PublishTopicReviewResult(&topic, &post, firstPublication, event.KeepExcerpt && post.Content == originalContent, &text)
 	return nil
 }
 
@@ -104,9 +105,10 @@ func reviewPostContent(ctx context.Context, event *ContentReviewRequestedEvent) 
 
 // PublishTopicReviewResult dispatches the domain event produced by a topic
 // write or review result.
-func PublishTopicReviewResult(topic *topics.Entity, post *posts.Entity, firstPublication, keepExcerpt bool) {
+func PublishTopicReviewResult(topic *topics.Entity, post *posts.Entity, firstPublication, keepExcerpt bool, text *string) {
+	requestIndexNow(topic)
 	if !keepExcerpt {
-		requestTopicSummary(topic, post)
+		requestTopicSummary(topic, post, text)
 	}
 	mentionservice.Notify(*topic, *post)
 	userservice.InvalidateUserPublicProfileCache(topic.UserId)

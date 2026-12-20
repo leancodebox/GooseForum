@@ -63,6 +63,7 @@ type writeState struct {
 	isNew               bool
 	firstPublication    bool
 	keepExcerpt         bool
+	summaryText         string
 	wasPublished        bool
 	wasCounted          bool
 	previousCategoryIDs []uint64
@@ -165,6 +166,7 @@ func prepareWrite(state *writeState, input WriteInput) ([]uint64, error) {
 		analysis = markdown2html.AnalyzeTopicContentVersion(input.Content, 200, input.SourceVersion, true)
 	}
 	state.imageURLs = analysis.ImageURLs
+	state.summaryText = analysis.PlainText
 	state.keepExcerpt = state.wasPublished && !state.firstPublication && state.topic.ModerationStatus != "pending" &&
 		state.firstPost.Content == input.Content && state.firstPost.SourceVersion == input.SourceVersion
 	state.topic.CategoryIds = categoryIDs
@@ -212,7 +214,7 @@ func runWriteSideEffects(state *writeState, userID uint64) {
 		userservice.InvalidateUserPublicProfileCache(userID)
 	}
 	hotdataserve.ClearTopicWriteCaches(categoryCountsChanged(state.wasCounted, state.previousCategoryIDs, state.topic))
-	eventhandlers.PublishTopicReviewResult(&state.topic, &state.firstPost, state.firstPublication, state.keepExcerpt)
+	eventhandlers.PublishTopicReviewResult(&state.topic, &state.firstPost, state.firstPublication, state.keepExcerpt, &state.summaryText)
 	if state.isNew {
 		if err := topicunseenservice.MarkVisited(userID, state.topic.Id, state.firstPost.Id, time.Now()); err != nil {
 			slog.Warn("mark created topic visited failed", "userId", userID, "topicId", state.topic.Id, "error", err)
@@ -269,7 +271,7 @@ func UpdateStatus(userID, topicID uint64, nextStatus int8) error {
 		return err
 	}
 	hotdataserve.ClearTopicWriteCaches(wasCounted != topic.IsPublished())
-	eventhandlers.PublishTopicReviewResult(&topic, &firstPost, firstPublication, false)
+	eventhandlers.PublishTopicReviewResult(&topic, &firstPost, firstPublication, false, &analysis.PlainText)
 	enqueueReview(topic.Id, topic.ModerationVersion, topic.ModerationStatus, false)
 	return nil
 }

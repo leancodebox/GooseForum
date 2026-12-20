@@ -16,16 +16,22 @@ import (
 // ReviewTopic evaluates a worker snapshot. Persist it only if the queued
 // content version is still current.
 func ReviewTopic(ctx context.Context, topic *topics.Entity, post *posts.Entity) error {
+	_, err := ReviewTopicText(ctx, topic, post)
+	return err
+}
+
+// ReviewTopicText returns the readable text after any moderation replacements.
+func ReviewTopicText(ctx context.Context, topic *topics.Entity, post *posts.Entity) (string, error) {
 	config, err := sensitivewordservice.ReviewConfig()
 	if err != nil {
-		return err
+		return "", err
 	}
 	review := topic.Status == 1 && config.Enabled
 	var title, body sensitivewordservice.Result
 	if review {
 		results, err := sensitivewordservice.CheckItems(ctx, config, sensitivewordservice.Item{Key: "title", Text: topic.Title}, sensitivewordservice.Item{Key: "body", Text: post.Content})
 		if err != nil {
-			return err
+			return "", err
 		}
 		title, body = results["title"], results["body"]
 	}
@@ -52,11 +58,12 @@ func ReviewTopic(ctx context.Context, topic *topics.Entity, post *posts.Entity) 
 	if post.ProcessStatus == 1 && previouslyRejected {
 		post.ProcessStatus = 0
 	}
-	topic.Excerpt = markdown2html.ExtractDescriptionVersion(post.Content, 200, post.SourceVersion)
-	topic.FirstImageURL = markdown2html.ExtractFirstImageURLVersion(post.Content, post.SourceVersion)
-	post.RenderedHTML = markdown2html.PostMarkdownToHTMLVersion(post.Content, post.SourceVersion)
+	analysis := markdown2html.AnalyzeTopicContentVersion(post.Content, 200, post.SourceVersion, true)
+	topic.Excerpt = analysis.Description
+	topic.FirstImageURL = analysis.FirstImageURL
+	post.RenderedHTML = analysis.RenderedHTML
 	post.RenderedVersion = markdown2html.GetPostVersion()
-	return nil
+	return analysis.PlainText, nil
 }
 
 // ReviewExcerpt never changes the topic's moderation status. An empty result keeps the existing excerpt.

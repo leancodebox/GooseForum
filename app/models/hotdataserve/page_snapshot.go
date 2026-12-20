@@ -15,6 +15,7 @@ import (
 )
 
 type pageSnapshot struct {
+	derived                         sync.Map
 	agreements                      pageConfig.AgreementsConfig
 	site                            pageConfig.SiteSettingsConfig
 	chrome                          pageConfig.SiteChromeConfig
@@ -230,8 +231,34 @@ func currentPageConfigs() *pageSnapshot {
 
 // RawPageConfig reads a stored page type, including types without a typed getter.
 func RawPageConfig(pageType string) (string, bool) {
-	value, found := currentPageConfigs().inputs[pageType]
+	return currentPageConfigs().raw(pageType)
+}
+
+func (p *pageSnapshot) raw(pageType string) (string, bool) {
+	value, found := p.inputs[pageType]
 	return value, found
+}
+
+// PageConfigReader decodes service-owned settings once per immutable snapshot.
+// The decoder can read multiple keys from the same snapshot for legacy settings.
+func PageConfigReader[T any](decode func(get func(string) (string, bool)) (T, string, error)) func() (T, string, error) {
+	type entry struct {
+		once  sync.Once
+		value T
+		raw   string
+		err   error
+	}
+	key := new(byte)
+	return func() (T, string, error) {
+		page := currentPageConfigs()
+		v, ok := page.derived.Load(key)
+		if !ok {
+			v, _ = page.derived.LoadOrStore(key, &entry{})
+		}
+		item := v.(*entry)
+		item.once.Do(func() { item.value, item.raw, item.err = decode(page.raw) })
+		return item.value, item.raw, item.err
+	}
 }
 
 func RegistrationAgreement(kind, locale string) (pageConfig.Agreement, string) {

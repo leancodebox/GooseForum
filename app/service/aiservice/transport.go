@@ -4,14 +4,23 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"github.com/leancodebox/GooseForum/app/bundles/endpoint"
 	"io"
 	"net/http"
 	"net/url"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/leancodebox/GooseForum/app/bundles/endpoint"
+	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
+	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 )
+
+var clients endpoint.Pool
+
+func init() {
+	hotdataserve.OnPageConfigChange(clients.Reset, pageConfig.AISettings)
+}
 
 var blocked = endpoint.ErrBlocked
 var throttled = errors.New("aiLimit")
@@ -56,15 +65,21 @@ func (p Provider) client(ctx context.Context) (*http.Client, error) {
 	}
 	// Plain HTTP model endpoints are only supported on local networks.
 	localOnly := target.Scheme == "http"
-	// A fresh transport intentionally has no ProxyFromEnvironment fallback.
-	tr := &http.Transport{DisableKeepAlives: true, MaxResponseHeaderBytes: 64 << 10}
 	if p.Proxy.Mode == "custom" {
+		// A proxy can resolve the destination again, even over a reused connection.
+		if _, err = endpoint.Resolve(ctx, target.Hostname(), localOnly); err != nil {
+			return nil, err
+		}
+	}
+	return clients.Client(p.ID, p.revision, func() (*http.Client, error) {
+		client := endpoint.NewClient(localOnly && p.Proxy.Mode != "custom", p.Concurrency)
+		if p.Proxy.Mode != "custom" {
+			return client, nil
+		}
+		tr := client.Transport.(*http.Transport)
 		proxy, err := url.Parse(p.Proxy.URL)
 		if err != nil {
 			return nil, invalid
-		}
-		if _, err = endpoint.Resolve(ctx, target.Hostname(), localOnly); err != nil {
-			return nil, err
 		}
 		if p.Proxy.Username != "" {
 			proxy.User = url.UserPassword(p.Proxy.Username, p.Proxy.Password)
@@ -76,11 +91,8 @@ func (p Provider) client(ctx context.Context) (*http.Client, error) {
 			}
 			return nil
 		}
-		localOnly = false // DialContext connects to the configured proxy.
-	}
-	// Resolve and dial the same IP. No second lookup by the underlying dialer.
-	tr.DialContext = endpoint.Dial(localOnly)
-	return &http.Client{Transport: tr, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, nil
+		return client, nil
+	})
 }
 func (p Provider) request(ctx context.Context, path string, body []byte) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, time.Duration(p.Timeout)*time.Second)
@@ -132,6 +144,9 @@ func (p Provider) send(ctx context.Context, method, path string, body []byte) ([
 	client, err := p.client(ctx)
 	if err != nil {
 		return nil, 0, err
+	}
+	if p.revision == 0 {
+		defer client.CloseIdleConnections()
 	}
 	resp, err := client.Do(req)
 	if err != nil {

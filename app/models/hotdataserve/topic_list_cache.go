@@ -135,8 +135,13 @@ func topicEntitiesToPointers(data []topics.Entity) []*topics.Entity {
 }
 
 func ClearTopicListCache() {
-	topicSimpleVoCache.Clear(context.Background())
+	ClearTopicListRows()
 	ClearPublicTopicMaxCache()
+}
+
+// ClearTopicListRows refreshes displayed fields without invalidating publication state.
+func ClearTopicListRows() {
+	topicSimpleVoCache.Clear(context.Background())
 }
 
 func buildTopicListPage(page topics.TopicPage, filter string) TopicSimpleVoPage {

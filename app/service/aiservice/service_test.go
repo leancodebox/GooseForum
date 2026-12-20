@@ -73,6 +73,44 @@ func TestSettings(t *testing.T) {
 	}
 }
 
+func TestSavedProviderConnections(t *testing.T) {
+	conns := make(chan string, 5)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		conns <- r.RemoteAddr
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"OK"}}]}`))
+	}))
+	defer server.Close()
+	defer clients.Reset(t.Context())
+	p := provider()
+	p.ID = "reuse"
+	p.BaseURL = server.URL
+	p.revision = 1
+	call := func(p Provider) string {
+		t.Helper()
+		if _, err := p.chat(t.Context(), p.Models[0], "", "test"); err != nil {
+			t.Fatal(err)
+		}
+		return <-conns
+	}
+	first := call(p)
+	if first != call(p) {
+		t.Fatal("same provider did not reuse connection")
+	}
+	probe := p
+	probe.APIKey = "temporary"
+	probe, err := (Config{Providers: []Provider{p}}).prepare(probe)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if call(probe) == first || call(p) != first {
+		t.Fatal("probe shared or replaced saved transport")
+	}
+	p.revision++
+	if call(p) == first {
+		t.Fatal("new revision reused old transport")
+	}
+}
+
 func TestProtocols(t *testing.T) {
 	t.Setenv("HTTP_PROXY", "http://127.0.0.1:1")
 	for _, tc := range []struct{ protocol, path, header, reply string }{

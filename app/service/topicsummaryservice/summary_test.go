@@ -34,8 +34,10 @@ func refresh(t *testing.T) {
 func TestExternalWithoutAI(t *testing.T) {
 	setupSettings(t)
 	var calls atomic.Int32
+	connections := make(chan string, 4)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
+		connections <- r.RemoteAddr
 		var fields map[string]any
 		if r.Method != http.MethodPost || r.Header.Get("Authorization") != "Bearer saved-token" || json.NewDecoder(r.Body).Decode(&fields) != nil || len(fields) != 2 || fields["content"] != "中文测试正文" || fields["maxLength"] != float64(4) {
 			t.Error("unexpected summary request", fields)
@@ -64,6 +66,11 @@ func TestExternalWithoutAI(t *testing.T) {
 	if v.AI != 0 || v.Summary == 0 {
 		t.Fatal(v)
 	}
+	for _, short := range []string{"", "短正文"} {
+		if revision, _ := PrepareText(&short); revision != (Version{}) {
+			t.Fatal("queued a short topic")
+		}
+	}
 	text, err := Generate(t.Context(), v, "中文测试正文超过上限", 0)
 	if err != nil || text != "生成摘要" {
 		t.Fatal(text, err)
@@ -72,6 +79,9 @@ func TestExternalWithoutAI(t *testing.T) {
 	result, err := Preview(t.Context(), c, "中文测试正文")
 	if err != nil || result.Summary != "生成摘要" || result.Length != 4 || CurrentVersion() != v {
 		t.Fatal(result, err)
+	}
+	if <-connections != <-connections {
+		t.Fatal("saved external endpoint did not reuse its connection")
 	}
 	c.URL += "/other"
 	if _, err = Preview(t.Context(), c, "中文测试正文"); err == nil {

@@ -14,12 +14,20 @@ import (
 
 	"github.com/leancodebox/GooseForum/app/bundles/endpoint"
 	"github.com/leancodebox/GooseForum/app/http/controllers/markdown2html"
+	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
+	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/aiservice"
 	"github.com/leancodebox/GooseForum/app/service/contentmoderationservice"
 )
 
 var badResponse = errors.New("aiFormat")
 var slots = make(chan struct{}, 8)
+var parseSlots = make(chan struct{}, 4)
+var clients endpoint.Pool
+
+func init() {
+	hotdataserve.OnPageConfigChange(clients.Reset, pageConfig.TopicSummarySettings)
+}
 
 func external(ctx context.Context, c Config, body string) (string, error) {
 	select {
@@ -43,14 +51,16 @@ func external(ctx context.Context, c Config, body string) (string, error) {
 	if c.Token != "" {
 		req.Header.Set("Authorization", "Bearer "+c.Token)
 	}
-	client := http.Client{
-		Timeout: 15 * time.Second,
-		Transport: &http.Transport{
-			DialContext:            endpoint.Dial(req.URL.Scheme == "http"),
-			DisableKeepAlives:      true,
-			MaxResponseHeaderBytes: 64 << 10,
-		},
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	client, err := clients.Client(External, c.Revision, func() (*http.Client, error) {
+		client := endpoint.NewClient(req.URL.Scheme == "http", cap(slots))
+		client.Timeout = 15 * time.Second
+		return client, nil
+	})
+	if err != nil {
+		return "", err
+	}
+	if c.Revision == 0 {
+		defer client.CloseIdleConnections()
 	}
 	resp, err := client.Do(req)
 	if err != nil {
@@ -80,26 +90,73 @@ func external(ctx context.Context, c Config, body string) (string, error) {
 	return out.Summary, nil
 }
 
-func Generate(ctx context.Context, version Version, content string, sourceVersion uint8) (string, error) {
-	c, _, err := read()
-	if err != nil || version == (Version{}) || c.Revision != version.Summary || c.Method == Local {
-		return "", nil
+// PrepareText bounds the event payload by character count, without allocating a rune slice.
+// A nil input means a manual decision with no prior analysis. Empty analyzed text is skipped.
+func PrepareText(text *string) (Version, string) {
+	v := CurrentVersion()
+	if v == (Version{}) || text == nil {
+		return v, ""
 	}
-	return generate(ctx, c, version.AI, content, sourceVersion, false)
+	c, _, err := read()
+	if err != nil || c.Revision != v.Summary {
+		return Version{}, ""
+	}
+	input := clip(*text, c.MaxInput)
+	if utf8.RuneCountInString(input) < c.MinLength {
+		return Version{}, ""
+	}
+	return v, input
 }
 
-func generate(ctx context.Context, c Config, aiRevision uint64, content string, sourceVersion uint8, preview bool) (string, error) {
-	if c.Method == Local {
-		return markdown2html.ExtractDescriptionVersion(content, 200, sourceVersion), nil
+func clip(text string, limit int) string {
+	for i := range text {
+		if limit == 0 {
+			return text[:i]
+		}
+		limit--
 	}
+	return text
+}
+
+// Only manual approvals and previews lack the plain text from the write.
+func extract(content string, limit int, sourceVersion uint8) (string, error) {
+	select {
+	case parseSlots <- struct{}{}:
+		defer func() { <-parseSlots }()
+	default:
+		return "", errors.New("aiLimit")
+	}
+	return markdown2html.ExtractDescriptionVersion(content, limit, sourceVersion), nil
+}
+
+func Generate(ctx context.Context, version Version, content string, sourceVersion uint8) (string, error) {
+	c, _, err := read()
+	if err != nil || version == (Version{}) || version != CurrentVersion() {
+		return "", nil
+	}
+	text, err := extract(content, c.MaxInput, sourceVersion)
+	if err != nil {
+		return "", err
+	}
+	return GenerateText(ctx, version, text)
+}
+
+func GenerateText(ctx context.Context, version Version, text string) (string, error) {
+	c, _, err := read()
+	if err != nil || version == (Version{}) || version != CurrentVersion() || c.Revision != version.Summary {
+		return "", nil
+	}
+	if utf8.RuneCountInString(text) < c.MinLength {
+		return "", nil
+	}
+	return generate(ctx, c, version.AI, text, false)
+}
+
+func generate(ctx context.Context, c Config, aiRevision uint64, input string, preview bool) (string, error) {
 	if c.MaxInput < 1 || c.MaxInput > 64000 || c.TargetLength < 1 || c.TargetLength > 255 {
 		return "", invalid
 	}
-	body := []rune(markdown2html.ExtractDescriptionVersion(content, c.MaxInput, sourceVersion))
-	if len(body) == 0 || (!preview && len(body) < c.MinLength) {
-		return "", nil
-	}
-	input := string(body[:min(len(body), c.MaxInput)])
+	input = clip(input, c.MaxInput)
 	var text string
 	switch c.Method {
 	case Model:
@@ -122,8 +179,7 @@ func generate(ctx context.Context, c Config, aiRevision uint64, content string, 
 	if text == "" || strings.ContainsAny(text, "<>\x00") || strings.Contains(text, "```") {
 		return "", badResponse
 	}
-	runes := []rune(text)
-	text = string(runes[:min(len(runes), c.TargetLength)])
+	text = clip(text, c.TargetLength)
 	if !preview && (Version{Summary: c.Revision, AI: aiRevision}) != CurrentVersion() {
 		return "", nil
 	}
@@ -149,7 +205,17 @@ func Preview(ctx context.Context, next Config, content string) (PreviewResult, e
 		return PreviewResult{}, invalid
 	}
 	started := time.Now()
-	text, err := generate(ctx, c, c.ModelRevision, content, 1, true)
+	if old, _, _ := read(); old.URL != c.URL || old.Token != c.Token {
+		c.Revision = 0
+	}
+	limit := c.MaxInput
+	if c.Method == Local {
+		limit = 200
+	}
+	text, err := extract(content, limit, 1)
+	if err == nil && text != "" && c.Method != Local {
+		text, err = generate(ctx, c, c.ModelRevision, text, true)
+	}
 	if err != nil {
 		return PreviewResult{}, err
 	}
