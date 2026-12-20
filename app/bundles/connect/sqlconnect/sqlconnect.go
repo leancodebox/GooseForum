@@ -27,6 +27,9 @@ type Config struct {
 	MaxIdleConnections int
 	MaxOpenConnections int
 	MaxLifeSeconds     int
+	PrepareStmt        bool
+	PrepareStmtMaxSize int
+	PrepareStmtTTL     int // 秒，0 表示不设置 TTL
 }
 
 type Connect struct {
@@ -43,6 +46,9 @@ func TestConfig() Config {
 		MaxIdleConnections: 1,
 		MaxOpenConnections: 1,
 		MaxLifeSeconds:     60,
+		PrepareStmt:        true,
+		PrepareStmtMaxSize: 256,
+		PrepareStmtTTL:     900,
 	}
 }
 
@@ -58,27 +64,41 @@ func GetConnectByPreferences(preferences preferences.ExclusivePreferences) Conne
 		MaxIdleConnections: preferences.GetInt(`maxIdleConnections`, 2),
 		MaxOpenConnections: preferences.GetInt(`maxOpenConnections`, 2),
 		MaxLifeSeconds:     preferences.GetInt(`maxLifeSeconds`, 60),
+		PrepareStmt:        preferences.GetBool(`PrepareStmt`, true),
+		PrepareStmtMaxSize: preferences.GetInt(`PrepareStmtMaxSize`, 256),
+		PrepareStmtTTL:     preferences.GetInt(`PrepareStmtTTL`, 900),
 	}
 	return GetConnect(c)
+}
+
+// buildGormConfig 统一构造 GORM 配置，避免三处重复
+func buildGormConfig(c Config) *gorm.Config {
+	return &gorm.Config{
+		Logger:             logging.NewGormLoggerWithDefault(),
+		PrepareStmt:        c.PrepareStmt,
+		PrepareStmtMaxSize: c.PrepareStmtMaxSize,
+		PrepareStmtTTL:     time.Duration(c.PrepareStmtTTL) * time.Second,
+	}
 }
 
 // GetConnect 初始化模型
 func GetConnect(config Config) Connect {
 	var dbIns *gorm.DB
 	var err error
+
 	switch strings.ToLower(strings.TrimSpace(config.Connection)) {
 	case "sqlite":
 		slog.Info("use sqlite")
-		dbIns, err = connectSqlLiteDB(config.DbPath)
+		dbIns, err = connectSqlLiteDB(config)
 	case "mysql":
 		slog.Info("use mysql")
-		dbIns, err = connectMysqlDB(config.DbUrl)
+		dbIns, err = connectMysqlDB(config)
 	case "postgres", "postgresql":
 		slog.Info("use postgresql")
-		dbIns, err = connectPostgresDB(config.DbUrl)
+		dbIns, err = connectPostgresDB(config)
 	default:
 		slog.Info("use sqlite because unselect db")
-		dbIns, err = connectSqlLiteDB(config.DbPath)
+		dbIns, err = connectSqlLiteDB(config)
 	}
 
 	if err != nil {
@@ -91,45 +111,36 @@ func GetConnect(config Config) Connect {
 		dbIns = dbIns.Debug()
 	}
 
-	// 获取底层的 sqlDB
 	sqlDB, err := dbIns.DB()
 	if err != nil {
 		slog.Error(err.Error())
 		return Connect{Config: config, Connect: dbIns, Error: err}
 	}
-	// 设置最大连接数
+
 	sqlDB.SetMaxOpenConns(config.MaxOpenConnections)
-	// 设置最大空闲连接数
 	sqlDB.SetMaxIdleConns(config.MaxIdleConnections)
-	// 设置每个链接的过期时间
 	sqlDB.SetConnMaxLifetime(time.Duration(config.MaxLifeSeconds) * time.Second)
+
 	return Connect{Config: config, Connect: dbIns, Error: err}
 }
 
-func connectMysqlDB(dbUrl string) (*gorm.DB, error) {
-	// 初始化 MySQL 连接信息
+func connectMysqlDB(config Config) (*gorm.DB, error) {
 	gormConfig := mysql.New(mysql.Config{
-		DSN: dbUrl,
+		DSN: config.DbUrl,
 	})
-
-	// 准备数据库连接池
-	db, err := gorm.Open(gormConfig, &gorm.Config{
-		Logger: logging.NewGormLoggerWithDefault(),
-	})
-	return db, err
+	return gorm.Open(gormConfig, buildGormConfig(config))
 }
 
-func connectPostgresDB(dbUrl string) (*gorm.DB, error) {
-	return gorm.Open(postgresDialector(dbUrl), &gorm.Config{
-		Logger: logging.NewGormLoggerWithDefault(),
-	})
+func connectPostgresDB(config Config) (*gorm.DB, error) {
+	return gorm.Open(postgresDialector(config.DbUrl), buildGormConfig(config))
 }
 
 func postgresDialector(dbUrl string) gorm.Dialector {
 	return postgres.Open(dbUrl)
 }
 
-func connectSqlLiteDB(dbPath string) (*gorm.DB, error) {
+func connectSqlLiteDB(config Config) (*gorm.DB, error) {
+	dbPath := config.DbPath
 	if dbPath == "" {
 		dbPath = ":memory:"
 	} else if dbPath == ":memory:" {
@@ -138,7 +149,6 @@ func connectSqlLiteDB(dbPath string) (*gorm.DB, error) {
 		return nil, err
 	}
 
-	// 构建 SQLite DSN，启用 WAL 模式和其他优化配置
 	dsn := buildSQLiteDSN(dbPath, map[string]string{
 		"journal_mode":       "WAL",
 		"cache_size":         "-20000",
@@ -147,13 +157,10 @@ func connectSqlLiteDB(dbPath string) (*gorm.DB, error) {
 		"wal_autocheckpoint": "1000",
 		"page_size":          "8192",
 		"busy_timeout":       "5000",
+		"foreign_keys":       "1", // SQLite 默认不强制外键，显式打开
 	})
 
-	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{
-		Logger: logging.NewGormLoggerWithDefault(),
-	})
-
-	return db, err
+	return gorm.Open(sqlite.Open(dsn), buildGormConfig(config))
 }
 
 func createFileIfNotExists(filePath string) error {
@@ -161,7 +168,6 @@ func createFileIfNotExists(filePath string) error {
 		if err := os.MkdirAll(filepath.Dir(filePath), 0750); err != nil {
 			return err
 		}
-
 		if err := os.WriteFile(filePath, []byte(""), 0600); err != nil {
 			return err
 		}
@@ -170,47 +176,32 @@ func createFileIfNotExists(filePath string) error {
 }
 
 func buildSQLiteDSN(filepath string, config map[string]string) string {
-	// 如果 filepath 已经包含参数，则拆分路径和参数
 	basePath := filepath
 	existingParams := make(map[string]string)
 	if before, after, ok := strings.Cut(filepath, "?"); ok {
 		basePath = before
-		paramStr := after
-
-		// 解析已有的参数
-		for param := range strings.SplitSeq(paramStr, "&") {
+		for param := range strings.SplitSeq(after, "&") {
 			if after, ok := strings.CutPrefix(param, "_pragma="); ok {
-				// 提取 _pragma 的值
-				pragmaValue := after
-				// 拆分 key 和 value
-				if pidx := strings.Index(pragmaValue, "("); pidx != -1 {
-					key := pragmaValue[:pidx]
-					value := pragmaValue[pidx+1 : len(pragmaValue)-1] // 去掉括号
+				if pidx := strings.Index(after, "("); pidx != -1 {
+					key := after[:pidx]
+					value := after[pidx+1 : len(after)-1]
 					existingParams[key] = value
 				}
 			}
 		}
 	}
 
-	// 构建新的参数
 	var params []string
 	for key, value := range config {
-		// 如果参数已经存在，跳过
 		if _, exists := existingParams[key]; exists {
 			continue
 		}
-		// 添加新的参数
+		params = append(params, fmt.Sprintf("_pragma=%s(%s)", key, value))
+	}
+	for key, value := range existingParams {
 		params = append(params, fmt.Sprintf("_pragma=%s(%s)", key, value))
 	}
 
-	// 如果有已有的参数，添加到 params 中
-	if len(existingParams) > 0 {
-		for key, value := range existingParams {
-			params = append(params, fmt.Sprintf("_pragma=%s(%s)", key, value))
-		}
-	}
-
-	// 拼接路径和参数
 	if len(params) > 0 {
 		return basePath + "?" + strings.Join(params, "&")
 	}

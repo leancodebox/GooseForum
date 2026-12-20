@@ -76,6 +76,9 @@ path = "./storage/database/file.db"# :memory:|./storage/database/sqlite.db
 maxIdleConnections = 3
 maxOpenConnections = 5
 maxLifeSeconds = 300
+PrepareStmt = true
+PrepareStmtMaxSize = 256
+PrepareStmtTTL = 900
 
 [ranking]
 # 多实例共用数据库时，只在一个实例上启用排序 Worker。
