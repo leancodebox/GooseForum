@@ -62,6 +62,7 @@ type writeState struct {
 	firstPost           posts.Entity
 	isNew               bool
 	firstPublication    bool
+	keepExcerpt         bool
 	wasPublished        bool
 	wasCounted          bool
 	previousCategoryIDs []uint64
@@ -164,10 +165,11 @@ func prepareWrite(state *writeState, input WriteInput) ([]uint64, error) {
 		analysis = markdown2html.AnalyzeTopicContentVersion(input.Content, 200, input.SourceVersion, true)
 	}
 	state.imageURLs = analysis.ImageURLs
+	state.keepExcerpt = state.wasPublished && !state.firstPublication && state.topic.ModerationStatus != "pending" &&
+		state.firstPost.Content == input.Content && state.firstPost.SourceVersion == input.SourceVersion
 	state.topic.CategoryIds = categoryIDs
 	state.topic.Status = input.Status
 	state.topic.Title = input.Title
-	state.topic.Excerpt = analysis.Description
 	state.topic.FirstImageURL = analysis.FirstImageURL
 
 	if state.isNew {
@@ -210,13 +212,13 @@ func runWriteSideEffects(state *writeState, userID uint64) {
 		userservice.InvalidateUserPublicProfileCache(userID)
 	}
 	hotdataserve.ClearTopicWriteCaches(categoryCountsChanged(state.wasCounted, state.previousCategoryIDs, state.topic))
-	eventhandlers.PublishTopicReviewResult(&state.topic, &state.firstPost, state.firstPublication)
+	eventhandlers.PublishTopicReviewResult(&state.topic, &state.firstPost, state.firstPublication, state.keepExcerpt)
 	if state.isNew {
 		if err := topicunseenservice.MarkVisited(userID, state.topic.Id, state.firstPost.Id, time.Now()); err != nil {
 			slog.Warn("mark created topic visited failed", "userId", userID, "topicId", state.topic.Id, "error", err)
 		}
 	}
-	enqueueReview(state.topic.Id, state.topic.ModerationVersion, state.topic.ModerationStatus)
+	enqueueReview(state.topic.Id, state.topic.ModerationVersion, state.topic.ModerationStatus, state.keepExcerpt)
 }
 
 func UpdateStatus(userID, topicID uint64, nextStatus int8) error {
@@ -267,8 +269,8 @@ func UpdateStatus(userID, topicID uint64, nextStatus int8) error {
 		return err
 	}
 	hotdataserve.ClearTopicWriteCaches(wasCounted != topic.IsPublished())
-	eventhandlers.PublishTopicReviewResult(&topic, &firstPost, firstPublication)
-	enqueueReview(topic.Id, topic.ModerationVersion, topic.ModerationStatus)
+	eventhandlers.PublishTopicReviewResult(&topic, &firstPost, firstPublication, false)
+	enqueueReview(topic.Id, topic.ModerationVersion, topic.ModerationStatus, false)
 	return nil
 }
 
@@ -298,8 +300,8 @@ func categoryCountsChanged(wasCounted bool, previousCategoryIDs []uint64, topic 
 	return wasCounted != isCounted || (isCounted && !slices.Equal(previousCategoryIDs, topic.CategoryIds))
 }
 
-func enqueueReview(id, version uint64, status string) {
+func enqueueReview(id, version uint64, status string, keepExcerpt bool) {
 	if status == "pending" {
-		eventbus.Publish(context.Background(), &eventhandlers.ContentReviewRequestedEvent{Topic: true, ID: id, Version: version})
+		eventbus.Publish(context.Background(), &eventhandlers.ContentReviewRequestedEvent{Topic: true, ID: id, Version: version, KeepExcerpt: keepExcerpt})
 	}
 }

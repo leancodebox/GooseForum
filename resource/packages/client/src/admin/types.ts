@@ -217,6 +217,15 @@ export interface AISettings {
   enabled:boolean
   defaultModel:{providerId:string;modelId:string}|null
   providers:AIProvider[]
+  defaultSummaryPrompt:string
+  summary:{
+    enabled:boolean
+    model:AISettings['defaultModel']
+    minLength:number
+    targetLength:number
+    maxInput:number
+    prompt:string
+  }
 }
 export interface AIProbe {revision:number; provider:AIProvider; modelId?:string}
 export interface AIResult {text:string; elapsed:number; inputTokens:number; outputTokens:number}

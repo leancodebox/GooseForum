@@ -70,6 +70,35 @@ func TestSaveTopicAndFirstPostPersistsBothCategoryRepresentations(t *testing.T) 
 	}
 }
 
+func TestTitleEditAndReviewKeepLatestExcerpt(t *testing.T) {
+	conn := openTopicWriteDB(t)
+	topic := &topics.Entity{Title: "original", UserId: 1, Status: 1, Excerpt: "local"}
+	post := &posts.Entity{UserId: 1, Content: "body"}
+	write := FirstPostWrite{Topic: topic, FirstPost: post, CategoryIDs: []uint64{3}, Create: true}
+	save := func(want string) {
+		t.Helper()
+		if err := SaveTopicAndFirstPostWithDB(conn, write); err != nil {
+			t.Fatal(err)
+		}
+		var stored topics.Entity
+		if err := conn.First(&stored, topic.Id).Error; err != nil || stored.Excerpt != want {
+			t.Fatalf("excerpt = %q, want %q; err = %v", stored.Excerpt, want, err)
+		}
+	}
+	save("local")
+	if err := conn.Model(&topics.Entity{}).Where("id = ?", topic.Id).UpdateColumn("excerpt", "latest").Error; err != nil {
+		t.Fatal(err)
+	}
+	write.Create = false
+	topic.Title = "new title"
+	save("latest")
+	write.ReviewOnly = true
+	topic.Excerpt = "local"
+	save("latest")
+	post.Content, topic.Excerpt = "replaced body", "replaced"
+	save("replaced")
+}
+
 func TestSaveTopicAndFirstPostRecordsFirstPostRevision(t *testing.T) {
 	conn := openTopicWriteDB(t)
 	topic := &topics.Entity{Title: "editable", UserId: 1, Status: 1}

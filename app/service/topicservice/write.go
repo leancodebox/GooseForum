@@ -58,6 +58,11 @@ func SaveTopicAndFirstPostWithDB(conn *gorm.DB, input FirstPostWrite) error {
 			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&previousPost, input.FirstPost.Id).Error; err != nil {
 				return err
 			}
+			// A summary can finish after the editor loaded the topic. Keep the locked
+			// value when neither the source nor its Markdown grammar has changed.
+			if stored.PublishedAt != nil && stored.Excerpt != "" && previousPost.Content == input.FirstPost.Content && previousPost.SourceVersion == input.FirstPost.SourceVersion {
+				input.Topic.Excerpt = stored.Excerpt
+			}
 			if input.ReviewOnly {
 				// A moderator can block the first post separately from the topic.
 				if previousPost.ProcessStatus == 1 && previousPost.ModerationStatus != "pending" && previousPost.ModerationStatus != "rejected" && previousPost.ModerationStatus != "denied" {

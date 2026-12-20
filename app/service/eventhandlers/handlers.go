@@ -8,6 +8,7 @@ import (
 func Handlers() []cqrs.EventHandler {
 	return []cqrs.EventHandler{
 		cqrs.NewEventHandler("ContentReviewRequestedHandler", handleContentReviewRequested),
+		cqrs.NewEventHandler("TopicSummaryRequestedHandler", handleTopicSummaryRequested),
 		cqrs.NewEventHandler("TopicRankRequestedHandler", handleTopicRankRequested),
 		cqrs.NewEventHandler("CommentCreatedHandler", handleCommentCreated),
 		cqrs.NewEventHandler("UserFollowedHandler", handleUserFollowed),

@@ -108,7 +108,7 @@ func reviewAdminTopic(userID uint64, params ReviewContentReq) error {
 	}
 	hotdataserve.ClearTopicWriteCaches(wasCounted != topic.IsPublished())
 	fileusageservice.ReplaceTopic(topic.Id, topic.UserId, post.Content, post.SourceVersion)
-	eventhandlers.PublishTopicReviewResult(&topic, &post, firstPublication)
+	eventhandlers.PublishTopicReviewResult(&topic, &post, firstPublication, false)
 	logContentReview(userID, params, "topic", topic.Id)
 	enqueueContentReview(true, topic.Id, topic.ModerationVersion, topic.ModerationStatus)
 	return nil

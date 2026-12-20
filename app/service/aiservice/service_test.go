@@ -45,6 +45,10 @@ func TestSettings(t *testing.T) {
 	if err != nil || len(safe.Providers) != 1 {
 		t.Fatal(err)
 	}
+	s := safe.Summary
+	if s == nil || s.Enabled || s.MinLength != 500 || s.TargetLength != 150 || s.MaxInput != 8000 || s.Prompt != defaultSummaryPrompt || SummaryRevision() != 0 {
+		t.Fatalf("unexpected legacy settings: %+v", s)
+	}
 	raw, _ := json.Marshal(safe)
 	if strings.Contains(string(raw), "test-pass") || strings.Contains(string(raw), "test-key") || !safe.Providers[0].HasKey || !safe.Providers[0].Proxy.HasPassword {
 		t.Fatal("credentials exposed or missing")
@@ -69,6 +73,29 @@ func TestSettings(t *testing.T) {
 	safe.Providers = []Provider{}
 	if Save(safe) == nil {
 		t.Fatal("dangling default")
+	}
+}
+
+func TestSummaryValidation(t *testing.T) {
+	s := &SummarySettings{Enabled: true, MinLength: 10, TargetLength: 255, MaxInput: 500, Prompt: "Summarize", Model: &ModelRef{"one", "demo"}}
+	cfg := Config{Summary: s, Providers: []Provider{provider()}}
+	if err := cfg.validateSummary(); err != nil {
+		t.Fatal(err)
+	}
+	cfg.Providers[0].Enabled = false
+	if cfg.validateSummary() == nil {
+		t.Fatal("disabled provider accepted for enabled summary")
+	}
+	s.Model = nil
+	for _, bad := range []SummarySettings{
+		{MinLength: 10, MaxInput: 5, TargetLength: 150, Prompt: "short"},
+		{MinLength: 10, MaxInput: 50, TargetLength: 256, Prompt: "too long"},
+		{MinLength: 10, MaxInput: 50, TargetLength: 150, Prompt: "  "},
+	} {
+		cfg.Summary = &bad
+		if cfg.validateSummary() == nil {
+			t.Fatalf("invalid settings accepted: %+v", bad)
+		}
 	}
 }
 

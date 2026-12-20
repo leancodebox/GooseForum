@@ -335,6 +335,18 @@
       "fr": {"text":"Paramètres avancés","sourceRevision":"e96c507a7b2ee220c317f1a7911ea3dc4cc311037ba3082a5af0aecc4e018529","reviewed":true}
     }
   },
+  "aiApps": {
+    "source": "AI 应用",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"AI applications","sourceRevision":"1aef7365099f06f8bafcd8da78f397e986046009243b8817c63273105b673e16","reviewed":true},
+      "ja": {"text":"AI アプリ","sourceRevision":"1aef7365099f06f8bafcd8da78f397e986046009243b8817c63273105b673e16","reviewed":true},
+      "it": {"text":"Applicazioni IA","sourceRevision":"1aef7365099f06f8bafcd8da78f397e986046009243b8817c63273105b673e16","reviewed":true},
+      "ru": {"text":"Приложения ИИ","sourceRevision":"1aef7365099f06f8bafcd8da78f397e986046009243b8817c63273105b673e16","reviewed":true},
+      "ko": {"text":"AI 응용 프로그램","sourceRevision":"1aef7365099f06f8bafcd8da78f397e986046009243b8817c63273105b673e16","reviewed":true},
+      "fr": {"text":"Applications IA","sourceRevision":"1aef7365099f06f8bafcd8da78f397e986046009243b8817c63273105b673e16","reviewed":true}
+    }
+  },
   "aiAuth": {
     "source": "API Key 无效或权限不足",
     "context": "AI 模型服务",
@@ -491,6 +503,18 @@
       "fr": {"text":"Charger les modèles","sourceRevision":"4a9a62245852cb0ff1feb48aa68e5ca925b5ba658b7ce49c286d75365ab7ae18","reviewed":true}
     }
   },
+  "aiFollowDefault": {
+    "source": "跟随默认模型",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"Use default model","sourceRevision":"fe445920bad3b1c091c72a89c379787fceaa6f1c5eb0625947e794630de81a58","reviewed":true},
+      "ja": {"text":"既定のモデルを使用","sourceRevision":"fe445920bad3b1c091c72a89c379787fceaa6f1c5eb0625947e794630de81a58","reviewed":true},
+      "it": {"text":"Usa modello predefinito","sourceRevision":"fe445920bad3b1c091c72a89c379787fceaa6f1c5eb0625947e794630de81a58","reviewed":true},
+      "ru": {"text":"Модель по умолчанию","sourceRevision":"fe445920bad3b1c091c72a89c379787fceaa6f1c5eb0625947e794630de81a58","reviewed":true},
+      "ko": {"text":"기본 모델 사용","sourceRevision":"fe445920bad3b1c091c72a89c379787fceaa6f1c5eb0625947e794630de81a58","reviewed":true},
+      "fr": {"text":"Utiliser le modèle par défaut","sourceRevision":"fe445920bad3b1c091c72a89c379787fceaa6f1c5eb0625947e794630de81a58","reviewed":true}
+    }
+  },
   "aiFormat": {
     "source": "返回内容为空或格式不兼容",
     "context": "AI 模型服务",
@@ -501,6 +525,18 @@
       "ru": {"text":"Пустой или несовместимый ответ","sourceRevision":"3334dc5ee1c7a18c82a4f00b4006301421c4e1243376b72669003b7e1843eb34","reviewed":true},
       "ko": {"text":"비어 있거나 지원되지 않는 응답","sourceRevision":"3334dc5ee1c7a18c82a4f00b4006301421c4e1243376b72669003b7e1843eb34","reviewed":true},
       "fr": {"text":"Réponse vide ou incompatible","sourceRevision":"3334dc5ee1c7a18c82a4f00b4006301421c4e1243376b72669003b7e1843eb34","reviewed":true}
+    }
+  },
+  "aiInactive": {
+    "source": "AI 服务未启用",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"AI service is disabled","sourceRevision":"7412bebb531dc40b673b825946d144f66fb23363fe152d847916e340a7b00a73","reviewed":true},
+      "ja": {"text":"AI サービスが無効です","sourceRevision":"7412bebb531dc40b673b825946d144f66fb23363fe152d847916e340a7b00a73","reviewed":true},
+      "it": {"text":"Servizio IA disattivato","sourceRevision":"7412bebb531dc40b673b825946d144f66fb23363fe152d847916e340a7b00a73","reviewed":true},
+      "ru": {"text":"Сервис ИИ отключён","sourceRevision":"7412bebb531dc40b673b825946d144f66fb23363fe152d847916e340a7b00a73","reviewed":true},
+      "ko": {"text":"AI 서비스가 꺼져 있습니다","sourceRevision":"7412bebb531dc40b673b825946d144f66fb23363fe152d847916e340a7b00a73","reviewed":true},
+      "fr": {"text":"Service IA désactivé","sourceRevision":"7412bebb531dc40b673b825946d144f66fb23363fe152d847916e340a7b00a73","reviewed":true}
     }
   },
   "aiInvalid": {
@@ -525,6 +561,30 @@
       "ru": {"text":"Превышен лимит запросов","sourceRevision":"5f845dd842a44fb0699acf0923cc2d22d610eb56dc33d62c05e54af10d8a53c5","reviewed":true},
       "ko": {"text":"요청 한도 초과","sourceRevision":"5f845dd842a44fb0699acf0923cc2d22d610eb56dc33d62c05e54af10d8a53c5","reviewed":true},
       "fr": {"text":"Limite de requêtes atteinte","sourceRevision":"5f845dd842a44fb0699acf0923cc2d22d610eb56dc33d62c05e54af10d8a53c5","reviewed":true}
+    }
+  },
+  "aiMaxInput": {
+    "source": "最多输入字数",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"Input limit (chars)","sourceRevision":"6b42b81bb8de6cb4c899d379c16ef805da5bcb1f9ad031fb5b4e3c2d47b77924","reviewed":true},
+      "ja": {"text":"最大入力文字数","sourceRevision":"6b42b81bb8de6cb4c899d379c16ef805da5bcb1f9ad031fb5b4e3c2d47b77924","reviewed":true},
+      "it": {"text":"Limite di caratteri in ingresso","sourceRevision":"6b42b81bb8de6cb4c899d379c16ef805da5bcb1f9ad031fb5b4e3c2d47b77924","reviewed":true},
+      "ru": {"text":"Максимум знаков на входе","sourceRevision":"6b42b81bb8de6cb4c899d379c16ef805da5bcb1f9ad031fb5b4e3c2d47b77924","reviewed":true},
+      "ko": {"text":"최대 입력 글자 수","sourceRevision":"6b42b81bb8de6cb4c899d379c16ef805da5bcb1f9ad031fb5b4e3c2d47b77924","reviewed":true},
+      "fr": {"text":"Limite de saisie (car.)","sourceRevision":"6b42b81bb8de6cb4c899d379c16ef805da5bcb1f9ad031fb5b4e3c2d47b77924","reviewed":true}
+    }
+  },
+  "aiMinLength": {
+    "source": "正文最少字数",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"Minimum body length (chars)","sourceRevision":"405ccec2fe00556990f1af99cc2b3dca48f758464369c27a85e5f148b3f4b8d7","reviewed":true},
+      "ja": {"text":"本文の最小文字数","sourceRevision":"405ccec2fe00556990f1af99cc2b3dca48f758464369c27a85e5f148b3f4b8d7","reviewed":true},
+      "it": {"text":"Caratteri minimi del testo","sourceRevision":"405ccec2fe00556990f1af99cc2b3dca48f758464369c27a85e5f148b3f4b8d7","reviewed":true},
+      "ru": {"text":"Минимум знаков в тексте","sourceRevision":"405ccec2fe00556990f1af99cc2b3dca48f758464369c27a85e5f148b3f4b8d7","reviewed":true},
+      "ko": {"text":"최소 본문 글자 수","sourceRevision":"405ccec2fe00556990f1af99cc2b3dca48f758464369c27a85e5f148b3f4b8d7","reviewed":true},
+      "fr": {"text":"Longueur minimale du texte (car.)","sourceRevision":"405ccec2fe00556990f1af99cc2b3dca48f758464369c27a85e5f148b3f4b8d7","reviewed":true}
     }
   },
   "aiModels": {
@@ -621,6 +681,30 @@
       "ru": {"text":"Шаблон провайдера","sourceRevision":"36763942cc3381fd73d146cf0d4d8a4b774129a2916a11c1a7a43107c91dc762","reviewed":true},
       "ko": {"text":"공급자 프리셋","sourceRevision":"36763942cc3381fd73d146cf0d4d8a4b774129a2916a11c1a7a43107c91dc762","reviewed":true},
       "fr": {"text":"Préréglage","sourceRevision":"36763942cc3381fd73d146cf0d4d8a4b774129a2916a11c1a7a43107c91dc762","reviewed":true}
+    }
+  },
+  "aiPrompt": {
+    "source": "系统提示词",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"System prompt","sourceRevision":"ade84a841cd04c43f2fe0887f46a4dba1c0c2c334136160fee6cb23a52051083","reviewed":true},
+      "ja": {"text":"システムプロンプト","sourceRevision":"ade84a841cd04c43f2fe0887f46a4dba1c0c2c334136160fee6cb23a52051083","reviewed":true},
+      "it": {"text":"Prompt di sistema","sourceRevision":"ade84a841cd04c43f2fe0887f46a4dba1c0c2c334136160fee6cb23a52051083","reviewed":true},
+      "ru": {"text":"Системная инструкция","sourceRevision":"ade84a841cd04c43f2fe0887f46a4dba1c0c2c334136160fee6cb23a52051083","reviewed":true},
+      "ko": {"text":"시스템 프롬프트","sourceRevision":"ade84a841cd04c43f2fe0887f46a4dba1c0c2c334136160fee6cb23a52051083","reviewed":true},
+      "fr": {"text":"Instruction système","sourceRevision":"ade84a841cd04c43f2fe0887f46a4dba1c0c2c334136160fee6cb23a52051083","reviewed":true}
+    }
+  },
+  "aiPromptReset": {
+    "source": "恢复默认提示词",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"Reset prompt","sourceRevision":"ab55f1c5d1b7a7311a8178477fcb79e0d5d17b462d8fd8d4e0f243e543de413f","reviewed":true},
+      "ja": {"text":"プロンプトをリセット","sourceRevision":"ab55f1c5d1b7a7311a8178477fcb79e0d5d17b462d8fd8d4e0f243e543de413f","reviewed":true},
+      "it": {"text":"Ripristina prompt","sourceRevision":"ab55f1c5d1b7a7311a8178477fcb79e0d5d17b462d8fd8d4e0f243e543de413f","reviewed":true},
+      "ru": {"text":"Сбросить инструкцию","sourceRevision":"ab55f1c5d1b7a7311a8178477fcb79e0d5d17b462d8fd8d4e0f243e543de413f","reviewed":true},
+      "ko": {"text":"기본 프롬프트 복원","sourceRevision":"ab55f1c5d1b7a7311a8178477fcb79e0d5d17b462d8fd8d4e0f243e543de413f","reviewed":true},
+      "fr": {"text":"Réinitialiser l’instruction","sourceRevision":"ab55f1c5d1b7a7311a8178477fcb79e0d5d17b462d8fd8d4e0f243e543de413f","reviewed":true}
     }
   },
   "aiProtocol": {
@@ -753,6 +837,78 @@
       "ru": {"text":"Сервисы моделей","sourceRevision":"d4ee0e1fc6a57b2ef92a6c305d7545dbd76a52991671c7717cc65b16b6d32956","reviewed":true},
       "ko": {"text":"모델 서비스","sourceRevision":"d4ee0e1fc6a57b2ef92a6c305d7545dbd76a52991671c7717cc65b16b6d32956","reviewed":true},
       "fr": {"text":"Services de modèles","sourceRevision":"d4ee0e1fc6a57b2ef92a6c305d7545dbd76a52991671c7717cc65b16b6d32956","reviewed":true}
+    }
+  },
+  "aiSummary": {
+    "source": "主题摘要",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"Topic summaries","sourceRevision":"65fa65b5dbecbf13cf3e57ff7c89cec6df4ee8dbc836bb0c105189558d2c197c","reviewed":true},
+      "ja": {"text":"トピックの要約","sourceRevision":"65fa65b5dbecbf13cf3e57ff7c89cec6df4ee8dbc836bb0c105189558d2c197c","reviewed":true},
+      "it": {"text":"Riepilogo degli argomenti","sourceRevision":"65fa65b5dbecbf13cf3e57ff7c89cec6df4ee8dbc836bb0c105189558d2c197c","reviewed":true},
+      "ru": {"text":"Аннотации тем","sourceRevision":"65fa65b5dbecbf13cf3e57ff7c89cec6df4ee8dbc836bb0c105189558d2c197c","reviewed":true},
+      "ko": {"text":"주제 요약","sourceRevision":"65fa65b5dbecbf13cf3e57ff7c89cec6df4ee8dbc836bb0c105189558d2c197c","reviewed":true},
+      "fr": {"text":"Résumés des sujets","sourceRevision":"65fa65b5dbecbf13cf3e57ff7c89cec6df4ee8dbc836bb0c105189558d2c197c","reviewed":true}
+    }
+  },
+  "aiSummaryInvalid": {
+    "source": "请检查字数设置和提示词，输入上限不能小于正文最少字数。",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"Check the prompt and lengths. The input limit must not be below the minimum body length.","sourceRevision":"ca6abfc7473efcabe9ff5db4bc073f3a63d9b4fc1021ceda6ebecf672afad2a7","reviewed":true},
+      "ja": {"text":"文字数とプロンプトを確認してください。入力上限は本文の最小文字数以上にしてください。","sourceRevision":"ca6abfc7473efcabe9ff5db4bc073f3a63d9b4fc1021ceda6ebecf672afad2a7","reviewed":true},
+      "it": {"text":"Verifica prompt e lunghezze. Il limite di ingresso deve essere almeno pari alla lunghezza minima del testo.","sourceRevision":"ca6abfc7473efcabe9ff5db4bc073f3a63d9b4fc1021ceda6ebecf672afad2a7","reviewed":true},
+      "ru": {"text":"Проверьте инструкцию и длину. Лимит ввода не может быть меньше минимальной длины текста.","sourceRevision":"ca6abfc7473efcabe9ff5db4bc073f3a63d9b4fc1021ceda6ebecf672afad2a7","reviewed":true},
+      "ko": {"text":"프롬프트와 글자 수를 확인하세요. 최대 입력 글자 수는 본문 최소 글자 수 이상이어야 합니다.","sourceRevision":"ca6abfc7473efcabe9ff5db4bc073f3a63d9b4fc1021ceda6ebecf672afad2a7","reviewed":true},
+      "fr": {"text":"Vérifiez l’instruction et les longueurs. La limite de saisie doit être au moins égale à la longueur minimale du texte.","sourceRevision":"ca6abfc7473efcabe9ff5db4bc073f3a63d9b4fc1021ceda6ebecf672afad2a7","reviewed":true}
+    }
+  },
+  "aiSummaryModel": {
+    "source": "摘要模型",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"Summary model","sourceRevision":"8da312edc57df40131e77b90fddf2fc37774bd5a8f6f41dc4934d257ca73d511","reviewed":true},
+      "ja": {"text":"要約モデル","sourceRevision":"8da312edc57df40131e77b90fddf2fc37774bd5a8f6f41dc4934d257ca73d511","reviewed":true},
+      "it": {"text":"Modello per il riepilogo","sourceRevision":"8da312edc57df40131e77b90fddf2fc37774bd5a8f6f41dc4934d257ca73d511","reviewed":true},
+      "ru": {"text":"Модель для аннотаций","sourceRevision":"8da312edc57df40131e77b90fddf2fc37774bd5a8f6f41dc4934d257ca73d511","reviewed":true},
+      "ko": {"text":"요약 모델","sourceRevision":"8da312edc57df40131e77b90fddf2fc37774bd5a8f6f41dc4934d257ca73d511","reviewed":true},
+      "fr": {"text":"Modèle de résumé","sourceRevision":"8da312edc57df40131e77b90fddf2fc37774bd5a8f6f41dc4934d257ca73d511","reviewed":true}
+    }
+  },
+  "aiSummaryModelMissing": {
+    "source": "主题摘要正在使用该模型，请先在 AI 应用中切换模型或关闭摘要。",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"This model is used for topic summaries. Change the model or disable summaries in AI applications first.","sourceRevision":"1a9368a87c0048f58f87c0a4360d36cc69648de01f626514f37c4143138a092a","reviewed":true},
+      "ja": {"text":"要約に使用中のモデルです。先に AI アプリでモデルを変更するか要約を無効にしてください。","sourceRevision":"1a9368a87c0048f58f87c0a4360d36cc69648de01f626514f37c4143138a092a","reviewed":true},
+      "it": {"text":"Modello in uso per i riepiloghi. Cambia modello o disattiva i riepiloghi in Applicazioni IA.","sourceRevision":"1a9368a87c0048f58f87c0a4360d36cc69648de01f626514f37c4143138a092a","reviewed":true},
+      "ru": {"text":"Модель используется для аннотаций. Смените модель или отключите аннотации в приложениях ИИ.","sourceRevision":"1a9368a87c0048f58f87c0a4360d36cc69648de01f626514f37c4143138a092a","reviewed":true},
+      "ko": {"text":"주제 요약에 사용 중인 모델입니다. AI 응용 프로그램에서 모델을 변경하거나 요약을 끄세요.","sourceRevision":"1a9368a87c0048f58f87c0a4360d36cc69648de01f626514f37c4143138a092a","reviewed":true},
+      "fr": {"text":"Ce modèle sert aux résumés. Changez de modèle ou désactivez les résumés dans Applications IA.","sourceRevision":"1a9368a87c0048f58f87c0a4360d36cc69648de01f626514f37c4143138a092a","reviewed":true}
+    }
+  },
+  "aiSummaryScope": {
+    "source": "仅将公开主题的首帖正文发送给模型。生成失败时保留原摘要。",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"Only the first post of a public topic is sent to the model. If generation fails, the original excerpt is kept.","sourceRevision":"f2288f1f4431568fc1b902fbd3d14b3dad2ac9197f2494ff219ed3aae1164bbd","reviewed":true},
+      "ja": {"text":"公開トピックの最初の投稿本文のみをモデルに送信します。生成に失敗した場合は元の要約を保持します。","sourceRevision":"f2288f1f4431568fc1b902fbd3d14b3dad2ac9197f2494ff219ed3aae1164bbd","reviewed":true},
+      "it": {"text":"Solo il primo messaggio degli argomenti pubblici viene inviato al modello. In caso di errore viene mantenuto il riepilogo originale.","sourceRevision":"f2288f1f4431568fc1b902fbd3d14b3dad2ac9197f2494ff219ed3aae1164bbd","reviewed":true},
+      "ru": {"text":"Модели отправляется только текст первого сообщения публичной темы. При ошибке исходная аннотация сохраняется.","sourceRevision":"f2288f1f4431568fc1b902fbd3d14b3dad2ac9197f2494ff219ed3aae1164bbd","reviewed":true},
+      "ko": {"text":"공개 주제의 첫 게시물 본문만 모델에 전송합니다. 생성에 실패하면 기존 요약을 유지합니다.","sourceRevision":"f2288f1f4431568fc1b902fbd3d14b3dad2ac9197f2494ff219ed3aae1164bbd","reviewed":true},
+      "fr": {"text":"Seul le texte du premier message des sujets publics est envoyé au modèle. En cas d’échec, le résumé initial est conservé.","sourceRevision":"f2288f1f4431568fc1b902fbd3d14b3dad2ac9197f2494ff219ed3aae1164bbd","reviewed":true}
+    }
+  },
+  "aiTargetLength": {
+    "source": "摘要目标字数",
+    "context": "AI 摘要",
+    "translations": {
+      "en": {"text":"Summary length (chars)","sourceRevision":"5d212baf720458a73582ea9502f70c354c24cb9cb1f3306d2f9e357c4cada6db","reviewed":true},
+      "ja": {"text":"要約の目標文字数","sourceRevision":"5d212baf720458a73582ea9502f70c354c24cb9cb1f3306d2f9e357c4cada6db","reviewed":true},
+      "it": {"text":"Caratteri del riepilogo","sourceRevision":"5d212baf720458a73582ea9502f70c354c24cb9cb1f3306d2f9e357c4cada6db","reviewed":true},
+      "ru": {"text":"Длина аннотации в знаках","sourceRevision":"5d212baf720458a73582ea9502f70c354c24cb9cb1f3306d2f9e357c4cada6db","reviewed":true},
+      "ko": {"text":"요약 목표 글자 수","sourceRevision":"5d212baf720458a73582ea9502f70c354c24cb9cb1f3306d2f9e357c4cada6db","reviewed":true},
+      "fr": {"text":"Longueur du résumé (car.)","sourceRevision":"5d212baf720458a73582ea9502f70c354c24cb9cb1f3306d2f9e357c4cada6db","reviewed":true}
     }
   },
   "aiTestModel": {

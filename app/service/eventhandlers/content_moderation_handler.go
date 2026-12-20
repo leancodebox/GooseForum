@@ -21,9 +21,10 @@ import (
 // ContentReviewRequestedEvent requests automatic review of one persisted
 // content version. A newer edit or manual decision invalidates the event.
 type ContentReviewRequestedEvent struct {
-	Topic   bool
-	ID      uint64
-	Version uint64
+	Topic       bool
+	ID          uint64
+	Version     uint64
+	KeepExcerpt bool
 }
 
 // ShouldPublishVisiblePost reports whether a post transition is handled by
@@ -55,6 +56,7 @@ func reviewTopicContent(ctx context.Context, event *ContentReviewRequestedEvent)
 	wasCounted := topic.IsPublished()
 	// Pending is assigned only after an explicit publication request.
 	topic.Status = 1
+	originalContent := post.Content
 	if err := contentmoderationservice.ReviewTopic(ctx, &topic, &post); err != nil {
 		return err
 	}
@@ -66,7 +68,7 @@ func reviewTopicContent(ctx context.Context, event *ContentReviewRequestedEvent)
 	}
 	fileusageservice.ReplaceTopic(topic.Id, topic.UserId, post.Content, post.SourceVersion)
 	hotdataserve.ClearTopicWriteCaches(wasCounted != topic.IsPublished())
-	PublishTopicReviewResult(&topic, &post, firstPublication)
+	PublishTopicReviewResult(&topic, &post, firstPublication, event.KeepExcerpt && post.Content == originalContent)
 	return nil
 }
 
@@ -102,7 +104,10 @@ func reviewPostContent(ctx context.Context, event *ContentReviewRequestedEvent) 
 
 // PublishTopicReviewResult dispatches the domain event produced by a topic
 // write or review result.
-func PublishTopicReviewResult(topic *topics.Entity, post *posts.Entity, firstPublication bool) {
+func PublishTopicReviewResult(topic *topics.Entity, post *posts.Entity, firstPublication, keepExcerpt bool) {
+	if !keepExcerpt {
+		requestTopicSummary(topic, post)
+	}
 	mentionservice.Notify(*topic, *post)
 	userservice.InvalidateUserPublicProfileCache(topic.UserId)
 	if firstPublication && topic.IsPublished() {

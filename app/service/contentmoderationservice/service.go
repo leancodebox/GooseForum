@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/leancodebox/GooseForum/app/http/controllers/markdown2html"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
@@ -56,6 +57,30 @@ func ReviewTopic(ctx context.Context, topic *topics.Entity, post *posts.Entity) 
 	post.RenderedHTML = markdown2html.PostMarkdownToHTMLVersion(post.Content, post.SourceVersion)
 	post.RenderedVersion = markdown2html.GetPostVersion()
 	return nil
+}
+
+// ReviewExcerpt never changes the topic's moderation status. An empty result keeps the existing excerpt.
+func ReviewExcerpt(ctx context.Context, value string) (string, error) {
+	config, err := sensitivewordservice.ReviewConfig()
+	if err != nil {
+		return "", err
+	}
+	if !config.Enabled {
+		return value, nil
+	}
+	results, err := sensitivewordservice.CheckItems(ctx, config, sensitivewordservice.Item{Key: "body", Text: value})
+	if err != nil {
+		return "", err
+	}
+	result := results["body"]
+	if !result.Passed {
+		return "", nil
+	}
+	text := strings.Join(strings.Fields(result.Content), " ")
+	if utf8.RuneCountInString(text) > 255 || strings.ContainsAny(text, "<>\x00") || strings.Contains(text, "```") {
+		return "", nil
+	}
+	return text, nil
 }
 
 func ReviewPost(ctx context.Context, post *posts.Entity) error {

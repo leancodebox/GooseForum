@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Cpu, Search } from 'lucide-react'
+import { Blocks, Cpu, Search } from 'lucide-react'
 import { Palette, Puzzle, Server } from 'lucide-react'
 import { Bot, Award, FileText, Files, Heart, KeyRound, Link, ListChecks, Mail, Megaphone, Monitor, PanelLeft, PanelsTopLeft, ShieldAlert, ShieldCheck, Tags, Ticket, UserCog, UsersRound, Webhook } from 'lucide-react'
 import { AdminPermission } from './access'
@@ -43,6 +43,7 @@ export const adminNavGroups: { label?: AdminTextKey; items: AdminNavItem[] }[] =
   ] },
   { label: 'aiNav', items: [
     { label: 'aiServices', url: '/admin/ai/providers', icon: <Cpu />, permission: AdminPermission.Admin },
+    { label: 'aiApps', url: '/admin/ai/apps', icon: <Blocks />, permission: AdminPermission.Admin },
   ] },
   { label: 'navSite', items: [
     { label: 'siteInfo', url: '/admin/settings/site-info', icon: <PanelsTopLeft />, permission: AdminPermission.SiteManager },

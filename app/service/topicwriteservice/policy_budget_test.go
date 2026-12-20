@@ -63,8 +63,13 @@ func TestTopicPreparationPolicyQueryBudget(t *testing.T) {
 		existing  bool
 		published bool
 		status    int8
+		titleOnly bool
 	}{
-		{"new-published", false, false, 1}, {"new-draft", false, false, 0}, {"publish-draft", true, false, 1}, {"edit-published", true, true, 1},
+		{"new-published", false, false, 1, false},
+		{"new-draft", false, false, 0, false},
+		{"publish-draft", true, false, 1, false},
+		{"edit-published", true, true, 1, false},
+		{"edit-title-only", true, true, 1, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			input := WriteInput{UserID: u.Id, Title: "Budget topic", Content: "Description ![image](/budget.png)", CategoryIDs: []uint64{cat.Id}, Status: tc.status}
@@ -72,13 +77,20 @@ func TestTopicPreparationPolicyQueryBudget(t *testing.T) {
 				topic := topics.Entity{UserId: u.Id, Title: input.Title, CategoryIds: input.CategoryIDs, MainCategoryId: cat.Id}
 				if tc.published {
 					topic.Status = 1
-					at := time.Now()
-					topic.PublishedAt = &at
 				}
 				if err := db.Create(&topic).Error; err != nil {
 					t.Fatal(err)
 				}
+				if tc.published {
+					if err := topics.SetPublishedAt(t.Context(), topic.Id, time.Now()); err != nil {
+						t.Fatal(err)
+					}
+				}
 				post := posts.Entity{UserId: u.Id, TopicId: topic.Id, PostNo: 1, Content: "Before edit"}
+				if tc.titleOnly {
+					post.Content = input.Content
+					input.Title = "Changed title"
+				}
 				if err := db.Create(&post).Error; err != nil {
 					t.Fatal(err)
 				}
@@ -98,6 +110,9 @@ func TestTopicPreparationPolicyQueryBudget(t *testing.T) {
 			}
 			if reads.Load() != 1 {
 				t.Fatalf("policy reads=%d; want 1", reads.Load())
+			}
+			if state.keepExcerpt != tc.titleOnly {
+				t.Fatalf("keep excerpt = %v, want %v", state.keepExcerpt, tc.titleOnly)
 			}
 			if state.topic.Excerpt == "" || state.topic.FirstImageURL != "/budget.png" {
 				t.Fatalf("metadata lost: %+v", state.topic)

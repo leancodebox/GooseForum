@@ -19,10 +19,12 @@ const (
 )
 
 type Config struct {
-	Revision  uint64     `json:"revision"`
-	Enabled   bool       `json:"enabled"`
-	Default   *ModelRef  `json:"defaultModel"`
-	Providers []Provider `json:"providers"`
+	Revision             uint64           `json:"revision"`
+	Enabled              bool             `json:"enabled"`
+	Default              *ModelRef        `json:"defaultModel"`
+	Providers            []Provider       `json:"providers"`
+	Summary              *SummarySettings `json:"summary,omitempty"`
+	DefaultSummaryPrompt string           `json:"defaultSummaryPrompt,omitempty"`
 }
 type ModelRef struct {
 	ProviderID string `json:"providerId"`
@@ -78,6 +80,10 @@ func read() (Config, string, error) {
 
 func Settings() (Config, error) {
 	c, _, err := read()
+	if c.Summary == nil {
+		c.Summary = &SummarySettings{MinLength: 500, TargetLength: 150, MaxInput: 8000, Prompt: defaultSummaryPrompt}
+	}
+	c.DefaultSummaryPrompt = defaultSummaryPrompt
 	for i := range c.Providers {
 		p := &c.Providers[i]
 		p.HasKey = p.APIKey != ""
@@ -202,7 +208,11 @@ func (c Config) validate(next *Config) error {
 	} else if next.Enabled {
 		return errors.New("aiDefaultMissing")
 	}
-	return nil
+	next.DefaultSummaryPrompt = ""
+	if next.Summary == nil {
+		next.Summary = c.Summary
+	}
+	return next.validateSummary()
 }
 func Save(next Config) error {
 	c, raw, err := read()
