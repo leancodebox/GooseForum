@@ -8,6 +8,31 @@ import (
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 )
 
+func TestCompareAndSwapLegacySQLiteTimestamp(t *testing.T) {
+	db := dbconnect.Connect()
+	if db.Dialector.Name() != "sqlite" {
+		t.Skip("SQLite datetime storage")
+	}
+	if err := db.AutoMigrate(&Entity{}); err != nil {
+		t.Fatal(err)
+	}
+	key := fmt.Sprintf("legacy-cas-%d", time.Now().UnixNano())
+	if err := SaveConfig(key, "{}"); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { builder().Where("page_type = ?", key).Delete(&Entity{}) })
+	if err := builder().Where("page_type = ?", key).UpdateColumn("updated_at", "2026-11-27 07:21:41").Error; err != nil {
+		t.Fatal(err)
+	}
+	old := GetByPageType(key)
+	if saved, err := CompareAndSwapConfig(old, old.Config); err != nil || !saved {
+		t.Fatalf("legacy datetime: saved=%v err=%v", saved, err)
+	}
+	if saved, err := CompareAndSwapConfig(old, "stale"); err != nil || saved {
+		t.Fatalf("stale timestamp with identical content: saved=%v err=%v", saved, err)
+	}
+}
+
 func TestCompareAndSwapConfigRejectsStaleValue(t *testing.T) {
 	if err := dbconnect.Connect().AutoMigrate(&Entity{}); err != nil {
 		t.Fatalf("migrate page config: %v", err)

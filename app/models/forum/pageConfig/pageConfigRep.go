@@ -179,9 +179,15 @@ func CompareAndSwapConfig(entity Entity, config string) (bool, error) {
 	if entity.Id == 0 {
 		return false, nil
 	}
-	result := builder().
-		Where("id = ? AND updated_at = ? AND config = ?", entity.Id, entity.UpdatedAt, entity.Config).
-		Updates(map[string]any{"config": config, "updated_at": time.Now()})
+	query := builder().Where("id = ? AND config = ?", entity.Id, entity.Config)
+	if _, offset := entity.UpdatedAt.Zone(); query.Dialector.Name() == "sqlite" && offset == 0 {
+		// SQLite CURRENT_TIMESTAMP stores UTC without the offset added by the Go driver.
+		legacy := entity.UpdatedAt.Format("2006-01-02 15:04:05.999999999")
+		query = query.Where("(updated_at = ? OR updated_at = ?)", entity.UpdatedAt, legacy)
+	} else {
+		query = query.Where("updated_at = ?", entity.UpdatedAt)
+	}
+	result := query.Updates(map[string]any{"config": config, "updated_at": time.Now()})
 	return result.RowsAffected == 1, result.Error
 }
 

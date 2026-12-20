@@ -4,7 +4,7 @@ import { normalizeAdminPath } from "./navigation";
 
 export const loadedAdminNamespaces = adminTranslations.loadedNamespaces;
 export async function prepareAdminTranslations(locale: AuthLocale, namespaces: readonly AdminNamespace[] = []) {
-  await adminTranslations.prepare(locale, ["admin.shell", "shared.shell", ...namespaces]);
+  await adminTranslations.prepare(locale, ["admin.shell", "shared.shell", "shared.serverMessages", ...namespaces]);
 }
 
 export function adminPageNamespaces(path: string) {

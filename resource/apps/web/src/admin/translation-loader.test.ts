@@ -36,6 +36,7 @@ describe("on-demand admin translations", () => {
     expect(loader.loadedAdminNamespaces().sort()).toEqual([
       "admin.dashboard",
       "admin.shell",
+      "shared.serverMessages",
       "shared.shell",
     ]);
     expect(() => getAdminDictionary("admin.users", "zh")).toThrow(
