@@ -17,6 +17,8 @@ const (
 	Responses       = "responses"
 	Anthropic       = "anthropic"
 	Gemini          = "gemini"
+	// Reserved local ID, outside the provider model ID grammar.
+	providerDefaultID = "@provider-default"
 )
 
 type Config struct {
@@ -186,7 +188,14 @@ func (c Config) prepare(p Provider) (Provider, error) {
 	return p, nil
 }
 
+func (p Provider) validModelID(id string) bool {
+	return (id == providerDefaultID && p.Protocol != Gemini) || modelPattern.MatchString(id)
+}
+
 func (p Provider) model(id string) (Model, error) {
+	if !p.validModelID(id) {
+		return Model{}, invalid
+	}
 	for _, m := range p.Models {
 		if m.ID == id && m.Enabled {
 			return m, nil
@@ -213,7 +222,7 @@ func (c Config) validate(next *Config) error {
 		ids[p.ID] = true
 		seen := map[string]bool{}
 		for _, m := range p.Models {
-			if seen[m.ID] || !modelPattern.MatchString(m.ID) || len(m.Name) > 120 || m.MaxTokens < 1 || m.MaxTokens > 131072 {
+			if seen[m.ID] || !p.validModelID(m.ID) || len(m.Name) > 120 || m.MaxTokens < 1 || m.MaxTokens > 131072 {
 				return invalid
 			}
 			seen[m.ID] = true

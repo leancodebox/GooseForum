@@ -111,6 +111,65 @@ func TestSavedProviderConnections(t *testing.T) {
 	}
 }
 
+func TestProviderDefault(t *testing.T) {
+	p := provider()
+	p.Models = []Model{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Error(err)
+		}
+		if _, ok := body["model"]; ok {
+			t.Error("unexpected model field")
+		}
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"OK"}}]}`))
+	}))
+	defer server.Close()
+	p.BaseURL = server.URL
+	probe := Probe{Provider: p, ModelID: providerDefaultID}
+	if _, err := probe.Run(t.Context(), false); err != invalid {
+		t.Fatal("unconfigured model tested")
+	}
+	probe.Provider.Models = []Model{{ID: providerDefaultID, Enabled: true, MaxTokens: 512}}
+	if _, err := probe.Run(t.Context(), false); err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []Probe{{Provider: p}, {Provider: p, ModelID: "demo"}} {
+		if _, err := bad.Run(t.Context(), false); err != invalid {
+			t.Fatal("invalid selection", err)
+		}
+	}
+	probe.Provider.Protocol = Gemini
+	if _, err := probe.Run(t.Context(), false); err != invalid {
+		t.Fatal("Gemini needs a model in the URL", err)
+	}
+	cfg := Config{Enabled: true, Providers: []Provider{p}, Default: &ModelRef{p.ID, providerDefaultID}}
+	if (Config{}).validate(&cfg) == nil {
+		t.Fatal("unconfigured provider default accepted")
+	}
+	cfg.Providers[0].Models = []Model{{ID: providerDefaultID, Enabled: true, MaxTokens: 512}}
+	if err := (Config{}).validate(&cfg); err != nil {
+		t.Fatal(err)
+	}
+	for _, ref := range []*ModelRef{nil, cfg.Default} {
+		if !cfg.ModelEnabled(ref) {
+			t.Fatal("model not available")
+		}
+		if _, err := cfg.chat(t.Context(), ChatRequest{Model: ref, User: "test"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cfg.Providers[0].Models[0].Enabled = false
+	if cfg.ModelEnabled(nil) {
+		t.Fatal("disabled provider default accepted")
+	}
+	cfg.Providers[0].Models[0].ID = ""
+	cfg.Default.ModelID = ""
+	if (Config{}).validate(&cfg) == nil {
+		t.Fatal("blank ID accepted")
+	}
+}
+
 func TestProtocols(t *testing.T) {
 	t.Setenv("HTTP_PROXY", "http://127.0.0.1:1")
 	for _, tc := range []struct{ protocol, path, header, reply string }{
@@ -127,6 +186,9 @@ func TestProtocols(t *testing.T) {
 				var payload map[string]any
 				if json.NewDecoder(r.Body).Decode(&payload) != nil {
 					t.Error("bad JSON")
+				}
+				if tc.protocol != Gemini && payload["model"] != "demo" {
+					t.Error("missing model")
 				}
 				_, _ = w.Write([]byte(tc.reply))
 			}))

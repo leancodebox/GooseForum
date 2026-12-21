@@ -46,7 +46,17 @@ it("tests an unsaved model directly without saving or enabling the service", asy
   await user.click(screen.getByRole("combobox", { name: "aiPreset" }));
   await user.click(await screen.findByRole("option", { name: "DeepSeek" }));
   await user.click(screen.getByRole("tab", { name: "aiModels" }));
+  expect(
+    (
+      screen.getByRole("button", {
+        name: "testConnection",
+      }) as HTMLButtonElement
+    ).disabled,
+  ).toBe(true);
   await user.click(screen.getByRole("button", { name: "aiAddModel" }));
+  await user.click(
+    await screen.findByRole("menuitem", { name: "aiManualModel" }),
+  );
   await user.type(screen.getByLabelText("Model ID"), "test-model");
   await user.click(screen.getByRole("button", { name: "testConnection" }));
   await screen.findByText("OK");
@@ -70,6 +80,48 @@ it("tests an unsaved model directly without saving or enabling the service", asy
   await user.type(screen.getByLabelText("Model ID"), "-new");
   await act(async () => finish({ text: "stale" }));
   expect(screen.queryByText("stale")).toBeNull();
+  const choose = async (name: string) => {
+    await user.click(screen.getByRole("combobox", { name: "aiTestModel" }));
+    await user.click(await screen.findByRole("option", { name }));
+    await user.click(screen.getByRole("button", { name: "testConnection" }));
+    await screen.findByText("OK");
+  };
+  await user.click(screen.getByRole("button", { name: "aiAddModel" }));
+  await user.click(
+    await screen.findByRole("menuitem", { name: /aiProviderDefault/ }),
+  );
+  await choose("aiProviderDefault");
+  expect(settings.testAI).toHaveBeenLastCalledWith({
+    revision: 7,
+    provider: expect.any(Object),
+    modelId: "@provider-default",
+  });
+  await choose("test-model-new");
+  expect(settings.testAI).toHaveBeenLastCalledWith({
+    revision: 7,
+    provider: expect.any(Object),
+    modelId: "test-model-new",
+  });
+  expect(settings.saveAI).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("tab", { name: "aiBasic" }));
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+  await user.click(screen.getByRole("combobox", { name: "aiProtocol" }));
+  await user.click(
+    await screen.findByRole("option", { name: "Google Gemini" }),
+  );
+  expect(confirm).toHaveBeenCalledWith("aiConfirmGemini");
+  confirm.mockRestore();
+  await user.click(screen.getByRole("button", { name: "save" }));
+  expect(settings.saveAI).toHaveBeenCalledTimes(1);
+  expect(settings.saveAI.mock.calls[0][0].providers[0]).toMatchObject({
+    name: "DeepSeek",
+    protocol: "chat",
+    proxy: { mode: "direct" },
+    models: [
+      { id: "test-model-new" },
+      { id: "@provider-default", enabled: true, maxTokens: 2048 },
+    ],
+  });
 });
 
 it("tests external summaries without loading AI credentials or saving settings", async () => {

@@ -431,6 +431,18 @@
       "fr": {"text":"Configuré","sourceRevision":"210cae7276bd60efda0d1b9cedf4463c36e2a2953923518e9ed8729b0340d360","reviewed":true}
     }
   },
+  "aiConfirmGemini": {
+    "source": "Gemini 必须指定模型。切换协议会移除「由服务商决定」及其设置，是否继续？",
+    "context": "服务商协议切换确认",
+    "translations": {
+      "en": {"text":"Gemini requires a model. Switching protocols will remove Provider default and its settings. Continue?","sourceRevision":"7fe0bf8f3020674afc5cfa347cb02a1a23bef36967acbf31fc0ca93aa6befc4b","reviewed":true},
+      "ja": {"text":"Gemini ではモデルの指定が必要です。切り替えると「プロバイダーに任せる」とその設定が削除されます。続行しますか？","sourceRevision":"7fe0bf8f3020674afc5cfa347cb02a1a23bef36967acbf31fc0ca93aa6befc4b","reviewed":true},
+      "it": {"text":"Gemini richiede un modello. Cambiando protocollo verranno rimossi «Scelto dal fornitore» e le relative impostazioni. Continuare?","sourceRevision":"7fe0bf8f3020674afc5cfa347cb02a1a23bef36967acbf31fc0ca93aa6befc4b","reviewed":true},
+      "ru": {"text":"Gemini требует указать модель. При смене протокола вариант «Выбор провайдера» и его настройки будут удалены. Продолжить?","sourceRevision":"7fe0bf8f3020674afc5cfa347cb02a1a23bef36967acbf31fc0ca93aa6befc4b","reviewed":true},
+      "ko": {"text":"Gemini는 모델 지정이 필요합니다. 프로토콜을 변경하면 ‘제공자가 결정’ 항목과 설정이 삭제됩니다. 계속하시겠습니까?","sourceRevision":"7fe0bf8f3020674afc5cfa347cb02a1a23bef36967acbf31fc0ca93aa6befc4b","reviewed":true},
+      "fr": {"text":"Gemini exige un modèle. Changer de protocole supprimera « Choix du fournisseur » et ses paramètres. Continuer ?","sourceRevision":"7fe0bf8f3020674afc5cfa347cb02a1a23bef36967acbf31fc0ca93aa6befc4b","reviewed":true}
+    }
+  },
   "aiCustom": {
     "source": "自定义",
     "context": "AI 模型服务",
@@ -585,6 +597,18 @@
       "ru": {"text":"Превышен лимит запросов","sourceRevision":"5f845dd842a44fb0699acf0923cc2d22d610eb56dc33d62c05e54af10d8a53c5","reviewed":true},
       "ko": {"text":"요청 한도 초과","sourceRevision":"5f845dd842a44fb0699acf0923cc2d22d610eb56dc33d62c05e54af10d8a53c5","reviewed":true},
       "fr": {"text":"Limite de requêtes atteinte","sourceRevision":"5f845dd842a44fb0699acf0923cc2d22d610eb56dc33d62c05e54af10d8a53c5","reviewed":true}
+    }
+  },
+  "aiManualModel": {
+    "source": "手动添加模型",
+    "context": "AI 服务商模型配置",
+    "translations": {
+      "en": {"text":"Add model manually","sourceRevision":"6b98646424940bad161f4411ffc343d04cf112e73b56324edfed36bff5d93db4","reviewed":true},
+      "ja": {"text":"モデルを手動で追加","sourceRevision":"6b98646424940bad161f4411ffc343d04cf112e73b56324edfed36bff5d93db4","reviewed":true},
+      "it": {"text":"Aggiungi modello manualmente","sourceRevision":"6b98646424940bad161f4411ffc343d04cf112e73b56324edfed36bff5d93db4","reviewed":true},
+      "ru": {"text":"Добавить модель вручную","sourceRevision":"6b98646424940bad161f4411ffc343d04cf112e73b56324edfed36bff5d93db4","reviewed":true},
+      "ko": {"text":"모델 직접 추가","sourceRevision":"6b98646424940bad161f4411ffc343d04cf112e73b56324edfed36bff5d93db4","reviewed":true},
+      "fr": {"text":"Ajouter un modèle manuellement","sourceRevision":"6b98646424940bad161f4411ffc343d04cf112e73b56324edfed36bff5d93db4","reviewed":true}
     }
   },
   "aiMaxInput": {
@@ -753,6 +777,30 @@
       "ru": {"text":"Провайдер","sourceRevision":"cf0c6fa6f91b42783a6f474c52403d99b1a43fb9a55934e18f5286a4cf31400f","reviewed":true},
       "ko": {"text":"공급자","sourceRevision":"cf0c6fa6f91b42783a6f474c52403d99b1a43fb9a55934e18f5286a4cf31400f","reviewed":true},
       "fr": {"text":"Fournisseur","sourceRevision":"cf0c6fa6f91b42783a6f474c52403d99b1a43fb9a55934e18f5286a4cf31400f","reviewed":true}
+    }
+  },
+  "aiProviderDefault": {
+    "source": "由服务商决定",
+    "context": "AI 服务商模型配置",
+    "translations": {
+      "en": {"text":"Provider default","sourceRevision":"62d9c67bb985d49c16c464976bc970b8c60bdfd7480c4ada61e6089498a84eb4","reviewed":true},
+      "ja": {"text":"プロバイダーに任せる","sourceRevision":"62d9c67bb985d49c16c464976bc970b8c60bdfd7480c4ada61e6089498a84eb4","reviewed":true},
+      "it": {"text":"Scelto dal fornitore","sourceRevision":"62d9c67bb985d49c16c464976bc970b8c60bdfd7480c4ada61e6089498a84eb4","reviewed":true},
+      "ru": {"text":"Выбор провайдера","sourceRevision":"62d9c67bb985d49c16c464976bc970b8c60bdfd7480c4ada61e6089498a84eb4","reviewed":true},
+      "ko": {"text":"제공자가 결정","sourceRevision":"62d9c67bb985d49c16c464976bc970b8c60bdfd7480c4ada61e6089498a84eb4","reviewed":true},
+      "fr": {"text":"Choix du fournisseur","sourceRevision":"62d9c67bb985d49c16c464976bc970b8c60bdfd7480c4ada61e6089498a84eb4","reviewed":true}
+    }
+  },
+  "aiProviderDefaultHint": {
+    "source": "请求时不传递 model 参数",
+    "context": "AI 服务商模型配置",
+    "translations": {
+      "en": {"text":"Omit the model parameter from requests","sourceRevision":"8192fb7c74f93a20b54a257964f96623313fc701282dfff25961410c1646b27f","reviewed":true},
+      "ja": {"text":"リクエストに model パラメータを含めません","sourceRevision":"8192fb7c74f93a20b54a257964f96623313fc701282dfff25961410c1646b27f","reviewed":true},
+      "it": {"text":"Ometti il parametro model nelle richieste","sourceRevision":"8192fb7c74f93a20b54a257964f96623313fc701282dfff25961410c1646b27f","reviewed":true},
+      "ru": {"text":"Не передавать параметр model в запросах","sourceRevision":"8192fb7c74f93a20b54a257964f96623313fc701282dfff25961410c1646b27f","reviewed":true},
+      "ko": {"text":"요청 시 model 매개변수 생략","sourceRevision":"8192fb7c74f93a20b54a257964f96623313fc701282dfff25961410c1646b27f","reviewed":true},
+      "fr": {"text":"Omettre le paramètre model dans les requêtes","sourceRevision":"8192fb7c74f93a20b54a257964f96623313fc701282dfff25961410c1646b27f","reviewed":true}
     }
   },
   "aiProxy": {

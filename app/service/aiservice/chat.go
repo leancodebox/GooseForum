@@ -60,7 +60,10 @@ func (c Config) chat(ctx context.Context, in ChatRequest) (Result, error) {
 func (p Provider) chat(ctx context.Context, m Model, system, user string) (Result, error) {
 	path := "/chat/completions"
 	type obj = map[string]any
-	payload := obj{"model": m.ID}
+	payload := obj{}
+	if m.ID != providerDefaultID {
+		payload["model"] = m.ID
+	}
 	switch p.Protocol {
 	case ChatCompletions, Anthropic:
 		messages := []obj{}
@@ -204,7 +207,7 @@ func (probe Probe) Run(ctx context.Context, list bool) (any, error) {
 		return p.modelIDs(data)
 	}
 	m, err := p.model(probe.ModelID)
-	if err != nil || !modelPattern.MatchString(m.ID) || m.MaxTokens < 1 {
+	if err != nil || m.MaxTokens < 1 {
 		return nil, invalid
 	}
 	m.MaxTokens = min(m.MaxTokens, 128)

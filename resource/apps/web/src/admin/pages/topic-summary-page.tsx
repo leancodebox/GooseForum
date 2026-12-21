@@ -191,7 +191,7 @@ export default function TopicSummaryPage({ api, text: t }: Props) {
     setData({ ...s, ...change });
   const modelKey = (ref: AISettings["defaultModel"]) =>
     ref ? ref.providerId + "|" + ref.modelId : "-";
-  const options = ai ? modelOptions(ai) : {};
+  const options = ai ? modelOptions(ai, t) : {};
   const current = ai && options[modelKey(ai.defaultModel)];
   const external = s.method === "external";
   const modelReady = !!ai?.enabled && !!current;

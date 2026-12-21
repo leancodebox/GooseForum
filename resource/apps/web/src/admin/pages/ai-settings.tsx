@@ -54,13 +54,19 @@ export function Choice({
     </Select>
   );
 }
-export function modelOptions(data: AISettings) {
+export const providerDefaultID = "@provider-default";
+export function modelOptions(data: AISettings, t: Text) {
   const options: Record<string, string> = {};
   for (const p of data.providers)
     if (p.enabled)
       for (const m of p.models)
         if (m.enabled)
-          options[p.id + "|" + m.id] = p.name + " / " + (m.name || m.id);
+          options[p.id + "|" + m.id] =
+            p.name +
+            " / " +
+            (m.id === providerDefaultID
+              ? t("aiProviderDefault")
+              : m.name || m.id);
   return options;
 }
 export function useAISettings(api: GooseAdminApi, t: Text) {

@@ -1,5 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@gooseforum/ui/components/dropdown-menu";
+import {
+  ChevronDown,
   Plus,
   Pencil,
   Trash2,
@@ -65,7 +72,13 @@ import { Spinner } from "@gooseforum/ui/components/spinner";
 import { toast } from "@gooseforum/ui/components/sonner";
 import { AdminPage } from "../components/admin-page";
 import type { AdminTextKey } from "../i18n";
-import { Choice, failure, modelOptions, useAISettings } from "./ai-settings";
+import {
+  Choice,
+  failure,
+  modelOptions,
+  providerDefaultID,
+  useAISettings,
+} from "./ai-settings";
 
 const protocols = {
   chat: "OpenAI Chat Completions",
@@ -124,7 +137,7 @@ export default function AIPage({
     }
   }
   if (!data) return loading ? <Spinner /> : <p>{t("loadFailed")}</p>;
-  const options = modelOptions(data);
+  const options = modelOptions(data, t);
   const ref = data.defaultModel;
   const current = ref ? ref.providerId + "|" + ref.modelId : "-";
   function update(p: AIProvider) {
@@ -542,8 +555,21 @@ function ProviderDialog({
                       value={p.protocol}
                       options={protocols}
                       onChange={(protocol) => {
+                        const removeDefault =
+                          protocol === "gemini" &&
+                          p.models.some((m) => m.id === providerDefaultID);
+                        if (
+                          removeDefault &&
+                          !window.confirm(t("aiConfirmGemini"))
+                        )
+                          return;
                         setRemote([]);
-                        edit({ protocol: protocol as AIProvider["protocol"] });
+                        edit({
+                          protocol: protocol as AIProvider["protocol"],
+                          models: removeDefault
+                            ? p.models.filter((m) => m.id !== providerDefaultID)
+                            : p.models,
+                        });
                       }}
                     />
                   </Field>
@@ -580,14 +606,32 @@ function ProviderDialog({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <strong>{t("aiModels")}</strong>
                     <div className="flex flex-wrap gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => add("")}
-                      >
-                        <Plus />
-                        {t("aiAddModel")}
-                      </Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button size="sm" variant="outline" disabled={busy}>
+                            <Plus />
+                            {t("aiAddModel")}
+                            <ChevronDown />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="min-w-40">
+                          <DropdownMenuItem onSelect={() => add("")}>
+                            <Pencil />
+                            {t("aiManualModel")}
+                          </DropdownMenuItem>
+                          {p.protocol !== "gemini" && (
+                            <DropdownMenuItem
+                              disabled={p.models.some(
+                                (m) => m.id === providerDefaultID,
+                              )}
+                              onSelect={() => add(providerDefaultID)}
+                            >
+                              <Server />
+                              {t("aiProviderDefault")}
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                       <Button
                         size="sm"
                         variant="outline"
@@ -614,12 +658,23 @@ function ProviderDialog({
                       key={i}
                       className="grid min-w-0 grid-cols-2 items-end gap-2 sm:grid-cols-[1.5fr_1fr_8rem_auto]"
                     >
-                      {field("Model ID", m.id, (id) => model(i, { id }))}
-                      {field(
-                        t("aiName"),
-                        m.name,
-                        (name) => model(i, { name }),
-                        m.id,
+                      {m.id === providerDefaultID ? (
+                        <div className="col-span-2 self-center text-sm font-medium">
+                          {t("aiProviderDefault")}
+                          <p className="text-xs font-normal text-muted-foreground">
+                            {t("aiProviderDefaultHint")}
+                          </p>
+                        </div>
+                      ) : (
+                        <>
+                          {field("Model ID", m.id, (id) => model(i, { id }))}
+                          {field(
+                            t("aiName"),
+                            m.name,
+                            (name) => model(i, { name }),
+                            m.id,
+                          )}
+                        </>
                       )}
                       <Field>
                         <FieldLabel>{t("aiTokens")}</FieldLabel>
@@ -749,24 +804,32 @@ function TestModel({
   const requestId = useRef(0);
   const [error, setError] = useState("");
   const options = Object.fromEntries(
-    provider.models.filter((m) => m.enabled && m.id).map((m) => [m.id, m.id]),
+    provider.models
+      .filter((m) => m.enabled && m.id)
+      .map((m) => [
+        m.id,
+        m.id === providerDefaultID ? t("aiProviderDefault") : m.id,
+      ]),
   );
-  const modelId = Object.hasOwn(options, selected)
-    ? selected
-    : Object.keys(options)[0] || "";
+  const firstModel = Object.keys(options)[0] || "";
+  const choice = Object.hasOwn(options, selected) ? selected : firstModel;
   useEffect(() => {
     requestId.current++;
     setBusy(false);
     setResult(undefined);
     setError("");
-  }, [provider, modelId]);
+  }, [provider, choice]);
   async function test() {
     const id = ++requestId.current;
     setBusy(true);
     setResult(undefined);
     setError("");
     try {
-      const next = await api.settings.testAI({ provider, revision, modelId });
+      const next = await api.settings.testAI({
+        provider,
+        revision,
+        modelId: choice,
+      });
       if (id === requestId.current) setResult(next);
     } catch (e) {
       if (id === requestId.current) setError(failure(e, t));
@@ -784,11 +847,11 @@ function TestModel({
           <Choice
             label={t("aiTestModel")}
             options={options}
-            value={modelId}
+            value={choice}
             onChange={select}
           />
         </div>
-        <Button variant="outline" disabled={!modelId || busy} onClick={test}>
+        <Button variant="outline" disabled={!choice || busy} onClick={test}>
           {busy ? <Spinner /> : <PlugZap />}
           {t("testConnection")}
         </Button>
