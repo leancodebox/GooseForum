@@ -18,8 +18,11 @@
     width: 100%;
   }
 
-  .avatar-crop-workspace cropper-selection {
-    outline: 1px solid color-mix(in oklab, var(--primary) 75%, transparent);
+  .avatar-crop-workspace cropper-handle {
+    cursor: grab;
+  }
+  .avatar-crop-workspace cropper-handle:active {
+    cursor: grabbing;
   }
 
   .gf-prose-post img { display: block; margin-inline: auto; cursor: zoom-in; }

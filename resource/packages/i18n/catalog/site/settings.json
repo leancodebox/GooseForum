@@ -1221,14 +1221,15 @@
     }
   },
   "avatar.cropDescription": {
-    "source": "移动或缩放裁切区域，确认后上传。",
+    "source": "头像将保存为 300 × 300 像素。",
+    "context": "头像和封面裁切",
     "translations": {
-      "en": {"text":"Move or resize the crop area before uploading.","sourceRevision":"d7d45ace2a08a55a84e52be50ad09093c531942c6f47aed9d9976f2ad693b89a","reviewed":true},
-      "ja": {"text":"アップロード前のクロップエリアの移動やサイズ変更","sourceRevision":"d7d45ace2a08a55a84e52be50ad09093c531942c6f47aed9d9976f2ad693b89a","reviewed":true},
-      "it": {"text":"Spostare o ridimensionare l’area ritagliata prima di caricare.","sourceRevision":"d7d45ace2a08a55a84e52be50ad09093c531942c6f47aed9d9976f2ad693b89a","reviewed":true},
-      "ru": {"text":"Переместите или измените размер области обрезки перед загрузкой.","sourceRevision":"d7d45ace2a08a55a84e52be50ad09093c531942c6f47aed9d9976f2ad693b89a","reviewed":true},
-      "ko": {"text":"업로드하기 전에 작물 영역을 이동합니다.","sourceRevision":"d7d45ace2a08a55a84e52be50ad09093c531942c6f47aed9d9976f2ad693b89a","reviewed":true},
-      "fr": {"text":"Déplacer ou redimensionner la zone de culture avant le téléchargement.","sourceRevision":"d7d45ace2a08a55a84e52be50ad09093c531942c6f47aed9d9976f2ad693b89a","reviewed":true}
+      "en": {"text":"Avatar size: 300 × 300 px.","sourceRevision":"7ffb6d574e411e15bb3572229fc58783a7ab406f6ec5afa388b253ca6ce18efa","reviewed":true},
+      "ja": {"text":"アバターのサイズ：300 × 300 px","sourceRevision":"7ffb6d574e411e15bb3572229fc58783a7ab406f6ec5afa388b253ca6ce18efa","reviewed":true},
+      "it": {"text":"Dimensione avatar: 300 × 300 px.","sourceRevision":"7ffb6d574e411e15bb3572229fc58783a7ab406f6ec5afa388b253ca6ce18efa","reviewed":true},
+      "ru": {"text":"Размер аватара: 300 × 300 пикселей.","sourceRevision":"7ffb6d574e411e15bb3572229fc58783a7ab406f6ec5afa388b253ca6ce18efa","reviewed":true},
+      "ko": {"text":"아바타 크기: 300 × 300픽셀","sourceRevision":"7ffb6d574e411e15bb3572229fc58783a7ab406f6ec5afa388b253ca6ce18efa","reviewed":true},
+      "fr": {"text":"Taille de l’avatar : 300 × 300 px.","sourceRevision":"7ffb6d574e411e15bb3572229fc58783a7ab406f6ec5afa388b253ca6ce18efa","reviewed":true}
     }
   },
   "avatar.cropTip": {
@@ -1485,14 +1486,15 @@
     }
   },
   "coverCropDescription": {
-    "source": "拖动裁剪框调整范围，宽高比可在 1:1 至 2:1 之间变化。",
+    "source": "封面将保存为 1200 × 600 像素。",
+    "context": "头像和封面裁切",
     "translations": {
-      "en": {"text":"Drag the crop box to adjust it; aspect ratios from 1:1 to 2:1 are supported.","sourceRevision":"b22a9661931ec8057bc5a6fd3125126ea4ea07a7694fa384d366b77818e0bdc3","reviewed":true},
-      "ja": {"text":"作物箱をドラッグして調節します。1:1から2:1までのアスペクト比がサポートされています。","sourceRevision":"b22a9661931ec8057bc5a6fd3125126ea4ea07a7694fa384d366b77818e0bdc3","reviewed":true},
-      "it": {"text":"Trascinare la casella di ritaglio per regolarla; i rapporti di aspetto da 1:1 a 2:1 sono supportati.","sourceRevision":"b22a9661931ec8057bc5a6fd3125126ea4ea07a7694fa384d366b77818e0bdc3","reviewed":true},
-      "ru": {"text":"Перетащите область обрезки. Допустимые пропорции — от 1:1 до 2:1.","sourceRevision":"b22a9661931ec8057bc5a6fd3125126ea4ea07a7694fa384d366b77818e0bdc3","reviewed":true},
-      "ko": {"text":"작물 상자를 조정하십시오; 1:1에서 2:1에 종횡비는 지원됩니다.","sourceRevision":"b22a9661931ec8057bc5a6fd3125126ea4ea07a7694fa384d366b77818e0bdc3","reviewed":true},
-      "fr": {"text":"Faites glisser la boîte de culture pour l’ajuster ; les rapports d’aspect de 1:1 à 2:1 sont supportés.","sourceRevision":"b22a9661931ec8057bc5a6fd3125126ea4ea07a7694fa384d366b77818e0bdc3","reviewed":true}
+      "en": {"text":"Cover size: 1200 × 600 px.","sourceRevision":"36b5d1c342c40ec9a0369f0b1f79c1d6adc2672434241adff4433f5e0b32236e","reviewed":true},
+      "ja": {"text":"カバーのサイズ：1200 × 600 px","sourceRevision":"36b5d1c342c40ec9a0369f0b1f79c1d6adc2672434241adff4433f5e0b32236e","reviewed":true},
+      "it": {"text":"Dimensione copertina: 1200 × 600 px.","sourceRevision":"36b5d1c342c40ec9a0369f0b1f79c1d6adc2672434241adff4433f5e0b32236e","reviewed":true},
+      "ru": {"text":"Размер обложки: 1200 × 600 пикселей.","sourceRevision":"36b5d1c342c40ec9a0369f0b1f79c1d6adc2672434241adff4433f5e0b32236e","reviewed":true},
+      "ko": {"text":"커버 크기: 1200 × 600픽셀","sourceRevision":"36b5d1c342c40ec9a0369f0b1f79c1d6adc2672434241adff4433f5e0b32236e","reviewed":true},
+      "fr": {"text":"Taille de la couverture : 1200 × 600 px.","sourceRevision":"36b5d1c342c40ec9a0369f0b1f79c1d6adc2672434241adff4433f5e0b32236e","reviewed":true}
     }
   },
   "coverCropTip": {
@@ -1537,6 +1539,102 @@
       "ru": {"text":"Загрузить обложку","sourceRevision":"4c9e2ede7929321a9e913fd40c03c8aaebcb042473edc0210d15ca6a74281315","reviewed":true},
       "ko": {"text":"배경 이미지 추가","sourceRevision":"4c9e2ede7929321a9e913fd40c03c8aaebcb042473edc0210d15ca6a74281315","reviewed":true},
       "fr": {"text":"Ajouter une image de couverture","sourceRevision":"4c9e2ede7929321a9e913fd40c03c8aaebcb042473edc0210d15ca6a74281315","reviewed":true}
+    }
+  },
+  "crop.desktop": {
+    "source": "桌面端",
+    "context": "头像和封面裁切",
+    "translations": {
+      "en": {"text":"Desktop","sourceRevision":"33b28ceea5ef15e81d0a444359bc1c457d8cf0460fea867a5c5c9fec07db40e7","reviewed":true},
+      "ja": {"text":"デスクトップ","sourceRevision":"33b28ceea5ef15e81d0a444359bc1c457d8cf0460fea867a5c5c9fec07db40e7","reviewed":true},
+      "it": {"text":"Desktop","sourceRevision":"33b28ceea5ef15e81d0a444359bc1c457d8cf0460fea867a5c5c9fec07db40e7","reviewed":true},
+      "ru": {"text":"Компьютер","sourceRevision":"33b28ceea5ef15e81d0a444359bc1c457d8cf0460fea867a5c5c9fec07db40e7","reviewed":true},
+      "ko": {"text":"데스크톱","sourceRevision":"33b28ceea5ef15e81d0a444359bc1c457d8cf0460fea867a5c5c9fec07db40e7","reviewed":true},
+      "fr": {"text":"Ordinateur","sourceRevision":"33b28ceea5ef15e81d0a444359bc1c457d8cf0460fea867a5c5c9fec07db40e7","reviewed":true}
+    }
+  },
+  "crop.left": {
+    "source": "向左旋转",
+    "context": "头像和封面裁切",
+    "translations": {
+      "en": {"text":"Rotate left","sourceRevision":"eecca4f4ed737d69caf649423f48dd25edb5c79557fda4526716355b145a871f","reviewed":true},
+      "ja": {"text":"左に回転","sourceRevision":"eecca4f4ed737d69caf649423f48dd25edb5c79557fda4526716355b145a871f","reviewed":true},
+      "it": {"text":"Ruota a sinistra","sourceRevision":"eecca4f4ed737d69caf649423f48dd25edb5c79557fda4526716355b145a871f","reviewed":true},
+      "ru": {"text":"Повернуть влево","sourceRevision":"eecca4f4ed737d69caf649423f48dd25edb5c79557fda4526716355b145a871f","reviewed":true},
+      "ko": {"text":"왼쪽으로 회전","sourceRevision":"eecca4f4ed737d69caf649423f48dd25edb5c79557fda4526716355b145a871f","reviewed":true},
+      "fr": {"text":"Pivoter à gauche","sourceRevision":"eecca4f4ed737d69caf649423f48dd25edb5c79557fda4526716355b145a871f","reviewed":true}
+    }
+  },
+  "crop.minus": {
+    "source": "缩小",
+    "context": "头像和封面裁切",
+    "translations": {
+      "en": {"text":"Zoom out","sourceRevision":"d30cd426ad4423d3e7439cb41b9397ed66aab122baa2bd8e2bbbe961aa175955","reviewed":true},
+      "ja": {"text":"縮小","sourceRevision":"d30cd426ad4423d3e7439cb41b9397ed66aab122baa2bd8e2bbbe961aa175955","reviewed":true},
+      "it": {"text":"Riduci","sourceRevision":"d30cd426ad4423d3e7439cb41b9397ed66aab122baa2bd8e2bbbe961aa175955","reviewed":true},
+      "ru": {"text":"Уменьшить","sourceRevision":"d30cd426ad4423d3e7439cb41b9397ed66aab122baa2bd8e2bbbe961aa175955","reviewed":true},
+      "ko": {"text":"축소","sourceRevision":"d30cd426ad4423d3e7439cb41b9397ed66aab122baa2bd8e2bbbe961aa175955","reviewed":true},
+      "fr": {"text":"Zoom arrière","sourceRevision":"d30cd426ad4423d3e7439cb41b9397ed66aab122baa2bd8e2bbbe961aa175955","reviewed":true}
+    }
+  },
+  "crop.mobile": {
+    "source": "手机端",
+    "context": "头像和封面裁切",
+    "translations": {
+      "en": {"text":"Mobile","sourceRevision":"7e2d6e31be4454e8bc1d294a4b22030552d587ce27825ad06db56b29feda0d06","reviewed":true},
+      "ja": {"text":"スマートフォン","sourceRevision":"7e2d6e31be4454e8bc1d294a4b22030552d587ce27825ad06db56b29feda0d06","reviewed":true},
+      "it": {"text":"Mobile","sourceRevision":"7e2d6e31be4454e8bc1d294a4b22030552d587ce27825ad06db56b29feda0d06","reviewed":true},
+      "ru": {"text":"Телефон","sourceRevision":"7e2d6e31be4454e8bc1d294a4b22030552d587ce27825ad06db56b29feda0d06","reviewed":true},
+      "ko": {"text":"모바일","sourceRevision":"7e2d6e31be4454e8bc1d294a4b22030552d587ce27825ad06db56b29feda0d06","reviewed":true},
+      "fr": {"text":"Mobile","sourceRevision":"7e2d6e31be4454e8bc1d294a4b22030552d587ce27825ad06db56b29feda0d06","reviewed":true}
+    }
+  },
+  "crop.plus": {
+    "source": "放大",
+    "context": "头像和封面裁切",
+    "translations": {
+      "en": {"text":"Zoom in","sourceRevision":"5f17f5e1fbd6b7a4ddb4aff41686423f796447b2e00d8789315937db9b781990","reviewed":true},
+      "ja": {"text":"拡大","sourceRevision":"5f17f5e1fbd6b7a4ddb4aff41686423f796447b2e00d8789315937db9b781990","reviewed":true},
+      "it": {"text":"Ingrandisci","sourceRevision":"5f17f5e1fbd6b7a4ddb4aff41686423f796447b2e00d8789315937db9b781990","reviewed":true},
+      "ru": {"text":"Увеличить","sourceRevision":"5f17f5e1fbd6b7a4ddb4aff41686423f796447b2e00d8789315937db9b781990","reviewed":true},
+      "ko": {"text":"확대","sourceRevision":"5f17f5e1fbd6b7a4ddb4aff41686423f796447b2e00d8789315937db9b781990","reviewed":true},
+      "fr": {"text":"Zoom avant","sourceRevision":"5f17f5e1fbd6b7a4ddb4aff41686423f796447b2e00d8789315937db9b781990","reviewed":true}
+    }
+  },
+  "crop.reset": {
+    "source": "重置",
+    "context": "头像和封面裁切",
+    "translations": {
+      "en": {"text":"Reset","sourceRevision":"6c1ed3b2487a2e8b6bb71a99384e9137b9d182129461caecdc7caa3b16020d52","reviewed":true},
+      "ja": {"text":"リセット","sourceRevision":"6c1ed3b2487a2e8b6bb71a99384e9137b9d182129461caecdc7caa3b16020d52","reviewed":true},
+      "it": {"text":"Ripristina","sourceRevision":"6c1ed3b2487a2e8b6bb71a99384e9137b9d182129461caecdc7caa3b16020d52","reviewed":true},
+      "ru": {"text":"Сбросить","sourceRevision":"6c1ed3b2487a2e8b6bb71a99384e9137b9d182129461caecdc7caa3b16020d52","reviewed":true},
+      "ko": {"text":"초기화","sourceRevision":"6c1ed3b2487a2e8b6bb71a99384e9137b9d182129461caecdc7caa3b16020d52","reviewed":true},
+      "fr": {"text":"Réinitialiser","sourceRevision":"6c1ed3b2487a2e8b6bb71a99384e9137b9d182129461caecdc7caa3b16020d52","reviewed":true}
+    }
+  },
+  "crop.right": {
+    "source": "向右旋转",
+    "context": "头像和封面裁切",
+    "translations": {
+      "en": {"text":"Rotate right","sourceRevision":"ca4d2a9bbd581a636934bac1cb6b2c6a6b14dd21f2050d82b455399667ecfb07","reviewed":true},
+      "ja": {"text":"右に回転","sourceRevision":"ca4d2a9bbd581a636934bac1cb6b2c6a6b14dd21f2050d82b455399667ecfb07","reviewed":true},
+      "it": {"text":"Ruota a destra","sourceRevision":"ca4d2a9bbd581a636934bac1cb6b2c6a6b14dd21f2050d82b455399667ecfb07","reviewed":true},
+      "ru": {"text":"Повернуть вправо","sourceRevision":"ca4d2a9bbd581a636934bac1cb6b2c6a6b14dd21f2050d82b455399667ecfb07","reviewed":true},
+      "ko": {"text":"오른쪽으로 회전","sourceRevision":"ca4d2a9bbd581a636934bac1cb6b2c6a6b14dd21f2050d82b455399667ecfb07","reviewed":true},
+      "fr": {"text":"Pivoter à droite","sourceRevision":"ca4d2a9bbd581a636934bac1cb6b2c6a6b14dd21f2050d82b455399667ecfb07","reviewed":true}
+    }
+  },
+  "crop.zoom": {
+    "source": "缩放",
+    "context": "头像和封面裁切",
+    "translations": {
+      "en": {"text":"Zoom","sourceRevision":"9469d1c261006a59b146826db6c09da40091f0ed02d7811d0dc1103dc5b71194","reviewed":true},
+      "ja": {"text":"ズーム","sourceRevision":"9469d1c261006a59b146826db6c09da40091f0ed02d7811d0dc1103dc5b71194","reviewed":true},
+      "it": {"text":"Zoom","sourceRevision":"9469d1c261006a59b146826db6c09da40091f0ed02d7811d0dc1103dc5b71194","reviewed":true},
+      "ru": {"text":"Масштаб","sourceRevision":"9469d1c261006a59b146826db6c09da40091f0ed02d7811d0dc1103dc5b71194","reviewed":true},
+      "ko": {"text":"확대/축소","sourceRevision":"9469d1c261006a59b146826db6c09da40091f0ed02d7811d0dc1103dc5b71194","reviewed":true},
+      "fr": {"text":"Zoom","sourceRevision":"9469d1c261006a59b146826db6c09da40091f0ed02d7811d0dc1103dc5b71194","reviewed":true}
     }
   },
   "edit": {

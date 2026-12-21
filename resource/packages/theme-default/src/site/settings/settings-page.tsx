@@ -502,7 +502,7 @@ export function SettingsPageView({
         </Tabs>
       </SitePanel>
       <AvatarCropDialog crop={crop} />
-      <AvatarCropDialog crop={coverCrop} cover />
+      <AvatarCropDialog crop={coverCrop} cover avatar={crop.avatarUrl} />
     </main>
   );
 }
