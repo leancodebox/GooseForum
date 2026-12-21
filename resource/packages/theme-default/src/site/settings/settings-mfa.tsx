@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Download, RefreshCw, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useGooseRuntime, GooseLink, useLatestRequest } from '@gooseforum/runtime'
+import { useGooseRuntime, GooseLink } from '@gooseforum/runtime'
 import { Button } from '@gooseforum/ui/components/button'
 import { Alert, AlertDescription } from '@gooseforum/ui/components/alert'
 import { Spinner } from '@gooseforum/ui/components/spinner'
@@ -11,31 +11,19 @@ import { Input } from '@gooseforum/ui/components/input'
 import { SettingsSectionHeader } from './settings-section-header'
 import { useServerErrorMessage } from '@gooseforum/runtime/i18n/server-error'
 
+import { useMFAEnabled } from './use-mfa-enabled'
+
 export function MFASettings({ showError, onEnabled }: { showError(message: string): void; onEnabled?(enabled: boolean): void }) {
   const { t } = useTranslation('site.settings')
   const runtime = useGooseRuntime()
   const serverError = useServerErrorMessage()
-  const [status, setStatus] = useState<{ enabled: boolean; available: boolean; remainingCodes: number } | null>(null)
+  const { status, error, retry, invalidate } = useMFAEnabled()
   const [setup, setSetup] = useState<{ secret: string; uri: string } | null>(null)
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
   const [pending, setPending] = useState(false)
   const [codes, setCodes] = useState<string[] | null>(null)
-  const [statusError, setStatusError] = useState('')
-  const [retry, setRetry] = useState(0)
-  const beginRequest = useLatestRequest();
-  useEffect(() => {
-    const isCurrent = beginRequest()
-    if (!runtime.api.users.mfaStatus) return
-    void Promise.resolve().then(() => {
-      if (!isCurrent()) return
-      setStatusError('')
-      return runtime.api.users.mfaStatus()
-    }).then((result) => {
-      if (!result) return
-      if (isCurrent()) { setStatus(result); onEnabled?.(result.enabled) }
-    }).catch((reason) => { if (isCurrent()) setStatusError(serverError(reason, t('mfa.statusFailed'))) })
-  }, [runtime.api.users, onEnabled, serverError, t, retry, beginRequest])
+  useEffect(() => { if(status) onEnabled?.(status.enabled) },[status,onEnabled])
 
   async function submit(event: FormEvent, action: 'enable' | 'disable' | 'regenerate' = status?.enabled ? 'regenerate' : 'enable') {
     event.preventDefault()
@@ -47,6 +35,7 @@ export function MFASettings({ showError, onEnabled }: { showError(message: strin
         setSetup(result)
       } else {
         const result = await runtime.api.users.mfaChange(password, code.trim(), action)
+        invalidate()
         setPassword(''); setCode(''); setSetup(null)
         if (result.recoveryCodes?.length) setCodes(result.recoveryCodes)
         else runtime.redirect('/login')
@@ -65,7 +54,7 @@ export function MFASettings({ showError, onEnabled }: { showError(message: strin
     <section>
       <SettingsSectionHeader icon={ShieldCheck} title={t('mfa.title')} />
       <div className="max-w-3xl p-4 lg:p-5">
-        {!status ? statusError ? <Alert><AlertDescription className="flex flex-wrap items-center gap-2"><span className="flex-1">{statusError}</span><Button type="button" variant="outline" size="sm" onClick={() => setRetry((value) => value + 1)}><RefreshCw />{t('mfa.retry')}</Button></AlertDescription></Alert> : <div role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Spinner role="presentation" aria-hidden="true" />{t('authLogs.loading')}</div> : codes ? <FieldGroup>
+        {!status ? error ? <Alert><AlertDescription className="flex flex-wrap items-center gap-2"><span className="flex-1">{t('mfa.statusFailed')}</span><Button type="button" variant="outline" size="sm" onClick={retry}><RefreshCw />{t('mfa.retry')}</Button></AlertDescription></Alert> : <div role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Spinner role="presentation" aria-hidden="true" />{t('authLogs.loading')}</div> : codes ? <FieldGroup>
           <FieldLabel>{t('mfa.recoveryTitle')}</FieldLabel>
           <p className="text-sm text-muted-foreground">{t('mfa.recoveryNotice')}</p>
           <pre className="overflow-x-auto border-y py-3 text-xs leading-6">{codes.join('\n')}</pre>

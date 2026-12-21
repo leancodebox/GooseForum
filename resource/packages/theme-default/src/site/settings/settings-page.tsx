@@ -42,7 +42,10 @@ import { PrivacySettings } from "./settings-privacy";
 import { ProfileSettings } from "./settings-profile";
 import { AvatarCropDialog } from "./avatar-crop-dialog";
 import { useAvatarCrop } from "./use-avatar-crop";
-import { useGooseRuntime } from "@gooseforum/runtime";
+import { NavigationProgress } from "../../app/navigation-progress";
+import { PageMFAContext,usePageMFA } from "./use-mfa-enabled";
+import type {GooseSiteApi} from "@gooseforum/client";
+import { useGooseRuntime,useLatestRequest } from "@gooseforum/runtime";
 import { useServerErrorMessage } from "@gooseforum/runtime/i18n/server-error";
 import { cn } from "@gooseforum/ui/lib/utils";
 
@@ -59,6 +62,15 @@ const tabKeys = [
   "agent-tokens",
 ] as const;
 type TabKey = (typeof tabKeys)[number];
+type Users = GooseSiteApi["users"];
+type TabData = {
+  sessions?: Awaited<ReturnType<Users["authSessions"]>>;
+  logs?: Awaited<ReturnType<Users["authLogs"]>>;
+  bindings?: Awaited<ReturnType<Users["oauthBindings"]>>;
+  grants?: Awaited<ReturnType<Users["oidcGrants"]>>;
+  tokens?: Awaited<ReturnType<Users["agentTokens"]>>;
+};
+
 export function SettingsPageView({
   page,
   layout,
@@ -70,6 +82,11 @@ export function SettingsPageView({
   const runtime = useGooseRuntime();
   const serverError = useServerErrorMessage();
   const [activeTab, setActiveTab] = useState<TabKey>(readTab);
+  const mfa=usePageMFA();
+  const [tabData,setTabData]=useState<TabData>({});
+  const [pendingTab,setPendingTab]=useState<TabKey>();
+  const requested=useRef<TabKey|undefined>(undefined);
+  const beginNavigation=useLatestRequest();
   const [privacy, setPrivacy] = useState(page.privacy);
   const privacyBusy = useRef(false);
   const [savingPrivacy, setSavingPrivacy] = useState(false);
@@ -140,7 +157,65 @@ export function SettingsPageView({
     },
   });
 
-  function changeTab(tab: TabKey) {
+  async function changeTab(tab: TabKey) {
+    if (requested.current === tab) return;
+    const current = beginNavigation();
+    requested.current = tab === activeTab ? undefined : tab;
+    setPendingTab(requested.current);
+    if (tab === activeTab) return;
+
+    const users = runtime.api.users;
+    const data: TabData = {};
+    const href = window.location.href;
+    const load = async <T,>(request: Promise<T>, fallback: string) => {
+      try {
+        return await request;
+      } catch (reason) {
+        throw new Error(serverError(reason, fallback));
+      }
+    };
+    try {
+      const tasks: Promise<unknown>[] = [];
+      // Only this tab displays the remaining recovery codes, which may have changed.
+      if (tab === "mfa" && mfa.status?.enabled) mfa.invalidate();
+      if (tab !== "privacy" && tab !== "applications" && tab !== "sessions" && !mfa.status) {
+        tasks.push(load(mfa.load(), t("mfa.statusFailed")));
+      }
+      switch (tab) {
+        case "account":
+          if (trustProgress.loading) tasks.push(trustProgress.pending.current);
+          break;
+        case "sessions":
+          tasks.push(
+            load(users.authSessions(), t("account.sessionsLoadFailed")).then((rows) => (data.sessions = rows)),
+            load(users.authLogs({ cursor: 0, pageSize: 20, result: "", method: "" }), t("authLogs.error")).then((rows) => (data.logs = rows)),
+          );
+          break;
+        case "binding":
+          tasks.push(load(users.oauthBindings(), t("errors.bindings")).then((rows) => (data.bindings = rows)));
+          break;
+        case "applications":
+          tasks.push(load(users.oidcGrants(), t("errors.applications")).then((rows) => (data.grants = rows)));
+          break;
+        case "agent-tokens":
+          tasks.push(load(users.agentTokens(), t("agentTokens.failed")).then((rows) => (data.tokens = rows)));
+          break;
+      }
+      if (tasks.length) await Promise.all(tasks);
+    } catch (reason) {
+      if (current() && href === window.location.href && reason instanceof Error)
+        showError(reason.message);
+      return;
+    } finally {
+      if (current()) {
+        requested.current = undefined;
+        setPendingTab(undefined);
+      }
+    }
+    if (!current() || href !== window.location.href) return;
+    setError("");
+    setStatus("");
+    setTabData(data);
     setActiveTab(tab);
     const url = new URL(window.location.href);
     if (tab === "profile") url.searchParams.delete("tab");
@@ -424,12 +499,14 @@ export function SettingsPageView({
           ) : null}
         </div>
 
+        {pendingTab && <NavigationProgress/>}
+        <PageMFAContext.Provider value={mfa}>
         <Tabs
           value={activeTab}
           onValueChange={(value) => changeTab(value as TabKey)}
           className="gap-0"
         >
-          <div className="border-t bg-muted/30 px-3">
+          <div className="border-y bg-muted/30 px-3">
             <TabsList
               variant="line"
               aria-label={t("tabsLabel")}
@@ -439,6 +516,7 @@ export function SettingsPageView({
                 <TabsTrigger
                   key={tab.key}
                   value={tab.key}
+                  onClick={()=>{if(tab.key===activeTab && pendingTab) void changeTab(activeTab)}}
                   className="h-9 flex-none rounded-md border-0 px-3 text-sm font-semibold text-muted-foreground after:bg-primary group-data-horizontal/tabs:after:bottom-0 data-active:text-primary focus-visible:ring-2"
                 >
                   {tabLabel(tab.key, tab.label, t)}
@@ -447,7 +525,7 @@ export function SettingsPageView({
             </TabsList>
           </div>
 
-          <div className="min-h-[max(24rem,calc(100svh-8rem))]">
+          <div key={activeTab} aria-busy={Boolean(pendingTab)} className="min-h-[max(24rem,calc(100svh-8rem))]">
             {status || error ? (
               <Alert
                 variant={error ? "destructive" : "default"}
@@ -478,28 +556,29 @@ export function SettingsPageView({
               <MFASettings showError={showError} />
             </TabsContent>
             <TabsContent value="sessions">
-              <SessionSettings key={layout.viewer.id} showStatus={showStatus} showError={showError} />
+              <SessionSettings initialSessions={tabData.sessions} initialLogs={tabData.logs} key={layout.viewer.id} showStatus={showStatus} showError={showError} />
             </TabsContent>
             <TabsContent value="privacy">
               <PrivacySettings settings={privacy} saving={savingPrivacy} onChange={savePrivacy} />
             </TabsContent>
             <TabsContent value="binding">
               <ConnectionsSettings
-                section="binding"
+                section="binding" initialBindings={tabData.bindings}
                 showStatus={showStatus}
                 showError={showError}
               />
             </TabsContent>
             <TabsContent value="applications">
               <ConnectionsSettings
-                section="applications"
+                section="applications" initialGrants={tabData.grants}
                 showStatus={showStatus}
                 showError={showError}
               />
             </TabsContent>
-            <TabsContent value="agent-tokens"><AgentTokenSettings /></TabsContent>
+            <TabsContent value="agent-tokens"><AgentTokenSettings initialTokens={tabData.tokens} /></TabsContent>
           </div>
         </Tabs>
+        </PageMFAContext.Provider>
       </SitePanel>
       <AvatarCropDialog crop={crop} />
       <AvatarCropDialog crop={coverCrop} cover avatar={crop.avatarUrl} />

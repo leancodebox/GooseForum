@@ -697,6 +697,74 @@ describe("AppShell and static pages", () => {
     expect(screen.queryByRole("button", { name: "设置封面" })).toBeNull();
   });
 
+  it("keeps the current settings until ready and ignores superseded tab requests", async () => {
+    let finish!: (value: []) => void;
+    const oauthBindings = vi.fn(() => new Promise<[]>(resolve => { finish = resolve; }));
+    const oidcGrants = vi.fn().mockResolvedValue([]);
+    const mfaStatus = vi.fn().mockResolvedValue({enabled:false, available:true, remainingCodes:0});
+    const { user } = renderPage(payload("settings.index", settingsProps()), {
+      users: { oauthBindings, oidcGrants, mfaStatus } as unknown as GooseSiteApi["users"],
+    });
+    const tab = (name:string) => screen.getByRole("tab", {name});
+    const originalUrl = location.href;
+    await user.click(tab("绑定"));
+    expect(tab("资料").getAttribute("aria-selected")).toBe("true");
+    expect(location.href).toBe(originalUrl);
+    expect(oauthBindings).toHaveBeenCalledOnce();
+    await user.click(tab("授权应用"));
+    await act(async () => finish([]));
+    expect(tab("授权应用").getAttribute("aria-selected")).toBe("true");
+    expect(location.search).toContain("tab=applications");
+    await user.click(tab("资料"));
+    expect(mfaStatus).toHaveBeenCalledOnce();
+  });
+
+  it("refreshes the remaining recovery code count when opening MFA settings", async () => {
+    const props = settingsProps();
+    props.tabs.push({key:"mfa",url:"/settings?tab=mfa",active:false});
+    const mfaStatus = vi.fn()
+      .mockResolvedValueOnce({ enabled: true, available: true, remainingCodes: 10 })
+      .mockResolvedValue({ enabled: true, available: true, remainingCodes: 9 });
+    const { user } = renderPage(payload("settings.index", props), {
+      users: { mfaStatus } as unknown as GooseSiteApi["users"],
+    });
+    const originalUrl = location.href;
+    await waitFor(() => expect(mfaStatus).toHaveBeenCalledOnce());
+    await user.click(screen.getByRole("tab", { name: "双因素认证" }));
+    expect(await screen.findByText(/剩余 9 个恢复码/)).toBeTruthy();
+    window.history.replaceState(null, "", originalUrl);
+  });
+
+  it("attributes an MFA load failure to MFA rather than the binding list", async () => {
+    const mfaStatus = vi.fn().mockRejectedValue(new Error("offline"));
+    const { user } = renderPage(payload("settings.index", settingsProps()), {
+      users: { mfaStatus, oauthBindings: vi.fn().mockResolvedValue([]) } as unknown as GooseSiteApi["users"],
+    });
+    await waitFor(() => expect(mfaStatus).toHaveBeenCalledOnce());
+    await user.click(screen.getByRole("tab", { name: "绑定" }));
+    await waitFor(() => expect(mfaStatus).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText("账号绑定加载失败。")).toBeNull();
+    expect(screen.getByRole("tab", { name: "资料" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("keeps the current tab after load failure and allows a retry", async () => {
+    const oauthBindings = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue([]);
+    const { user } = renderPage(payload("settings.index", settingsProps()), {
+      users: { oauthBindings } as unknown as GooseSiteApi["users"],
+    });
+    const binding = screen.getByRole("tab", { name: "绑定" });
+    const originalUrl = location.href;
+    await user.click(binding);
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(location.href).toBe(originalUrl);
+    expect(binding.getAttribute("aria-selected")).toBe("false");
+    await user.click(binding);
+    await waitFor(() => expect(binding.getAttribute("aria-selected")).toBe("true"));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(oauthBindings).toHaveBeenCalledTimes(2);
+    window.history.replaceState(null, "", originalUrl);
+  });
+
   it("loads bindings and authorized apps only when their settings surface is opened", async () => {
     const oauthBindings = vi
       .fn()
@@ -731,11 +799,18 @@ describe("AppShell and static pages", () => {
     ).toBe(true);
     await user.click(await screen.findByRole("tab", { name: "绑定" }));
     expect(await screen.findByText("GitHub")).toBeTruthy();
-    expect(oidcGrants).toHaveBeenCalledOnce();
+    expect(oidcGrants).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "解除绑定" }));
+    expect(unbindOAuth).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole("button", { name: "取消" }));
+    expect(unbindOAuth).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "解除绑定" }));
+    await user.click(await screen.findByRole("button", { name: "解除绑定" }));
     expect(unbindOAuth).toHaveBeenCalledWith("github");
     await user.click(screen.getByRole("tab", { name: "授权应用" }));
     expect(await screen.findByText("Docs")).toBeTruthy();
+    expect(oidcGrants).toHaveBeenCalledOnce();
+    expect(oauthBindings).toHaveBeenCalledOnce();
     expect(screen.getByText("openid")).toBeTruthy();
   });
 

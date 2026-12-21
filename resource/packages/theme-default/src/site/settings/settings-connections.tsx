@@ -3,8 +3,23 @@ import type {
   OIDCGrantPayload,
   OAuthBindingsPayload,
 } from "@gooseforum/client";
-import { AppWindow, Check, KeyRound, RefreshCw } from "lucide-react";
+import {
+  AppWindow,
+  CircleCheck,
+  KeyRound,
+  Link2,
+  RefreshCw,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { siGithub, siGoogle, siDiscord } from "simple-icons";
+import {
+  Dialog,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogContent,
+  DialogFooter,
+} from "@gooseforum/ui/components/dialog";
 import { Badge } from "@gooseforum/ui/components/badge";
 import { Alert, AlertDescription } from "@gooseforum/ui/components/alert";
 import { Button } from "@gooseforum/ui/components/button";
@@ -23,49 +38,108 @@ import { useMFAEnabled } from "./use-mfa-enabled";
 import { Input } from "@gooseforum/ui/components/input";
 import { Field, FieldLabel } from "@gooseforum/ui/components/field";
 
+function ProviderLogo({ id }: { id: string }) {
+  const icon =
+    id === "github"
+      ? siGithub
+      : id === "google"
+        ? siGoogle
+        : id === "discord"
+          ? siDiscord
+          : null;
+  return icon ? (
+    <svg
+      className="size-7 shrink-0"
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill={icon === siGithub ? "currentColor" : "#" + icon.hex}
+    >
+      <path d={icon.path} />
+    </svg>
+  ) : (
+    <KeyRound className="size-7 shrink-0 text-muted-foreground" />
+  );
+}
+
 export function ConnectionsSettings({
   section,
+  initialBindings,
+  initialGrants,
   showStatus,
   showError,
 }: {
   section: "binding" | "applications";
+  initialBindings?: OAuthBindingsPayload;
+  initialGrants?: OIDCGrantPayload[];
   showStatus(message: string): void;
   showError(message: string): void;
 }) {
   const { t } = useTranslation("site.settings");
   const runtime = useGooseRuntime();
   const serverError = useServerErrorMessage();
-  const [bindings, setBindings] = useState<OAuthBindingsPayload>([]);
-  const [grants, setGrants] = useState<OIDCGrantPayload[]>([]);
-  const [loadingBindings, setLoadingBindings] = useState(true);
-  const [loadingGrants, setLoadingGrants] = useState(true);
+  const [bindings, setBindings] = useState<OAuthBindingsPayload>(
+    initialBindings ?? [],
+  );
+  const [grants, setGrants] = useState<OIDCGrantPayload[]>(initialGrants ?? []);
+  const [loadingBindings, setLoadingBindings] = useState(!initialBindings);
+  const [loadingGrants, setLoadingGrants] = useState(!initialGrants);
   const [action, setAction] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const { enabled: mfaEnabled, ready: mfaReady, error: mfaError, retry: retryMfa } = useMFAEnabled();
+  const [providerDialog, setProviderDialog] =
+    useState<OAuthBindingsPayload[number]>();
+  const [grantDialog, setGrantDialog] = useState<OIDCGrantPayload>();
+  const [failure, setFailure] = useState("");
+  function closeDialog() {
+    setProviderDialog(undefined);
+    setGrantDialog(undefined);
+    setFailure("");
+    setMfaCode("");
+  }
+  const {
+    enabled: mfaEnabled,
+    ready: mfaReady,
+    error: mfaError,
+    retry: retryMfa,
+  } = useMFAEnabled(section === "binding");
   const [mfaCode, setMfaCode] = useState("");
 
   const beginRequest = useLatestRequest();
   useEffect(() => {
     const isCurrent = beginRequest();
-    void runtime.api.users
-      .oauthBindings()
-      .then((items) => {
-        if (isCurrent()) setBindings(items);
-      })
-      .catch((reason) => { if (isCurrent()) showError(serverError(reason, t("errors.bindings"))); })
-      .finally(() => {
-        if (isCurrent()) setLoadingBindings(false);
-      });
-    void runtime.api.users
-      .oidcGrants()
-      .then((items) => {
-        if (isCurrent()) setGrants(items);
-      })
-      .catch((reason) => { if (isCurrent()) showError(serverError(reason, t("errors.applications"))); })
-      .finally(() => {
-        if (isCurrent()) setLoadingGrants(false);
-      });
-      }, [runtime.api.users, serverError, showError, t, beginRequest]);
+    if (section === "binding" && !initialBindings)
+      void runtime.api.users
+        .oauthBindings()
+        .then((items) => {
+          if (isCurrent()) setBindings(items);
+        })
+        .catch((reason) => {
+          if (isCurrent()) showError(serverError(reason, t("errors.bindings")));
+        })
+        .finally(() => {
+          if (isCurrent()) setLoadingBindings(false);
+        });
+    if (section === "applications" && !initialGrants)
+      void runtime.api.users
+        .oidcGrants()
+        .then((items) => {
+          if (isCurrent()) setGrants(items);
+        })
+        .catch((reason) => {
+          if (isCurrent())
+            showError(serverError(reason, t("errors.applications")));
+        })
+        .finally(() => {
+          if (isCurrent()) setLoadingGrants(false);
+        });
+  }, [
+    runtime.api.users,
+    serverError,
+    showError,
+    t,
+    beginRequest,
+    section,
+    initialBindings,
+    initialGrants,
+  ]);
 
   async function refreshBindings() {
     setLoadingBindings(true);
@@ -79,19 +153,30 @@ export function ConnectionsSettings({
   }
 
   async function toggleBinding(provider: OAuthBindingsPayload[number]) {
-    if (action || loadingBindings || !mfaReady || (mfaEnabled && !mfaCode.trim())) return;
+    if (
+      action ||
+      loadingBindings ||
+      !mfaReady ||
+      (mfaEnabled && !mfaCode.trim())
+    )
+      return;
     if (!provider.enabled && !provider.bound) return;
+    setFailure("");
     setAction(provider.key);
     try {
       if (!provider.bound) {
-        const result = await runtime.api.users.prepareOAuthBind(provider.key, mfaCode.trim());
+        const result = await runtime.api.users.prepareOAuthBind(
+          provider.key,
+          mfaCode.trim(),
+        );
         setMfaCode("");
         runtime.redirect(result.redirect);
         return;
       }
-      if (mfaEnabled) await runtime.api.users.unbindOAuth(provider.key, mfaCode);
+      if (mfaEnabled)
+        await runtime.api.users.unbindOAuth(provider.key, mfaCode);
       else await runtime.api.users.unbindOAuth(provider.key);
-      setMfaCode("");
+      closeDialog();
       setBindings((items) =>
         items.map((item) =>
           item.key === provider.key
@@ -101,27 +186,113 @@ export function ConnectionsSettings({
       );
       showStatus(t("status.bindingDisconnected"));
     } catch (reason) {
-      showError(serverError(reason, t("errors.unbind")));
+      const message = serverError(
+        reason,
+        t(provider.bound ? "errors.unbind" : "errors.bindings"),
+      );
+      if (providerDialog) setFailure(message);
+      else showError(message);
     } finally {
       setAction("");
     }
   }
 
   async function revoke(grant: OIDCGrantPayload) {
+    setFailure("");
     setAction(grant.clientId);
     try {
       await runtime.api.users.revokeOIDCGrant(grant.clientId);
       setGrants((items) =>
         items.filter((item) => item.clientId !== grant.clientId),
       );
-      setConfirm("");
+      closeDialog();
       showStatus(t("status.applicationRevoked"));
     } catch (reason) {
-      showError(serverError(reason, t("errors.revoke")));
+      setFailure(serverError(reason, t("errors.revoke")));
     } finally {
       setAction("");
     }
   }
+
+  const busy = Boolean(action);
+  const bindingLabel = providerDialog?.bound
+    ? t("binding.disconnect")
+    : t("binding.connect");
+  const dialog = (providerDialog || grantDialog) && (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !busy) closeDialog();
+      }}
+    >
+      <DialogContent showCloseButton={false} className="sm:max-w-sm">
+        <form
+          className="grid gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (busy) return;
+            if (providerDialog) void toggleBinding(providerDialog);
+            else if (grantDialog) void revoke(grantDialog);
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>
+              {grantDialog ? t("applications.revoke") : bindingLabel}
+            </DialogTitle>
+            <DialogDescription className="wrap-anywhere">
+              {grantDialog
+                ? t("applications.confirm", { name: grantDialog.name })
+                : providerDialog?.bound
+                  ? t("binding.confirm", { name: providerDialog.displayName })
+                  : providerDialog?.displayName}
+            </DialogDescription>
+          </DialogHeader>
+          {providerDialog && mfaEnabled && (
+            <Field>
+              <FieldLabel htmlFor="binding-mfa-code">
+                {t("mfa.code")}
+              </FieldLabel>
+              <Input
+                id="binding-mfa-code"
+                autoComplete="one-time-code"
+                maxLength={64}
+                disabled={busy}
+                value={mfaCode}
+                onChange={(event) => setMfaCode(event.target.value)}
+              />
+            </Field>
+          )}
+          {failure && (
+            <p role="alert" className="text-sm text-destructive">
+              {failure}
+            </p>
+          )}
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={closeDialog}
+            >
+              {t("cancel")}
+            </Button>
+            <Button
+              type="submit"
+              variant={
+                grantDialog || providerDialog?.bound ? "destructive" : "default"
+              }
+              disabled={
+                busy || Boolean(providerDialog && mfaEnabled && !mfaCode.trim())
+              }
+            >
+              {busy && <Spinner />}
+              {grantDialog ? t("applications.confirmRevoke") : bindingLabel}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
 
   if (section === "binding") {
     return (
@@ -133,59 +304,96 @@ export function ConnectionsSettings({
             <Button
               type="button"
               variant="ghost"
-              size="sm"
+              size="icon-sm"
+              title={t("binding.refresh")}
+              aria-label={t("binding.refresh")}
               disabled={loadingBindings || Boolean(action)}
               onClick={() => void refreshBindings()}
             >
-              <RefreshCw data-icon="inline-start" />
-              {t("binding.refresh")}
+              <RefreshCw />
             </Button>
           }
         />
         {loadingBindings ? (
           <Loading label={t("binding.loading")} />
         ) : (
-          <div className="flex flex-col gap-3 p-4">
-            {mfaError && <Alert><AlertDescription className="flex flex-wrap items-center gap-2"><span className="flex-1">{t('mfa.statusFailed')}</span><Button type="button" variant="outline" size="sm" onClick={retryMfa}><RefreshCw />{t('mfa.retry')}</Button></AlertDescription></Alert>}
-            {mfaEnabled && <Field className="max-w-sm">
-              <FieldLabel htmlFor="unbind-mfa-code">{t("mfa.code")}</FieldLabel>
-              <Input id="unbind-mfa-code" autoComplete="one-time-code" maxLength={64} value={mfaCode} onChange={(event) => setMfaCode(event.target.value)} />
-            </Field>}
+          <div className="divide-y px-4">
+            {mfaError && (
+              <Alert>
+                <AlertDescription className="flex flex-wrap items-center gap-2">
+                  <span className="flex-1">{t("mfa.statusFailed")}</span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={retryMfa}
+                  >
+                    <RefreshCw />
+                    {t("mfa.retry")}
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            )}
             {bindings.map((provider) => (
               <article
                 key={provider.key}
-                className="flex items-center justify-between gap-4 rounded-lg border p-4"
+                className="flex items-center gap-3 py-4"
               >
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-full border bg-background">
-                    <KeyRound className="size-5" />
-                  </span>
-                  <div>
-                    <h3 className="font-semibold">{provider.displayName}</h3>
-                    <p className="text-sm text-muted-foreground">
-                      {provider.enabled
-                        ? provider.bound
-                          ? t("binding.connected")
-                          : t("binding.disconnected")
-                        : t("binding.siteUnsupported")}
-                    </p>
+                <ProviderLogo id={provider.key} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <h3 className="font-semibold wrap-anywhere">
+                      {provider.displayName}
+                    </h3>
+                    {provider.bound && (
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                        <CircleCheck className="size-3.5" />
+                        {t("binding.connected")}
+                      </span>
+                    )}
                   </div>
+                  {!provider.enabled ? (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {t("binding.siteUnsupported")}
+                    </p>
+                  ) : provider.bound ? (
+                    provider.boundAt && (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {t("binding.boundAt", {
+                          date: new Date(provider.boundAt).toLocaleDateString(),
+                        })}
+                      </p>
+                    )
+                  ) : (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {t("binding.disconnected")}
+                    </p>
+                  )}
                 </div>
                 <Button
                   type="button"
-                  variant={provider.bound ? "destructive" : "default"}
+                  size="sm"
+                  variant={provider.bound ? "outline" : "ghost"}
+                  className={
+                    provider.bound
+                      ? ""
+                      : "bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary"
+                  }
                   disabled={
                     Boolean(action) ||
                     !mfaReady ||
-                    (mfaEnabled && !mfaCode.trim()) ||
                     (!provider.enabled && !provider.bound)
                   }
-                  onClick={() => void toggleBinding(provider)}
+                  onClick={() => {
+                    if (provider.bound || mfaEnabled)
+                      setProviderDialog(provider);
+                    else void toggleBinding(provider);
+                  }}
                 >
                   {action === provider.key ? (
                     <Spinner data-icon="inline-start" />
-                  ) : provider.bound ? (
-                    <Check data-icon="inline-start" />
+                  ) : !provider.bound && provider.enabled ? (
+                    <Link2 data-icon="inline-start" />
                   ) : null}
                   {!provider.enabled && !provider.bound
                     ? t("binding.unsupported")
@@ -197,6 +405,7 @@ export function ConnectionsSettings({
             ))}
           </div>
         )}
+        {dialog}
       </section>
     );
   }
@@ -211,7 +420,9 @@ export function ConnectionsSettings({
           <Button
             type="button"
             variant="ghost"
-            size="sm"
+            size="icon-sm"
+            title={t("binding.refresh")}
+            aria-label={t("binding.refresh")}
             disabled={loadingGrants || Boolean(action)}
             onClick={async () => {
               setLoadingGrants(true);
@@ -224,23 +435,23 @@ export function ConnectionsSettings({
               }
             }}
           >
-            <RefreshCw data-icon="inline-start" />
-            {t("binding.refresh")}
+            <RefreshCw />
           </Button>
         }
       />
       {loadingGrants ? (
         <Loading label={t("applications.loading")} />
       ) : grants.length ? (
-        <div className="divide-y">
+        <div className="divide-y px-4">
           {grants.map((grant) => (
             <article
               key={grant.clientId}
-              className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between"
+              className="flex items-center gap-3 py-4"
             >
-              <div className="min-w-0">
+              <AppWindow className="size-7 shrink-0 text-muted-foreground" />
+              <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-semibold">{grant.name}</h3>
+                  <h3 className="font-semibold wrap-anywhere">{grant.name}</h3>
                   {!grant.enabled ? (
                     <Badge variant="secondary">
                       {t("applications.disabled")}
@@ -255,7 +466,7 @@ export function ConnectionsSettings({
                     <Badge
                       key={scope}
                       variant="outline"
-                      className="font-mono font-normal"
+                      className="max-w-full truncate font-mono font-normal"
                     >
                       {scope}
                     </Badge>
@@ -267,43 +478,15 @@ export function ConnectionsSettings({
                   })}
                 </p>
               </div>
-              <div className="flex shrink-0 gap-2">
-                {confirm === grant.clientId ? (
-                  <>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      disabled={Boolean(action)}
-                      onClick={() => setConfirm("")}
-                    >
-                      {t("cancel")}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      size="sm"
-                      disabled={Boolean(action)}
-                      onClick={() => void revoke(grant)}
-                    >
-                      {action === grant.clientId ? (
-                        <Spinner data-icon="inline-start" />
-                      ) : null}
-                      {t("applications.confirmRevoke")}
-                    </Button>
-                  </>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    size="sm"
-                    disabled={Boolean(action)}
-                    onClick={() => setConfirm(grant.clientId)}
-                  >
-                    {t("applications.revoke")}
-                  </Button>
-                )}
-              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={busy}
+                onClick={() => setGrantDialog(grant)}
+              >
+                {t("applications.revoke")}
+              </Button>
             </article>
           ))}
         </div>
@@ -320,6 +503,7 @@ export function ConnectionsSettings({
           </EmptyHeader>
         </Empty>
       )}
+      {dialog}
     </section>
   );
 }

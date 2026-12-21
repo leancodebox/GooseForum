@@ -29,12 +29,12 @@ import { Spinner } from "@gooseforum/ui/components/spinner";
 import { SettingsSectionHeader } from "./settings-section-header";
 import { useMFAEnabled } from "./use-mfa-enabled";
 
-export function AgentTokenSettings() {
+export function AgentTokenSettings({initialTokens}: {initialTokens?:AgentTokenPayload[]}) {
   const { t } = useTranslation("site.settings");
   const runtime = useGooseRuntime();
   const serverError = useServerErrorMessage();
-  const [rows, setRows] = useState<AgentTokenPayload[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [rows, setRows] = useState<AgentTokenPayload[]>(initialTokens ?? []);
+  const [loading, setLoading] = useState(!initialTokens);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const [error, setError] = useState("");
@@ -51,6 +51,7 @@ export function AgentTokenSettings() {
 
   const beginRequest = useLatestRequest();
   useEffect(() => {
+    if(initialTokens) return;
     const isCurrent = beginRequest();
     void runtime.api.users
       .agentTokens()
@@ -63,7 +64,7 @@ export function AgentTokenSettings() {
       .finally(() => {
         if (isCurrent()) setLoading(false);
       });
-      }, [runtime.api.users, serverError, t, beginRequest]);
+      }, [runtime.api.users, serverError, t, beginRequest, initialTokens]);
 
   async function run(action: () => Promise<void>) {
     if (inFlight.current) return;

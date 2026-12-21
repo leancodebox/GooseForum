@@ -516,6 +516,18 @@
       "fr": {"text":"Jetons d’agent","sourceRevision":"39709d7901ef9589bd88b8782d7365a268332ef2558cabc349af2dd25fbcd44b","reviewed":true}
     }
   },
+  "applications.confirm": {
+    "source": "确定撤销 {name} 的授权吗？",
+    "context": "账号绑定及授权应用",
+    "translations": {
+      "en": {"text":"Revoke access for {name}?","sourceRevision":"218ad313320a3a0d3dfbab91a9b32c203ccbed4d98328ce52c1a80a168a328cd","reviewed":true},
+      "ja": {"text":"{name} の認可を取り消しますか？","sourceRevision":"218ad313320a3a0d3dfbab91a9b32c203ccbed4d98328ce52c1a80a168a328cd","reviewed":true},
+      "it": {"text":"Revocare l’accesso a {name}?","sourceRevision":"218ad313320a3a0d3dfbab91a9b32c203ccbed4d98328ce52c1a80a168a328cd","reviewed":true},
+      "ru": {"text":"Отозвать доступ для {name}?","sourceRevision":"218ad313320a3a0d3dfbab91a9b32c203ccbed4d98328ce52c1a80a168a328cd","reviewed":true},
+      "ko": {"text":"{name}의 권한을 취소하시겠습니까?","sourceRevision":"218ad313320a3a0d3dfbab91a9b32c203ccbed4d98328ce52c1a80a168a328cd","reviewed":true},
+      "fr": {"text":"Révoquer l’accès de {name} ?","sourceRevision":"218ad313320a3a0d3dfbab91a9b32c203ccbed4d98328ce52c1a80a168a328cd","reviewed":true}
+    }
+  },
   "applications.confirmRevoke": {
     "source": "确认撤销",
     "translations": {
@@ -1364,26 +1376,52 @@
       "fr": {"text":"Affichage du badge","sourceRevision":"6169b14a65686791a8386ab06d151cdd291c88e2a1f397d04d439268dcf16b9e","reviewed":true}
     }
   },
-  "binding.connect": {
-    "source": "连接",
+  "binding.boundAt": {
+    "source": "绑定于 {date}",
+    "context": "账号绑定及授权应用",
     "translations": {
-      "en": {"text":"Connect","sourceRevision":"eeea54f17039d0a6c409ca547639256601f6580772719febbdad2ab5e2b805ec","reviewed":true},
-      "ja": {"text":"連携する","sourceRevision":"eeea54f17039d0a6c409ca547639256601f6580772719febbdad2ab5e2b805ec","reviewed":true},
-      "it": {"text":"Collega","sourceRevision":"eeea54f17039d0a6c409ca547639256601f6580772719febbdad2ab5e2b805ec","reviewed":true},
-      "ru": {"text":"Подключить","sourceRevision":"eeea54f17039d0a6c409ca547639256601f6580772719febbdad2ab5e2b805ec","reviewed":true},
-      "ko": {"text":"연결","sourceRevision":"eeea54f17039d0a6c409ca547639256601f6580772719febbdad2ab5e2b805ec","reviewed":true},
-      "fr": {"text":"Associer","sourceRevision":"eeea54f17039d0a6c409ca547639256601f6580772719febbdad2ab5e2b805ec","reviewed":true}
+      "en": {"text":"Connected on {date}","sourceRevision":"bba9d63670f85f44fdf3557a12b531685455d85ef24ec0007c28a5edb85021ff","reviewed":true},
+      "ja": {"text":"連携日：{date}","sourceRevision":"bba9d63670f85f44fdf3557a12b531685455d85ef24ec0007c28a5edb85021ff","reviewed":true},
+      "it": {"text":"Collegato il {date}","sourceRevision":"bba9d63670f85f44fdf3557a12b531685455d85ef24ec0007c28a5edb85021ff","reviewed":true},
+      "ru": {"text":"Дата привязки: {date}","sourceRevision":"bba9d63670f85f44fdf3557a12b531685455d85ef24ec0007c28a5edb85021ff","reviewed":true},
+      "ko": {"text":"연결일: {date}","sourceRevision":"bba9d63670f85f44fdf3557a12b531685455d85ef24ec0007c28a5edb85021ff","reviewed":true},
+      "fr": {"text":"Associé le {date}","sourceRevision":"bba9d63670f85f44fdf3557a12b531685455d85ef24ec0007c28a5edb85021ff","reviewed":true}
+    }
+  },
+  "binding.confirm": {
+    "source": "解除绑定后，你将无法再通过 {name} 登录此账号。",
+    "context": "账号绑定及授权应用",
+    "translations": {
+      "en": {"text":"You will no longer be able to sign in to this account with {name}.","sourceRevision":"939be7ca0ea0a11833266250c8011ac397c4e2a4ef06b400ff8a760820052053","reviewed":true},
+      "ja": {"text":"連携を解除すると、{name} でこのアカウントにログインできなくなります。","sourceRevision":"939be7ca0ea0a11833266250c8011ac397c4e2a4ef06b400ff8a760820052053","reviewed":true},
+      "it": {"text":"Non potrai più accedere a questo account con {name}.","sourceRevision":"939be7ca0ea0a11833266250c8011ac397c4e2a4ef06b400ff8a760820052053","reviewed":true},
+      "ru": {"text":"Вы больше не сможете входить в этот аккаунт через {name}.","sourceRevision":"939be7ca0ea0a11833266250c8011ac397c4e2a4ef06b400ff8a760820052053","reviewed":true},
+      "ko": {"text":"이 계정에 {name}(으)로 로그인할 수 없게 됩니다.","sourceRevision":"939be7ca0ea0a11833266250c8011ac397c4e2a4ef06b400ff8a760820052053","reviewed":true},
+      "fr": {"text":"Vous ne pourrez plus vous connecter à ce compte avec {name}.","sourceRevision":"939be7ca0ea0a11833266250c8011ac397c4e2a4ef06b400ff8a760820052053","reviewed":true}
+    }
+  },
+  "binding.connect": {
+    "source": "绑定",
+    "context": "账号绑定及授权应用",
+    "translations": {
+      "en": {"text":"Connect","sourceRevision":"235dc6f040d336a0b320c16983d826f60e81f28585c4ea6ecb03a3ef62218b4c","reviewed":true},
+      "ja": {"text":"連携","sourceRevision":"235dc6f040d336a0b320c16983d826f60e81f28585c4ea6ecb03a3ef62218b4c","reviewed":true},
+      "it": {"text":"Collega","sourceRevision":"235dc6f040d336a0b320c16983d826f60e81f28585c4ea6ecb03a3ef62218b4c","reviewed":true},
+      "ru": {"text":"Привязать","sourceRevision":"235dc6f040d336a0b320c16983d826f60e81f28585c4ea6ecb03a3ef62218b4c","reviewed":true},
+      "ko": {"text":"연결","sourceRevision":"235dc6f040d336a0b320c16983d826f60e81f28585c4ea6ecb03a3ef62218b4c","reviewed":true},
+      "fr": {"text":"Associer","sourceRevision":"235dc6f040d336a0b320c16983d826f60e81f28585c4ea6ecb03a3ef62218b4c","reviewed":true}
     }
   },
   "binding.connected": {
-    "source": "已连接",
+    "source": "已绑定",
+    "context": "账号绑定及授权应用",
     "translations": {
-      "en": {"text":"Connected","sourceRevision":"6c2a837ad9dc864d231bcb4cd3f8a487aa6913c7ec4a10951e176ff0b556aca2","reviewed":true},
-      "ja": {"text":"コネクティッド","sourceRevision":"6c2a837ad9dc864d231bcb4cd3f8a487aa6913c7ec4a10951e176ff0b556aca2","reviewed":true},
-      "it": {"text":"Collegato","sourceRevision":"6c2a837ad9dc864d231bcb4cd3f8a487aa6913c7ec4a10951e176ff0b556aca2","reviewed":true},
-      "ru": {"text":"Подключено","sourceRevision":"6c2a837ad9dc864d231bcb4cd3f8a487aa6913c7ec4a10951e176ff0b556aca2","reviewed":true},
-      "ko": {"text":"연결됨","sourceRevision":"6c2a837ad9dc864d231bcb4cd3f8a487aa6913c7ec4a10951e176ff0b556aca2","reviewed":true},
-      "fr": {"text":"Connecté","sourceRevision":"6c2a837ad9dc864d231bcb4cd3f8a487aa6913c7ec4a10951e176ff0b556aca2","reviewed":true}
+      "en": {"text":"Connected","sourceRevision":"d2722bffd5f47222c61821163b8dcfa56368e159d674551346089ba9aee0a064","reviewed":true},
+      "ja": {"text":"連携済み","sourceRevision":"d2722bffd5f47222c61821163b8dcfa56368e159d674551346089ba9aee0a064","reviewed":true},
+      "it": {"text":"Collegato","sourceRevision":"d2722bffd5f47222c61821163b8dcfa56368e159d674551346089ba9aee0a064","reviewed":true},
+      "ru": {"text":"Привязано","sourceRevision":"d2722bffd5f47222c61821163b8dcfa56368e159d674551346089ba9aee0a064","reviewed":true},
+      "ko": {"text":"연결됨","sourceRevision":"d2722bffd5f47222c61821163b8dcfa56368e159d674551346089ba9aee0a064","reviewed":true},
+      "fr": {"text":"Associé","sourceRevision":"d2722bffd5f47222c61821163b8dcfa56368e159d674551346089ba9aee0a064","reviewed":true}
     }
   },
   "binding.disconnect": {
@@ -1398,14 +1436,15 @@
     }
   },
   "binding.disconnected": {
-    "source": "未连接",
+    "source": "未绑定",
+    "context": "账号绑定及授权应用",
     "translations": {
-      "en": {"text":"Not connected","sourceRevision":"57d20502a0d1459a6770733d85ae7d8b0cd3f830290b5e89a3d1bac348e25871","reviewed":true},
-      "ja": {"text":"接続しない","sourceRevision":"57d20502a0d1459a6770733d85ae7d8b0cd3f830290b5e89a3d1bac348e25871","reviewed":true},
-      "it": {"text":"Non collegato","sourceRevision":"57d20502a0d1459a6770733d85ae7d8b0cd3f830290b5e89a3d1bac348e25871","reviewed":true},
-      "ru": {"text":"Не подключено","sourceRevision":"57d20502a0d1459a6770733d85ae7d8b0cd3f830290b5e89a3d1bac348e25871","reviewed":true},
-      "ko": {"text":"연결하기","sourceRevision":"57d20502a0d1459a6770733d85ae7d8b0cd3f830290b5e89a3d1bac348e25871","reviewed":true},
-      "fr": {"text":"Non connecté","sourceRevision":"57d20502a0d1459a6770733d85ae7d8b0cd3f830290b5e89a3d1bac348e25871","reviewed":true}
+      "en": {"text":"Not connected","sourceRevision":"781d579e5d149a7f9d6a93d293889920ecf792b880ca8805badf9076a3912142","reviewed":true},
+      "ja": {"text":"未連携","sourceRevision":"781d579e5d149a7f9d6a93d293889920ecf792b880ca8805badf9076a3912142","reviewed":true},
+      "it": {"text":"Non collegato","sourceRevision":"781d579e5d149a7f9d6a93d293889920ecf792b880ca8805badf9076a3912142","reviewed":true},
+      "ru": {"text":"Не привязано","sourceRevision":"781d579e5d149a7f9d6a93d293889920ecf792b880ca8805badf9076a3912142","reviewed":true},
+      "ko": {"text":"연결 안 됨","sourceRevision":"781d579e5d149a7f9d6a93d293889920ecf792b880ca8805badf9076a3912142","reviewed":true},
+      "fr": {"text":"Non associé","sourceRevision":"781d579e5d149a7f9d6a93d293889920ecf792b880ca8805badf9076a3912142","reviewed":true}
     }
   },
   "binding.loading": {

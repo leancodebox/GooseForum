@@ -1,6 +1,6 @@
 import { runtimeText } from "@gooseforum/i18n";
 import { useEffect, useState } from 'react';
-import type { AuthLogPayload } from '@gooseforum/client';
+import type { AuthLogPayload, AuthLogPage } from '@gooseforum/client';
 import { useGooseRuntime, useLatestRequest } from '@gooseforum/runtime';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, History, RefreshCw } from 'lucide-react';
@@ -15,29 +15,30 @@ import { Field, FieldLabel } from '@gooseforum/ui/components/field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@gooseforum/ui/components/select';
 import { SettingsSectionHeader } from './settings-section-header';
 
-export function AuthLogSettings() {
+export function AuthLogSettings({initial}: {initial?: AuthLogPage}) {
   const runtime = useGooseRuntime();
   const { t } = useTranslation('site.settings');
-  const [rows, setRows] = useState<AuthLogPayload[]>([]);
+  const [rows, setRows] = useState<AuthLogPayload[]>(initial?.list ?? []);
   const [cursors, setCursors] = useState([0]);
-  const [nextCursor, setNextCursor] = useState(0);
-  const [hasMore, setHasMore] = useState(false);
+  const [nextCursor, setNextCursor] = useState(initial?.nextCursor ?? 0);
+  const [hasMore, setHasMore] = useState(initial?.hasMore ?? false);
   const [result, setResult] = useState('');
   const [method, setMethod] = useState('');
   const [range, setRange] = useState({ from: '', to: '' });
   const [refresh, setRefresh] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initial);
   const [error, setError] = useState(false);
   const beginRequest = useLatestRequest();
   const [owner, setOwner] = useState(runtime.api.users);
   if (owner !== runtime.api.users) {
-    setOwner(runtime.api.users); setCursors([0]); setRows([]); setNextCursor(0); setHasMore(false);
+    setOwner(runtime.api.users); setRefresh(value=>value+1); setCursors([0]); setRows([]); setNextCursor(0); setHasMore(false);
     setResult(''); setMethod(''); setRange({ from: '', to: '' });
     setLoading(true); setError(false);
   }
   const cursor = cursors[cursors.length - 1];
   function reset() { setCursors([0]); setRefresh((value) => value + 1); setLoading(true); setError(false); }
   useEffect(() => {
+    if (initial && !refresh && !cursor) return;
     const isCurrent = beginRequest();
     void Promise.resolve().then(() => {
       if (!isCurrent()) return;
@@ -49,7 +50,7 @@ export function AuthLogSettings() {
     }).then((data) => { if (isCurrent() && data) { setRows(data.list); setNextCursor(data.nextCursor); setHasMore(data.hasMore); } })
       .catch(() => { if (isCurrent()) setError(true); })
       .finally(() => { if (isCurrent()) setLoading(false); });
-  }, [runtime.api.users, cursor, result, method, range, refresh, beginRequest]);
+  }, [runtime.api.users, cursor, result, method, range, refresh, beginRequest, initial]);
   const label = (key: string) => runtimeText(t, `authLogs.${key}`, { defaultValue: key });
   return <section className="min-w-0">
     <SettingsSectionHeader icon={History} title={label('title')} actions={<Button type="button" variant="outline" size="icon" title={label('refresh')} aria-label={label('refresh')} disabled={loading} onClick={reset}><RefreshCw className="size-4" /></Button>} />
@@ -71,7 +72,7 @@ export function AuthLogSettings() {
           </TableRow>)}</TableBody>
         </Table>
       </div>}
-      <div className="flex items-center justify-end gap-2 text-xs"><span>{cursors.length}</span><Button type="button" variant="outline" size="icon-sm" title={label('previous')} aria-label={label('previous')} disabled={loading || error || cursors.length <= 1} onClick={() => { setLoading(true); setCursors((history) => history.slice(0, -1)); }}><ChevronLeft /></Button><Button type="button" variant="outline" size="icon-sm" title={label('next')} aria-label={label('next')} disabled={loading || error || !hasMore || nextCursor <= 0} onClick={() => { setLoading(true); setCursors((history) => [...history, nextCursor]); }}><ChevronRight /></Button></div>
+      <div className="flex items-center justify-end gap-2 text-xs"><span>{cursors.length}</span><Button type="button" variant="outline" size="icon-sm" title={label('previous')} aria-label={label('previous')} disabled={loading || error || cursors.length <= 1} onClick={() => { setLoading(true); setRefresh(value=>value+1); setCursors((history) => history.slice(0, -1)); }}><ChevronLeft /></Button><Button type="button" variant="outline" size="icon-sm" title={label('next')} aria-label={label('next')} disabled={loading || error || !hasMore || nextCursor <= 0} onClick={() => { setLoading(true); setCursors((history) => [...history, nextCursor]); }}><ChevronRight /></Button></div>
     </div>
   </section>;
 }

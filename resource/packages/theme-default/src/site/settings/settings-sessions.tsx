@@ -9,28 +9,32 @@ import { SettingsSectionHeader } from "./settings-section-header";
 import { AuthLogSettings } from "./settings-auth-logs";
 
 export function SessionSettings({
+  initialSessions, initialLogs,
   showStatus,
   showError,
 }: {
+  initialSessions?: AuthSessionPayload[];
+  initialLogs?: import("@gooseforum/client").AuthLogPage;
   showStatus(message: string): void;
   showError(message: string): void;
 }) {
   const { t } = useTranslation("site.settings");
   const runtime = useGooseRuntime();
   const serverError = useServerErrorMessage();
-  const [sessions, setSessions] = useState<AuthSessionPayload[]>([]);
-  const [loadingSessions, setLoadingSessions] = useState(true);
+  const [sessions, setSessions] = useState<AuthSessionPayload[]>(initialSessions ?? []);
+  const [loadingSessions, setLoadingSessions] = useState(!initialSessions);
   const [revoking, setRevoking] = useState<number | "others" | null>(null);
 
   const beginRequest = useLatestRequest();
   useEffect(() => {
+    if(initialSessions) return;
     const isCurrent = beginRequest();
     void runtime.api.users.authSessions().then((items) => {
       if (isCurrent()) setSessions(items);
     }).catch((reason) => {
       if (isCurrent()) showError(serverError(reason, t("account.sessionsLoadFailed")));
     }).finally(() => { if (isCurrent()) setLoadingSessions(false); });
-      }, [runtime.api.users, serverError, showError, t, beginRequest]);
+      }, [runtime.api.users, serverError, showError, t, beginRequest, initialSessions]);
 
   async function revoke(id: number | "others") {
     setRevoking(id);
@@ -75,6 +79,6 @@ export function SessionSettings({
           </div>
         )}
       </div>
-    </section><AuthLogSettings /></>
+    </section><AuthLogSettings initial={initialLogs} /></>
   );
 }

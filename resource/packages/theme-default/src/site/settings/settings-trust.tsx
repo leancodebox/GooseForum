@@ -1,6 +1,6 @@
 import { trustLevelLabel } from "@gooseforum/i18n";
 import { useTranslation } from 'react-i18next'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { type TrustProgress, type TrustLimits } from '@gooseforum/client'
 import { trustQuotaFields } from '@gooseforum/client/trust-limits'
 import { useGooseRuntime, useLatestRequest } from '@gooseforum/runtime'
@@ -14,6 +14,7 @@ export function useTrustProgress() {
   const { api } = useGooseRuntime()
   const { t } = useTranslation('site.settings')
   const [data, setData] = useState<TrustProgress>()
+  const pending = useRef<Promise<void>>(Promise.resolve())
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [reload, setReload] = useState(0)
@@ -22,9 +23,9 @@ export function useTrustProgress() {
   useEffect(() => {
     const isCurrent = beginRequest()
     if (!api.users.trustLevel) { void Promise.resolve().then(() => { if (isCurrent()) setLoading(false) }); return; }
-    void api.users.trustLevel().then(p => { if (isCurrent()) setData(p) }).catch(e => { if (isCurrent()) setError(serverError(e, t('trustProgress.loadFailed'))) }).finally(() => { if (isCurrent()) setLoading(false) })
+    pending.current = api.users.trustLevel().then(p => { if (isCurrent()) setData(p) }).catch(e => { if (isCurrent()) setError(serverError(e, t('trustProgress.loadFailed'))) }).finally(() => { if (isCurrent()) setLoading(false) })
       }, [api, reload, serverError, beginRequest, t])
-  return { data, error, loading, retry: () => { setError(''); setLoading(true); setReload(v => v + 1) } }
+  return { data, error, loading, pending, retry: () => { setError(''); setLoading(true); setReload(v => v + 1) } }
 }
 
 export function TrustProgressSection({ progress }: { progress: ReturnType<typeof useTrustProgress> }) {
@@ -32,7 +33,7 @@ export function TrustProgressSection({ progress }: { progress: ReturnType<typeof
   const { t } = useTranslation('site.settings')
   const { t: sharedText } = useTranslation('shared.shell')
   const { data, error, loading, retry } = progress
-  return <section className="space-y-3 border-t p-4">
+  return <section className="space-y-3 p-4">
     <h3 className="text-sm font-semibold">{t('trustProgress.level')}</h3>
     {loading ? <Spinner /> : error ? <div role="alert" className="flex items-center gap-2 text-sm">{error}<Button type="button" size="icon-sm" variant="outline" aria-label={t('trustProgress.retry')} title={t('trustProgress.retry')} onClick={retry}><RefreshCw /></Button></div> : data ? <>
       <div className="text-sm font-medium">{trustLevelLabel(data.level, sharedText)}</div>
