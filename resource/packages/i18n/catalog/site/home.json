@@ -208,6 +208,18 @@
       "fr": {"text":"Il y a {count} h","sourceRevision":"4c05c994b719eaf126aedde72f35a3a9fcbdfda801498bae825192d49f5ba21a","reviewed":true}
     }
   },
+  "imageAnnouncement": {
+    "source": "图片公告",
+    "context": "首页公告轮播，图片没有替代文本时的预览",
+    "translations": {
+      "en": {"text":"Image announcement","sourceRevision":"8def404f9d019e17ac4fb1313453eb119b6687cfaca2e7eed83d29612aae36b9","reviewed":true},
+      "ja": {"text":"画像のお知らせ","sourceRevision":"8def404f9d019e17ac4fb1313453eb119b6687cfaca2e7eed83d29612aae36b9","reviewed":true},
+      "it": {"text":"Annuncio con immagine","sourceRevision":"8def404f9d019e17ac4fb1313453eb119b6687cfaca2e7eed83d29612aae36b9","reviewed":true},
+      "ru": {"text":"Объявление с изображением","sourceRevision":"8def404f9d019e17ac4fb1313453eb119b6687cfaca2e7eed83d29612aae36b9","reviewed":true},
+      "ko": {"text":"이미지 공지","sourceRevision":"8def404f9d019e17ac4fb1313453eb119b6687cfaca2e7eed83d29612aae36b9","reviewed":true},
+      "fr": {"text":"Annonce en image","sourceRevision":"8def404f9d019e17ac4fb1313453eb119b6687cfaca2e7eed83d29612aae36b9","reviewed":true}
+    }
+  },
   "justNow": {
     "source": "刚刚",
     "translations": {

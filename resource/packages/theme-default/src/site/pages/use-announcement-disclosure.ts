@@ -2,8 +2,8 @@ import { useState } from "react";
 
 const storageKey = "goose:announcement:disclosure";
 
-function restore(version: string) {
-  let open = true;
+function restore(version: string, defaultOpen: boolean) {
+  let open = defaultOpen;
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(storageKey) || "null");
     if (saved && typeof saved === "object" && "version" in saved &&
@@ -14,10 +14,10 @@ function restore(version: string) {
   return { version, open, animate: false };
 }
 
-export function useAnnouncementDisclosure(version: string) {
-  const [state, setState] = useState(() => restore(version));
+export function useAnnouncementDisclosure(version: string, defaultOpen = true) {
+  const [state, setState] = useState(() => restore(version, defaultOpen));
   // Replace the old version before children commit, without animating restoration.
-  if (state.version !== version) setState(restore(version));
+  if (state.version !== version) setState(restore(version, defaultOpen));
 
   function setOpen(open: boolean) {
     setState({ version, open, animate: true });

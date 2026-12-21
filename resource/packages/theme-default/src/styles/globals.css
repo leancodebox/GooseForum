@@ -56,6 +56,16 @@
   .visual-markdown-editor .selectedCell::after { position: absolute; inset: 0; background: color-mix(in oklch, var(--primary) 14%, transparent); content: ""; pointer-events: none; }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .goose-announcement [data-rotate="true"] {
+    animation: announcement-slide 250ms ease-out;
+  }
+}
+@keyframes announcement-slide {
+  from { opacity: 0; transform: translateY(80%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 @keyframes announcement-bell-ring {
   0%, 30%, 100% { transform: rotate(0) scale(1); }
   5% { transform: rotate(20deg) scale(1.12); }
