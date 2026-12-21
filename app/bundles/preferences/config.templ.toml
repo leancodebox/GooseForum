@@ -62,6 +62,10 @@ spec = "0 3 * * *"
 [db.default]
 connection = "sqlite" # sqlite | mysql | postgres
 url = "db_user:db_pass@tcp(db_host:3306)/db_name?charset=utf8mb4&parseTime=True&loc=Local"
+# PostgreSQL 示例（替换上面的 connection 和 url）
+# connection = "postgres"
+# url = "host=127.0.0.1 port=5432 user=db_user password=db_pass dbname=db_name sslmode=disable"
+# 使用 PgBouncer 事务池时，如需关闭 pgx 自动预编译，可在 url 引号内末尾加一个空格，再追加 default_query_exec_mode=exec
 path = "./storage/database/sqlite.db"# :memory:|./storage/database/sqlite.db
 
 maxIdleConnections = 3
@@ -71,6 +75,10 @@ maxLifeSeconds = 300
 [db.file]
 connection = "sqlite" # sqlite | mysql | postgres
 url = "root:root_password@tcp(127.0.0.1:3306)/goose_forum?charset=utf8mb4&parseTime=True&loc=Local"
+# PostgreSQL 示例（替换上面的 connection 和 url）
+# connection = "postgres"
+# url = "host=127.0.0.1 port=5432 user=db_user password=db_pass dbname=db_name sslmode=disable"
+# 使用 PgBouncer 事务池时，如需关闭 pgx 自动预编译，可在 url 引号内末尾加一个空格，再追加 default_query_exec_mode=exec
 path = "./storage/database/file.db"# :memory:|./storage/database/sqlite.db
 
 maxIdleConnections = 3
