@@ -228,6 +228,7 @@ export function MailSettingsPage({
               </Button>
             </section>
           </aside>
+          {form.interaction && <Frequency form={form} text={text} update={interaction=>setForm({...form,interaction})}/>}
         </div>
       )}
     </AdminPage>
@@ -257,6 +258,42 @@ function F({
       />
     </Field>
   );
+}
+type Policy=NonNullable<MailSettings["interaction"]>
+const defaults={dailyUserLimit:3,dailySiteLimit:1000,minIntervalHours:2,delayMinutes:10,inactiveDays:90,maxUnreturned:5,backoffHours:[24,72,168,360]}
+function Frequency({form,text,update}:{form:MailSettings;text:Text;update:(v:Policy)=>void}){
+  const p=form.interaction!
+  const limits={dailyUserLimit:[1,100000000],dailySiteLimit:[1,100000000],minIntervalHours:[2,24],delayMinutes:[5,60],inactiveDays:[7,90],maxUnreturned:[1,5]}
+  return <fieldset className="col-span-full grid gap-5 border-t pt-5 text-sm" disabled={!form.enableMail}>
+    <label className="flex items-center gap-3 font-semibold"><Switch checked={p.enabled} onCheckedChange={enabled=>update({...p,enabled})}/>{text("interaction.title")}</label>
+    <div className="flex flex-wrap gap-5">
+      {(["comment","post_reply","mention"] as const).map(k=><label key={k} className="flex items-center gap-2">
+        <input type="checkbox" checked={p.allowedTypes.includes(k)} onChange={e=>update({...p,allowedTypes:e.target.checked?[...p.allowedTypes,k]:p.allowedTypes.filter(v=>v!==k)})}/>
+        {text(`interaction.${k}`)}
+      </label>)}
+    </div>
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {(Object.keys(limits) as Array<keyof typeof limits>).map(k=><label key={k} className="grid gap-2">
+        {text(`interaction.${k}`)}
+        <Input type="number" min={limits[k][0]} max={limits[k][1]} value={p[k]||""} onChange={e=>{
+          const value=Number(e.target.value)
+          const next={...p,[k]:value}
+          if(k==="maxUnreturned")next.backoffHours=Array.from({length:Math.min(4,Math.max(0,value-1))},(_,i)=>p.backoffHours[i]??defaults.backoffHours[i])
+          update(next)
+        }}/>
+      </label>)}
+    </div>
+    {p.backoffHours.length>0&&<div className="grid gap-2">
+      {text("interaction.wait")}
+      <div className="flex flex-wrap gap-3">{p.backoffHours.map((v,i)=><label key={i} className="flex items-center gap-2">
+        #{i+1}<Input className="w-24" type="number" value={v||""} min={p.backoffHours[i-1]??p.minIntervalHours} max={720} onChange={e=>update({...p,backoffHours:p.backoffHours.map((h,j)=>i===j?Number(e.target.value):h)})}/>
+      </label>)}</div>
+    </div>}
+    <div className="flex flex-wrap items-center gap-3">{text("interaction.used")} (UTC) {form.dailyUsed??0} / {p.dailySiteLimit}
+      <progress max={p.dailySiteLimit||1} value={form.dailyUsed??0}/>
+      <Button variant="outline" type="button" onClick={()=>update({...p,...defaults})}>{text("interaction.reset")}</Button>
+    </div>
+  </fieldset>
 }
 function SettingEmpty({ text }: { text: string }) {
   return (

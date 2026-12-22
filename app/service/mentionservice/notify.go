@@ -1,6 +1,7 @@
 package mentionservice
 
 import (
+	mailservice "github.com/leancodebox/GooseForum/app/service/mailwake"
 	"log/slog"
 	"time"
 
@@ -84,6 +85,7 @@ func Notify(topic topics.Entity, post posts.Entity) {
 			slog.Warn("send mention notification failed", "postId", post.Id, "error", err)
 		} else {
 			unreadservice.InvalidateNotifications(id)
+			mailservice.ScheduleInteraction(id)
 		}
 	}
 }

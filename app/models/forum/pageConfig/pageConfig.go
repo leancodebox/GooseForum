@@ -184,6 +184,7 @@ type ChromeGroup struct {
 
 // MailSettingsConfig 邮件设置配置
 type MailSettingsConfig struct {
+	Interaction *Interaction `json:"interaction,omitempty"`
 	// SMTP服务器设置
 	EnableMail   bool   `json:"enableMail"`
 	SmtpHost     string `json:"smtpHost"`

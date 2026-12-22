@@ -87,6 +87,8 @@ export function createSiteApi(http: GooseHttpClient): GooseSiteApi {
       card: (userId) => http.request(route('userCard'), { query: { userId } }),
       follow: (userId, following) => post(http, route('userFollow'), { id: userId, action: following ? 2 : 1 }),
       savePrivacy: (input) => post(http, route('userSavePrivacy'), input),
+      interactionVisit: () => post(http, route('interactionVisit'),{}),
+      interactionMail: (input) => input ? post(http, route('saveInteractionMail'),input) : http.request(route('interactionMail')),
       saveInfo: (input) => post(http, route('userSaveInfo'), input),
       saveCover: (profileCoverUrl) => post(http, route('userSaveCover'), { profileCoverUrl }),
       savePresetAvatar: (avatarUrl) => post(http, route('userSavePresetAvatar'), { avatarUrl }),

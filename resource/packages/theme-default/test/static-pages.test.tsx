@@ -2724,6 +2724,18 @@ describe("AppShell and static pages", () => {
   });
 });
 
+it("checks interaction preference reactivation", async () => {
+  window.history.replaceState(null,"","/settings?tab=notifications")
+  const props=settingsProps()
+  props.tabs.push({key:"notifications",url:"/settings?tab=notifications",active:false})
+  const interactionMail=vi.fn().mockResolvedValue({enabled:false,types:["comment"],allowed:["mention"],available:true,revision:2,address:"***@example.invalid",daily:3,hours:2,pending:false})
+  const {user}=renderPage(payload("settings.index",props),{users:{interactionMail} as unknown as GooseSiteApi["users"]})
+  await user.click(await screen.findByRole("checkbox",{name:/互动邮件/}))
+  await user.click(screen.getByRole("checkbox",{name:"提及"}))
+  await user.click(screen.getByRole("button",{name:"保存邮件偏好"}))
+  expect(interactionMail).toHaveBeenLastCalledWith({enabled:true,types:["mention"],revision:2})
+});
+
 it("keeps privacy saves locked across tab switches and preserves successful values after a failure", async () => {
   const originalURL = window.location.href;
   window.history.replaceState(null, "", "/settings?tab=privacy");

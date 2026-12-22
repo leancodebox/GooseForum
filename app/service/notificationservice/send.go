@@ -3,6 +3,7 @@ package notificationservice
 import (
 	"fmt"
 	"github.com/leancodebox/GooseForum/app/models/forum/eventNotification"
+	mailservice "github.com/leancodebox/GooseForum/app/service/mailwake"
 	"github.com/leancodebox/GooseForum/app/service/unreadservice"
 	"github.com/spf13/cast"
 )
@@ -46,6 +47,7 @@ func SendCommentNotification(userId uint64, topicId uint64, commentContent strin
 
 	err := eventNotification.Create(notification)
 	if err == nil {
+		mailservice.ScheduleInteraction(userId)
 		unreadservice.InvalidateNotifications(userId)
 	}
 	return err
@@ -76,6 +78,7 @@ func SendPostReplyNotification(userId uint64, postId uint64, postNo uint64, topi
 
 	err := eventNotification.Create(notification)
 	if err == nil {
+		mailservice.ScheduleInteraction(userId)
 		unreadservice.InvalidateNotifications(userId)
 	}
 	return err

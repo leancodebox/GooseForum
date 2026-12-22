@@ -17,6 +17,7 @@ import (
 
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
+	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"golang.org/x/net/html"
 )
 
@@ -30,6 +31,8 @@ func definitions() []definition {
 		{"activation", "ActivationLink", emailTemplate, emailTmpl},
 		{"passwordReset", "ResetLink", passwordResetTemplate, passwordResetTmpl},
 		{"registrationInvitation", "InvitationLink", registrationInvitationTemplate, registrationInvitationTmpl},
+		{"interaction", "UnsubscribeLink", interactionTemplate, interactionTmpl},
+		{"interactionDigest", "UnsubscribeLink", digestTemplate, digestTmpl},
 	}
 }
 
@@ -51,6 +54,9 @@ func (d definition) expressions() []string {
 	if d.id != "registrationInvitation" {
 		out = append(out, "{{.Username}}")
 	}
+	if d.link == "UnsubscribeLink" {
+		out = append(out, "{{.TotalCount}}", "{{.TopicCount}}", "{{.NotificationsLink}}", "{{.Count}}")
+	}
 	for _, s := range expression.FindAllString(d.source, -1) {
 		if !slices.Contains(out, s) {
 			out = append(out, s)
@@ -64,6 +70,12 @@ func (d definition) compile(source string) (*template.Template, error) {
 		return nil, errors.New("expected UTF-8 HTML under 60 KB")
 	}
 	allowed := d.expressions()
+	if d.link == "UnsubscribeLink" && strings.Count(source, "{{.UnsubscribeLink}}") != 1 {
+		return nil, errors.New("include exactly one unsubscribe link")
+	}
+	if d.link == "UnsubscribeLink" && strings.Count(source, "{{range .Items}}") != 1 {
+		return nil, errors.New("include one interaction list")
+	}
 	for _, idx := range expression.FindAllStringIndex(source, -1) {
 		if !slices.Contains(allowed, source[idx[0]:idx[1]]) {
 			return nil, fmt.Errorf("unsupported template expression at line %d", 1+strings.Count(source[:idx[0]], "\n"))
@@ -82,6 +94,13 @@ func renderMail(id string, data map[string]any) (string, error) {
 	d, err := lookup(id)
 	if err != nil {
 		return "", err
+	}
+	site := hotdataserve.GetSiteSettingsConfigCache()
+	base := emailSiteBaseURL(site.SiteUrl)
+	data["SiteURL"] = base
+	data["SiteLogo"] = assetURL(base, site.SiteLogo)
+	if _, ok := data["Subject"]; !ok {
+		data["Subject"] = i18n.T(data["Lang"].(string), "email."+id+".subject")
 	}
 	override, err := pageConfig.ReadTemplate(d.key())
 	if err == nil && override.Body != "" {
@@ -136,7 +155,18 @@ func PreviewTemplate(id, source, lang string) (string, error) {
 	}
 	marker := rand.Text()
 	sample := "https://example.invalid/action?token=" + marker
-	body, err := execute(t, map[string]any{"Lang": lang, "T": i18n.Func(lang), "SiteName": "Example Forum", "Username": "Alex", d.link: sample})
+	data := map[string]any{"Lang": lang, "T": i18n.Func(lang), "SiteName": "Example Forum", "Username": "Alex", d.link: sample}
+	data["SiteURL"] = "https://example.invalid"
+	data["SiteLogo"] = ""
+	data["Subject"] = i18n.T(lang, "email."+id+".subject")
+	if d.link == "UnsubscribeLink" {
+		items := previewItems(lang)
+		if id == "interaction" {
+			items = items[:1]
+		}
+		fillInteraction(data, lang, "https://example.invalid", items)
+	}
+	body, err := execute(t, data)
 	if err != nil {
 		return "", err
 	}

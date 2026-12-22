@@ -395,6 +395,162 @@
       "fr": {"text":"Hôte","sourceRevision":"604f234584a42c7edc0dbf583e6054c08a2769db6fe7bdfbe6a2f74726d8b1bb","reviewed":true}
     }
   },
+  "interaction.comment": {
+    "source": "主题评论",
+    "context": "互动邮件通知设置",
+    "translations": {
+      "en": {"text":"Topic comments","sourceRevision":"b4f5eefd674033c74708dd6e5a5c36d0455f50c25cf500998c862b125ac9291f","reviewed":true},
+      "ja": {"text":"スレッドへの返信","sourceRevision":"b4f5eefd674033c74708dd6e5a5c36d0455f50c25cf500998c862b125ac9291f","reviewed":true},
+      "it": {"text":"Commenti alla discussione","sourceRevision":"b4f5eefd674033c74708dd6e5a5c36d0455f50c25cf500998c862b125ac9291f","reviewed":true},
+      "ru": {"text":"Комментарии к теме","sourceRevision":"b4f5eefd674033c74708dd6e5a5c36d0455f50c25cf500998c862b125ac9291f","reviewed":true},
+      "ko": {"text":"게시글 댓글","sourceRevision":"b4f5eefd674033c74708dd6e5a5c36d0455f50c25cf500998c862b125ac9291f","reviewed":true},
+      "fr": {"text":"Commentaires du sujet","sourceRevision":"b4f5eefd674033c74708dd6e5a5c36d0455f50c25cf500998c862b125ac9291f","reviewed":true}
+    }
+  },
+  "interaction.dailySiteLimit": {
+    "source": "全站每日上限",
+    "context": "互动邮件通知设置",
+    "translations": {
+      "en": {"text":"Site daily limit","sourceRevision":"069e5ecebbd9752783375bba42e568e9a79c195a3e60d815b03976d9e9a2c97e","reviewed":true},
+      "ja": {"text":"サイト全体の1日の上限","sourceRevision":"069e5ecebbd9752783375bba42e568e9a79c195a3e60d815b03976d9e9a2c97e","reviewed":true},
+      "it": {"text":"Limite giornaliero del sito","sourceRevision":"069e5ecebbd9752783375bba42e568e9a79c195a3e60d815b03976d9e9a2c97e","reviewed":true},
+      "ru": {"text":"Лимит сайта в сутки","sourceRevision":"069e5ecebbd9752783375bba42e568e9a79c195a3e60d815b03976d9e9a2c97e","reviewed":true},
+      "ko": {"text":"사이트 일일 한도","sourceRevision":"069e5ecebbd9752783375bba42e568e9a79c195a3e60d815b03976d9e9a2c97e","reviewed":true},
+      "fr": {"text":"Limite quotidienne du site","sourceRevision":"069e5ecebbd9752783375bba42e568e9a79c195a3e60d815b03976d9e9a2c97e","reviewed":true}
+    }
+  },
+  "interaction.dailyUserLimit": {
+    "source": "每人每日上限",
+    "context": "互动邮件通知设置",
+    "translations": {
+      "en": {"text":"Daily limit per user","sourceRevision":"a1a3fbe24665a469e60403b3e08b020bfec94b65b16b612c546533a523382c3c","reviewed":true},
+      "ja": {"text":"一人あたりの1日の上限","sourceRevision":"a1a3fbe24665a469e60403b3e08b020bfec94b65b16b612c546533a523382c3c","reviewed":true},
+      "it": {"text":"Limite giornaliero per utente","sourceRevision":"a1a3fbe24665a469e60403b3e08b020bfec94b65b16b612c546533a523382c3c","reviewed":true},
+      "ru": {"text":"Лимит в сутки на человека","sourceRevision":"a1a3fbe24665a469e60403b3e08b020bfec94b65b16b612c546533a523382c3c","reviewed":true},
+      "ko": {"text":"개인별 일일 한도","sourceRevision":"a1a3fbe24665a469e60403b3e08b020bfec94b65b16b612c546533a523382c3c","reviewed":true},
+      "fr": {"text":"Limite quotidienne par utilisateur","sourceRevision":"a1a3fbe24665a469e60403b3e08b020bfec94b65b16b612c546533a523382c3c","reviewed":true}
+    }
+  },
+  "interaction.delayMinutes": {
+    "source": "合并等待（分钟）",
+    "context": "互动邮件通知设置",
+    "translations": {
+      "en": {"text":"Batch delay (minutes)","sourceRevision":"d76c76df8a1ff27046de06eb035d62921b6d563837eaa1856ed17d6ae30e7da3","reviewed":true},
+      "ja": {"text":"集約待ち時間（分）","sourceRevision":"d76c76df8a1ff27046de06eb035d62921b6d563837eaa1856ed17d6ae30e7da3","reviewed":true},
+      "it": {"text":"Attesa (minuti)","sourceRevision":"d76c76df8a1ff27046de06eb035d62921b6d563837eaa1856ed17d6ae30e7da3","reviewed":true},
+      "ru": {"text":"Задержка (мин)","sourceRevision":"d76c76df8a1ff27046de06eb035d62921b6d563837eaa1856ed17d6ae30e7da3","reviewed":true},
+      "ko": {"text":"수집 시간(분)","sourceRevision":"d76c76df8a1ff27046de06eb035d62921b6d563837eaa1856ed17d6ae30e7da3","reviewed":true},
+      "fr": {"text":"Délai de regroupement (minutes)","sourceRevision":"d76c76df8a1ff27046de06eb035d62921b6d563837eaa1856ed17d6ae30e7da3","reviewed":true}
+    }
+  },
+  "interaction.inactiveDays": {
+    "source": "暂停前未活跃天数",
+    "context": "互动邮件通知设置",
+    "translations": {
+      "en": {"text":"Inactive days before pause","sourceRevision":"2ef65659816841122d936de717ba6402a0d9e211634c2f37c7a57a8dc79a9cdd","reviewed":true},
+      "ja": {"text":"停止までの非アクティブ日数","sourceRevision":"2ef65659816841122d936de717ba6402a0d9e211634c2f37c7a57a8dc79a9cdd","reviewed":true},
+      "it": {"text":"Giorni di inattività prima della pausa","sourceRevision":"2ef65659816841122d936de717ba6402a0d9e211634c2f37c7a57a8dc79a9cdd","reviewed":true},
+      "ru": {"text":"Дней без активности до паузы","sourceRevision":"2ef65659816841122d936de717ba6402a0d9e211634c2f37c7a57a8dc79a9cdd","reviewed":true},
+      "ko": {"text":"중지 전 비활성 일수","sourceRevision":"2ef65659816841122d936de717ba6402a0d9e211634c2f37c7a57a8dc79a9cdd","reviewed":true},
+      "fr": {"text":"Jours d’inactivité avant la pause","sourceRevision":"2ef65659816841122d936de717ba6402a0d9e211634c2f37c7a57a8dc79a9cdd","reviewed":true}
+    }
+  },
+  "interaction.maxUnreturned": {
+    "source": "未回访最多发送（封）",
+    "context": "互动邮件通知设置",
+    "translations": {
+      "en": {"text":"Max emails without a visit","sourceRevision":"46856ad26f39d09d718fe12dae51b6e8a9cde80bb5300913c2f115479bf3d1af","reviewed":true},
+      "ja": {"text":"再訪までの送信上限","sourceRevision":"46856ad26f39d09d718fe12dae51b6e8a9cde80bb5300913c2f115479bf3d1af","reviewed":true},
+      "it": {"text":"Massimo di email senza visite","sourceRevision":"46856ad26f39d09d718fe12dae51b6e8a9cde80bb5300913c2f115479bf3d1af","reviewed":true},
+      "ru": {"text":"Максимум писем без посещения","sourceRevision":"46856ad26f39d09d718fe12dae51b6e8a9cde80bb5300913c2f115479bf3d1af","reviewed":true},
+      "ko": {"text":"재방문 전 최대 발송 수","sourceRevision":"46856ad26f39d09d718fe12dae51b6e8a9cde80bb5300913c2f115479bf3d1af","reviewed":true},
+      "fr": {"text":"Maximum sans nouvelle visite","sourceRevision":"46856ad26f39d09d718fe12dae51b6e8a9cde80bb5300913c2f115479bf3d1af","reviewed":true}
+    }
+  },
+  "interaction.mention": {
+    "source": "提及",
+    "context": "互动邮件通知设置",
+    "translations": {
+      "en": {"text":"Mentions","sourceRevision":"563467e693105ff6770722a24c5813454562f3f1e38239c40d0b0a9a74e1db31","reviewed":true},
+      "ja": {"text":"メンション","sourceRevision":"563467e693105ff6770722a24c5813454562f3f1e38239c40d0b0a9a74e1db31","reviewed":true},
+      "it": {"text":"Menzioni","sourceRevision":"563467e693105ff6770722a24c5813454562f3f1e38239c40d0b0a9a74e1db31","reviewed":true},
+      "ru": {"text":"Упоминания","sourceRevision":"563467e693105ff6770722a24c5813454562f3f1e38239c40d0b0a9a74e1db31","reviewed":true},
+      "ko": {"text":"멘션","sourceRevision":"563467e693105ff6770722a24c5813454562f3f1e38239c40d0b0a9a74e1db31","reviewed":true},
+      "fr": {"text":"Mentions","sourceRevision":"563467e693105ff6770722a24c5813454562f3f1e38239c40d0b0a9a74e1db31","reviewed":true}
+    }
+  },
+  "interaction.minIntervalHours": {
+    "source": "最短间隔（小时）",
+    "context": "互动邮件通知设置",
+    "translations": {
+      "en": {"text":"Minimum interval (hours)","sourceRevision":"320ae7eb5da3d275dcc622f5da7c750f7f3d90c6f6a981548f8c4831eb072642","reviewed":true},
+      "ja": {"text":"最短間隔（時間）","sourceRevision":"320ae7eb5da3d275dcc622f5da7c750f7f3d90c6f6a981548f8c4831eb072642","reviewed":true},
+      "it": {"text":"Intervallo minimo (ore)","sourceRevision":"320ae7eb5da3d275dcc622f5da7c750f7f3d90c6f6a981548f8c4831eb072642","reviewed":true},
+      "ru": {"text":"Мин. интервал (ч)","sourceRevision":"320ae7eb5da3d275dcc622f5da7c750f7f3d90c6f6a981548f8c4831eb072642","reviewed":true},
+      "ko": {"text":"최소 간격(시간)","sourceRevision":"320ae7eb5da3d275dcc622f5da7c750f7f3d90c6f6a981548f8c4831eb072642","reviewed":true},
+      "fr": {"text":"Intervalle minimal (heures)","sourceRevision":"320ae7eb5da3d275dcc622f5da7c750f7f3d90c6f6a981548f8c4831eb072642","reviewed":true}
+    }
+  },
+  "interaction.post_reply": {
+    "source": "直接回复",
+    "context": "互动邮件通知设置",
+    "translations": {
+      "en": {"text":"Direct replies","sourceRevision":"8b2c9204654bdd208f7dfb0363e1c8c3cdd07192352a2306f93eb7f79b6741ca","reviewed":true},
+      "ja": {"text":"直接の返信","sourceRevision":"8b2c9204654bdd208f7dfb0363e1c8c3cdd07192352a2306f93eb7f79b6741ca","reviewed":true},
+      "it": {"text":"Risposte dirette","sourceRevision":"8b2c9204654bdd208f7dfb0363e1c8c3cdd07192352a2306f93eb7f79b6741ca","reviewed":true},
+      "ru": {"text":"Прямые ответы","sourceRevision":"8b2c9204654bdd208f7dfb0363e1c8c3cdd07192352a2306f93eb7f79b6741ca","reviewed":true},
+      "ko": {"text":"직접 답글","sourceRevision":"8b2c9204654bdd208f7dfb0363e1c8c3cdd07192352a2306f93eb7f79b6741ca","reviewed":true},
+      "fr": {"text":"Réponses directes","sourceRevision":"8b2c9204654bdd208f7dfb0363e1c8c3cdd07192352a2306f93eb7f79b6741ca","reviewed":true}
+    }
+  },
+  "interaction.reset": {
+    "source": "恢复默认频率",
+    "context": "互动邮件通知设置",
+    "translations": {
+      "en": {"text":"Reset frequency","sourceRevision":"6d18044129b72d3f971324c2bf52cf783cd3e227864c1eb8600d560289436130","reviewed":true},
+      "ja": {"text":"頻度を初期化","sourceRevision":"6d18044129b72d3f971324c2bf52cf783cd3e227864c1eb8600d560289436130","reviewed":true},
+      "it": {"text":"Ripristina frequenza","sourceRevision":"6d18044129b72d3f971324c2bf52cf783cd3e227864c1eb8600d560289436130","reviewed":true},
+      "ru": {"text":"Сбросить частоту","sourceRevision":"6d18044129b72d3f971324c2bf52cf783cd3e227864c1eb8600d560289436130","reviewed":true},
+      "ko": {"text":"기본 빈도로 재설정","sourceRevision":"6d18044129b72d3f971324c2bf52cf783cd3e227864c1eb8600d560289436130","reviewed":true},
+      "fr": {"text":"Réinitialiser la fréquence","sourceRevision":"6d18044129b72d3f971324c2bf52cf783cd3e227864c1eb8600d560289436130","reviewed":true}
+    }
+  },
+  "interaction.title": {
+    "source": "互动邮件",
+    "context": "互动邮件通知设置",
+    "translations": {
+      "en": {"text":"Interaction emails","sourceRevision":"aa6047156c6f26a5f7a60b96e716bae6060e6845e28fb433674442e58d6c2963","reviewed":true},
+      "ja": {"text":"交流メール","sourceRevision":"aa6047156c6f26a5f7a60b96e716bae6060e6845e28fb433674442e58d6c2963","reviewed":true},
+      "it": {"text":"Email sulle interazioni","sourceRevision":"aa6047156c6f26a5f7a60b96e716bae6060e6845e28fb433674442e58d6c2963","reviewed":true},
+      "ru": {"text":"Письма об обсуждениях","sourceRevision":"aa6047156c6f26a5f7a60b96e716bae6060e6845e28fb433674442e58d6c2963","reviewed":true},
+      "ko": {"text":"활동 알림 메일","sourceRevision":"aa6047156c6f26a5f7a60b96e716bae6060e6845e28fb433674442e58d6c2963","reviewed":true},
+      "fr": {"text":"E-mails d’interaction","sourceRevision":"aa6047156c6f26a5f7a60b96e716bae6060e6845e28fb433674442e58d6c2963","reviewed":true}
+    }
+  },
+  "interaction.used": {
+    "source": "今日用量",
+    "context": "互动邮件通知设置",
+    "translations": {
+      "en": {"text":"Used today","sourceRevision":"cdda8fd8a03ca6f8284dc6ac9b5eb0552a270e062aef7b470a4ec9e2b71ffb37","reviewed":true},
+      "ja": {"text":"本日の使用量","sourceRevision":"cdda8fd8a03ca6f8284dc6ac9b5eb0552a270e062aef7b470a4ec9e2b71ffb37","reviewed":true},
+      "it": {"text":"Utilizzo odierno","sourceRevision":"cdda8fd8a03ca6f8284dc6ac9b5eb0552a270e062aef7b470a4ec9e2b71ffb37","reviewed":true},
+      "ru": {"text":"Сегодня использовано","sourceRevision":"cdda8fd8a03ca6f8284dc6ac9b5eb0552a270e062aef7b470a4ec9e2b71ffb37","reviewed":true},
+      "ko": {"text":"오늘 사용량","sourceRevision":"cdda8fd8a03ca6f8284dc6ac9b5eb0552a270e062aef7b470a4ec9e2b71ffb37","reviewed":true},
+      "fr": {"text":"Utilisation du jour","sourceRevision":"cdda8fd8a03ca6f8284dc6ac9b5eb0552a270e062aef7b470a4ec9e2b71ffb37","reviewed":true}
+    }
+  },
+  "interaction.wait": {
+    "source": "逐封等待（小时）",
+    "context": "互动邮件通知设置",
+    "translations": {
+      "en": {"text":"Wait after each email (hours)","sourceRevision":"5c45e500772602930f097fae79621bbe7f2777d9a9c98b7971dcb4457f9c8445","reviewed":true},
+      "ja": {"text":"各メール送信後の待機時間（時間）","sourceRevision":"5c45e500772602930f097fae79621bbe7f2777d9a9c98b7971dcb4457f9c8445","reviewed":true},
+      "it": {"text":"Attesa dopo ogni email (ore)","sourceRevision":"5c45e500772602930f097fae79621bbe7f2777d9a9c98b7971dcb4457f9c8445","reviewed":true},
+      "ru": {"text":"Ожидание после письма (ч)","sourceRevision":"5c45e500772602930f097fae79621bbe7f2777d9a9c98b7971dcb4457f9c8445","reviewed":true},
+      "ko": {"text":"발송 후 대기 시간(시간)","sourceRevision":"5c45e500772602930f097fae79621bbe7f2777d9a9c98b7971dcb4457f9c8445","reviewed":true},
+      "fr": {"text":"Attente après chaque envoi (heures)","sourceRevision":"5c45e500772602930f097fae79621bbe7f2777d9a9c98b7971dcb4457f9c8445","reviewed":true}
+    }
+  },
   "inviteOnly": {
     "source": "仅允许邀请码注册",
     "translations": {

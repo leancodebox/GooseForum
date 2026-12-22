@@ -57,6 +57,7 @@ const tabKeys = [
   "mfa",
   "sessions",
   "privacy",
+  "notifications",
   "binding",
   "applications",
   "agent-tokens",
@@ -178,7 +179,7 @@ export function SettingsPageView({
       const tasks: Promise<unknown>[] = [];
       // Only this tab displays the remaining recovery codes, which may have changed.
       if (tab === "mfa" && mfa.status?.enabled) mfa.invalidate();
-      if (tab !== "privacy" && tab !== "applications" && tab !== "sessions" && !mfa.status) {
+      if (tab !== "notifications" && tab !== "privacy" && tab !== "applications" && tab !== "sessions" && !mfa.status) {
         tasks.push(load(mfa.load(), t("mfa.statusFailed")));
       }
       switch (tab) {
@@ -558,6 +559,9 @@ export function SettingsPageView({
             <TabsContent value="sessions">
               <SessionSettings initialSessions={tabData.sessions} initialLogs={tabData.logs} key={layout.viewer.id} showStatus={showStatus} showError={showError} />
             </TabsContent>
+            <TabsContent value="notifications">
+              {activeTab==="notifications" && <MailPreferences load={runtime.api.users.interactionMail}/>}
+            </TabsContent>
             <TabsContent value="privacy">
               <PrivacySettings settings={privacy} saving={savingPrivacy} onChange={savePrivacy} />
             </TabsContent>
@@ -629,12 +633,49 @@ function buildExternalInformation(page: SettingsPageProps) {
   );
 }
 
+function MailPreferences({load}:{load:ReturnType<typeof useGooseRuntime>["api"]["users"]["interactionMail"]}) {
+  const {t}=useTranslation("site.settings")
+  const [data,setData]=useState<Awaited<ReturnType<typeof load>>>()
+  const serverError=useServerErrorMessage()
+  const [busy,setBusy]=useState(false)
+  const [failed,setFailed]=useState(false)
+  useEffect(()=>{let active=true;void load().then(v=>{if(active)setData(v)},()=>{if(active)setFailed(true)});return ()=>{active=false}},[load])
+  if(!data)return <p role="status">{failed?t("errors.privacy"):"..."}</p>
+  const types=data.types ?? data.allowed
+  const enabled=data.enabled
+  return <fieldset disabled={busy} className="grid max-w-xl gap-5 p-5 text-sm">
+    <label className="flex items-center gap-3 font-semibold">
+      <input type="checkbox" checked={enabled} disabled={!enabled&&!data.available} onChange={e=>{
+        const next=e.target.checked
+        const allowed=types.filter(k=>data.allowed.includes(k))
+        setData({...data,enabled:next,types:next?allowed:types})
+      }}/>
+      {t("interaction.title")} {data.address}
+    </label>
+    {!data.available&&<p>{t("interaction.paused")}</p>}
+    {(["comment","post_reply","mention"] as const).map(k=><label key={k} className="flex items-center gap-3">
+      <input type="checkbox" checked={types.includes(k)} disabled={!enabled||!data.available||!data.allowed.includes(k)} onChange={e=>{
+        const next=e.target.checked?[...types,k]:types.filter(v=>v!==k)
+        setData({...data,types:next,enabled:next.length>0})
+      }}/>{t(`interaction.${k}`)}
+    </label>)}
+    <p className="text-muted-foreground">{t("interaction.dailyUserLimit")}: {data.daily} · {t("interaction.minIntervalHours")}: {data.hours}</p>
+    <Button className="w-fit" disabled={enabled && !types.length} onClick={async()=>{
+      setBusy(true)
+      try{setData(await load({enabled:data.enabled,revision:data.revision,types}));toast.success(t("status.privacySaved"))}
+      catch(err){toast.error(serverError(err,t("errors.privacy")));void load().then(setData,()=>setFailed(true))}
+      finally{setBusy(false)}
+    }}>{t("interaction.apply")}</Button>
+  </fieldset>
+}
+
 function tabLabel(
   key: string,
   fallback: string | undefined,
   t: TFunction<"site.settings">,
 ) {
   if (key === "mfa") return t("mfa.title");
+  if (key === "notifications") return t("interaction.title");
   if (key === "agent-tokens") return t("agentTokens.title");
   return key === "applications"
     ? t("tabs.applications")

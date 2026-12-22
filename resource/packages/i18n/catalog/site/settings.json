@@ -1852,6 +1852,102 @@
       "fr": {"text":"Impossible de déconnecter le compte.","sourceRevision":"2ccd78095f7231f0e97dbab90134b0e49d8e5ceb4ce9ce345acb33e92bf8cad9","reviewed":true}
     }
   },
+  "interaction.apply": {
+    "source": "保存邮件偏好",
+    "context": "互动邮件通知设置",
+    "translations": {
+      "en": {"text":"Save email preferences","sourceRevision":"791d8af949fd4b95df730e96545788ef0c745b5d18711d4fcab8be5104454d6f","reviewed":true},
+      "ja": {"text":"メール設定を保存","sourceRevision":"791d8af949fd4b95df730e96545788ef0c745b5d18711d4fcab8be5104454d6f","reviewed":true},
+      "it": {"text":"Salva preferenze email","sourceRevision":"791d8af949fd4b95df730e96545788ef0c745b5d18711d4fcab8be5104454d6f","reviewed":true},
+      "ru": {"text":"Сохранить настройки почты","sourceRevision":"791d8af949fd4b95df730e96545788ef0c745b5d18711d4fcab8be5104454d6f","reviewed":true},
+      "ko": {"text":"메일 설정 저장","sourceRevision":"791d8af949fd4b95df730e96545788ef0c745b5d18711d4fcab8be5104454d6f","reviewed":true},
+      "fr": {"text":"Enregistrer les préférences","sourceRevision":"791d8af949fd4b95df730e96545788ef0c745b5d18711d4fcab8be5104454d6f","reviewed":true}
+    }
+  },
+  "interaction.comment": {
+    "source": "主题评论",
+    "context": "互动邮件通知设置",
+    "translations": {
+      "en": {"text":"Topic comments","sourceRevision":"b4f5eefd674033c74708dd6e5a5c36d0455f50c25cf500998c862b125ac9291f","reviewed":true},
+      "ja": {"text":"スレッドへの返信","sourceRevision":"b4f5eefd674033c74708dd6e5a5c36d0455f50c25cf500998c862b125ac9291f","reviewed":true},
+      "it": {"text":"Commenti alla discussione","sourceRevision":"b4f5eefd674033c74708dd6e5a5c36d0455f50c25cf500998c862b125ac9291f","reviewed":true},
+      "ru": {"text":"Комментарии к теме","sourceRevision":"b4f5eefd674033c74708dd6e5a5c36d0455f50c25cf500998c862b125ac9291f","reviewed":true},
+      "ko": {"text":"게시글 댓글","sourceRevision":"b4f5eefd674033c74708dd6e5a5c36d0455f50c25cf500998c862b125ac9291f","reviewed":true},
+      "fr": {"text":"Commentaires du sujet","sourceRevision":"b4f5eefd674033c74708dd6e5a5c36d0455f50c25cf500998c862b125ac9291f","reviewed":true}
+    }
+  },
+  "interaction.dailyUserLimit": {
+    "source": "每人每日上限",
+    "context": "互动邮件通知设置",
+    "translations": {
+      "en": {"text":"Daily limit per user","sourceRevision":"a1a3fbe24665a469e60403b3e08b020bfec94b65b16b612c546533a523382c3c","reviewed":true},
+      "ja": {"text":"一人あたりの1日の上限","sourceRevision":"a1a3fbe24665a469e60403b3e08b020bfec94b65b16b612c546533a523382c3c","reviewed":true},
+      "it": {"text":"Limite giornaliero per utente","sourceRevision":"a1a3fbe24665a469e60403b3e08b020bfec94b65b16b612c546533a523382c3c","reviewed":true},
+      "ru": {"text":"Лимит в сутки на человека","sourceRevision":"a1a3fbe24665a469e60403b3e08b020bfec94b65b16b612c546533a523382c3c","reviewed":true},
+      "ko": {"text":"개인별 일일 한도","sourceRevision":"a1a3fbe24665a469e60403b3e08b020bfec94b65b16b612c546533a523382c3c","reviewed":true},
+      "fr": {"text":"Limite quotidienne par utilisateur","sourceRevision":"a1a3fbe24665a469e60403b3e08b020bfec94b65b16b612c546533a523382c3c","reviewed":true}
+    }
+  },
+  "interaction.mention": {
+    "source": "提及",
+    "context": "互动邮件通知设置",
+    "translations": {
+      "en": {"text":"Mentions","sourceRevision":"563467e693105ff6770722a24c5813454562f3f1e38239c40d0b0a9a74e1db31","reviewed":true},
+      "ja": {"text":"メンション","sourceRevision":"563467e693105ff6770722a24c5813454562f3f1e38239c40d0b0a9a74e1db31","reviewed":true},
+      "it": {"text":"Menzioni","sourceRevision":"563467e693105ff6770722a24c5813454562f3f1e38239c40d0b0a9a74e1db31","reviewed":true},
+      "ru": {"text":"Упоминания","sourceRevision":"563467e693105ff6770722a24c5813454562f3f1e38239c40d0b0a9a74e1db31","reviewed":true},
+      "ko": {"text":"멘션","sourceRevision":"563467e693105ff6770722a24c5813454562f3f1e38239c40d0b0a9a74e1db31","reviewed":true},
+      "fr": {"text":"Mentions","sourceRevision":"563467e693105ff6770722a24c5813454562f3f1e38239c40d0b0a9a74e1db31","reviewed":true}
+    }
+  },
+  "interaction.minIntervalHours": {
+    "source": "最短间隔（小时）",
+    "context": "互动邮件通知设置",
+    "translations": {
+      "en": {"text":"Minimum interval (hours)","sourceRevision":"320ae7eb5da3d275dcc622f5da7c750f7f3d90c6f6a981548f8c4831eb072642","reviewed":true},
+      "ja": {"text":"最短間隔（時間）","sourceRevision":"320ae7eb5da3d275dcc622f5da7c750f7f3d90c6f6a981548f8c4831eb072642","reviewed":true},
+      "it": {"text":"Intervallo minimo (ore)","sourceRevision":"320ae7eb5da3d275dcc622f5da7c750f7f3d90c6f6a981548f8c4831eb072642","reviewed":true},
+      "ru": {"text":"Мин. интервал (ч)","sourceRevision":"320ae7eb5da3d275dcc622f5da7c750f7f3d90c6f6a981548f8c4831eb072642","reviewed":true},
+      "ko": {"text":"최소 간격(시간)","sourceRevision":"320ae7eb5da3d275dcc622f5da7c750f7f3d90c6f6a981548f8c4831eb072642","reviewed":true},
+      "fr": {"text":"Intervalle minimal (heures)","sourceRevision":"320ae7eb5da3d275dcc622f5da7c750f7f3d90c6f6a981548f8c4831eb072642","reviewed":true}
+    }
+  },
+  "interaction.paused": {
+    "source": "暂不可用",
+    "context": "互动邮件通知设置",
+    "translations": {
+      "en": {"text":"Currently unavailable","sourceRevision":"473a085ca33abe453dc63e8443a81bc741bbb662a8605ec74a6f0150537e56c9","reviewed":true},
+      "ja": {"text":"現在利用できません","sourceRevision":"473a085ca33abe453dc63e8443a81bc741bbb662a8605ec74a6f0150537e56c9","reviewed":true},
+      "it": {"text":"Non disponibile","sourceRevision":"473a085ca33abe453dc63e8443a81bc741bbb662a8605ec74a6f0150537e56c9","reviewed":true},
+      "ru": {"text":"Недоступно","sourceRevision":"473a085ca33abe453dc63e8443a81bc741bbb662a8605ec74a6f0150537e56c9","reviewed":true},
+      "ko": {"text":"현재 사용 불가","sourceRevision":"473a085ca33abe453dc63e8443a81bc741bbb662a8605ec74a6f0150537e56c9","reviewed":true},
+      "fr": {"text":"Indisponible","sourceRevision":"473a085ca33abe453dc63e8443a81bc741bbb662a8605ec74a6f0150537e56c9","reviewed":true}
+    }
+  },
+  "interaction.post_reply": {
+    "source": "直接回复",
+    "context": "互动邮件通知设置",
+    "translations": {
+      "en": {"text":"Direct replies","sourceRevision":"8b2c9204654bdd208f7dfb0363e1c8c3cdd07192352a2306f93eb7f79b6741ca","reviewed":true},
+      "ja": {"text":"直接の返信","sourceRevision":"8b2c9204654bdd208f7dfb0363e1c8c3cdd07192352a2306f93eb7f79b6741ca","reviewed":true},
+      "it": {"text":"Risposte dirette","sourceRevision":"8b2c9204654bdd208f7dfb0363e1c8c3cdd07192352a2306f93eb7f79b6741ca","reviewed":true},
+      "ru": {"text":"Прямые ответы","sourceRevision":"8b2c9204654bdd208f7dfb0363e1c8c3cdd07192352a2306f93eb7f79b6741ca","reviewed":true},
+      "ko": {"text":"직접 답글","sourceRevision":"8b2c9204654bdd208f7dfb0363e1c8c3cdd07192352a2306f93eb7f79b6741ca","reviewed":true},
+      "fr": {"text":"Réponses directes","sourceRevision":"8b2c9204654bdd208f7dfb0363e1c8c3cdd07192352a2306f93eb7f79b6741ca","reviewed":true}
+    }
+  },
+  "interaction.title": {
+    "source": "互动邮件",
+    "context": "互动邮件通知设置",
+    "translations": {
+      "en": {"text":"Interaction emails","sourceRevision":"aa6047156c6f26a5f7a60b96e716bae6060e6845e28fb433674442e58d6c2963","reviewed":true},
+      "ja": {"text":"交流メール","sourceRevision":"aa6047156c6f26a5f7a60b96e716bae6060e6845e28fb433674442e58d6c2963","reviewed":true},
+      "it": {"text":"Email sulle interazioni","sourceRevision":"aa6047156c6f26a5f7a60b96e716bae6060e6845e28fb433674442e58d6c2963","reviewed":true},
+      "ru": {"text":"Письма об обсуждениях","sourceRevision":"aa6047156c6f26a5f7a60b96e716bae6060e6845e28fb433674442e58d6c2963","reviewed":true},
+      "ko": {"text":"활동 알림 메일","sourceRevision":"aa6047156c6f26a5f7a60b96e716bae6060e6845e28fb433674442e58d6c2963","reviewed":true},
+      "fr": {"text":"E-mails d’interaction","sourceRevision":"aa6047156c6f26a5f7a60b96e716bae6060e6845e28fb433674442e58d6c2963","reviewed":true}
+    }
+  },
   "joinedAt": {
     "source": "加入于 {date}",
     "translations": {

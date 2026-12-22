@@ -10,6 +10,24 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 )
 
+func TestInteractionPreviewLinks(t *testing.T) {
+	body, err := PreviewTemplate("interaction", interactionTemplate, "en")
+	if err != nil || !strings.Contains(body, "/p/post/1/2") || strings.Contains(body, "/p/post/2/3") || !strings.Contains(body, "Unsubscribe") {
+		t.Fatalf("preview: %v %s", err, body)
+	}
+	body, err = PreviewTemplate("interactionDigest", digestTemplate, "zh")
+	if err != nil || !strings.Contains(body, "2 个讨论有 4 条新互动") || !strings.Contains(body, "/p/post/2/3") {
+		t.Fatalf("digest: %v %s", err, body)
+	}
+	missing := strings.ReplaceAll(interactionTemplate, "{{.UnsubscribeLink}}", "{{.SettingsLink}}")
+	if _, err := PreviewTemplate("interaction", interactionTemplate+"<p>{{.UnsubscribeLink}}</p>", "en"); err == nil {
+		t.Fatal("unsubscribe token outside the link accepted")
+	}
+	if _, err := PreviewTemplate("interaction", missing, "en"); err == nil {
+		t.Fatal("missing unsubscribe link accepted")
+	}
+}
+
 func TestPreviewEmbeddedTemplates(t *testing.T) {
 	for _, d := range definitions() {
 		for _, lang := range i18n.SupportedLocales {

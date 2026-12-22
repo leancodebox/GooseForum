@@ -6,6 +6,22 @@ import (
 	"gorm.io/gorm"
 )
 
+// ViewerState includes subscription eligibility without a second layout query.
+func ViewerState(userID uint64, mailEnabled bool) (AccountState, bool, error) {
+	if !mailEnabled {
+		s, err := GetAccountState(userID)
+		return s, false, err
+	}
+	var row struct {
+		AccountState
+		Subscribed bool
+	}
+	err := builder().Model(&EntityComplete{}).
+		Select("users.trust_level, users.restriction_status, users.restriction_until, users.restriction_reason, EXISTS (SELECT 1 FROM notification_mail_state n WHERE n.user_id = users.id AND n.enabled = ? AND n.address = users.email) AS subscribed", true).
+		Where("users.id = ?", userID).Take(&row).Error
+	return row.AccountState, row.Subscribed, err
+}
+
 func GetAccountState(userID uint64) (AccountState, error) {
 	var state AccountState
 	err := builder().Model(&EntityComplete{}).Where("id = ?", userID).First(&state).Error

@@ -3,6 +3,7 @@ package mailservice
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/leancodebox/GooseForum/app/service/mailwake"
 	"log/slog"
 	"sync"
 	"time"
@@ -25,11 +26,12 @@ const (
 )
 
 type EmailTask struct {
-	To       string `json:"to"`
-	Username string `json:"username"`
-	Token    string `json:"token"`
-	Type     string `json:"type"`
-	Locale   string `json:"locale,omitempty"`
+	Digest   *Digest `json:"digest,omitempty"`
+	To       string  `json:"to"`
+	Username string  `json:"username"`
+	Token    string  `json:"token"`
+	Type     string  `json:"type"`
+	Locale   string  `json:"locale,omitempty"`
 }
 
 var emailProcessor = struct {
@@ -85,7 +87,10 @@ func StartEmailProcessor() {
 
 			for {
 				select {
+				case id := <-mailwake.Events:
+					ScheduleInteraction(id)
 				case <-ticker.C:
+					dueInteractions(time.Now())
 					if !processPendingEmailTasks(emailProcessor.stopCh) {
 						return
 					}
@@ -122,7 +127,11 @@ func processPendingEmailTasks(stopCh <-chan struct{}) bool {
 		}
 		slog.Debug("邮件队列拉取任务", "count", len(tasks))
 
-		for _, task := range tasks {
+		for i, task := range tasks {
+			// Recheck account mail before processing another digest.
+			if i > 0 && task.Type == interactionType {
+				break
+			}
 			slog.Debug("邮件队列开始处理任务", "id", task.Id, "type", task.Type, "status", task.Status, "retryCount", task.RetryCount)
 			claimed, err := taskQueue.Claim(task.Id)
 			if err != nil {
@@ -143,7 +152,12 @@ func processPendingEmailTasks(stopCh <-chan struct{}) bool {
 				continue
 			}
 
-			err = processEmailTask(emailTask)
+			sent := true
+			if task.Type == interactionType {
+				sent, err = deliverDigest(task.Id, emailTask.Digest)
+			} else {
+				err = processEmailTask(emailTask)
+			}
 			if err != nil {
 				slog.Error("处理邮件任务失败",
 					"id", task.Id,
@@ -153,7 +167,7 @@ func processPendingEmailTasks(stopCh <-chan struct{}) bool {
 					"error", err,
 				)
 
-				if task.RetryCount < MaxRetries {
+				if task.Type != interactionType && task.RetryCount < MaxRetries {
 					if updateErr := taskQueue.IncrementRetryCount(task.Id); updateErr != nil {
 						slog.Error("更新任务重试次数失败", "id", task.Id, "error", updateErr)
 					}
@@ -176,6 +190,10 @@ func processPendingEmailTasks(stopCh <-chan struct{}) bool {
 
 			if err := taskQueue.UpdateStatus(task.Id, taskQueue.StatusSuccess, nil); err != nil {
 				slog.Error("更新任务状态失败", "id", task.Id, "error", err)
+				continue
+			}
+			if !sent {
+				slog.Debug("互动邮件已跳过", "id", task.Id)
 				continue
 			}
 			slog.Info("邮件发送成功",

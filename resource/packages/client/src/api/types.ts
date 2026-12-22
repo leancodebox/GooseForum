@@ -290,6 +290,8 @@ export interface GooseSiteApi {
     card(userId: number): Promise<UserCardPayload>
     follow(userId: number, following: boolean): Promise<boolean>
     savePrivacy(input: { showActivity: boolean; showTopics: boolean; showFollowing: boolean }): Promise<void>
+    interactionVisit(): Promise<void>
+    interactionMail(input?:{enabled:boolean;types:string[];revision:number}):Promise<{enabled:boolean;types:string[]|null;revision:number;available:boolean;address:string;allowed:string[];daily:number;hours:number}>
     saveInfo(input: SaveUserInfoInput): Promise<void>
     saveCover(profileCoverUrl: string): Promise<void>
     savePresetAvatar(avatarUrl: string): Promise<{ avatarUrl?: string }>

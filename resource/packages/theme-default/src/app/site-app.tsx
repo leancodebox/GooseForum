@@ -132,6 +132,18 @@ export function SiteApp({
   const themeRef = useRef(theme);
   const [themeTransition] = useState(createThemeTransition);
   useEffect(() => () => themeTransition.cancel(), [themeTransition]);
+  const lastVisit = useRef(0);
+  useEffect(() => {
+    if (!page?.layout.viewer?.interactionMail) return;
+    function visit() {
+      if (document.visibilityState !== "visible" || Date.now() - lastVisit.current < 60000) return;
+      lastVisit.current = Date.now();
+      void pageSource.api.users.interactionVisit().catch(() => undefined);
+    }
+    visit();
+    document.addEventListener("visibilitychange",visit);
+    return () => document.removeEventListener("visibilitychange",visit);
+  },[page?.url,page?.layout.viewer?.interactionMail,pageSource]);
   const [themePreference, setThemePreferenceState] = useState(detectBrowserThemePreference);
   const themePreferenceRef = useRef(themePreference);
   const activeRequest = useRef<AbortController | null>(null);

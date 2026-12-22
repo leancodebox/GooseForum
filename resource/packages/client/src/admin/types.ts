@@ -180,7 +180,10 @@ export interface SiteChromeConfig {
   brandText?: string
   brandImage?: string
 }
-export interface MailSettings { enableMail:boolean;smtpHost:string;smtpPort:number;useSSL:boolean;smtpUsername:string;smtpPassword:string;fromName:string;fromEmail:string }
+export interface MailSettings { enableMail:boolean;smtpHost:string;smtpPort:number;useSSL:boolean;smtpUsername:string;smtpPassword:string;fromName:string;fromEmail:string
+ dailyUsed?:number
+ interaction?: {enabled:boolean;allowedTypes:string[];delayMinutes:number;minIntervalHours:number;maxUnreturned:number;inactiveDays:number;dailyUserLimit:number;dailySiteLimit:number;backoffHours:number[]}
+}
 export interface RegistrationCaptchaSettings {
   provider: import("../contracts/payload.js").RegistrationCaptchaProvider
   siteKey?: string

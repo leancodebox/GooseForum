@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{.Subject}}</title>
+<style>
+@media(max-width:520px){.frame{padding:10px!important}.content{padding:22px 18px!important}}
+</style>
+</head>
+<body style="margin:0;background:#f4f6f8;color:#243038;font:15px/1.65 -apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
+<td class="frame" style="padding:28px 12px">
+<table role="presentation" align="center" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;table-layout:fixed;margin:auto;overflow-wrap:anywhere">
+<tr><td style="padding:0 4px 17px">
+<a href="{{.SiteURL}}" style="font-size:18px;font-weight:700;color:#182d33;text-decoration:none">
+{{if .SiteLogo}}<img src="{{.SiteLogo}}" alt="" width="32" height="32" style="border-radius:7px;vertical-align:middle;margin-right:9px">{{end}}{{.SiteName}}</a>
+</td></tr>
+<tr><td class="content" style="background:white;padding:28px 32px;border:1px solid #e1e6e8;border-radius:8px">
+<!-- main -->
+</td></tr>
+<tr><td style="padding:16px 6px;color:#65747c;font-size:13px">
+<!-- footer -->
+</td></tr>
+</table>
+</td></tr></table>
+</body>
+</html>

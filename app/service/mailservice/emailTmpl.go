@@ -24,10 +24,54 @@ var passwordResetTmpl *template.Template
 var registrationInvitationTemplate string
 var registrationInvitationTmpl *template.Template
 
+//go:embed interaction-email.gohtml
+var interactionTemplate string
+var interactionTmpl, digestTmpl *template.Template
+
+//go:embed interaction-digest-email.gohtml
+var digestTemplate string
+
+//go:embed layout.gohtml
+var layout string
+
+//go:embed interaction-footer.gohtml
+var interactionFooter string
+
+// Inline the default theme's sRGB colors for mail clients without OKLCH support.
+var mailColors = strings.NewReplacer(
+	"{{primary}}", "#2563eb",
+	"{{primaryTint}}", "#eff6ff",
+)
+
+// Expand the shared layout before registering so each override is standalone.
+func builtinMail(id string, source *string, footer string) *template.Template {
+	*source = strings.Replace(layout, "<!-- main -->", *source, 1)
+	*source = strings.Replace(*source, "<!-- footer -->", footer, 1)
+	*source = mailColors.Replace(*source)
+	return template.Must(template.New(id).Option("missingkey=error").Parse(*source))
+}
+
 func init() {
-	emailTmpl = template.Must(template.New("activation").Parse(emailTemplate))
-	passwordResetTmpl = template.Must(template.New("passwordReset").Parse(passwordResetTemplate))
-	registrationInvitationTmpl = template.Must(template.New("registrationInvitation").Parse(registrationInvitationTemplate))
+	emailTmpl = builtinMail("activation", &emailTemplate, "{{.SiteName}}")
+	passwordResetTmpl = builtinMail("passwordReset", &passwordResetTemplate, "{{.SiteName}}")
+	registrationInvitationTmpl = builtinMail("registrationInvitation", &registrationInvitationTemplate, "{{.SiteName}}")
+	interactionTmpl = builtinMail("interaction", &interactionTemplate, interactionFooter)
+	digestTmpl = builtinMail("interactionDigest", &digestTemplate, interactionFooter)
+}
+
+func assetURL(base, asset string) string {
+	if asset == "" {
+		return ""
+	}
+	b, err := url.Parse(base)
+	if err != nil {
+		return ""
+	}
+	u, err := b.Parse(asset)
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
+		return ""
+	}
+	return u.String()
 }
 
 func generateActivationEmailBody(username, token string, locale ...string) (string, error) {

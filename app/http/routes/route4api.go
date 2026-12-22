@@ -120,6 +120,11 @@ func apiRoute(ginApp *gin.Engine, stopEventPolls <-chan struct{}) {
 	baseApi.GET("auth/:provider/callback", middleware.SessionAuth, api.ProviderCallback)
 
 	loginApi := ginApp.Group("api").Use(middleware.SessionAuthCheck)
+	loginApi.POST("interaction-visit", middleware.NoUpdateUserActivity, UpButterReq(api.InteractionVisit))
+	loginApi.GET("interaction-mail", middleware.NoUpdateUserActivity, UpQueryReq(api.InteractionPreferences))
+	loginApi.POST("interaction-mail", UpButterReq(api.SaveInteractionPreferences))
+	ginApp.GET("/interaction-mail/stop/:id/:token", api.MailAction)
+	ginApp.POST("/interaction-mail/stop/:id/:token", api.MailAction)
 	loginApi.GET("trust-level", UpButterReq(api.MyTrustLevel))
 	loginApi.POST("markdown-preview", middleware.NoUpdateUserActivity, UpJsonReq(api.PreviewPostMarkdown))
 	loginApi.GET("mention-users", middleware.NoUpdateUserActivity, UpQueryReq(api.MentionUsers))

@@ -10,10 +10,12 @@ func Create(entity *Entity) error {
 	return builder().Create(entity).Error
 }
 
+const InteractionDigest = "interaction_digest"
+
 // GetPendingTasks 获取待处理的任务
 func GetPendingTasks(limit int) (tasks []*Entity) {
 	builder().Where(queryopt.In("status", []int{StatusPending, StatusRetrying})).
-		Order("id asc").
+		Order("CASE WHEN type = '" + InteractionDigest + "' THEN 1 ELSE 0 END, id ASC").
 		Limit(limit).
 		Find(&tasks)
 	return

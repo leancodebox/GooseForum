@@ -30,6 +30,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/migrationMapping"
 	"github.com/leancodebox/GooseForum/app/models/forum/moderationLog"
 	"github.com/leancodebox/GooseForum/app/models/forum/moderators"
+	"github.com/leancodebox/GooseForum/app/models/forum/notificationmail"
 	"github.com/leancodebox/GooseForum/app/models/forum/oidcProviderStore"
 	"github.com/leancodebox/GooseForum/app/models/forum/optRecord"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
@@ -113,6 +114,7 @@ func defaultSchemaModels() []any {
 		&badges.Entity{},
 		&badgeStats.Entity{},
 		&eventNotification.Entity{},
+		&notificationmail.State{}, &notificationmail.Quota{},
 		&fileUsage.Entity{},
 		&attachments.Entity{},
 		&moderationLog.Entity{},

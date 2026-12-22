@@ -1,48 +1,7 @@
-<!DOCTYPE html>
-<html lang="{{.Lang}}">
-<head>
-    <meta charset="UTF-8">
-    <title>{{call .T "email.activation.subject"}}</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            line-height: 1.6;
-            color: #333;
-            max-width: 600px;
-            margin: 0 auto;
-            padding: 20px;
-        }
-        .container {
-            background-color: #f9f9f9;
-            border-radius: 5px;
-            padding: 20px;
-            margin-top: 20px;
-        }
-        .button {
-            display: inline-block;
-            padding: 10px 20px;
-            background-color: #4CAF50;
-            color: white;
-            text-decoration: none;
-            border-radius: 3px;
-            margin: 20px 0;
-        }
-        .note {
-            font-size: 0.9em;
-            color: #666;
-            margin-top: 20px;
-        }
-    </style>
-</head>
-<body>
-<div class="container">
-    <h2>{{call .T "email.activation.heading" "site" .SiteName}}</h2>
-    <p>{{call .T "email.greeting" "username" .Username}}</p>
-    <p>{{call .T "email.activation.instruction"}}</p>
-    <a href="{{.ActivationLink}}" class="button">{{call .T "email.activation.button"}}</a>
-    <p class="note">{{call .T "email.copyLink"}}</p>
-    <p>{{.ActivationLink}}</p>
-    <p class="note">{{call .T "email.activation.expires"}}</p>
-</div>
-</body>
-</html>
+<h1 style="margin:0 0 16px;font-size:22px;line-height:1.4;color:#142a30">{{call .T "email.activation.heading" "site" .SiteName}}</h1>
+<p>{{call .T "email.greeting" "username" .Username}}</p>
+<p>{{call .T "email.activation.instruction"}}</p>
+<p style="margin:24px 0"><a href="{{.ActivationLink}}" style="display:inline-block;background:{{primary}};color:white;font-weight:600;padding:10px 21px;border-radius:6px;text-decoration:none">{{call .T "email.activation.button"}}</a></p>
+<p style="font-size:13px;color:#586972;border-top:1px solid #e6ebee;padding-top:18px">{{call .T "email.copyLink"}}<br>
+<span style="word-break:break-all">{{.ActivationLink}}</span></p>
+<p style="font-size:13px">{{call .T "email.activation.expires"}}</p>

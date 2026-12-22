@@ -241,6 +241,7 @@ export interface SitePayload {
 }
 
 export interface ViewerPayload {
+  interactionMail?: boolean
 	trustLevel?: number
 	 restrictionStatus?: 'normal' | 'suspended' | 'banned'
 	 restrictionUntil?: string | null

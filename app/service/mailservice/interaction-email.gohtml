@@ -1,0 +1,11 @@
+<p style="margin:0 0 18px">{{call .T "email.greeting" "username" .Username}}</p>
+{{range .Items}}
+<h1 style="margin:0 0 16px;font-size:22px;line-height:1.4;color:#142a30"><a href="{{.Link}}" style="color:#142a30;text-decoration:none">{{.TopicTitle}}</a></h1>
+<p style="margin:12px 0;color:#536772;font-size:14px">
+{{if .ActorAvatar}}<img src="{{.ActorAvatar}}" width="30" height="30" alt="" style="vertical-align:middle;border-radius:50%;margin-right:7px">{{end}}
+{{if .ActorName}}<strong style="color:#20343b">{{.ActorName}}</strong> &middot; {{end}}{{.Label}}
+<br><span style="font-size:12px;color:#687b85">{{.CreatedAt}}</span>
+</p>
+{{if .Preview}}<blockquote style="margin:20px 0 24px;padding:16px 18px;background:{{primaryTint}};border-left:3px solid {{primary}};line-height:1.8">{{.Preview}}</blockquote>{{end}}
+<a href="{{.Link}}" style="display:inline-block;background:{{primary}};color:white;font-weight:600;padding:10px 21px;border-radius:6px;text-decoration:none">{{call $.T "email.interaction.open"}}</a>
+{{end}}

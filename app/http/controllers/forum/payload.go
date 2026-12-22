@@ -189,6 +189,7 @@ type SitePayload struct {
 }
 
 type ViewerPayload struct {
+	InteractionMail           bool       `json:"interactionMail,omitempty"`
 	TrustLevel                int16      `json:"trustLevel"`
 	RestrictionStatus         string     `json:"restrictionStatus"`
 	RestrictionUntil          *time.Time `json:"restrictionUntil"`
@@ -700,7 +701,8 @@ func buildLayout(c *gin.Context, activeKey string) LayoutPayload {
 			AdminPermissions:          buildAdminPermissions(currentUser.UserId),
 		}
 		if currentUser.UserId > 0 {
-			if state, err := users.GetAccountState(currentUser.UserId); err == nil {
+			if state, subscribed, err := users.ViewerState(currentUser.UserId, hotdataserve.GetMailSettingsConfigCache().InteractionsEnabled()); err == nil {
+				viewer.InteractionMail = subscribed
 				viewer.TrustLevel = int16(state.TrustLevel)
 				viewer.RestrictionStatus = state.EffectiveRestriction(time.Now())
 				viewer.RestrictionUntil = state.RestrictionUntil
@@ -2472,6 +2474,7 @@ func buildSettingsPageProps(user users.EntityComplete) SettingsPageProps {
 			{Key: "sessions", URL: "/settings?tab=sessions"},
 			{Key: "mfa", URL: "/settings?tab=mfa"},
 			{Key: "privacy", URL: "/settings?tab=privacy"},
+			{Key: "notifications", URL: "/settings?tab=notifications"},
 			{Key: "binding", URL: "/settings?tab=binding"},
 			{Key: "applications", URL: "/settings?tab=applications"},
 			{Key: "agent-tokens", URL: "/settings?tab=agent-tokens"},

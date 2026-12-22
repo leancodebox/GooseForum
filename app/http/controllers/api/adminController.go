@@ -24,6 +24,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/dailyStats"
 	"github.com/leancodebox/GooseForum/app/models/forum/fileUsage"
 	"github.com/leancodebox/GooseForum/app/models/forum/moderators"
+	"github.com/leancodebox/GooseForum/app/models/forum/notificationmail"
 	"github.com/leancodebox/GooseForum/app/models/forum/optRecord"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
@@ -1258,7 +1259,17 @@ func GetMailSettings(req component.BetterRequest[component.Null]) component.Resp
 	// 获取当前站点设置
 
 	emailSettings := hotdataserve.GetMailSettingsConfigCache()
-	return component.SuccessResponse(emailSettings)
+	if emailSettings.Interaction == nil {
+		emailSettings.Interaction = pageConfig.DefaultInteraction()
+	}
+	usage, err := notificationmail.Usage(time.Now())
+	if err != nil {
+		return component.FailResponseCode(component.MessageOperationFailed, nil)
+	}
+	return component.SuccessResponse(struct {
+		pageConfig.MailSettingsConfig
+		Used int `json:"dailyUsed"`
+	}{emailSettings, usage})
 }
 
 type SaveMailSettingsReq struct {
@@ -1267,6 +1278,9 @@ type SaveMailSettingsReq struct {
 
 // SaveMailSettings 保存邮件设置
 func SaveMailSettings(req component.BetterRequest[SaveMailSettingsReq]) component.Response {
+	if req.Params.Settings == nil || !req.Params.Settings.PrepareInteraction(hotdataserve.GetMailSettingsConfigCache(), time.Now()) {
+		return component.FailResponseCode(component.MessageRequestInvalidParams, nil)
+	}
 	return savePageConfig(pageConfig.EmailSettings, req.Params.Settings)
 }
 
