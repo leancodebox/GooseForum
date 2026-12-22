@@ -216,6 +216,7 @@ func PostWindow(req component.BetterRequest[PostWindowReq]) component.Response {
 	}
 
 	return component.SuccessResponse(buildPostWindowPayloadFromEntities(
+		&topicEntity,
 		postEntities,
 		userMap,
 		selectedBadges,

@@ -16,6 +16,7 @@ import (
 	"github.com/yuin/goldmark/extension"
 	"github.com/yuin/goldmark/parser"
 	"github.com/yuin/goldmark/text"
+	"github.com/yuin/goldmark/util"
 	nethtml "golang.org/x/net/html"
 )
 
@@ -28,17 +29,16 @@ var md = goldmark.New(
 		extension.GFM,
 		extension.Table,
 		extension.Strikethrough,
-		extension.Linkify,
 		extension.TaskList,
 		extension.Typographer,
 		markdownext.MathExtension{},
 	),
 	goldmark.WithParserOptions(
-		parser.WithAutoHeadingID(),
+		parser.WithAutoHeadingID(), oneboxParser(),
 	),
 )
 
-var mdExtended = goldmark.New(goldmark.WithExtensions(extension.GFM, extension.Linkify, extension.Typographer, markdownext.Extension{}, markdownext.MathExtension{}), goldmark.WithParserOptions(parser.WithAutoHeadingID()))
+var mdExtended = goldmark.New(goldmark.WithExtensions(extension.GFM, extension.Typographer, markdownext.Extension{}, markdownext.MathExtension{}), goldmark.WithParserOptions(parser.WithAutoHeadingID(), oneboxParser()))
 
 func ParseExtended(content string) ([]byte, ast.Node) {
 	source := []byte(content)
@@ -54,6 +54,7 @@ func PostMarkdownToHTMLVersion(content string, version uint8) string {
 }
 
 func renderExtended(source []byte, doc ast.Node) string {
+	markOneboxParagraphs(source, doc)
 	var buffer bytes.Buffer
 	if err := mdExtended.Renderer().Render(&buffer, source, doc); err != nil {
 		slog.Error("render extensions failed", "error", err)
@@ -84,7 +85,54 @@ func renderMarkdown(source []byte, doc ast.Node) string {
 
 // PostMarkdownToHTML renders public user content and applies UGC link/image policies.
 func PostMarkdownToHTML(markdown string) string {
-	return normalizePostHTML(MarkdownToHTML(markdown))
+	source, doc := parseMarkdown(markdown)
+	markOneboxParagraphs(source, doc)
+	return normalizePostHTML(renderMarkdown(source, doc))
+}
+
+// Only Linkify sees bare URLs. Goldmark's other AutoLinks (notably <url>)
+// are deliberate links and must never be promoted to previews.
+type bareLinkParser struct{ parser.InlineParser }
+
+func oneboxParser() parser.Option {
+	return parser.WithInlineParsers(util.Prioritized(bareLinkParser{extension.NewLinkifyParser()}, 998))
+}
+
+func (b bareLinkParser) Parse(parent ast.Node, block text.Reader, pc parser.Context) ast.Node {
+	line, _ := block.Position()
+	n := b.InlineParser.Parse(parent, block, pc)
+	if link, ok := n.(*ast.AutoLink); ok && parent.Kind() == ast.KindParagraph && parent.Parent() != nil && parent.Parent().Kind() == ast.KindDocument {
+		raw := link.Label(block.Source())
+		if bytes.HasPrefix(raw, []byte("https://")) || bytes.HasPrefix(raw, []byte("http://")) {
+			link.SetAttributeString("onebox-line", line)
+		}
+	}
+	return n
+}
+
+func markOneboxParagraphs(source []byte, doc ast.Node) {
+	for p := doc.FirstChild(); p != nil; p = p.NextSibling() {
+		if p.Kind() != ast.KindParagraph {
+			continue
+		}
+		for n := p.FirstChild(); n != nil; n = n.NextSibling() {
+			link, ok := n.(*ast.AutoLink)
+			if !ok {
+				continue
+			}
+			index, bare := link.AttributeString("onebox-line")
+			if !bare {
+				continue
+			}
+			line := p.Lines().At(index.(int))
+			mode := "inline"
+			if bytes.Equal(bytes.TrimSpace(line.Value(source)), link.Label(source)) {
+				mode = "card"
+			}
+			p.SetAttributeString("data-onebox", "1")
+			link.SetAttributeString("data-onebox-mode", mode)
+		}
+	}
 }
 
 // ContentAnalysis contains values derived from one Markdown parse.
@@ -141,6 +189,7 @@ func analyzeDocument(source []byte, doc ast.Node, maxDescriptionLength int, rend
 		result.Description = truncateDescription(result.PlainText, maxDescriptionLength)
 	}
 	if render {
+		markOneboxParagraphs(source, doc)
 		result.RenderedHTML = normalizePostHTML(renderMarkdown(source, doc))
 	}
 	return result

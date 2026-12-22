@@ -1,4 +1,11 @@
 {
+  "oneboxQuery": "链接含有不支持的参数，请尝试不带参数的公开网址。",
+  "oneboxDenied": "目标网站拒绝访问，已保留链接。",
+  "oneboxTimeout": "请求超时，已保留链接。",
+  "oneboxNetwork": "无法连接目标网站，已保留链接。",
+  "oneboxPolicy": "安全策略禁止访问此地址或跳转。",
+  "oneboxUnavailable": "未能获取预览，已保留链接。",
+  "oneboxBusy": "预览请求过多，请稍后再试。",
   "splashLoading": "正在加载",
   "splashReload": "重新加载页面",
   "search": "搜索",

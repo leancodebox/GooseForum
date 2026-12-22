@@ -1,3 +1,5 @@
+import { X } from "lucide-react";
+import { oneboxDecorations } from "../lib/onebox-decorations";
 import { readMarkdownSelection, visualSelection, type MarkdownSelection } from "../lib/markdown-selection";
 import { markdownPresentationClasses } from "../lib/markdown-presentation";
 import { galleryDragPlugin, galleryNodeView, groupAdjacentImages, type GalleryLabels } from "../lib/gallery-editor";
@@ -288,6 +290,8 @@ export const VisualMarkdownEditor = forwardRef<
     mathNodeView?: CodeBlockNodeView;
     galleryLabels?: GalleryLabels;
     taskCheckboxLabel?: string;
+    oneboxHtml?: string;
+    dismissPreview?: string;
     value: string;
     placeholder: string;
     disabled?: boolean;
@@ -300,7 +304,7 @@ export const VisualMarkdownEditor = forwardRef<
     onDrop?(event: DragEvent): void;
   }
 >(function VisualMarkdownEditor(
-  { value, codeBlockNodeView, highlightCodeBlock, mathNodeView, galleryLabels, taskCheckboxLabel = "Task", placeholder, disabled = false, editorClassName, onChange, onPaste, onDrop, sourceVersion = 1, onMentionQuery, onMentionKeyDown },
+  { value, oneboxHtml, dismissPreview, codeBlockNodeView, highlightCodeBlock, mathNodeView, galleryLabels, taskCheckboxLabel = "Task", placeholder, disabled = false, editorClassName, onChange, onPaste, onDrop, sourceVersion = 1, onMentionQuery, onMentionKeyDown },
   ref,
 ) {
   const galleryLabelsRef = useRef(galleryLabels);
@@ -314,6 +318,7 @@ export const VisualMarkdownEditor = forwardRef<
   const hasCodeBlockNodeView = codeBlockNodeView !== undefined;
   const hasMathNodeView = mathNodeView !== undefined;
   const root = useRef<HTMLDivElement>(null);
+  const closeIcon = useRef<SVGSVGElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const valueRef = useRef(value);
   const changeRef = useRef(onChange);
@@ -443,8 +448,26 @@ export const VisualMarkdownEditor = forwardRef<
         role: "textbox",
       },
       handleDOMEvents: {
-        keydown(_view, event) {
-          return mentionKeyRef.current?.(event) ?? false;
+        keydown(editor, event) {
+          if (mentionKeyRef.current?.(event)) return true;
+          // Android Chrome delegates Enter to the DOM, which cannot split
+          // a paragraph at either edge of a hidden URL.
+          if (event.key === "Enter" && !event.isComposing && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
+            const { selection } = editor.state;
+            if (selection.empty && selection.$from.depth === 1) {
+              const paragraph = editor.nodeDOM(selection.$from.before());
+              const atStart = selection.$from.parentOffset === 0;
+              const atEnd = selection.$from.parentOffset === selection.$from.parent.content.size;
+              if (paragraph instanceof HTMLElement &&
+                ((atStart && paragraph.querySelector(".onebox-card-widget:first-child")) ||
+                 (atEnd && paragraph.querySelector(".onebox-card-widget + .onebox-source:last-child"))) &&
+                baseKeymap.Enter(editor.state, editor.dispatch, editor)) {
+                event.preventDefault();
+                return true;
+              }
+            }
+          }
+          return false;
         },
         paste(_view, event) {
           pasteRef.current?.(event);
@@ -469,6 +492,11 @@ export const VisualMarkdownEditor = forwardRef<
     view.updateState(createState(value));
     previousVersion.current = sourceVersion;
   }, [value, sourceVersion, createState]);
+  useEffect(() => {
+    // While a newer request is pending, keep matching decorations in place.
+    if (!closeIcon.current || !dismissPreview || oneboxHtml === undefined) return;
+    viewRef.current?.setProps({ decorations: oneboxDecorations(oneboxHtml, dismissPreview, closeIcon.current) });
+  }, [oneboxHtml, dismissPreview, editorClassName, placeholder, hasCodeBlockNodeView, hasMathNodeView]);
   useEffect(() => {
     viewRef.current?.setProps({
       attributes: {
@@ -673,5 +701,8 @@ export const VisualMarkdownEditor = forwardRef<
     view.dispatch(transaction.scrollIntoView());
     view.focus();
   }
-  return <div ref={root} className="visual-markdown-editor" />;
+  return <>
+    {dismissPreview && <span hidden><X ref={closeIcon} size={16} /></span>}
+    <div ref={root} className="visual-markdown-editor" />
+  </>;
 });

@@ -265,7 +265,20 @@ type DiscussionSettings struct {
 	AllowAuthorClose bool `json:"allowAuthorClose"`
 }
 
+const MaxOneboxPerPost = 10
+
+type OneboxSettings struct {
+	Enabled        bool     `json:"enabled"`
+	AllowAll       bool     `json:"allowAll"`
+	Domains        []string `json:"domains"`
+	BlockedDomains []string `json:"blockedDomains"`
+	Cards          *bool    `json:"cards,omitempty"`
+	InlineTitles   *bool    `json:"inlineTitles,omitempty"`
+	MaxPerPost     int      `json:"maxPerPost,omitempty"`
+}
+
 type PostingContent struct {
+	Onebox        OneboxSettings     `json:"onebox"`
 	Discussion    DiscussionSettings `json:"discussion"`
 	Attachments   AttachmentSettings `json:"attachments"`
 	ExternalLinks struct {

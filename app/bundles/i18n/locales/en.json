@@ -1,4 +1,11 @@
 {
+  "oneboxQuery": "Unsupported query parameters. Try the public URL without them.",
+  "oneboxDenied": "The site denied access. Link kept.",
+  "oneboxTimeout": "Request timed out. Link kept.",
+  "oneboxNetwork": "Could not connect to the site. Link kept.",
+  "oneboxPolicy": "Address or redirect blocked by security policy.",
+  "oneboxUnavailable": "Preview unavailable. Link kept.",
+  "oneboxBusy": "Too many previews. Try again later.",
   "splashLoading": "Loading",
   "splashReload": "Reload page",
   "search": "Search",

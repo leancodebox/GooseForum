@@ -1,4 +1,11 @@
 {
+  "oneboxQuery": "Paramètres non pris en charge. Essayez l’URL publique sans paramètres.",
+  "oneboxDenied": "Accès refusé par le site.",
+  "oneboxTimeout": "Délai dépassé.",
+  "oneboxNetwork": "Connexion impossible.",
+  "oneboxPolicy": "Adresse bloquée par la politique de sécurité.",
+  "oneboxUnavailable": "Aperçu indisponible.",
+  "oneboxBusy": "Réessayez plus tard.",
   "splashLoading": "Chargement…",
   "splashReload": "Recharger la page",
   "search": "Rechercher",

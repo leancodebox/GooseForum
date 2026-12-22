@@ -9,6 +9,14 @@ import (
 
 const tableName = "posts"
 
+type LinkPreview struct {
+	URLHash     string `json:"urlHash"`
+	Title       string `json:"title"`
+	Cover       string `json:"cover,omitempty"`
+	Description string `json:"description,omitempty"`
+	InlineOnly  bool   `json:"inlineOnly,omitempty"`
+}
+
 type Entity struct {
 	Attachments        []attachments.Info `gorm:"type:text;serializer:json" json:"attachments"`
 	AgentSource        *string            `gorm:"column:agent_source;type:varchar(64);uniqueIndex:idx_posts_agent_request,priority:1" json:"-"`
@@ -24,6 +32,7 @@ type Entity struct {
 	SourceVersion      uint8              `gorm:"column:source_version;not null;default:0" json:"sourceVersion"` // Markdown source grammar, independent of renderer upgrades.
 	LegacyMentionIDs   []uint64           `gorm:"column:legacy_mention_ids;type:text;serializer:json" json:"-"`
 	RenderedHTML       string             `gorm:"column:rendered_html;type:text;" json:"renderedHTML"`
+	LinkPreviews       []LinkPreview      `gorm:"column:link_previews;type:text;serializer:json" json:"-"`
 	RenderedVersion    uint32             `gorm:"column:rendered_version;not null;default:0;" json:"renderedVersion"` // Renderer revision used to invalidate cached HTML.
 	ProcessStatus      int8               `gorm:"column:process_status;not null;default:0;index:idx_posts_topic_process,priority:2;" json:"processStatus"`
 	ModerationStatus   string             `gorm:"column:moderation_status;type:varchar(16);not null;default:'none';index:idx_posts_review,priority:1" json:"moderationStatus"`

@@ -21,6 +21,18 @@ func SaveOrCreateById(entity *Entity) int64 {
 	return builder().Save(entity).RowsAffected
 }
 
+// SaveLinkPreviewsWithDB leaves the author's edit time and newer versions alone.
+func SaveLinkPreviewsWithDB(db *gorm.DB, id, version uint64, previews []LinkPreview) error {
+	_, err := StoreLinkPreviews(db, id, version, previews)
+	return err
+}
+
+func StoreLinkPreviews(db *gorm.DB, id, version uint64, previews []LinkPreview) (bool, error) {
+	result := db.Model(&Entity{}).Where("id = ? AND moderation_version = ?", id, version).
+		Select("link_previews").UpdateColumns(&Entity{LinkPreviews: previews})
+	return result.RowsAffected > 0, result.Error
+}
+
 func SaveNoUpdate(entity *Entity) error {
 	return builder().Where("id = ? AND moderation_version = ?", entity.Id, entity.ModerationVersion).
 		UpdateColumns(map[string]any{"rendered_html": entity.RenderedHTML, "rendered_version": entity.RenderedVersion}).Error
@@ -98,7 +110,7 @@ func saveReviewedWithDB(db *gorm.DB, entity *Entity, version uint64, recordRevis
 			update = update.Where("topic_id IN (?)", openTopic)
 		}
 		result := update.
-			Select("attachments", "content", "source_version", "legacy_mention_ids", "rendered_html", "rendered_version", "process_status", "moderation_status", "moderation_reason", "moderation_version", "moderated_at", "updated_at", "published_at").Updates(entity)
+			Select("attachments", "content", "source_version", "legacy_mention_ids", "rendered_html", "rendered_version", "link_previews", "process_status", "moderation_status", "moderation_reason", "moderation_version", "moderated_at", "updated_at", "published_at").Updates(entity)
 		if result.Error != nil {
 			return result.Error
 		}

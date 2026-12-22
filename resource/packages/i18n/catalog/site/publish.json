@@ -198,6 +198,18 @@
       "fr": {"text":"Créer un sujet","sourceRevision":"998ea1673dfd26e272c275860027986825b47048589aead450f1bd05c7265088","reviewed":true}
     }
   },
+  "dismissPreview": {
+    "source": "取消预览，保留链接",
+    "context": "Onebox 链接预览编辑器按钮",
+    "translations": {
+      "en": {"text":"Remove preview and keep link","sourceRevision":"ad4351b5c03f37ffc259265039435e393f40b9f501ae95e2dd50a3056305bbc1","reviewed":true},
+      "ja": {"text":"プレビューを削除してリンクを残す","sourceRevision":"ad4351b5c03f37ffc259265039435e393f40b9f501ae95e2dd50a3056305bbc1","reviewed":true},
+      "it": {"text":"Rimuovi l’anteprima e mantieni il link","sourceRevision":"ad4351b5c03f37ffc259265039435e393f40b9f501ae95e2dd50a3056305bbc1","reviewed":true},
+      "ru": {"text":"Убрать предпросмотр и оставить ссылку","sourceRevision":"ad4351b5c03f37ffc259265039435e393f40b9f501ae95e2dd50a3056305bbc1","reviewed":true},
+      "ko": {"text":"미리보기를 삭제하고 링크 유지","sourceRevision":"ad4351b5c03f37ffc259265039435e393f40b9f501ae95e2dd50a3056305bbc1","reviewed":true},
+      "fr": {"text":"Supprimer l’aperçu et conserver le lien","sourceRevision":"ad4351b5c03f37ffc259265039435e393f40b9f501ae95e2dd50a3056305bbc1","reviewed":true}
+    }
+  },
   "draftRequirement": {
     "source": "草稿需要填写标题、正文和至少一个分类后才能保存。",
     "translations": {

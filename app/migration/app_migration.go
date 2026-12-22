@@ -394,6 +394,16 @@ func runVersionedDataMigrations() error {
 		}
 		currentVersion = 34
 	}
+	if currentVersion < 35 {
+		cfg := pageConfig.GetConfigByPageType(pageConfig.PostingSettings, pageConfig.PostingContent{})
+		if err := migrateLinkPreviews(dbconnect.Connect(), cfg.Onebox.Domains); err != nil {
+			return fmt.Errorf("migrate link previews: %w", err)
+		}
+		if err := syncMigrationVersion(35); err != nil {
+			return err
+		}
+		currentVersion = 35
+	}
 	slog.Info("app migration end", "version", currentVersion)
 	return nil
 }

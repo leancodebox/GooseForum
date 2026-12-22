@@ -769,6 +769,90 @@
       "fr": {"text":"Durée minimale du titre","sourceRevision":"42de694d0315b8fa94cb532dfd7ddc4234b6a1f5bbd0739df37bee06ee37a60a","reviewed":true}
     }
   },
+  "onebox": {
+    "source": "外链预览",
+    "context": "发布设置，自动预览公开帖中的独立链接",
+    "translations": {
+      "en": {"text":"External link previews","sourceRevision":"fffcf05d62aace915c2a48f6aaaff0a046e688debc75ec5b984a7402af0a1813","reviewed":true},
+      "ja": {"text":"外部リンクのプレビュー","sourceRevision":"fffcf05d62aace915c2a48f6aaaff0a046e688debc75ec5b984a7402af0a1813","reviewed":true},
+      "it": {"text":"Anteprime dei link esterni","sourceRevision":"fffcf05d62aace915c2a48f6aaaff0a046e688debc75ec5b984a7402af0a1813","reviewed":true},
+      "ru": {"text":"Предпросмотр внешних ссылок","sourceRevision":"fffcf05d62aace915c2a48f6aaaff0a046e688debc75ec5b984a7402af0a1813","reviewed":true},
+      "ko": {"text":"외부 링크 미리보기","sourceRevision":"fffcf05d62aace915c2a48f6aaaff0a046e688debc75ec5b984a7402af0a1813","reviewed":true},
+      "fr": {"text":"Aperçus des liens externes","sourceRevision":"fffcf05d62aace915c2a48f6aaaff0a046e688debc75ec5b984a7402af0a1813","reviewed":true}
+    }
+  },
+  "oneboxAllowAll": {
+    "source": "允许所有公网域名",
+    "context": "外链预览开关，同时适用于网页及其封面，关闭后仅允许名单中的域名",
+    "translations": {
+      "en": {"text":"Allow all public domains","sourceRevision":"7915166e5abe14331eb17d9b41cfd1fa6ea5d7e38d944e5a3ac2da0b381842cc","reviewed":true},
+      "ja": {"text":"すべての公開ドメインを許可","sourceRevision":"7915166e5abe14331eb17d9b41cfd1fa6ea5d7e38d944e5a3ac2da0b381842cc","reviewed":true},
+      "it": {"text":"Consenti tutti i domini pubblici","sourceRevision":"7915166e5abe14331eb17d9b41cfd1fa6ea5d7e38d944e5a3ac2da0b381842cc","reviewed":true},
+      "ru": {"text":"Разрешить все публичные домены","sourceRevision":"7915166e5abe14331eb17d9b41cfd1fa6ea5d7e38d944e5a3ac2da0b381842cc","reviewed":true},
+      "ko": {"text":"모든 공개 도메인 허용","sourceRevision":"7915166e5abe14331eb17d9b41cfd1fa6ea5d7e38d944e5a3ac2da0b381842cc","reviewed":true},
+      "fr": {"text":"Autoriser tous les domaines publics","sourceRevision":"7915166e5abe14331eb17d9b41cfd1fa6ea5d7e38d944e5a3ac2da0b381842cc","reviewed":true}
+    }
+  },
+  "oneboxBlocked": {
+    "source": "禁止预览的域名",
+    "context": "Onebox 链接预览后台设置",
+    "translations": {
+      "en": {"text":"Blocked preview domains","sourceRevision":"655df46b257542da3d9bb5c38adb91d3b9e706a3c0300750d179a9a6cd767ad0","reviewed":true},
+      "ja": {"text":"プレビューを禁止するドメイン","sourceRevision":"655df46b257542da3d9bb5c38adb91d3b9e706a3c0300750d179a9a6cd767ad0","reviewed":true},
+      "it": {"text":"Domini bloccati per le anteprime","sourceRevision":"655df46b257542da3d9bb5c38adb91d3b9e706a3c0300750d179a9a6cd767ad0","reviewed":true},
+      "ru": {"text":"Домены без предпросмотра","sourceRevision":"655df46b257542da3d9bb5c38adb91d3b9e706a3c0300750d179a9a6cd767ad0","reviewed":true},
+      "ko": {"text":"미리보기 차단 도메인","sourceRevision":"655df46b257542da3d9bb5c38adb91d3b9e706a3c0300750d179a9a6cd767ad0","reviewed":true},
+      "fr": {"text":"Domaines bloqués pour les aperçus","sourceRevision":"655df46b257542da3d9bb5c38adb91d3b9e706a3c0300750d179a9a6cd767ad0","reviewed":true}
+    }
+  },
+  "oneboxCards": {
+    "source": "独行链接显示卡片",
+    "context": "Onebox 链接预览后台设置",
+    "translations": {
+      "en": {"text":"Show cards for standalone links","sourceRevision":"8aa8855fd4e97151d2711e3665f403aa300a2d18bba56498de47dd844b40647f","reviewed":true},
+      "ja": {"text":"単独行のリンクをカードで表示","sourceRevision":"8aa8855fd4e97151d2711e3665f403aa300a2d18bba56498de47dd844b40647f","reviewed":true},
+      "it": {"text":"Mostra schede per i link su una riga separata","sourceRevision":"8aa8855fd4e97151d2711e3665f403aa300a2d18bba56498de47dd844b40647f","reviewed":true},
+      "ru": {"text":"Карточки для ссылок на отдельной строке","sourceRevision":"8aa8855fd4e97151d2711e3665f403aa300a2d18bba56498de47dd844b40647f","reviewed":true},
+      "ko": {"text":"한 줄에 있는 단독 링크를 카드로 표시","sourceRevision":"8aa8855fd4e97151d2711e3665f403aa300a2d18bba56498de47dd844b40647f","reviewed":true},
+      "fr": {"text":"Afficher une carte pour les liens seuls sur une ligne","sourceRevision":"8aa8855fd4e97151d2711e3665f403aa300a2d18bba56498de47dd844b40647f","reviewed":true}
+    }
+  },
+  "oneboxDomains": {
+    "source": "允许预览的域名（每行一个，留空不抓取）",
+    "context": "外链预览的独立域名名单",
+    "translations": {
+      "en": {"text":"Allowed preview domains (one per line; leave empty to disable fetching)","sourceRevision":"49be2311e933cc8ee9799347574d1e81fec3d7bf5f52aae332e86879868f5586","reviewed":true},
+      "ja": {"text":"プレビューを許可するドメイン（1 行に 1 件、空欄の場合は取得しません）","sourceRevision":"49be2311e933cc8ee9799347574d1e81fec3d7bf5f52aae332e86879868f5586","reviewed":true},
+      "it": {"text":"Domini consentiti per le anteprime (uno per riga; lascia vuoto per disattivare il recupero)","sourceRevision":"49be2311e933cc8ee9799347574d1e81fec3d7bf5f52aae332e86879868f5586","reviewed":true},
+      "ru": {"text":"Разрешённые домены (по одному на строку; оставьте поле пустым, чтобы отключить загрузку)","sourceRevision":"49be2311e933cc8ee9799347574d1e81fec3d7bf5f52aae332e86879868f5586","reviewed":true},
+      "ko": {"text":"미리보기 허용 도메인 (한 줄에 하나씩, 비워 두면 가져오지 않음)","sourceRevision":"49be2311e933cc8ee9799347574d1e81fec3d7bf5f52aae332e86879868f5586","reviewed":true},
+      "fr": {"text":"Domaines autorisés pour les aperçus (un par ligne, laisser vide pour désactiver la récupération)","sourceRevision":"49be2311e933cc8ee9799347574d1e81fec3d7bf5f52aae332e86879868f5586","reviewed":true}
+    }
+  },
+  "oneboxInlineTitles": {
+    "source": "行内链接显示网页标题",
+    "context": "Onebox 链接预览后台设置",
+    "translations": {
+      "en": {"text":"Show page titles for inline links","sourceRevision":"d4defcfd5b117bad874922b949e7be1549cd1d44a4b8427ac54d38d31175f4b0","reviewed":true},
+      "ja": {"text":"文中のリンクをページタイトルで表示","sourceRevision":"d4defcfd5b117bad874922b949e7be1549cd1d44a4b8427ac54d38d31175f4b0","reviewed":true},
+      "it": {"text":"Mostra i titoli delle pagine per i link nel testo","sourceRevision":"d4defcfd5b117bad874922b949e7be1549cd1d44a4b8427ac54d38d31175f4b0","reviewed":true},
+      "ru": {"text":"Заголовки страниц для ссылок в тексте","sourceRevision":"d4defcfd5b117bad874922b949e7be1549cd1d44a4b8427ac54d38d31175f4b0","reviewed":true},
+      "ko": {"text":"본문 내 링크에 페이지 제목 표시","sourceRevision":"d4defcfd5b117bad874922b949e7be1549cd1d44a4b8427ac54d38d31175f4b0","reviewed":true},
+      "fr": {"text":"Afficher le titre des pages pour les liens dans le texte","sourceRevision":"d4defcfd5b117bad874922b949e7be1549cd1d44a4b8427ac54d38d31175f4b0","reviewed":true}
+    }
+  },
+  "oneboxMax": {
+    "source": "每帖预览上限",
+    "context": "Onebox 链接预览后台设置",
+    "translations": {
+      "en": {"text":"Preview limit per post","sourceRevision":"8e69909d9a050feecff6632f2ca8b7bd25284f49599193e95ac90b30e3eb3d5f","reviewed":true},
+      "ja": {"text":"投稿ごとのプレビュー上限","sourceRevision":"8e69909d9a050feecff6632f2ca8b7bd25284f49599193e95ac90b30e3eb3d5f","reviewed":true},
+      "it": {"text":"Limite di anteprime per messaggio","sourceRevision":"8e69909d9a050feecff6632f2ca8b7bd25284f49599193e95ac90b30e3eb3d5f","reviewed":true},
+      "ru": {"text":"Лимит предпросмотров на сообщение","sourceRevision":"8e69909d9a050feecff6632f2ca8b7bd25284f49599193e95ac90b30e3eb3d5f","reviewed":true},
+      "ko": {"text":"게시글당 최대 미리보기 수","sourceRevision":"8e69909d9a050feecff6632f2ca8b7bd25284f49599193e95ac90b30e3eb3d5f","reviewed":true},
+      "fr": {"text":"Nombre maximal d’aperçus par message","sourceRevision":"8e69909d9a050feecff6632f2ca8b7bd25284f49599193e95ac90b30e3eb3d5f","reviewed":true}
+    }
+  },
   "postCooldown": {
     "source": "新用户发帖冷却（分钟）",
     "translations": {

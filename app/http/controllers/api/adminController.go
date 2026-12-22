@@ -1486,6 +1486,16 @@ func SavePostingSettings(req component.BetterRequest[SavePostingSettingsReq]) co
 		return component.FailResponseCode(component.MessageRequestInvalidParams, nil)
 	}
 	req.Params.Settings.ExternalLinks.Whitelist = domains
+	domains, err = outbound.NormalizeDomains(req.Params.Settings.Onebox.Domains)
+	if err != nil {
+		return component.FailResponseCode(component.MessageRequestInvalidParams, nil)
+	}
+	req.Params.Settings.Onebox.Domains = domains
+	box := &req.Params.Settings.Onebox
+	box.BlockedDomains, err = outbound.NormalizeDomains(box.BlockedDomains)
+	if err != nil || box.MaxPerPost < 0 || box.MaxPerPost > pageConfig.MaxOneboxPerPost {
+		return component.FailResponseCode(component.MessageRequestInvalidParams, nil)
+	}
 	var allowAuthorClose *bool
 	if req.Params.Settings.Discussion != nil {
 		allowAuthorClose = req.Params.Settings.Discussion.AllowAuthorClose

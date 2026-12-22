@@ -86,7 +86,9 @@ export function AnnouncementMarkdownEditor({
 }) {
   const [mode, setMode] = useState<"visual" | "markdown">("visual");
   const [preview, setPreview] = useState(false);
-  const { result: previewResult, retry: retryPreview } = useMarkdownPreview(value, preview, renderPreview);
+  const { result: previewResult, retry: retryPreview } = useMarkdownPreview(
+    preview && value.trim() ? value : "", signal => renderPreview(value, signal),
+  );
   const [sourceEditor, setSourceEditor] = useState<SourceEditor>();
   const [blockSource, setBlockSource] = useState("");
   const [uploading, setUploading] = useState(false);

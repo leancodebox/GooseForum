@@ -1,4 +1,11 @@
 {
+  "oneboxQuery": "未対応のパラメーターがあります。パラメーターなしの公開 URL をお試しください。",
+  "oneboxDenied": "サイトがアクセスを拒否しました。",
+  "oneboxTimeout": "接続がタイムアウトしました。",
+  "oneboxNetwork": "サイトに接続できません。",
+  "oneboxPolicy": "安全上の理由でアクセスできません。",
+  "oneboxUnavailable": "プレビューを取得できません。",
+  "oneboxBusy": "しばらくしてから再試行してください。",
   "splashLoading": "読み込み中",
   "splashReload": "ページを再読み込み",
   "search": "検索",

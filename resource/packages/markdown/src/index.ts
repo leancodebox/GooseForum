@@ -69,10 +69,31 @@ export function sourceMentionQuery(source: string, end: number) {
   return tokens.some(token => token.children?.some(child => child.type === "mention" && child.content === label)) ? match : null;
 }
 
-export function visualMarkdownRestriction(value: string, sourceVersion: 0 | 1 = 1): "unsupported-syntax" | null {
+export function analyzeVisualMarkdown(value: string, sourceVersion: 0 | 1 = 1) {
   const tokens = renderer.parse(value, { sourceVersion, visualRestriction: true });
   const hasUnsupportedSyntax = tokens.some((token) => token.type === "forum_opaque" || token.children?.some((child) => child.type === "text" && /\[\/?[a-z][a-z0-9-]*(?:\s|\])/.test(child.content)));
-  return hasUnsupportedSyntax ? "unsupported-syntax" : null;
+  const links: string[] = [];
+  // Use the existing parse to ignore code, quotes, named links and <url>.
+  // The server still makes the final eligibility and outbound policy decisions.
+  for (const [index, token] of tokens.entries()) {
+    if (token.type !== "inline" || token.level !== 1 || tokens[index - 1]?.type !== "paragraph_open" || !token.children) continue;
+    const lines = token.content.split("\n");
+    let line = 0;
+    for (const child of token.children) {
+      if (child.type === "softbreak" || child.type === "hardbreak") line++;
+      if (child.type !== "link_open" || child.markup !== "linkify" || child.level !== 0) continue;
+      const url = child.attrGet("href");
+      const raw = lines[line]?.trim() ?? "";
+      if (!url || !/^https?:\/\//.test(url) || !raw.includes("://")) continue;
+      const card = /^https?:\/\/\S+$/.test(raw) && renderer.normalizeLink(raw) === url;
+      links.push((card ? "card:" : "inline:") + url);
+    }
+  }
+  return { restriction: hasUnsupportedSyntax ? "unsupported-syntax" as const : null, oneboxKey: links.join("\n") };
+}
+
+export function visualMarkdownRestriction(value: string, sourceVersion: 0 | 1 = 1) {
+  return analyzeVisualMarkdown(value, sourceVersion).restriction;
 }
 
 export function markdownFence(source: string, info: string, markup = "```") {

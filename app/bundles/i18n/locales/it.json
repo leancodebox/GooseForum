@@ -1,4 +1,11 @@
 {
+  "oneboxQuery": "Parametri non supportati. Prova un URL pubblico senza parametri.",
+  "oneboxDenied": "Accesso negato dal sito.",
+  "oneboxTimeout": "Tempo scaduto.",
+  "oneboxNetwork": "Connessione non riuscita.",
+  "oneboxPolicy": "Indirizzo bloccato per motivi di sicurezza.",
+  "oneboxUnavailable": "Anteprima non disponibile.",
+  "oneboxBusy": "Riprova più tardi.",
   "splashLoading": "Caricamento in corso",
   "splashReload": "Ricarica la pagina",
   "search": "Cerca",

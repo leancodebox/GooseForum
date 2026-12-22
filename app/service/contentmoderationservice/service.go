@@ -10,6 +10,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/http/controllers/markdown2html"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
+	"github.com/leancodebox/GooseForum/app/service/oneboxservice"
 	"github.com/leancodebox/GooseForum/app/service/sensitivewordservice"
 )
 
@@ -63,6 +64,7 @@ func ReviewTopicText(ctx context.Context, topic *topics.Entity, post *posts.Enti
 	topic.FirstImageURL = analysis.FirstImageURL
 	post.RenderedHTML = analysis.RenderedHTML
 	post.RenderedVersion = markdown2html.GetPostVersion()
+	oneboxservice.Retain(post)
 	return analysis.PlainText, nil
 }
 
@@ -130,6 +132,7 @@ func ReviewPost(ctx context.Context, post *posts.Entity) error {
 	}
 	post.RenderedHTML = markdown2html.PostMarkdownToHTMLVersion(post.Content, post.SourceVersion)
 	post.RenderedVersion = markdown2html.GetPostVersion()
+	oneboxservice.Retain(post)
 	return nil
 }
 

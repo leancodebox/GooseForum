@@ -1,8 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { insertBlock, insertInline, markdownFence, renderMarkdown, selectedMarkdownFence, visualMarkdownRestriction } from "@gooseforum/markdown";
+import { analyzeVisualMarkdown, insertBlock, insertInline, markdownFence, renderMarkdown, selectedMarkdownFence, visualMarkdownRestriction } from "@gooseforum/markdown";
 import { parseEditableVisualMarkdown, serializeVisualMarkdown } from "../src/site/editor/visual-markdown-schema";
 
 describe("React Markdown editor primitives", () => {
+  it("keys previews by eligible links and their layout, not the surrounding draft", () => {
+    const url = "https://www.bilibili.com/video/BV1qCCnz2Enx/?spm_id_from=333.337.search-card.all.click";
+    const key = (value: string) => analyzeVisualMarkdown(value).oneboxKey;
+    expect(key(url)).toBe("card:" + url);
+    expect(key("before\n" + url + "\n\nmore")).toBe(key(url));
+    expect(key("see " + url)).toBe("inline:" + url);
+    expect(key("see " + url + " now")).toBe(key("see " + url));
+    expect(key(url + "\nhttps://go.dev/doc")).not.toBe(key("https://go.dev/doc\n" + url));
+    for (const source of ["<" + url + ">", "> " + url, "- " + url, "[video](" + url + ")", "`" + url + "`"]) {
+      expect(key(source)).toBe("");
+    }
+  });
+
   it.each([
     ["- [ ] Next\n- [x] Done\n- Ordinary", "- [ ] Next\n- [x] Done\n- Ordinary", [false, true, null]],
     ["> 1. [X] **Done**", "> 1. [x] **Done**", [true]],

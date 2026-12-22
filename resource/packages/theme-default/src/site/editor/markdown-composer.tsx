@@ -4,7 +4,6 @@ import { RenderedContent } from "../content/rendered-content";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@gooseforum/ui/components/select";
 import { AttachmentEditor, type AttachmentEditorProps } from "./attachment-editor";
 import {
-  useCallback,
   useMemo,
   useRef,
   useState,
@@ -58,7 +57,7 @@ import {
   selectedMarkdownFence,
   mentionMarkdown,
   sourceMentionQuery,
-  visualMarkdownRestriction,
+  analyzeVisualMarkdown,
 } from "@gooseforum/markdown";
 import { optimizeImage, validateImage } from "./image";
 import { MermaidDialog } from "./mermaid-dialog";
@@ -124,16 +123,20 @@ export function MarkdownComposer({
   const runtime = useGooseRuntime();
   const beginMentionRequest = useLatestRequest();
   const serverError = useServerErrorMessage();
-  const visualRestriction = useMemo(() => visualMarkdownRestriction(value, sourceVersion), [value, sourceVersion]);
+  const { restriction: visualRestriction, oneboxKey } = useMemo(() => analyzeVisualMarkdown(value, sourceVersion), [value, sourceVersion]);
   const [selectedMode, setMode] = useState<EditorMode>(visualRestriction ? "markdown" : "visual");
   const mode = visualRestriction ? "markdown" : selectedMode;
   const [preview, setPreview] = useState(false);
   const posts = runtime.api.posts;
-  const renderPreview = useCallback(
-    (content: string, signal: AbortSignal) => posts.preview(content, sourceVersion, signal),
-    [posts, sourceVersion],
+  const fullSource = preview ? value.trim() : "";
+  const { result: previewResult, retry: retryPreview } = useMarkdownPreview(
+    fullSource && `${sourceVersion}:${fullSource}`,
+    signal => posts.preview(fullSource, sourceVersion, signal),
   );
-  const { result: previewResult, retry: retryPreview } = useMarkdownPreview(value.trim(), preview, renderPreview);
+  const { result: cards } = useMarkdownPreview(
+    !preview && mode === "visual" && oneboxKey ? `${sourceVersion}:${oneboxKey}` : "",
+    signal => posts.preview(value, sourceVersion, signal, true), 550,
+  );
   const [diagram, setDiagram] = useState<SourceEdit | null>(null);
   const [formula, setFormula] = useState<(SourceEdit & { display: boolean }) | null>(null);
   const [imageLayout, setImageLayout] = useState("individual");
@@ -147,6 +150,13 @@ export function MarkdownComposer({
   const [error, setError] = useState("");
   const textarea = useRef<HTMLTextAreaElement>(null);
   const visual = useRef<VisualMarkdownEditorHandle>(null);
+  const oneboxHtml = !oneboxKey || cards?.status === "error" ? "" : cards?.html;
+  const notices = useMemo(() => {
+    if (!oneboxHtml?.includes("onebox-notice")) return [];
+    const template = document.createElement("template");
+    template.innerHTML = oneboxHtml;
+    return Array.from(template.content.querySelectorAll(".onebox-notice"), node => node.textContent);
+  }, [oneboxHtml]);
   function openVisualDiagram(current?: EditableCodeBlock | null, trigger?: HTMLButtonElement) {
     setDiagram({
       mode: "visual", documentValue: value, initialSource: current?.source,
@@ -526,6 +536,14 @@ export function MarkdownComposer({
       void upload(files);
       return;
     }
+    const plain = data.getData("text/plain").trim();
+    if (/^https?:\/\/[^\s<>]+$/.test(plain)) {
+      if (mode === "visual") {
+        preventDefault();
+        visual.current?.insertText(plain);
+      }
+      return;
+    }
     const markdown = markdownFromClipboard(data);
     if (markdown) {
       preventDefault();
@@ -810,6 +828,8 @@ export function MarkdownComposer({
           <div hidden={preview}>
             {mode === "visual" ? (
               <VisualMarkdownEditor
+                oneboxHtml={oneboxHtml}
+                dismissPreview={t("dismissPreview")}
                 taskCheckboxLabel={t("taskCheckbox")}
                 mathNodeView={(context) => mathNodeView(
                   context,
@@ -870,6 +890,9 @@ export function MarkdownComposer({
                 placeholder={t("bodyPlaceholder")}
               />
             )}
+            {mode === "visual" && notices.map((notice, index) => (
+              <span key={index} className="onebox-notice" role="status">{notice}</span>
+            ))}
           </div>
           {mentionOpen && <Popover open onOpenChange={open => { if (!open) updateQuery(null); }}>
             <PopoverAnchor asChild><span ref={mentionAnchor} aria-hidden className="pointer-events-none absolute w-px" /></PopoverAnchor>

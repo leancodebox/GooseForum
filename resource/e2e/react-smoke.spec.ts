@@ -1231,6 +1231,27 @@ test('loads KaTeX on a topic when a formula needs typesetting', async ({ page })
   expect(requests.length).toBeGreaterThan(0)
 })
 
+test('Onebox displays a responsive outbound link without fetching the remote site', async ({ page }, info) => {
+  const payload = structuredClone(topicPage)
+  const href = '/outbound?url=https%3A%2F%2Fgo.dev%2Fdoc%2Fgc-guide'
+  const requests: string[] = []
+  page.on('request', request => { if (new URL(request.url()).hostname === 'go.dev') requests.push(request.url()) })
+  payload.props.postStream.posts[0].renderedContent = `<p>最近在排查 Go 服务的内存占用，这篇指南把调优的取舍讲得很清楚。</p>
+    <p data-onebox="1"><a class="onebox" href="${href}" target="_blank" rel="nofollow ugc noopener noreferrer"><span class="onebox-content"><span class="onebox-host">go.dev</span><span class="onebox-title">A Guide to the Go Garbage Collector</span><span class="onebox-description">A guide to the Go garbage collector, its costs, and the trade-offs between CPU time and memory use in Go applications.</span></span></a></p>
+    <p>重点看内存限制那一节。</p>`
+  await page.route('**/__goose_page/p/**', route => route.fulfill({ json: payload }))
+  await page.goto('/p/test/60?lang=en')
+  const card = page.locator('[data-slot="post-body"] a.onebox').first()
+  await expect(card).toBeVisible()
+  await expect(card).toHaveAttribute('href', href)
+  await expect(card).toHaveCSS('display', 'grid')
+  if (info.project.name.startsWith('mobile')) await expect(card.locator('.onebox-description')).toBeHidden()
+  else await expect(card.locator('.onebox-description')).toHaveCSS('-webkit-line-clamp', '2')
+  expect(await card.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+  await card.screenshot({ path: `/tmp/goose-onebox-${info.project.name}.png` })
+  expect(requests).toEqual([])
+})
+
 test('loads syntax highlighting only for supported fenced code', async ({ page }) => {
   const requests: string[] = []
   page.on('request', request => {
@@ -2904,6 +2925,117 @@ test('keeps insertion positions around adjacent visual Markdown blocks', async (
   await expect(last).toHaveText('After diagram')
   await markdown.click()
   await expect(source).toHaveValue(`Before\n\n${diagram}\n\nBetween\n\n${formula}\n\nAfter diagram`)
+})
+
+test('Onebox debounces draft links and keeps the cover out of the source', async ({ page }, info) => {
+  let requests = 0
+  let fullRequests = 0
+  const url = 'https://go.dev/doc/gc-guide'
+  const image = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
+  const card = `<p data-onebox="1" data-onebox-source="${url}"><a class="onebox" href="/outbound?url=${encodeURIComponent(url)}"><img class="onebox-cover" alt="" src="${image}"><span class="onebox-content"><span class="onebox-host">go.dev</span><span class="onebox-title">Go guide</span><span class="onebox-description">Garbage collection in Go</span></span></a></p>`
+  await page.route('**/api/markdown-preview', route => {
+    const { cardsOnly } = route.request().postDataJSON()
+    if (cardsOnly) requests++
+    else fullRequests++
+    return route.fulfill({ json: { code: 0, result: card } })
+  })
+  await page.goto('/publish?lang=en')
+  const visual = page.locator('.ProseMirror')
+  await visual.fill('https://go.dev/')
+  await visual.fill(url)
+  const draft = page.locator('[data-slot="onebox-preview"]')
+  await expect(draft.locator('.onebox-title')).toHaveText('Go guide')
+  await expect(draft.locator('img')).toBeVisible()
+  expect(requests).toBe(1)
+  await expect(visual.locator('a.onebox')).toBeVisible()
+  await expect(visual.locator('.onebox-source')).toBeHidden()
+  const dimensions = (el: Element) => [el, ...el.querySelectorAll('img, span')].map(node => [node.clientWidth, node.clientHeight])
+  const editorSize = await visual.locator('a.onebox').evaluate(dimensions)
+  await draft.screenshot({ path: `/tmp/onebox-draft-${info.project.name}.png` })
+  await draft.getByRole('button', { name: 'Remove preview and keep link' }).click()
+  await expect(visual.locator('a.onebox')).toHaveCount(0)
+  await expect(visual.locator('a')).toHaveText(url)
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(visual.locator('a.onebox')).toBeVisible()
+  await page.getByRole('radio', { name: 'Preview', exact: true }).click()
+  await expect(page.locator('[data-slot="markdown-composer-preview"] .onebox-cover')).toBeVisible()
+  const full = page.locator('[data-slot="markdown-composer-preview"] a.onebox')
+  expect(await full.evaluate(dimensions)).toEqual(editorSize)
+  await page.getByRole('radio', { name: 'Markdown', exact: true }).click()
+  const source = page.getByPlaceholder('Enter body text, Markdown supported; paste or drag images here')
+  await expect(source).toHaveValue(url)
+  await expect(draft).toHaveCount(0)
+  await source.fill(url + '/different')
+  await page.waitForTimeout(750)
+  await expect(draft).toHaveCount(0)
+  expect(requests).toBe(1)
+  await source.fill(url)
+  await page.getByRole('radio', { name: 'Preview', exact: true }).click()
+  await expect(full).toBeVisible()
+  await page.getByRole('radio', { name: 'Editor', exact: true }).click()
+  await expect(draft).toBeVisible()
+  await expect(visual).toBeFocused()
+  await page.keyboard.press('ControlOrMeta+End')
+  await page.keyboard.press('Enter')
+  await page.keyboard.insertText('More text')
+  await page.waitForTimeout(750)
+  await expect(visual).toContainText('More text')
+  await expect(draft).toBeVisible()
+  expect(requests).toBe(1)
+  expect(fullRequests).toBe(1)
+  await visual.fill(url + '/new')
+  await expect.poll(() => requests).toBe(2)
+})
+
+test('Onebox keeps consecutive cards in the document when editing and dismissing one', async ({ page }) => {
+  const urls = ['https://go.dev/doc/gc-guide', 'https://go.dev/doc/tutorial']
+  await page.route('**/api/markdown-preview', route => route.fulfill({ json: { code: 0, result:
+    urls.map(url => `<p data-onebox="1" data-onebox-source="${url}"><a class="onebox" href="/outbound"><span class="onebox-title">${url}</span></a></p>`).join('') } }))
+  await page.goto('/publish?lang=en')
+  const visual = page.locator('.ProseMirror')
+  const markdown = page.getByRole('radio', { name: 'Markdown', exact: true })
+  const source = page.getByPlaceholder('Enter body text, Markdown supported; paste or drag images here')
+  await visual.fill(urls[0])
+  await expect(visual.locator('.onebox')).toBeVisible()
+  await page.keyboard.press('Enter')
+  await page.keyboard.insertText('After')
+  await markdown.click()
+  await expect(source).toHaveValue(`${urls[0]}\n\nAfter`)
+  await source.fill(`Before\n${urls.join('\n')}\nAfter`)
+  await page.getByRole('radio', { name: 'Editor', exact: true }).click()
+  const cards = visual.locator('.onebox')
+  await expect(cards).toHaveCount(2)
+  await visual.getByRole('button', { name: 'Remove preview and keep link' }).last().click()
+  await expect(cards).toHaveCount(1)
+  await markdown.click()
+  await expect(source).toHaveValue(`Before\n${urls[0]}\n<${urls[1]}>\\\nAfter`)
+})
+
+test('Onebox displays titles in place and keeps authored links intact', async ({ page }) => {
+  const url = 'https://go.dev/doc/gc-guide'
+  const draft = `See ${url} here`
+  await page.route('**/api/markdown-preview', route => route.fulfill({ json: { code: 0, result:
+    `<p data-onebox="1" data-onebox-source="${url}"><a class="onebox-inline" href="/outbound">GC Guide</a></p>` } }))
+  await page.goto('/publish?lang=en')
+  const visual = page.locator('.ProseMirror')
+  await visual.fill('See ')
+  await visual.evaluate((editor, url) => {
+    const clipboardData = new DataTransfer()
+    clipboardData.setData('text/plain', url)
+    clipboardData.setData('text/html', `<a href="${url}">${url}</a>`)
+    editor.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }))
+  }, url)
+  await page.keyboard.insertText(' here')
+  await expect(visual.locator('a.onebox-inline')).toHaveText('GC Guide')
+  await expect(visual).toHaveText('See GC Guide here', { useInnerText: true })
+  await page.keyboard.insertText('!')
+  await page.getByRole('radio', { name: 'Markdown', exact: true }).click()
+  const source = page.getByPlaceholder('Enter body text, Markdown supported; paste or drag images here')
+  await expect(source).toHaveValue(draft + '!')
+  await source.fill(`<${url}> and ${url}`)
+  await page.getByRole('radio', { name: 'Editor', exact: true }).click()
+  await expect(visual.locator('a.onebox-inline')).toHaveText('GC Guide')
+  await expect(visual.locator('a').first()).toHaveText(url)
 })
 
 test('retries the published Markdown preview and keeps the source draft', async ({ page }) => {

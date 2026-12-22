@@ -7,6 +7,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
+	"github.com/leancodebox/GooseForum/app/service/oneboxservice"
 	"github.com/leancodebox/GooseForum/app/service/sensitivewordservice"
 )
 
@@ -38,6 +39,7 @@ func PrepareTopicWithAnalysis(topic *topics.Entity, post *posts.Entity, analysis
 	topic.FirstImageURL = analysis.FirstImageURL
 	post.RenderedHTML = analysis.RenderedHTML
 	post.RenderedVersion = markdown2html.GetPostVersion()
+	oneboxservice.Retain(post)
 }
 
 func PreparePost(post *posts.Entity) {
@@ -65,4 +67,5 @@ func PreparePost(post *posts.Entity) {
 	}
 	post.RenderedHTML = markdown2html.PostMarkdownToHTMLVersion(post.Content, post.SourceVersion)
 	post.RenderedVersion = markdown2html.GetPostVersion()
+	oneboxservice.Retain(post)
 }

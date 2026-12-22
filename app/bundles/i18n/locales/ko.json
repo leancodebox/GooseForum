@@ -1,4 +1,11 @@
 {
+  "oneboxQuery": "지원하지 않는 매개변수가 있습니다. 매개변수가 없는 공개 URL을 사용하세요.",
+  "oneboxDenied": "사이트에서 접근을 거부했습니다.",
+  "oneboxTimeout": "요청 시간이 초과되었습니다.",
+  "oneboxNetwork": "사이트에 연결할 수 없습니다.",
+  "oneboxPolicy": "보안 정책으로 주소가 차단되었습니다.",
+  "oneboxUnavailable": "미리보기를 가져올 수 없습니다.",
+  "oneboxBusy": "잠시 후에 다시 시도하세요.",
   "splashLoading": "불러오는 중…",
   "splashReload": "페이지 새로 고침",
   "search": "검색",

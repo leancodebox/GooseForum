@@ -13,6 +13,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/contentmoderationservice"
 	"github.com/leancodebox/GooseForum/app/service/fileusageservice"
 	"github.com/leancodebox/GooseForum/app/service/mentionservice"
+	"github.com/leancodebox/GooseForum/app/service/oneboxservice"
 	"github.com/leancodebox/GooseForum/app/service/postservice"
 	"github.com/leancodebox/GooseForum/app/service/topicservice"
 	"github.com/leancodebox/GooseForum/app/service/userservice"
@@ -97,16 +98,24 @@ func reviewPostContent(ctx context.Context, event *ContentReviewRequestedEvent) 
 		PublishVisiblePost(topic, post)
 	} else {
 		hotdataserve.ClearTopicListCache()
-		mentionservice.Notify(topic, post)
-		eventbus.Publish(context.Background(), &PostUpdatedEvent{TopicID: topic.Id})
+		PublishPostUpdate(topic, post)
 	}
 	return nil
+}
+
+func PublishPostUpdate(topic topics.Entity, post posts.Entity) {
+	oneboxservice.Enqueue(&post)
+	mentionservice.Notify(topic, post)
+	eventbus.Publish(context.Background(), &PostUpdatedEvent{TopicID: topic.Id})
 }
 
 // PublishTopicReviewResult dispatches the domain event produced by a topic
 // write or review result.
 func PublishTopicReviewResult(topic *topics.Entity, post *posts.Entity, firstPublication, keepExcerpt bool, text *string) {
 	requestIndexNow(topic)
+	if topic.IsPublished() {
+		oneboxservice.Enqueue(post)
+	}
 	if !keepExcerpt {
 		requestTopicSummary(topic, post, text)
 	}
@@ -132,6 +141,7 @@ func PublishVisiblePost(topic topics.Entity, post posts.Entity, knownParentUserI
 		return
 	}
 	userStatistics.WriteComment(post.UserId)
+	oneboxservice.Enqueue(&post)
 	userservice.InvalidateUserPublicProfileCache(post.UserId)
 	hotdataserve.ClearTopicListCache()
 	var parentUserID uint64

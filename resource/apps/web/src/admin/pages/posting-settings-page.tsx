@@ -20,10 +20,12 @@ import { toast } from "@gooseforum/ui/components/sonner";
 import type { ContentSettingsTextKey } from "../content-settings-i18n";
 type Text = (k: ContentSettingsTextKey) => string;
 const attachmentDefaults = { enabled: true, maxFileSizeKb: 5120, maxFilesPerPost: 5, extensions: [".pdf", ".txt", ".zip"] };
+const oneboxDefaults = { enabled: false, allowAll: false, domains: [], blockedDomains: [], cards: true, inlineTitles: true, maxPerPost: 5 };
 const defaults: PostingSettings = {
   discussion: { allowAuthorClose: false },
   attachments: attachmentDefaults,
   externalLinks: { enabled: false, whitelist: [] },
+  onebox: oneboxDefaults,
   textControl: {
     minPostLength: 5,
     maxPostLength: 50000,
@@ -36,6 +38,54 @@ const defaults: PostingSettings = {
     maxAttachmentSizeKb: 5120,
   },
 };
+function DomainList({
+  label, domains, disabled, onChange, text, hint,
+}: {
+  label: string;
+  domains: string[];
+  disabled: boolean;
+  onChange: (domains: string[]) => void;
+  text: Text;
+  hint?: string;
+}) {
+  return (
+    <Field aria-label={label}>
+      <FieldLabel>{label}</FieldLabel>
+      {domains.map((domain, index) => (
+        <div key={index} className="flex items-center gap-2">
+          <Input
+            aria-label={`${label} ${index + 1}`}
+            placeholder="example.com"
+            autoCapitalize="none"
+            spellCheck={false}
+            disabled={disabled}
+            value={domain}
+            onChange={event => {
+              const next = [...domains];
+              next[index] = event.target.value;
+              onChange(next);
+            }}
+          />
+          <Button
+            type="button" variant="ghost" size="icon" disabled={disabled}
+            aria-label={`${text("remove")} ${index + 1}`}
+            title={text("remove")}
+            onClick={() => onChange(domains.filter((_, i) => i !== index))}
+          >
+            <Trash2 />
+          </Button>
+        </div>
+      ))}
+      <Button type="button" variant="outline" className="w-fit" disabled={disabled}
+        onClick={() => onChange([...domains, ""])}>
+        <Plus data-icon="inline-start" />
+        {text("add")}
+      </Button>
+      {hint && <FieldDescription>{hint}</FieldDescription>}
+    </Field>
+  );
+}
+
 export function PostingSettingsPage({
   api,
   text,
@@ -59,6 +109,7 @@ export function PostingSettingsPage({
       setForm({
         discussion: { allowAuthorClose: v.discussion?.allowAuthorClose ?? false },
         attachments: { ...attachmentDefaults, ...v.attachments },
+        onebox: { ...oneboxDefaults, ...v.onebox, domains: v.onebox?.domains ?? [], blockedDomains: v.onebox?.blockedDomains ?? [] },
         externalLinks: {
           enabled: v.externalLinks?.enabled ?? false,
           whitelist: v.externalLinks?.whitelist ?? [],
@@ -92,6 +143,9 @@ export function PostingSettingsPage({
       ...current,
       [section]: { ...current[section], [key]: value },
     }));
+  }
+  function updateOnebox(change: Partial<NonNullable<PostingSettings["onebox"]>>) {
+    setForm(current => ({ ...current, onebox: { ...oneboxDefaults, ...current.onebox, ...change } }));
   }
   function add() {
     const v = extension.trim().toLowerCase();
@@ -203,47 +257,44 @@ export function PostingSettingsPage({
                 />
               </Field>
               <FieldDescription>{text("externalLinksHint")}</FieldDescription>
-              <Field>
-                <FieldLabel>
-                  {text("externalLinksWhitelist")}
-                </FieldLabel>
-                {(form.externalLinks?.whitelist ?? []).map((domain, index) => (
-                  <div key={index} className="flex items-center gap-2">
-                    <Input
-                      aria-label={`${text("externalLinksWhitelist")} ${index + 1}`}
-                      placeholder="example.com"
-                      autoCapitalize="none"
-                      spellCheck={false}
-                      disabled={loading || saving}
-                      value={domain}
-                      onChange={event => {
-                        const value = event.target.value;
-                        setForm(current => ({ ...current, externalLinks: {
-                          enabled: current.externalLinks?.enabled ?? false,
-                          whitelist: (current.externalLinks?.whitelist ?? []).map((item, i) => i === index ? value : item),
-                        } }));
-                      }}
-                    />
-      <Button variant="ghost" size="icon" disabled={loading || saving}
-                      aria-label={`${text("remove")} ${index + 1}`}
-                      onClick={() => setForm(current => ({ ...current, externalLinks: {
-                        enabled: current.externalLinks?.enabled ?? false,
-                        whitelist: (current.externalLinks?.whitelist ?? []).filter((_, i) => i !== index),
-                      } }))}>
-                      <Trash2 />
-                    </Button>
-                  </div>
-                ))}
-                <Button variant="outline" className="w-fit" disabled={loading || saving}
-                  onClick={() => setForm(current => ({ ...current, externalLinks: {
-                    enabled: current.externalLinks?.enabled ?? false,
-                    whitelist: [...(current.externalLinks?.whitelist ?? []), ""],
-                  } }))}>
-                  <Plus data-icon="inline-start" />
-                  {text("add")}
-                </Button>
-                <FieldDescription>{text("externalLinksWhitelistHint")}</FieldDescription>
+              <DomainList
+                text={text}
+                label={text("externalLinksWhitelist")}
+                hint={text("externalLinksWhitelistHint")}
+                domains={form.externalLinks?.whitelist ?? []}
+                disabled={loading || saving}
+                onChange={whitelist => setForm(current => ({
+                  ...current, externalLinks: { enabled: current.externalLinks?.enabled ?? false, whitelist },
+                }))}
+              />
+              <Field orientation="horizontal">
+                <FieldLabel htmlFor="onebox-enabled">{text("onebox")}</FieldLabel>
+                <Switch id="onebox-enabled" disabled={loading || saving}
+                  checked={form.onebox?.enabled ?? false} onCheckedChange={enabled => updateOnebox({ enabled })} />
               </Field>
+              {([["cards", "oneboxCards"], ["inlineTitles", "oneboxInlineTitles"], ["allowAll", "oneboxAllowAll"]] as const).map(([key, label]) => (
+                <Field orientation="horizontal" key={key}>
+                  <FieldLabel htmlFor={`onebox-${key}`}>{text(label)}</FieldLabel>
+                  <Switch id={`onebox-${key}`} disabled={loading || saving || !form.onebox?.enabled}
+                    checked={form.onebox?.[key] ?? oneboxDefaults[key]} onCheckedChange={checked => updateOnebox({ [key]: checked })} />
+                </Field>
+              ))}
+              <Field orientation="horizontal">
+                <FieldLabel htmlFor="onebox-max">{text("oneboxMax")}</FieldLabel>
+                <Input id="onebox-max" type="number" min={1} max={10} className="w-20"
+                  disabled={loading || saving || !form.onebox?.enabled}
+                  value={form.onebox?.maxPerPost || ""}
+                  onChange={event => updateOnebox({ maxPerPost: Number(event.target.value) })}
+                  onBlur={() => updateOnebox({ maxPerPost: Math.min(10, Math.max(1, Math.trunc(form.onebox?.maxPerPost || 5))) })} />
+              </Field>
+              {!form.onebox?.allowAll && (
+                <DomainList text={text} label={text("oneboxDomains")}
+                  domains={form.onebox?.domains ?? []} disabled={loading || saving}
+                  onChange={domains => updateOnebox({ domains })} />
+              )}
+              <DomainList text={text} label={text("oneboxBlocked")}
+                domains={form.onebox?.blockedDomains ?? []} disabled={loading || saving}
+                onChange={blockedDomains => updateOnebox({ blockedDomains })} />
             </FieldGroup>
           </FieldSet>
         </div>

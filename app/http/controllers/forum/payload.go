@@ -44,6 +44,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/moderationservice"
 	"github.com/leancodebox/GooseForum/app/service/notificationservice"
 	"github.com/leancodebox/GooseForum/app/service/oauthservice"
+	"github.com/leancodebox/GooseForum/app/service/oneboxservice"
 	"github.com/leancodebox/GooseForum/app/service/permission"
 	"github.com/leancodebox/GooseForum/app/service/postservice"
 	"github.com/leancodebox/GooseForum/app/service/searchservice"
@@ -1235,6 +1236,7 @@ func buildTopicDetailProps(c *gin.Context, topic *topics.Entity, firstPost *post
 		Answers: answers,
 		Topic:   detail,
 		PostStream: buildPostWindowPayloadFromEntities(
+			topic,
 			postEntities,
 			userMap,
 			selectedBadges,
@@ -1266,8 +1268,8 @@ func topicInitialPosts(topic *topics.Entity, anchorPostNo uint64) ([]*posts.Enti
 	return anchoredTopicPosts(topic, anchorPostNo, postWindowLimit)
 }
 
-func buildPostWindowPayloadFromEntities(postEntities []*posts.Entity, userMap map[uint64]*users.EntityComplete, selectedBadges map[uint64]string, wornBadges map[uint64]*badgeservice.UserBadge, currentUserID uint64, canModerate bool, hasBefore bool, hasAfter bool, total int64, maxPostNo uint64, anchorPostID uint64) PostWindowPayload {
-	payloadPosts, replyTargets := buildPostPayloads(postEntities, userMap, selectedBadges, wornBadges, currentUserID, canModerate)
+func buildPostWindowPayloadFromEntities(topic *topics.Entity, postEntities []*posts.Entity, userMap map[uint64]*users.EntityComplete, selectedBadges map[uint64]string, wornBadges map[uint64]*badgeservice.UserBadge, currentUserID uint64, canModerate bool, hasBefore bool, hasAfter bool, total int64, maxPostNo uint64, anchorPostID uint64) PostWindowPayload {
+	payloadPosts, replyTargets := buildPostPayloads(topic, postEntities, userMap, selectedBadges, wornBadges, currentUserID, canModerate)
 	var beforePostNo uint64
 	var afterPostNo uint64
 	if len(postEntities) > 0 {
@@ -1287,7 +1289,8 @@ func buildPostWindowPayloadFromEntities(postEntities []*posts.Entity, userMap ma
 	}
 }
 
-func buildPostPayloads(postEntities []*posts.Entity, userMap map[uint64]*users.EntityComplete, selectedBadges map[uint64]string, wornBadges map[uint64]*badgeservice.UserBadge, currentUserID uint64, canModerate bool) ([]PostPayload, []ReplyTargetPayload) {
+func buildPostPayloads(topic *topics.Entity, postEntities []*posts.Entity, userMap map[uint64]*users.EntityComplete, selectedBadges map[uint64]string, wornBadges map[uint64]*badgeservice.UserBadge, currentUserID uint64, canModerate bool) ([]PostPayload, []ReplyTargetPayload) {
+	render := oneboxservice.Renderer(topic, postEntities, currentUserID)
 	postMap := make(map[uint64]*posts.Entity, len(postEntities))
 	for _, item := range postEntities {
 		if item != nil {
@@ -1365,7 +1368,7 @@ func buildPostPayloads(postEntities []*posts.Entity, userMap map[uint64]*users.E
 		}
 		files := item.Attachments
 		content := item.Content
-		renderedContent := item.RenderedHTML
+		renderedContent := render(item)
 		isHidden := item.ProcessStatus != 0
 		if isHidden && !canModerate {
 			files = nil

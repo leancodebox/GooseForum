@@ -1,33 +1,31 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 
-type RenderPreview = (content: string, signal: AbortSignal) => Promise<string>;
-
-export function useMarkdownPreview(content: string, enabled: boolean, render: RenderPreview) {
+export function useMarkdownPreview(key: string, render: (signal: AbortSignal) => Promise<string>, delay = 0) {
   const [result, setResult] = useState<{
-    content: string;
-    render: RenderPreview;
+    key: string;
     output: { status: "ready"; html: string } | { status: "error"; error: unknown };
   }>();
-  const [attempt, setAttempt] = useState(0);
+  // Submit the latest draft, but only restart the debounce for a new preview key.
+  const requestPreview = useEffectEvent(render);
+  const current = key && result?.key === key ? result.output : undefined;
   useEffect(() => {
-    if (!enabled || !content.trim()) return;
+    if (!key || current) return;
     const request = new AbortController();
-    void render(content, request.signal).then(
+    const load = () => void requestPreview(request.signal).then(
       html => {
-        if (!request.signal.aborted) setResult({ content, render, output: { status: "ready", html } });
+        if (!request.signal.aborted) setResult({ key, output: { status: "ready", html } });
       },
       error => {
-        if (!request.signal.aborted) setResult({ content, render, output: { status: "error", error } });
+        if (!request.signal.aborted) setResult({ key, output: { status: "error", error } });
       },
     );
-    return () => request.abort();
-  }, [content, enabled, render, attempt]);
+    const timer = delay ? window.setTimeout(load, delay) : undefined;
+    if (!delay) load();
+    return () => {
+      window.clearTimeout(timer);
+      request.abort();
+    };
+  }, [key, current, delay]);
 
-  return {
-    result: result?.content === content && result.render === render ? result.output : undefined,
-    retry() {
-      setResult(undefined);
-      setAttempt(current => current + 1);
-    },
-  };
+  return { result: current, retry: () => setResult(undefined) };
 }

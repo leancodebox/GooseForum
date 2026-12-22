@@ -73,9 +73,12 @@ func TestListAndDetailAgreeOnMainCategory(t *testing.T) {
 	}
 	readable := guest.ReadableCategoryIDs()
 
-	listed := topics.Page(topics.PageQuery{
-		Page: 1, PageSize: 100, FilterStatus: true,
-		FilterAudience: true, ReadableCategoryIds: readable, Sort: "new",
+	var listed topics.TopicPage
+	measureReads(t, "ordinary list", func() {
+		listed = topics.Page(topics.PageQuery{
+			Page: 1, PageSize: 100, FilterStatus: true,
+			FilterAudience: true, ReadableCategoryIds: readable, Sort: "new",
+		})
 	})
 	inList := map[uint64]bool{}
 	for _, item := range listed.Data {

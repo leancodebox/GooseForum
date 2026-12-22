@@ -17,7 +17,6 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/contentmoderationservice"
 	"github.com/leancodebox/GooseForum/app/service/eventhandlers"
 	"github.com/leancodebox/GooseForum/app/service/fileusageservice"
-	"github.com/leancodebox/GooseForum/app/service/mentionservice"
 	"github.com/leancodebox/GooseForum/app/service/optlogger"
 	"github.com/leancodebox/GooseForum/app/service/postservice"
 	"github.com/leancodebox/GooseForum/app/service/sensitivewordservice"
@@ -262,8 +261,7 @@ func reviewAdminPost(userID uint64, params ReviewContentReq) error {
 		eventhandlers.PublishVisiblePost(topic, post)
 	} else {
 		hotdataserve.ClearTopicListCache()
-		mentionservice.Notify(topic, post)
-		eventbus.Publish(context.Background(), &eventhandlers.PostUpdatedEvent{TopicID: topic.Id})
+		eventhandlers.PublishPostUpdate(topic, post)
 	}
 	logContentReview(userID, params, "post", topic.Id)
 	enqueueContentReview(false, post.Id, post.ModerationVersion, post.ModerationStatus)

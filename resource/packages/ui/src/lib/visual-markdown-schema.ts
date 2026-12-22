@@ -94,6 +94,20 @@ function taskChecked(attribute: string | null) {
 tokenizer.use(forumExtensions);
 tokenizer.use(mathExtension);
 tokenizer.use(taskListMarkdown);
+// Markdown's default softbreak becomes a space in ProseMirror. Preserve
+// line boundaries next to standalone URLs when opening an existing draft.
+tokenizer.core.ruler.after("inline", "onebox_lines", state => {
+  for (const token of state.tokens) {
+    if (token.type !== "inline" || token.level !== 1 || !token.children || !token.content.includes("://")) continue;
+    const lines = token.content.split("\n");
+    const standalone = (line: string) => /^https?:\/\/\S+$/.test(line.trim());
+    let line = 0;
+    for (const child of token.children) {
+      if (child.type === "softbreak" && (standalone(lines[line] ?? "") || standalone(lines[line + 1] ?? ""))) child.type = "hardbreak";
+      if (child.type === "softbreak" || child.type === "hardbreak") line++;
+    }
+  }
+});
 export const visualMarkdownParser = new MarkdownParser(
   visualMarkdownSchema,
   tokenizer,
@@ -168,6 +182,16 @@ function normalizeGalleries(node: ProseMirrorNode): ProseMirrorNode {
 export const visualMarkdownSerializer = new MarkdownSerializer(
   {
     ...defaultMarkdownSerializer.nodes,
+    hard_break(state, node, parent, index) {
+      const previous = index > 0 ? parent.child(index - 1) : null;
+      const next = parent.maybeChild(index + 1);
+      // A trailing Markdown backslash can become part of a bare URL.
+      if ([previous, next].some(child => child?.text && !child.marks.length && /^https?:\/\/\S+$/.test(child.text.trim()))) {
+        state.write("\n");
+        return;
+      }
+      defaultMarkdownSerializer.nodes.hard_break(state, node, parent, index);
+    },
     math_inline(state, node, parent, index) {
       const previous = index > 0 ? parent.child(index - 1) : null;
       const next = parent.maybeChild(index + 1);
