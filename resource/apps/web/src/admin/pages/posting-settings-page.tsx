@@ -1,4 +1,5 @@
 import { useAdminPageLoadError } from '../page-ready'
+import { OneboxSettings, validLimits } from "./onebox-settings";
 import { errorMessage } from "../error-message";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { GooseAdminApi, PostingSettings } from "@gooseforum/client";
@@ -94,6 +95,7 @@ export function PostingSettingsPage({
   text: Text;
 }) {
   const [form, setForm] = useState(defaults);
+  const [revision, setRevision] = useState(0);
   const [extension, setExtension] = useState("");
   const [loading, setLoading] = useState(true);
   const reportLoadError = useAdminPageLoadError(loading, toast.error)
@@ -173,6 +175,7 @@ export function PostingSettingsPage({
     setSaving(true);
     try {
       await api.settings.savePosting({ ...form, attachments: { ...attachmentDefaults, ...form.attachments, extensions } });
+      setRevision(v => v + 1);
       toast.success(text("saved"));
     } catch (r) {
       toast.error(errorMessage(r, text("saveFailed")));
@@ -185,7 +188,7 @@ export function PostingSettingsPage({
       <header className="flex justify-end">
         <Button
           size="sm"
-          disabled={loading || saving}
+          disabled={loading || saving || !validLimits(form.onebox?.limits)}
           onClick={() => void save()}
         >
           {saving ? (
@@ -295,6 +298,8 @@ export function PostingSettingsPage({
               <DomainList text={text} label={text("oneboxBlocked")}
                 domains={form.onebox?.blockedDomains ?? []} disabled={loading || saving}
                 onChange={blockedDomains => updateOnebox({ blockedDomains })} />
+              <OneboxSettings api={api} text={text} revision={revision} disabled={loading || saving}
+                limits={form.onebox?.limits} onChange={limits => updateOnebox({ limits })} />
             </FieldGroup>
           </FieldSet>
         </div>

@@ -78,6 +78,7 @@ export function createAdminApi(http: GooseHttpClient): GooseAdminApi {
       security: () => http.request('/api/admin/security-settings'),
       saveSecurity: (settings) => post(http, '/api/admin/save-security-settings', { settings }),
       posting: () => http.request('/api/admin/posting-settings'),
+      oneboxStatus: () => http.request('/api/admin/onebox-status'),
       agent: () => http.request('/api/admin/agent-settings'),
       saveAgent: (settings) => post(http, '/api/admin/save-agent-settings', { settings }),
       savePosting: (settings) => post(http, '/api/admin/save-posting-settings', { settings }),

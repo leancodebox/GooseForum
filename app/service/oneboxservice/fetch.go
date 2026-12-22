@@ -16,6 +16,7 @@ import (
 	"unicode"
 
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
+	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 	"golang.org/x/net/html/charset"
@@ -132,7 +133,7 @@ func dialValidated(ctx context.Context, network, port string, ips []netip.Addr, 
 }
 
 var client = &http.Client{
-	Transport: &http.Transport{DialTLSContext: dialPublicTLS, MaxResponseHeaderBytes: 32 << 10, DisableKeepAlives: true},
+	Transport: &budgetTransport{base: &http.Transport{DialTLSContext: dialPublicTLS, MaxResponseHeaderBytes: 32 << 10, DisableKeepAlives: true}},
 	CheckRedirect: func(req *http.Request, via []*http.Request) error {
 		if len(via) > 3 || settings().target(req.URL.String()) == nil {
 			return errRedirect
@@ -140,7 +141,12 @@ var client = &http.Client{
 		req.Header.Del("Referer")
 		return nil
 	},
-	Timeout: 8 * time.Second,
+}
+
+func request(req *http.Request) (*http.Response, error) {
+	c := *client
+	c.Timeout = time.Duration(hotdataserve.GetOneboxLimits().RequestSeconds) * time.Second
+	return c.Do(req)
 }
 
 var errRedirect = errors.New("onebox redirect rejected")
@@ -155,10 +161,12 @@ func fetch(ctx context.Context, u *url.URL) (pageMetadata, string) {
 		return pageMetadata{}, "oneboxUnavailable"
 	}
 	req.Header.Set("User-Agent", "GooseForum-Onebox/1.0")
-	res, err := client.Do(req)
+	res, err := request(req)
 	if err != nil {
 		slog.Debug("onebox request failed", "host", u.Hostname(), "cause", requestFailure(err))
 		switch {
+		case errors.Is(err, errBusy):
+			return pageMetadata{}, "oneboxBusy"
 		case errors.Is(err, context.DeadlineExceeded):
 			return pageMetadata{}, "oneboxTimeout"
 		case errors.Is(err, errRedirect), errors.Is(err, errNonPublic):

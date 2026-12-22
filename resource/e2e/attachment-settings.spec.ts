@@ -9,6 +9,16 @@ test('attachment types use separate inputs and persist after reload', async ({ p
     layout: { site: { name: 'GooseForum', description: '', logo: '', favicon: '', brandType: 'default', brandText: '', brandImage: '' }, viewer: { id: 1, username: 'admin', email: '', avatarUrl: '', isAuthenticated: true, canAccessAdmin: true, isModerator: false, requiresEmailVerification: false, adminPermissions: [0] }, header: [], sidebar: { activeKey: 'topics', categories: [] }, footer: { links: [], primary: [] }, unread: { notifications: false, messages: false }, theme: { enabled: false, current: 'gf-light', themeColor: '#fbfdff' } },
   } }))
   let settings: Record<string, unknown> = {}
+  let statusRequests = 0
+  await page.route('**/api/admin/onebox-status', route => {
+    statusRequests++
+    const now = Date.now()
+    return route.fulfill({ json: { code: 0, result: {
+      now, requests: 17, limit: 42,
+      local: { lookups: 5, hits: 4, fetches: 2, successes: 1, limited: 3 },
+      cooldowns: [{ host: 'example.org', code: 429, until: now + 90000 }],
+    } } })
+  })
   await page.route('**/api/admin/posting-settings', route => route.fulfill({ json: { code: 0, result: settings } }))
   await page.route('**/api/admin/save-posting-settings', route => {
     settings = route.request().postDataJSON().settings
@@ -66,6 +76,28 @@ test('attachment types use separate inputs and persist after reload', async ({ p
   await expect(domains.getByRole('textbox').last()).toHaveValue('github.com')
   await expect(section.getByRole('textbox', { name: 'Allowed file types 1', exact: true })).toHaveValue('.pdf')
   await expect(section.getByRole('textbox')).toHaveCount(3)
+  const policy = page.getByText('Fetch policy', { exact: true })
+  const budget = page.getByRole('spinbutton', { name: 'Total requests / min', exact: true })
+  await policy.click()
+  await expect(budget).toHaveValue('60')
+  await budget.fill('301')
+  await expect(save).toBeDisabled()
+  await budget.fill('42')
+  await save.click()
+  await expect.poll(() => settings.onebox).toMatchObject({ limits: { globalPerMinute: 42 } })
+  await page.reload()
+  await policy.click()
+  await expect(budget).toHaveValue('42')
+  expect(statusRequests).toBe(0)
+  await page.getByText('Runtime status', { exact: true }).click()
+  await expect(page.getByText('17 / 42')).toBeVisible()
+  await expect(page.getByText('80% (4/5)')).toBeVisible()
+  await expect(page.getByText('example.org')).toBeVisible()
+  await expect(page.getByText('HTTP 429')).toBeVisible()
+  await page.getByRole('button', { name: 'Refresh status' }).click()
+  await expect.poll(() => statusRequests).toBe(2)
+  await page.getByRole('button', { name: 'Restore policy defaults' }).click()
+  await expect(budget).toHaveValue('60')
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
   await page.screenshot({ path: `/tmp/gooseforum-attachment-settings-${info.project.name}.png`, fullPage: true })
   expect(errors).toEqual([])

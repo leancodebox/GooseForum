@@ -12,6 +12,7 @@ import (
 
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 	"github.com/leancodebox/GooseForum/app/bundles/outbound"
+	"github.com/leancodebox/GooseForum/app/http/controllers/markdown2html"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
@@ -103,12 +104,14 @@ func public(topic *topics.Entity) bool {
 func approved(status string) bool { return status == "" || status == "none" || status == "approved" }
 
 type candidate struct {
-	address *url.URL
-	key     string
-	anchor  *html.Node
-	topicID uint64
-	failure string
-	inline  bool
+	address   *url.URL
+	key       string
+	anchor    *html.Node
+	topicID   uint64
+	failure   string
+	inline    bool
+	canInline bool
+	limit     int
 }
 
 func (p policy) localTopic(raw string) (*url.URL, uint64) {
@@ -198,7 +201,8 @@ func (p policy) parseBody(body string, rejected func(*html.Node, string)) ([]*ht
 				continue
 			}
 			seen[key] = true
-			links = append(links, candidate{address: u, key: key, anchor: a, topicID: topicID, inline: inline})
+			canInline := (p.InlineTitles == nil || *p.InlineTitles) && u.Path != "" && u.Path != "/"
+			links = append(links, candidate{address: u, key: key, anchor: a, topicID: topicID, inline: inline, canInline: canInline, limit: p.limit()})
 			if len(links) == p.limit() {
 				return nodes, links
 			}
@@ -313,8 +317,48 @@ func (p policy) expand(body string, previews []posts.LinkPreview) string {
 	return render(body, nodes, links, previews, nil, false)
 }
 
-// Preview only reads the short-lived editor cache. It never saves a file or post.
-func Preview(ctx context.Context, userID uint64, body string, cardsOnly bool, lang string) string {
+// EditorCards never fetches. The publish page has already loaded both records.
+func EditorCards(topic *topics.Entity, post *posts.Entity, reader uint64) string {
+	if !strings.Contains(post.RenderedHTML, marker) || post.ProcessStatus != 0 || !approved(post.ModerationStatus) || !public(topic) {
+		return ""
+	}
+	p := settings()
+	if !p.Enabled {
+		return ""
+	}
+	_, links := p.parse(post.RenderedHTML)
+	return render("", nil, links, post.LinkPreviews, localRows(reader, links), true)
+}
+
+// Never accept titles, HTML or cover paths from an editing client.
+func (p policy) editBase(userID, postID uint64) (map[string]posts.LinkPreview, bool) {
+	post := posts.Get(postID)
+	if post.Id == 0 || post.UserId != userID || post.ProcessStatus != 0 {
+		return nil, false
+	}
+	topic := topics.Get(post.TopicId)
+	reader, err := accesscontrol.Resolve(userID)
+	if topic.Id == 0 || err != nil || !reader.CanReadCategory(topic.MainCategoryId) {
+		return nil, false
+	}
+	base := make(map[string]posts.LinkPreview)
+	// Historical links without a snapshot are not a request to backfill one.
+	original := markdown2html.PostMarkdownToHTMLVersion(post.Content, post.SourceVersion)
+	_, links := p.parse(original)
+	visible := approved(post.ModerationStatus) && public(&topic)
+	for _, link := range links {
+		if link.topicID == 0 {
+			var row posts.LinkPreview
+			if visible {
+				row = find(post.LinkPreviews, link.key)
+			}
+			base[link.key] = row
+		}
+	}
+	return base, true
+}
+
+func Preview(ctx context.Context, userID uint64, body string, cardsOnly bool, lang string, editPostID uint64) string {
 	fallback := body
 	if cardsOnly {
 		fallback = ""
@@ -341,6 +385,14 @@ func Preview(ctx context.Context, userID uint64, body string, cardsOnly bool, la
 		}
 		notices = append(notices, candidate{anchor: a, address: u, failure: i18n.T(lang, reason)})
 	})
+	var base map[string]posts.LinkPreview
+	if editPostID != 0 && len(links) > 0 {
+		var ok bool
+		base, ok = p.editBase(userID, editPostID)
+		if !ok {
+			return fallback
+		}
+	}
 	var rows []posts.LinkPreview
 	for i, link := range links {
 		// An in-flight capture may be shared with publication. Stop before
@@ -349,6 +401,12 @@ func Preview(ctx context.Context, userID uint64, body string, cardsOnly bool, la
 			return fallback
 		}
 		if link.topicID != 0 {
+			continue
+		}
+		if row, exists := base[link.key]; exists && (!row.InlineOnly || link.inline) {
+			if row.Title != "" {
+				rows = append(rows, row)
+			}
 			continue
 		}
 		draft := capture(userID, link)
@@ -416,6 +474,7 @@ func render(body string, nodes []*html.Node, links []candidate, previews, local 
 		}
 		changed = true
 		a := link.anchor
+		source := a.FirstChild.Data
 		if cardsOnly {
 			wrap := &html.Node{Type: html.ElementNode, Data: "p", Attr: []html.Attribute{
 				{Key: "data-onebox", Val: "1"}, {Key: "data-onebox-source", Val: a.FirstChild.Data},
@@ -447,6 +506,13 @@ func render(body string, nodes []*html.Node, links []candidate, previews, local 
 			}
 		}
 		a.Attr = append(a.Attr, html.Attribute{Key: "class", Val: class})
+		a.Attr = append(a.Attr, html.Attribute{Key: "data-onebox-limit", Val: strconv.Itoa(link.limit)})
+		if !link.inline && link.canInline {
+			a.Attr = append(a.Attr, html.Attribute{Key: "data-onebox-inline", Val: "1"})
+		}
+		if !cardsOnly {
+			a.Attr = append(a.Attr, html.Attribute{Key: "data-onebox-source", Val: source})
+		}
 		a.RemoveChild(a.FirstChild)
 		if link.inline {
 			a.AppendChild(&html.Node{Type: html.TextNode, Data: row.Title})

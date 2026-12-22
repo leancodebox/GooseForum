@@ -11,7 +11,7 @@ import {
 import { Button } from "@gooseforum/ui/components/button";
 import { Spinner } from "@gooseforum/ui/components/spinner";
 import { cn } from "@gooseforum/ui/lib/utils";
-import { MarkdownComposer } from "../editor/markdown-composer";
+import { MarkdownComposer, type OneboxEditBase } from "../editor/markdown-composer";
 
 function ComposerSurface({ present, className, children }: {
   present: boolean;
@@ -77,6 +77,7 @@ export function TopicComposer({
   expanded,
   content,
   sourceVersion,
+  editBase,
   editing,
   target,
   viewer,
@@ -98,6 +99,7 @@ export function TopicComposer({
   expanded: boolean;
   content: string;
   sourceVersion?: 0 | 1;
+  editBase?: OneboxEditBase;
   editing: boolean;
   target?: PostPayload;
   viewer: ViewerPayload;
@@ -228,6 +230,7 @@ export function TopicComposer({
           ) : null}
           <div className="min-h-0 flex-1">
             <MarkdownComposer
+              editBase={editBase}
               value={content}
               mentionSuggestions={mentionSuggestions}
               sourceVersion={sourceVersion}

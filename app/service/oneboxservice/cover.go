@@ -14,9 +14,7 @@ import (
 	_ "golang.org/x/image/webp"
 )
 
-// Only a small, re-encoded raster can leave the fetcher. Never send the
-// origin image URL to the browser or store externally supplied image bytes.
-func thumbnail(ctx context.Context, page *url.URL, raw string) []byte {
+func coverTarget(page *url.URL, raw string) *url.URL {
 	if raw == "" || len(raw) > 2048 {
 		return nil
 	}
@@ -24,7 +22,13 @@ func thumbnail(ctx context.Context, page *url.URL, raw string) []byte {
 	if err != nil {
 		return nil
 	}
-	target := settings().target(ref.String())
+	return settings().target(ref.String())
+}
+
+// Only a small, re-encoded raster can leave the fetcher. Never send the
+// origin image URL to the browser or store externally supplied image bytes.
+func thumbnail(ctx context.Context, page *url.URL, raw string) []byte {
+	target := coverTarget(page, raw)
 	if target == nil {
 		return nil
 	}
@@ -33,7 +37,7 @@ func thumbnail(ctx context.Context, page *url.URL, raw string) []byte {
 		return nil
 	}
 	req.Header.Set("User-Agent", "GooseForum-Onebox/1.0")
-	res, err := client.Do(req)
+	res, err := request(req)
 	if err != nil {
 		return nil
 	}

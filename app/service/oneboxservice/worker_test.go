@@ -11,6 +11,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/leancodebox/GooseForum/app/bundles/connect/db4fileconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
@@ -23,6 +24,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
+	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/accesscontrol"
 	"github.com/leancodebox/GooseForum/app/service/datamigration"
@@ -47,6 +49,10 @@ func (s *fakeSite) RoundTrip(req *http.Request) (*http.Response, error) {
 }
 
 func TestPublicWorker(t *testing.T) {
+	resetBudget(t)
+	if err := thumbnails.Clear(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 	if err := drafts.Clear(t.Context()); err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +112,15 @@ func TestPublicWorker(t *testing.T) {
 	if err := db.Model(&topic).Update("status", 1).Error; err != nil {
 		t.Fatal(err)
 	}
-	post := posts.Entity{TopicId: topic.Id, UserId: 1, PostNo: 1, Content: "https://go.dev/worker"}
+	if err := db.AutoMigrate(&users.EntityComplete{}); err != nil {
+		t.Fatal(err)
+	}
+	author := users.EntityComplete{Username: "onebox-editor"}
+	if err := db.Create(&author).Error; err != nil {
+		t.Fatal(err)
+	}
+	defer db.Unscoped().Delete(&author)
+	post := posts.Entity{TopicId: topic.Id, UserId: author.Id, PostNo: 1, Content: "https://go.dev/worker"}
 	post.RenderedHTML = markdown2html.PostMarkdownToHTML(post.Content)
 	if err := db.Create(&post).Error; err != nil {
 		t.Fatal(err)
@@ -118,7 +132,7 @@ func TestPublicWorker(t *testing.T) {
 	}
 	old := client.Transport
 	site := &fakeSite{}
-	client.Transport = site
+	client.Transport = &budgetTransport{base: site}
 	defer func() { client.Transport = old }()
 	task := job{post.Id, post.ModerationVersion}
 	stale := job{post.Id, post.ModerationVersion + 1}
@@ -135,10 +149,14 @@ func TestPublicWorker(t *testing.T) {
 	}
 	var wg sync.WaitGroup
 	for _, only := range []bool{true, false} {
-		draft := Preview(t.Context(), post.UserId, post.RenderedHTML, only, "en")
+		draft := Preview(t.Context(), post.UserId, post.RenderedHTML, only, "en", 0)
 		if !strings.Contains(draft, "data:image/jpeg;base64,") || fileCount() != initial || len(posts.Get(post.Id).LinkPreviews) != 0 {
 			t.Fatal("draft cover missing or persisted early")
 		}
+	}
+	second := Preview(t.Context(), post.UserId+1, post.RenderedHTML, true, "en", 0)
+	if !strings.Contains(second, "Go guide") || site.hits.Load() != 1 || site.images.Load() != 1 {
+		t.Fatal("second author did not reuse public metadata and local thumbnail")
 	}
 	for range 4 {
 		wg.Go(task.run)
@@ -155,6 +173,21 @@ func TestPublicWorker(t *testing.T) {
 	defer files.Where("name = ?", "onebox/"+strings.Split(post.LinkPreviews[0].Cover, "onebox/")[1]).Delete(&filedata.Entity{})
 	if !strings.Contains(body, "Go guide") {
 		t.Fatalf("missing snapshot %+v: %s", post.LinkPreviews, body)
+	}
+	if err := drafts.Clear(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if html := EditorCards(&topic, &post, post.UserId); !strings.Contains(html, post.LinkPreviews[0].Cover) {
+		t.Fatalf("missing edit seed: %s", html)
+	}
+	for _, only := range []bool{true, false} {
+		html := Preview(t.Context(), post.UserId, post.RenderedHTML, only, "en", post.Id)
+		if !strings.Contains(html, post.LinkPreviews[0].Cover) || site.hits.Load() != 1 || site.images.Load() != 1 {
+			t.Fatalf("cold edit did not use stored cover: %s", html)
+		}
+	}
+	if html := Preview(t.Context(), post.UserId+1, post.RenderedHTML, true, "en", post.Id); html != "" || site.hits.Load() != 1 {
+		t.Fatalf("non-owner accessed edit preview: %s", html)
 	}
 	topic.MainCategoryId = 99999999
 	if Renderer(&topic, nil, 0)(&post) != post.RenderedHTML {
@@ -178,7 +211,15 @@ func TestPublicWorker(t *testing.T) {
 	if site.hits.Load() != 1 {
 		t.Fatal("refetched unchanged link")
 	}
+	mixed := markdown2html.PostMarkdownToHTML("https://go.dev/worker\n\nhttps://go.dev/second")
+	if html := Preview(t.Context(), post.UserId, mixed, true, "en", post.Id); strings.Count(html, "Go guide") != 2 || site.hits.Load() != 2 {
+		t.Fatalf("expected exactly one new fetch: %s", html)
+	}
 	edit("https://go.dev/worker\n\nhttps://go.dev/second")
+	Preview(t.Context(), post.UserId, mixed, true, "en", post.Id)
+	if site.hits.Load() != 2 {
+		t.Fatal("backfilled an old URL without a snapshot")
+	}
 	before := posts.Get(post.Id)
 	task.run()
 	post = posts.Get(post.Id)
@@ -194,8 +235,8 @@ func TestPublicWorker(t *testing.T) {
 	edit("https://go.dev/promote")
 	task.run()
 	post = posts.Get(post.Id)
-	if len(post.LinkPreviews) != 1 || post.LinkPreviews[0].InlineOnly || post.LinkPreviews[0].Cover == "" || site.images.Load() != 2 {
-		t.Fatal("converting an inline link to a card did not fetch its cover")
+	if len(post.LinkPreviews) != 1 || post.LinkPreviews[0].InlineOnly || post.LinkPreviews[0].Cover == "" || site.images.Load() != 1 || site.hits.Load() != 3 {
+		t.Fatal("converting an inline link to a card should reuse metadata and the cached thumbnail")
 	}
 	defer files.Where("name = ?", "onebox/"+strings.Split(post.LinkPreviews[0].Cover, "onebox/")[1]).Delete(&filedata.Entity{})
 	previous := post
@@ -207,5 +248,37 @@ func TestPublicWorker(t *testing.T) {
 	db.Model(&posts.Entity{}).Where("id = ? AND link_previews IS NULL", post.Id).Count(&count)
 	if count != 1 {
 		t.Fatal("old snapshots survived removal or stale write")
+	}
+
+	resetBudget(t)
+	limits := pageConfig.DefaultOneboxLimits()
+	limits.AuthorPerMinute, limits.HostPerMinute, limits.GlobalPerMinute, limits.Concurrency = 1, 1, 2, 1
+	cfg.Onebox.Limits = &limits
+	if err := pageConfig.SavePostingConfig(cfg, nil); err != nil {
+		t.Fatal(err)
+	}
+	hotdataserve.ClearPostingSettingsConfigCache()
+	now := time.Now()
+	ctx := t.Context()
+	if !allow(ctx, 42, now) || allow(ctx, 42, now) || !take(ctx, "a.test", now) || take(ctx, "a.test", now) ||
+		!take(ctx, "b.test", now) || take(ctx, "c.test", now) {
+		t.Fatal("saved quotas did not take effect")
+	}
+	_, fresh := settings().parse(markdown2html.PostMarkdownToHTML("https://go.dev/busy"))
+	if len(fresh) != 1 || capture(43, fresh[0]).failure != "oneboxBusy" {
+		t.Fatal("exhausted global budget did not block a new link")
+	}
+	resetBudget(t)
+	if capture(44, fresh[0]).row.Title != "Go guide" {
+		t.Fatal("local rate limit was cached as a remote failure")
+	}
+	release, err := acquireSlot(ctx, "a.test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	if next, err := acquireSlot(ctx, "b.test"); err == nil {
+		next()
+		t.Fatal("concurrency limit ignored")
 	}
 }

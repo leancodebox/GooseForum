@@ -323,6 +323,7 @@ export function PublishPageView({ page, layout }: { page: PublishPageProps; layo
             <Field data-invalid={validation && !content.trim()}>
               <FieldLabel>{t("fields.body")}</FieldLabel>
               <MarkdownComposer attachmentEditor={{ files: attachments, onChange: setAttachments, onBusy: setAttachmentBusy, disabled: submitting }}
+                editBase={page.isEditing ? page.topic : undefined}
                 value={content}
                 sourceVersion={sourceVersion}
                 onChange={(value) => {

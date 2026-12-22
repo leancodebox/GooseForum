@@ -1098,6 +1098,7 @@ export function TopicPageView({
       ) : null}
       <Suspense fallback={null}>
         <TopicComposer
+          editBase={editingId ? { postId: editingId, content: composerBase.content, oneboxHtml: posts.find(post => post.id === editingId)?.renderedContent } : undefined}
           open={composerOpen}
           minimized={composerMinimized}
           expanded={composerExpanded}

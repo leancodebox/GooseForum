@@ -2,18 +2,22 @@ package oneboxservice
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"hash/crc32"
 	"log/slog"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/localcache"
+	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 	"github.com/leancodebox/GooseForum/app/http/controllers/markdown2html"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
+	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/filestorage"
 	"github.com/leancodebox/GooseForum/app/service/sensitivewordservice"
 )
@@ -33,9 +37,17 @@ type draftPreview struct {
 	failure string
 }
 
-var failures = localcache.New[string]("onebox-failures", 512)
-var drafts = localcache.New[draftPreview]("onebox-drafts", 256)
-var slots = make(chan struct{}, 4)
+// Only reviewed public metadata is shared. Draft HTML and image bytes stay local.
+type cachedPage struct {
+	Title       string
+	Description string
+	CoverURL    string
+}
+
+var failures = sharedcache.New[string]("onebox-failures", 512)
+var drafts = sharedcache.New[cachedPage]("onebox-metadata", 256)
+var thumbnails = localcache.New[[]byte]("onebox-thumbnails", 256)
+var inFlight atomic.Int32
 var postLocks [128]sync.Mutex
 
 func Enqueue(post *posts.Entity) {
@@ -138,72 +150,123 @@ func discard(files []string) {
 	}
 }
 
-var quota struct {
-	sync.Mutex
-	minute  int64
-	authors map[uint64]int
+type previewError string
+
+func (e previewError) Error() string { return string(e) }
+
+func acquireSlot(ctx context.Context, host string) (func(), error) {
+	limit := int32(hotdataserve.GetOneboxLimits().Concurrency)
+	for {
+		n := inFlight.Load()
+		if n >= limit {
+			metrics.add(counts{Limited: 1})
+			return nil, errBusy
+		}
+		if inFlight.CompareAndSwap(n, n+1) {
+			break
+		}
+	}
+	lock := &hosts[crc32.ChecksumIEEE([]byte(host))%uint32(len(hosts))]
+	lock.Lock()
+	release := func() {
+		lock.Unlock()
+		inFlight.Add(-1)
+	}
+	if ctx.Err() != nil {
+		release()
+		return nil, ctx.Err()
+	}
+	return release, nil
 }
 
-func allow(author uint64) bool {
-	quota.Lock()
-	defer quota.Unlock()
-	now := time.Now().Unix() / 60
-	if quota.minute != now {
-		quota.minute = now
-		quota.authors = make(map[uint64]int)
+func loadPage(ctx context.Context, author uint64, link candidate) (cachedPage, error) {
+	if reason, ok, err := failures.Get(ctx, link.key); err != nil {
+		return cachedPage{}, err
+	} else if ok {
+		return cachedPage{}, previewError(reason)
 	}
-	if quota.authors[author] >= 6 {
-		return false
+	release, err := acquireSlot(ctx, link.address.Hostname())
+	if err != nil {
+		return cachedPage{}, err
 	}
-	quota.authors[author]++
-	return true
+	defer release()
+	if settings().target(link.address.String()) == nil {
+		return cachedPage{}, previewError("oneboxPolicy")
+	}
+	if !allow(ctx, author, time.Now()) {
+		metrics.add(counts{Limited: 1})
+		return cachedPage{}, errBusy
+	}
+	m, reason := fetch(ctx, link.address)
+	if reason == "oneboxBusy" {
+		return cachedPage{}, errBusy
+	}
+	result := counts{Fetches: 1}
+	if reason == "" {
+		result.Successes = 1
+	}
+	metrics.add(result)
+	if reason != "" {
+		limits := hotdataserve.GetOneboxLimits()
+		ttl := time.Duration(limits.FailureSeconds) * time.Second
+		if reason == "oneboxDenied" || reason == "oneboxUnavailable" {
+			ttl = time.Duration(limits.DeniedSeconds) * time.Second
+		}
+		_ = failures.Set(context.Background(), link.key, reason, ttl)
+		return cachedPage{}, previewError(reason)
+	}
+	title, desc := review(ctx, m.title, m.description)
+	if title == "" {
+		return cachedPage{}, previewError("oneboxUnavailable")
+	}
+	page := cachedPage{Title: title, Description: desc}
+	if cover := coverTarget(link.address, m.cover); cover != nil {
+		page.CoverURL = cover.String()
+	}
+	return page, nil
 }
 
-// An editor and its publication share one short-lived entry, never across users.
 func capture(author uint64, link candidate) draftPreview {
-	key := fmt.Sprintf("%d:%t:%t:%s", author, settings().AllowAll, link.inline, link.key)
-	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+	policy := settings()
+	limits := policy.EffectiveLimits()
+	previewTTL := time.Duration(limits.CacheMinutes) * time.Minute
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(limits.CaptureSeconds)*time.Second)
 	defer cancel()
-	if reason, ok, _ := failures.Get(ctx, key); ok {
-		return draftPreview{failure: reason}
+	if policy.target(link.address.String()) == nil {
+		return draftPreview{failure: "oneboxPolicy"}
 	}
-	result, err := drafts.GetOrLoad(ctx, key, 10*time.Minute, func(ctx context.Context) (draftPreview, error) {
-		select {
-		case slots <- struct{}{}:
-			defer func() { <-slots }()
-		default:
-			return draftPreview{}, fmt.Errorf("oneboxBusy")
-		}
-		lock := &hosts[crc32.ChecksumIEEE([]byte(link.address.Hostname()))%uint32(len(hosts))]
-		lock.Lock()
-		defer lock.Unlock()
-		if ctx.Err() != nil || settings().target(link.address.String()) == nil || !allow(author) {
-			return draftPreview{}, fmt.Errorf("oneboxBusy")
-		}
-		m, reason := fetch(ctx, link.address)
-		if reason != "" {
-			ttl := 30 * time.Second
-			if reason == "oneboxDenied" || reason == "oneboxUnavailable" {
-				ttl = 5 * time.Minute
-			}
-			_ = failures.Set(ctx, key, reason, ttl)
-			return draftPreview{}, fmt.Errorf("%s", reason)
-		}
-		title, desc := review(ctx, m.title, m.description)
-		if title == "" {
-			return draftPreview{}, fmt.Errorf("oneboxUnavailable")
-		}
-		draft := draftPreview{row: posts.LinkPreview{URLHash: link.key, Title: title, Description: desc}}
-		if !link.inline {
-			draft.cover = thumbnail(ctx, link.address, m.cover)
-		}
-		return draft, nil
+	key := fmt.Sprintf("%t:%s", policy.AllowAll, link.key)
+	loaded := false
+	page, err := drafts.GetOrLoad(ctx, key, previewTTL, func(ctx context.Context) (cachedPage, error) {
+		loaded = true
+		return loadPage(ctx, author, link)
 	})
+	lookup := counts{Lookups: 1}
+	if !loaded && err == nil {
+		lookup.Hits = 1
+	}
+	metrics.add(lookup)
 	if err != nil {
 		if ctx.Err() != nil {
 			return draftPreview{failure: "oneboxTimeout"}
 		}
-		return draftPreview{failure: err.Error()}
+		var reason previewError
+		if errors.As(err, &reason) {
+			return draftPreview{failure: string(reason)}
+		}
+		// Cache backend errors must not leak into the editor or bypass limits.
+		return draftPreview{failure: "oneboxBusy"}
+	}
+	result := draftPreview{row: posts.LinkPreview{URLHash: link.key, Title: page.Title, Description: page.Description}}
+	if !link.inline && page.CoverURL != "" && policy.target(page.CoverURL) != nil {
+		result.cover, _ = thumbnails.GetOrLoad(ctx, page.CoverURL, previewTTL, func(ctx context.Context) ([]byte, error) {
+			release, err := acquireSlot(ctx, link.address.Hostname())
+			if err != nil {
+				return nil, err
+			}
+			defer release()
+			return thumbnail(ctx, link.address, page.CoverURL), nil
+		})
 	}
 	return result
 }

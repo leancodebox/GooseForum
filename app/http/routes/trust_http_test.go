@@ -380,9 +380,25 @@ func TestTrustHTTPContract(t *testing.T) {
 			request(t, "POST", "/api/admin/save-posting-settings", adminToken, map[string]any{"settings": settings}, 200, "")
 		}
 		change(token, "close", "permission.denied")
+		const statusPath = "/api/admin/onebox-status"
+		request(t, "GET", statusPath, "", nil, 401, "auth.required")
+		request(t, "GET", statusPath, memberToken, nil, 403, "permission.denied")
+		limits := pageConfig.DefaultOneboxLimits()
+		settings["onebox"] = map[string]any{"limits": &limits}
+		limits.GlobalPerMinute = 301
+		request(t, "POST", "/api/admin/save-posting-settings", adminToken, map[string]any{"settings": settings}, 200, "common.request.invalidParams")
+		limits.GlobalPerMinute = 42
 		set(true)
+		status := request(t, "GET", statusPath, adminToken, nil, 200, "")
+		if status["result"].(map[string]any)["limit"] != float64(42) {
+			t.Fatalf("status missing active limit: %v", status)
+		}
+		delete(settings, "onebox")
 		delete(settings, "discussion")
 		request(t, "POST", "/api/admin/save-posting-settings", adminToken, map[string]any{"settings": settings}, 200, "")
+		if hotdataserve.GetOneboxLimits() != limits {
+			t.Fatal("legacy settings update reset Onebox limits")
+		}
 		change(memberToken, "close", "permission.denied")
 		change(token, "close", "")
 		change(token, "reopen", "")

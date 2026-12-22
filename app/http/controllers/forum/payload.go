@@ -658,6 +658,8 @@ type ModerationPageProps struct {
 }
 
 type PublishTopicPayload struct {
+	PostID        uint64             `json:"postId,omitempty"`
+	OneboxHTML    string             `json:"oneboxHtml,omitempty"`
 	Attachments   []attachments.Info `json:"attachments"`
 	Version       uint64             `json:"version"`
 	SourceVersion uint8              `json:"sourceVersion"`
@@ -2506,6 +2508,8 @@ func buildPublishPageProps(c *gin.Context, topicID uint64) (PublishPageProps, er
 		firstPost, _ = posts.GetByTopicPostNoAtOrAfter(topic.Id, 1)
 	}
 	props.Topic = PublishTopicPayload{
+		PostID:        firstPost.Id,
+		OneboxHTML:    oneboxservice.EditorCards(&topic, &firstPost, userID),
 		SourceVersion: firstPost.SourceVersion,
 		Attachments:   firstPost.Attachments, Version: topic.ModerationVersion,
 		Title:       topic.Title,

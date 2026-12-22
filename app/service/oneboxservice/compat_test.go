@@ -18,6 +18,7 @@ type previewTransport func(*http.Request) (*http.Response, error)
 func (f previewTransport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
 func TestProviderFallbacks(t *testing.T) {
+	resetBudget(t)
 	if err := dbconnect.Connect().AutoMigrate(&pageConfig.Entity{}); err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +71,7 @@ func TestProviderFallbacks(t *testing.T) {
 	_ = failures.Clear(t.Context())
 	_ = drafts.Clear(t.Context())
 	preview := func(path string) string {
-		return Preview(t.Context(), 8821, markdown2html.PostMarkdownToHTML("https://go.dev/"+path), true, "en")
+		return Preview(t.Context(), 8821, markdown2html.PostMarkdownToHTML("https://go.dev/"+path), true, "en", 0)
 	}
 	card := preview("a")
 	if !strings.Contains(card, "Twitter title") || !strings.Contains(card, "Test author") || strings.Contains(card, "<script") {
@@ -92,7 +93,7 @@ func TestProviderFallbacks(t *testing.T) {
 	if hits["/loop"] != 4 {
 		t.Fatal(hits)
 	}
-	Preview(ctx, 8821, markdown2html.PostMarkdownToHTML("https://go.dev/cancel\nhttps://go.dev/skipped"), true, "en")
+	Preview(ctx, 8821, markdown2html.PostMarkdownToHTML("https://go.dev/cancel\nhttps://go.dev/skipped"), true, "en", 0)
 	if hits["/cancel"] != 1 || hits["/skipped"] != 0 {
 		t.Fatal(hits)
 	}

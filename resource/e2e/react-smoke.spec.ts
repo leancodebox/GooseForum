@@ -2927,6 +2927,63 @@ test('keeps insertion positions around adjacent visual Markdown blocks', async (
   await expect(source).toHaveValue(`Before\n\n${diagram}\n\nBetween\n\n${formula}\n\nAfter diagram`)
 })
 
+test('Onebox opens a reply from its existing preview without a fetch', async ({ page }) => {
+  const url = 'https://go.dev/doc/gc-guide'
+  const payload = structuredClone(topicPage)
+  const stream = payload.props.postStream
+  stream.posts.push({ ...stream.posts[0], id: 62, postNo: 2, content: url,
+    renderedContent: `<p data-onebox="1"><a data-onebox-source="${url}" class="onebox" href="/outbound"><span class="onebox-title">Saved reply</span></a></p>` })
+  stream.afterPostNo = stream.total = stream.maxPostNo = payload.props.topic.maxPostNo = 2
+  await page.route('**/__goose_page/p/**', route => route.fulfill({ json: payload }))
+  await page.route('**/api/forum/posts/window**', route => route.fulfill({ json: { code: 0, result: stream } }))
+  let requests = 0
+  await page.route('**/api/markdown-preview', route => {
+    requests++
+    return route.fulfill({ json: { code: 0, result: '' } })
+  })
+  await page.goto('/p/test/60?lang=en&localEditPost=62')
+  await expect(page.locator('.ProseMirror .onebox-title')).toHaveText('Saved reply')
+  await page.waitForTimeout(750)
+  expect(requests).toBe(0)
+})
+
+test('Onebox reuses published cards on edit and only requests a new link once', async ({ page }) => {
+  const old = 'https://go.dev/doc/gc-guide'
+  const next = 'https://go.dev/doc/tutorial'
+  const card = (url: string, title: string) => `<p data-onebox-source="${url}"><a class="onebox" data-onebox-inline="1" href="/outbound"><span class="onebox-title">${title}</span></a></p>`
+  await page.route('**/__goose_page/publish*', route => route.fulfill({ json: {
+    ...publishPage, props: { ...publishPage.props, topicId: 55, isEditing: true,
+      topic: { ...publishPage.props.topic, postId: 13, title: 'Editing', content: old, oneboxHtml: card(old, 'Stored title') } },
+  } }))
+  const requests: unknown[] = []
+  await page.route('**/api/markdown-preview', route => {
+    requests.push(route.request().postDataJSON())
+    return route.fulfill({ json: { code: 0, result: card(old, 'Stored title') + card(next, 'Fresh title') } })
+  })
+  await page.goto('/publish?id=55&lang=en')
+  const visual = page.locator('.ProseMirror')
+  await expect(visual.locator('.onebox-title')).toHaveText('Stored title')
+  await visual.fill('See ' + old)
+  await expect(visual.locator('.onebox-inline')).toHaveText('Stored title')
+  await page.waitForTimeout(750)
+  expect(requests).toHaveLength(0)
+  const markdown = page.getByRole('radio', { name: 'Markdown', exact: true })
+  const editor = page.getByRole('radio', { name: 'Editor', exact: true })
+  const source = page.getByPlaceholder('Enter body text, Markdown supported; paste or drag images here')
+  await markdown.click()
+  await source.fill(old + '\n\n' + next)
+  await editor.click()
+  await expect(visual.locator('.onebox-title')).toHaveText(['Stored title', 'Fresh title'])
+  expect(requests).toEqual([expect.objectContaining({ editPostId: 13, cardsOnly: true })])
+  await visual.fill('Plain text')
+  await markdown.click()
+  await source.fill(next + '\n\n' + old)
+  await editor.click()
+  await expect(visual.locator('.onebox-title')).toHaveText(['Fresh title', 'Stored title'])
+  await page.waitForTimeout(750)
+  expect(requests).toHaveLength(1)
+})
+
 test('Onebox debounces draft links and keeps the cover out of the source', async ({ page }, info) => {
   let requests = 0
   let fullRequests = 0

@@ -793,6 +793,18 @@
       "fr": {"text":"Autoriser tous les domaines publics","sourceRevision":"7915166e5abe14331eb17d9b41cfd1fa6ea5d7e38d944e5a3ac2da0b381842cc","reviewed":true}
     }
   },
+  "oneboxAuthorPerMinute": {
+    "source": "每用户网页抓取数 / 分钟",
+    "context": "Onebox 外链预览后台抓取策略和运行状态",
+    "translations": {
+      "en": {"text":"Pages per user / min","sourceRevision":"f0ab7ecae800bb313ccc3b8803cd9003ab8c110fe1d637e98878e5d161fcf234","reviewed":true},
+      "ja": {"text":"ユーザー別のページ数 / 分","sourceRevision":"f0ab7ecae800bb313ccc3b8803cd9003ab8c110fe1d637e98878e5d161fcf234","reviewed":true},
+      "it": {"text":"Pagine per utente / min","sourceRevision":"f0ab7ecae800bb313ccc3b8803cd9003ab8c110fe1d637e98878e5d161fcf234","reviewed":true},
+      "ru": {"text":"Страниц на пользователя в минуту","sourceRevision":"f0ab7ecae800bb313ccc3b8803cd9003ab8c110fe1d637e98878e5d161fcf234","reviewed":true},
+      "ko": {"text":"사용자당 페이지 수 / 분","sourceRevision":"f0ab7ecae800bb313ccc3b8803cd9003ab8c110fe1d637e98878e5d161fcf234","reviewed":true},
+      "fr": {"text":"Pages par utilisateur / min","sourceRevision":"f0ab7ecae800bb313ccc3b8803cd9003ab8c110fe1d637e98878e5d161fcf234","reviewed":true}
+    }
+  },
   "oneboxBlocked": {
     "source": "禁止预览的域名",
     "context": "Onebox 链接预览后台设置",
@@ -803,6 +815,30 @@
       "ru": {"text":"Домены без предпросмотра","sourceRevision":"655df46b257542da3d9bb5c38adb91d3b9e706a3c0300750d179a9a6cd767ad0","reviewed":true},
       "ko": {"text":"미리보기 차단 도메인","sourceRevision":"655df46b257542da3d9bb5c38adb91d3b9e706a3c0300750d179a9a6cd767ad0","reviewed":true},
       "fr": {"text":"Domaines bloqués pour les aperçus","sourceRevision":"655df46b257542da3d9bb5c38adb91d3b9e706a3c0300750d179a9a6cd767ad0","reviewed":true}
+    }
+  },
+  "oneboxCacheMinutes": {
+    "source": "成功缓存（分钟）",
+    "context": "Onebox 外链预览后台抓取策略和运行状态",
+    "translations": {
+      "en": {"text":"Success cache (min)","sourceRevision":"4e6ea5731c0c2079d7695400d5e72ee3dc29b361c8ae948918a407aa2c225934","reviewed":true},
+      "ja": {"text":"成功時のキャッシュ（分）","sourceRevision":"4e6ea5731c0c2079d7695400d5e72ee3dc29b361c8ae948918a407aa2c225934","reviewed":true},
+      "it": {"text":"Cache risultati validi (min)","sourceRevision":"4e6ea5731c0c2079d7695400d5e72ee3dc29b361c8ae948918a407aa2c225934","reviewed":true},
+      "ru": {"text":"Кэш успешных загрузок (мин)","sourceRevision":"4e6ea5731c0c2079d7695400d5e72ee3dc29b361c8ae948918a407aa2c225934","reviewed":true},
+      "ko": {"text":"성공 캐시(분)","sourceRevision":"4e6ea5731c0c2079d7695400d5e72ee3dc29b361c8ae948918a407aa2c225934","reviewed":true},
+      "fr": {"text":"Cache des succès (min)","sourceRevision":"4e6ea5731c0c2079d7695400d5e72ee3dc29b361c8ae948918a407aa2c225934","reviewed":true}
+    }
+  },
+  "oneboxCaptureSeconds": {
+    "source": "单链接总超时（秒）",
+    "context": "Onebox 外链预览后台抓取策略和运行状态",
+    "translations": {
+      "en": {"text":"Total timeout per link (s)","sourceRevision":"5c31aba831722ff1814e65c99661e72aeb7b831247a14f2d661d3b246540b324","reviewed":true},
+      "ja": {"text":"リンクごとの総タイムアウト（秒）","sourceRevision":"5c31aba831722ff1814e65c99661e72aeb7b831247a14f2d661d3b246540b324","reviewed":true},
+      "it": {"text":"Timeout totale per link (s)","sourceRevision":"5c31aba831722ff1814e65c99661e72aeb7b831247a14f2d661d3b246540b324","reviewed":true},
+      "ru": {"text":"Общий тайм-аут ссылки (с)","sourceRevision":"5c31aba831722ff1814e65c99661e72aeb7b831247a14f2d661d3b246540b324","reviewed":true},
+      "ko": {"text":"링크당 총 시간 제한(초)","sourceRevision":"5c31aba831722ff1814e65c99661e72aeb7b831247a14f2d661d3b246540b324","reviewed":true},
+      "fr": {"text":"Délai total par lien (s)","sourceRevision":"5c31aba831722ff1814e65c99661e72aeb7b831247a14f2d661d3b246540b324","reviewed":true}
     }
   },
   "oneboxCards": {
@@ -817,6 +853,42 @@
       "fr": {"text":"Afficher une carte pour les liens seuls sur une ligne","sourceRevision":"8aa8855fd4e97151d2711e3665f403aa300a2d18bba56498de47dd844b40647f","reviewed":true}
     }
   },
+  "oneboxConcurrency": {
+    "source": "单实例并发上限",
+    "context": "Onebox 外链预览后台抓取策略和运行状态",
+    "translations": {
+      "en": {"text":"Concurrency per instance","sourceRevision":"6e1321e147dd0b7f8d6ec9d1c70d6293cf62906ec1624dc58c35bfaf34649eae","reviewed":true},
+      "ja": {"text":"インスタンス別の同時処理数","sourceRevision":"6e1321e147dd0b7f8d6ec9d1c70d6293cf62906ec1624dc58c35bfaf34649eae","reviewed":true},
+      "it": {"text":"Concorrenza per istanza","sourceRevision":"6e1321e147dd0b7f8d6ec9d1c70d6293cf62906ec1624dc58c35bfaf34649eae","reviewed":true},
+      "ru": {"text":"Параллельных загрузок на экземпляр","sourceRevision":"6e1321e147dd0b7f8d6ec9d1c70d6293cf62906ec1624dc58c35bfaf34649eae","reviewed":true},
+      "ko": {"text":"인스턴스당 동시 요청 수","sourceRevision":"6e1321e147dd0b7f8d6ec9d1c70d6293cf62906ec1624dc58c35bfaf34649eae","reviewed":true},
+      "fr": {"text":"Accès simultanés par instance","sourceRevision":"6e1321e147dd0b7f8d6ec9d1c70d6293cf62906ec1624dc58c35bfaf34649eae","reviewed":true}
+    }
+  },
+  "oneboxCooldownSeconds": {
+    "source": "主机最短冷却（秒）",
+    "context": "Onebox 外链预览后台抓取策略和运行状态",
+    "translations": {
+      "en": {"text":"Minimum host cooldown (s)","sourceRevision":"8e933e04ad55b487db06eebc9876d289ee810861e0fcac979a86d5adc94e6d8e","reviewed":true},
+      "ja": {"text":"ホストの最短待機時間（秒）","sourceRevision":"8e933e04ad55b487db06eebc9876d289ee810861e0fcac979a86d5adc94e6d8e","reviewed":true},
+      "it": {"text":"Pausa minima per host (s)","sourceRevision":"8e933e04ad55b487db06eebc9876d289ee810861e0fcac979a86d5adc94e6d8e","reviewed":true},
+      "ru": {"text":"Минимальная пауза для хоста (с)","sourceRevision":"8e933e04ad55b487db06eebc9876d289ee810861e0fcac979a86d5adc94e6d8e","reviewed":true},
+      "ko": {"text":"호스트 최소 대기 시간(초)","sourceRevision":"8e933e04ad55b487db06eebc9876d289ee810861e0fcac979a86d5adc94e6d8e","reviewed":true},
+      "fr": {"text":"Pause minimale par hôte (s)","sourceRevision":"8e933e04ad55b487db06eebc9876d289ee810861e0fcac979a86d5adc94e6d8e","reviewed":true}
+    }
+  },
+  "oneboxDeniedSeconds": {
+    "source": "拒绝或无内容缓存（秒）",
+    "context": "Onebox 外链预览后台抓取策略和运行状态",
+    "translations": {
+      "en": {"text":"Denied or unavailable cache (s)","sourceRevision":"34251f0af782773b4d33608bf666272ae4950794c0e0658410eb30b132cbba22","reviewed":true},
+      "ja": {"text":"拒否・取得不可時のキャッシュ（秒）","sourceRevision":"34251f0af782773b4d33608bf666272ae4950794c0e0658410eb30b132cbba22","reviewed":true},
+      "it": {"text":"Cache richieste negate o senza contenuto (s)","sourceRevision":"34251f0af782773b4d33608bf666272ae4950794c0e0658410eb30b132cbba22","reviewed":true},
+      "ru": {"text":"Кэш отказов и недоступности (с)","sourceRevision":"34251f0af782773b4d33608bf666272ae4950794c0e0658410eb30b132cbba22","reviewed":true},
+      "ko": {"text":"거부 또는 콘텐츠 없음 캐시(초)","sourceRevision":"34251f0af782773b4d33608bf666272ae4950794c0e0658410eb30b132cbba22","reviewed":true},
+      "fr": {"text":"Cache des refus et indisponibilités (s)","sourceRevision":"34251f0af782773b4d33608bf666272ae4950794c0e0658410eb30b132cbba22","reviewed":true}
+    }
+  },
   "oneboxDomains": {
     "source": "允许预览的域名（每行一个，留空不抓取）",
     "context": "外链预览的独立域名名单",
@@ -827,6 +899,78 @@
       "ru": {"text":"Разрешённые домены (по одному на строку; оставьте поле пустым, чтобы отключить загрузку)","sourceRevision":"49be2311e933cc8ee9799347574d1e81fec3d7bf5f52aae332e86879868f5586","reviewed":true},
       "ko": {"text":"미리보기 허용 도메인 (한 줄에 하나씩, 비워 두면 가져오지 않음)","sourceRevision":"49be2311e933cc8ee9799347574d1e81fec3d7bf5f52aae332e86879868f5586","reviewed":true},
       "fr": {"text":"Domaines autorisés pour les aperçus (un par ligne, laisser vide pour désactiver la récupération)","sourceRevision":"49be2311e933cc8ee9799347574d1e81fec3d7bf5f52aae332e86879868f5586","reviewed":true}
+    }
+  },
+  "oneboxFailureSeconds": {
+    "source": "网络失败缓存（秒）",
+    "context": "Onebox 外链预览后台抓取策略和运行状态",
+    "translations": {
+      "en": {"text":"Network failure cache (s)","sourceRevision":"acb8758c0a3cdb396a547068950259d92576b42230ce7d42e7fbaa43f6faf3e9","reviewed":true},
+      "ja": {"text":"通信失敗時のキャッシュ（秒）","sourceRevision":"acb8758c0a3cdb396a547068950259d92576b42230ce7d42e7fbaa43f6faf3e9","reviewed":true},
+      "it": {"text":"Cache errori di rete (s)","sourceRevision":"acb8758c0a3cdb396a547068950259d92576b42230ce7d42e7fbaa43f6faf3e9","reviewed":true},
+      "ru": {"text":"Кэш сетевых ошибок (с)","sourceRevision":"acb8758c0a3cdb396a547068950259d92576b42230ce7d42e7fbaa43f6faf3e9","reviewed":true},
+      "ko": {"text":"네트워크 오류 캐시(초)","sourceRevision":"acb8758c0a3cdb396a547068950259d92576b42230ce7d42e7fbaa43f6faf3e9","reviewed":true},
+      "fr": {"text":"Cache des erreurs réseau (s)","sourceRevision":"acb8758c0a3cdb396a547068950259d92576b42230ce7d42e7fbaa43f6faf3e9","reviewed":true}
+    }
+  },
+  "oneboxGlobalPerMinute": {
+    "source": "全部请求 / 分钟",
+    "context": "Onebox 外链预览后台抓取策略和运行状态",
+    "translations": {
+      "en": {"text":"Total requests / min","sourceRevision":"b527db77f786262d90b9ecbbd346bfd45c43b935a135d915bf868521550edd0b","reviewed":true},
+      "ja": {"text":"全リクエスト数 / 分","sourceRevision":"b527db77f786262d90b9ecbbd346bfd45c43b935a135d915bf868521550edd0b","reviewed":true},
+      "it": {"text":"Richieste totali / min","sourceRevision":"b527db77f786262d90b9ecbbd346bfd45c43b935a135d915bf868521550edd0b","reviewed":true},
+      "ru": {"text":"Всего запросов в минуту","sourceRevision":"b527db77f786262d90b9ecbbd346bfd45c43b935a135d915bf868521550edd0b","reviewed":true},
+      "ko": {"text":"전체 요청 수 / 분","sourceRevision":"b527db77f786262d90b9ecbbd346bfd45c43b935a135d915bf868521550edd0b","reviewed":true},
+      "fr": {"text":"Requêtes totales / min","sourceRevision":"b527db77f786262d90b9ecbbd346bfd45c43b935a135d915bf868521550edd0b","reviewed":true}
+    }
+  },
+  "oneboxHits": {
+    "source": "元数据缓存命中率",
+    "context": "Onebox 外链预览后台抓取策略和运行状态",
+    "translations": {
+      "en": {"text":"Metadata cache hit rate","sourceRevision":"6a3a8a479d6644f3ecca81ffeeeb8c7d7cb258358ea921dbcae5ac79d0043ca6","reviewed":true},
+      "ja": {"text":"メタデータのキャッシュヒット率","sourceRevision":"6a3a8a479d6644f3ecca81ffeeeb8c7d7cb258358ea921dbcae5ac79d0043ca6","reviewed":true},
+      "it": {"text":"Percentuale di riscontri nella cache dei metadati","sourceRevision":"6a3a8a479d6644f3ecca81ffeeeb8c7d7cb258358ea921dbcae5ac79d0043ca6","reviewed":true},
+      "ru": {"text":"Попадания в кэш метаданных","sourceRevision":"6a3a8a479d6644f3ecca81ffeeeb8c7d7cb258358ea921dbcae5ac79d0043ca6","reviewed":true},
+      "ko": {"text":"메타데이터 캐시 적중률","sourceRevision":"6a3a8a479d6644f3ecca81ffeeeb8c7d7cb258358ea921dbcae5ac79d0043ca6","reviewed":true},
+      "fr": {"text":"Taux de succès du cache des métadonnées","sourceRevision":"6a3a8a479d6644f3ecca81ffeeeb8c7d7cb258358ea921dbcae5ac79d0043ca6","reviewed":true}
+    }
+  },
+  "oneboxHostPerMinute": {
+    "source": "单主机请求 / 分钟",
+    "context": "Onebox 外链预览后台抓取策略和运行状态",
+    "translations": {
+      "en": {"text":"Requests per host / min","sourceRevision":"2d25b4025f0b5e959122da81cb35cb6285706f2fc2cedb3589e9e126b2bb4ee3","reviewed":true},
+      "ja": {"text":"ホスト別リクエスト数 / 分","sourceRevision":"2d25b4025f0b5e959122da81cb35cb6285706f2fc2cedb3589e9e126b2bb4ee3","reviewed":true},
+      "it": {"text":"Richieste per host / min","sourceRevision":"2d25b4025f0b5e959122da81cb35cb6285706f2fc2cedb3589e9e126b2bb4ee3","reviewed":true},
+      "ru": {"text":"Запросов на хост в минуту","sourceRevision":"2d25b4025f0b5e959122da81cb35cb6285706f2fc2cedb3589e9e126b2bb4ee3","reviewed":true},
+      "ko": {"text":"호스트당 요청 수 / 분","sourceRevision":"2d25b4025f0b5e959122da81cb35cb6285706f2fc2cedb3589e9e126b2bb4ee3","reviewed":true},
+      "fr": {"text":"Requêtes par hôte / min","sourceRevision":"2d25b4025f0b5e959122da81cb35cb6285706f2fc2cedb3589e9e126b2bb4ee3","reviewed":true}
+    }
+  },
+  "oneboxHostPerSecond": {
+    "source": "单主机请求 / 秒",
+    "context": "Onebox 外链预览后台抓取策略和运行状态",
+    "translations": {
+      "en": {"text":"Requests per host / sec","sourceRevision":"194a309fc8885aa38a1f64d1ee6162b21cb200bc97c93bb593f242fd02bb788a","reviewed":true},
+      "ja": {"text":"ホスト別リクエスト数 / 秒","sourceRevision":"194a309fc8885aa38a1f64d1ee6162b21cb200bc97c93bb593f242fd02bb788a","reviewed":true},
+      "it": {"text":"Richieste per host / sec","sourceRevision":"194a309fc8885aa38a1f64d1ee6162b21cb200bc97c93bb593f242fd02bb788a","reviewed":true},
+      "ru": {"text":"Запросов на хост в секунду","sourceRevision":"194a309fc8885aa38a1f64d1ee6162b21cb200bc97c93bb593f242fd02bb788a","reviewed":true},
+      "ko": {"text":"호스트당 요청 수 / 초","sourceRevision":"194a309fc8885aa38a1f64d1ee6162b21cb200bc97c93bb593f242fd02bb788a","reviewed":true},
+      "fr": {"text":"Requêtes par hôte / s","sourceRevision":"194a309fc8885aa38a1f64d1ee6162b21cb200bc97c93bb593f242fd02bb788a","reviewed":true}
+    }
+  },
+  "oneboxHosts": {
+    "source": "冷却中的主机",
+    "context": "Onebox 外链预览后台抓取策略和运行状态",
+    "translations": {
+      "en": {"text":"Hosts cooling down","sourceRevision":"dbfb18a00768de263d3391b65bd9c3a70a1f6cd42a0a313eca553917e90549c6","reviewed":true},
+      "ja": {"text":"待機中のホスト","sourceRevision":"dbfb18a00768de263d3391b65bd9c3a70a1f6cd42a0a313eca553917e90549c6","reviewed":true},
+      "it": {"text":"Host in pausa","sourceRevision":"dbfb18a00768de263d3391b65bd9c3a70a1f6cd42a0a313eca553917e90549c6","reviewed":true},
+      "ru": {"text":"Хосты на паузе","sourceRevision":"dbfb18a00768de263d3391b65bd9c3a70a1f6cd42a0a313eca553917e90549c6","reviewed":true},
+      "ko": {"text":"대기 중인 호스트","sourceRevision":"dbfb18a00768de263d3391b65bd9c3a70a1f6cd42a0a313eca553917e90549c6","reviewed":true},
+      "fr": {"text":"Hôtes en pause","sourceRevision":"dbfb18a00768de263d3391b65bd9c3a70a1f6cd42a0a313eca553917e90549c6","reviewed":true}
     }
   },
   "oneboxInlineTitles": {
@@ -841,6 +985,30 @@
       "fr": {"text":"Afficher le titre des pages pour les liens dans le texte","sourceRevision":"d4defcfd5b117bad874922b949e7be1549cd1d44a4b8427ac54d38d31175f4b0","reviewed":true}
     }
   },
+  "oneboxLimited": {
+    "source": "拦截次数",
+    "context": "Onebox 外链预览后台抓取策略和运行状态",
+    "translations": {
+      "en": {"text":"Requests blocked","sourceRevision":"e4e9e7b4af456847a7ad9f9c9989ddec3a3471c997bb6ca8778a6de82b5fbdb2","reviewed":true},
+      "ja": {"text":"ブロック数","sourceRevision":"e4e9e7b4af456847a7ad9f9c9989ddec3a3471c997bb6ca8778a6de82b5fbdb2","reviewed":true},
+      "it": {"text":"Richieste bloccate","sourceRevision":"e4e9e7b4af456847a7ad9f9c9989ddec3a3471c997bb6ca8778a6de82b5fbdb2","reviewed":true},
+      "ru": {"text":"Заблокировано запросов","sourceRevision":"e4e9e7b4af456847a7ad9f9c9989ddec3a3471c997bb6ca8778a6de82b5fbdb2","reviewed":true},
+      "ko": {"text":"차단 횟수","sourceRevision":"e4e9e7b4af456847a7ad9f9c9989ddec3a3471c997bb6ca8778a6de82b5fbdb2","reviewed":true},
+      "fr": {"text":"Requêtes bloquées","sourceRevision":"e4e9e7b4af456847a7ad9f9c9989ddec3a3471c997bb6ca8778a6de82b5fbdb2","reviewed":true}
+    }
+  },
+  "oneboxLocal": {
+    "source": "本实例 · 近 60 秒",
+    "context": "Onebox 外链预览后台抓取策略和运行状态",
+    "translations": {
+      "en": {"text":"This instance · Last 60 s","sourceRevision":"51d39a033d640add60c1c07b1228bdc4b1b22888012610b7d3d460a27622a22e","reviewed":true},
+      "ja": {"text":"このインスタンス · 直近60秒","sourceRevision":"51d39a033d640add60c1c07b1228bdc4b1b22888012610b7d3d460a27622a22e","reviewed":true},
+      "it": {"text":"Questa istanza · Ultimi 60 s","sourceRevision":"51d39a033d640add60c1c07b1228bdc4b1b22888012610b7d3d460a27622a22e","reviewed":true},
+      "ru": {"text":"Этот экземпляр · Последние 60 с","sourceRevision":"51d39a033d640add60c1c07b1228bdc4b1b22888012610b7d3d460a27622a22e","reviewed":true},
+      "ko": {"text":"현재 인스턴스 · 최근 60초","sourceRevision":"51d39a033d640add60c1c07b1228bdc4b1b22888012610b7d3d460a27622a22e","reviewed":true},
+      "fr": {"text":"Cette instance · 60 dernières secondes","sourceRevision":"51d39a033d640add60c1c07b1228bdc4b1b22888012610b7d3d460a27622a22e","reviewed":true}
+    }
+  },
   "oneboxMax": {
     "source": "每帖预览上限",
     "context": "Onebox 链接预览后台设置",
@@ -851,6 +1019,102 @@
       "ru": {"text":"Лимит предпросмотров на сообщение","sourceRevision":"8e69909d9a050feecff6632f2ca8b7bd25284f49599193e95ac90b30e3eb3d5f","reviewed":true},
       "ko": {"text":"게시글당 최대 미리보기 수","sourceRevision":"8e69909d9a050feecff6632f2ca8b7bd25284f49599193e95ac90b30e3eb3d5f","reviewed":true},
       "fr": {"text":"Nombre maximal d’aperçus par message","sourceRevision":"8e69909d9a050feecff6632f2ca8b7bd25284f49599193e95ac90b30e3eb3d5f","reviewed":true}
+    }
+  },
+  "oneboxNoHosts": {
+    "source": "暂无冷却中的主机",
+    "context": "Onebox 外链预览后台抓取策略和运行状态",
+    "translations": {
+      "en": {"text":"No hosts cooling down","sourceRevision":"61b922f520676818a6305497c6b0253326c7cb3e5fc148a8987d50f7f5b179f1","reviewed":true},
+      "ja": {"text":"待機中のホストはありません","sourceRevision":"61b922f520676818a6305497c6b0253326c7cb3e5fc148a8987d50f7f5b179f1","reviewed":true},
+      "it": {"text":"Nessun host in pausa","sourceRevision":"61b922f520676818a6305497c6b0253326c7cb3e5fc148a8987d50f7f5b179f1","reviewed":true},
+      "ru": {"text":"Нет хостов на паузе","sourceRevision":"61b922f520676818a6305497c6b0253326c7cb3e5fc148a8987d50f7f5b179f1","reviewed":true},
+      "ko": {"text":"대기 중인 호스트 없음","sourceRevision":"61b922f520676818a6305497c6b0253326c7cb3e5fc148a8987d50f7f5b179f1","reviewed":true},
+      "fr": {"text":"Aucun hôte en pause","sourceRevision":"61b922f520676818a6305497c6b0253326c7cb3e5fc148a8987d50f7f5b179f1","reviewed":true}
+    }
+  },
+  "oneboxPolicy": {
+    "source": "抓取策略",
+    "context": "Onebox 外链预览后台抓取策略和运行状态",
+    "translations": {
+      "en": {"text":"Fetch policy","sourceRevision":"f4de6a084dd82c1ffc85ef067580616d95b84ec7fd05634bdf0c092cd8803ea1","reviewed":true},
+      "ja": {"text":"取得ポリシー","sourceRevision":"f4de6a084dd82c1ffc85ef067580616d95b84ec7fd05634bdf0c092cd8803ea1","reviewed":true},
+      "it": {"text":"Regole di recupero","sourceRevision":"f4de6a084dd82c1ffc85ef067580616d95b84ec7fd05634bdf0c092cd8803ea1","reviewed":true},
+      "ru": {"text":"Правила загрузки","sourceRevision":"f4de6a084dd82c1ffc85ef067580616d95b84ec7fd05634bdf0c092cd8803ea1","reviewed":true},
+      "ko": {"text":"가져오기 정책","sourceRevision":"f4de6a084dd82c1ffc85ef067580616d95b84ec7fd05634bdf0c092cd8803ea1","reviewed":true},
+      "fr": {"text":"Règles de récupération","sourceRevision":"f4de6a084dd82c1ffc85ef067580616d95b84ec7fd05634bdf0c092cd8803ea1","reviewed":true}
+    }
+  },
+  "oneboxRefresh": {
+    "source": "刷新状态",
+    "context": "Onebox 外链预览后台抓取策略和运行状态",
+    "translations": {
+      "en": {"text":"Refresh status","sourceRevision":"946afcc7aed75a06cfd4ae0c490281abdb41cd28a327e8c4cb3d8c3c189c479d","reviewed":true},
+      "ja": {"text":"状態を更新","sourceRevision":"946afcc7aed75a06cfd4ae0c490281abdb41cd28a327e8c4cb3d8c3c189c479d","reviewed":true},
+      "it": {"text":"Aggiorna stato","sourceRevision":"946afcc7aed75a06cfd4ae0c490281abdb41cd28a327e8c4cb3d8c3c189c479d","reviewed":true},
+      "ru": {"text":"Обновить состояние","sourceRevision":"946afcc7aed75a06cfd4ae0c490281abdb41cd28a327e8c4cb3d8c3c189c479d","reviewed":true},
+      "ko": {"text":"상태 새로 고침","sourceRevision":"946afcc7aed75a06cfd4ae0c490281abdb41cd28a327e8c4cb3d8c3c189c479d","reviewed":true},
+      "fr": {"text":"Actualiser l’état","sourceRevision":"946afcc7aed75a06cfd4ae0c490281abdb41cd28a327e8c4cb3d8c3c189c479d","reviewed":true}
+    }
+  },
+  "oneboxRequestSeconds": {
+    "source": "HTTP 请求超时（秒）",
+    "context": "Onebox 外链预览后台抓取策略和运行状态",
+    "translations": {
+      "en": {"text":"HTTP timeout (s)","sourceRevision":"e4ca79cc24630cf9d11b085550df7a2c8acd86cf1c1a71b9553b43e56184df3c","reviewed":true},
+      "ja": {"text":"HTTP タイムアウト（秒）","sourceRevision":"e4ca79cc24630cf9d11b085550df7a2c8acd86cf1c1a71b9553b43e56184df3c","reviewed":true},
+      "it": {"text":"Timeout HTTP (s)","sourceRevision":"e4ca79cc24630cf9d11b085550df7a2c8acd86cf1c1a71b9553b43e56184df3c","reviewed":true},
+      "ru": {"text":"Тайм-аут HTTP (с)","sourceRevision":"e4ca79cc24630cf9d11b085550df7a2c8acd86cf1c1a71b9553b43e56184df3c","reviewed":true},
+      "ko": {"text":"HTTP 시간 제한(초)","sourceRevision":"e4ca79cc24630cf9d11b085550df7a2c8acd86cf1c1a71b9553b43e56184df3c","reviewed":true},
+      "fr": {"text":"Délai HTTP (s)","sourceRevision":"e4ca79cc24630cf9d11b085550df7a2c8acd86cf1c1a71b9553b43e56184df3c","reviewed":true}
+    }
+  },
+  "oneboxRequests": {
+    "source": "近 60 秒出站请求",
+    "context": "Onebox 外链预览后台抓取策略和运行状态",
+    "translations": {
+      "en": {"text":"Outbound requests in 60 s","sourceRevision":"ad979a5e390657cee5e6df5350143dd6ae11b45489a8efe4e32657c9754adbe9","reviewed":true},
+      "ja": {"text":"直近60秒の送信リクエスト","sourceRevision":"ad979a5e390657cee5e6df5350143dd6ae11b45489a8efe4e32657c9754adbe9","reviewed":true},
+      "it": {"text":"Richieste in uscita negli ultimi 60 s","sourceRevision":"ad979a5e390657cee5e6df5350143dd6ae11b45489a8efe4e32657c9754adbe9","reviewed":true},
+      "ru": {"text":"Исходящих запросов за 60 с","sourceRevision":"ad979a5e390657cee5e6df5350143dd6ae11b45489a8efe4e32657c9754adbe9","reviewed":true},
+      "ko": {"text":"최근 60초간 외부 요청","sourceRevision":"ad979a5e390657cee5e6df5350143dd6ae11b45489a8efe4e32657c9754adbe9","reviewed":true},
+      "fr": {"text":"Requêtes sortantes sur 60 s","sourceRevision":"ad979a5e390657cee5e6df5350143dd6ae11b45489a8efe4e32657c9754adbe9","reviewed":true}
+    }
+  },
+  "oneboxReset": {
+    "source": "恢复默认策略",
+    "context": "Onebox 外链预览后台抓取策略和运行状态",
+    "translations": {
+      "en": {"text":"Restore policy defaults","sourceRevision":"c5cd9263b9b2f0178d7e0371d2fc48c94990e1d0ee7df2de64350eff4d036b96","reviewed":true},
+      "ja": {"text":"ポリシーを既定値に戻す","sourceRevision":"c5cd9263b9b2f0178d7e0371d2fc48c94990e1d0ee7df2de64350eff4d036b96","reviewed":true},
+      "it": {"text":"Ripristina valori predefiniti","sourceRevision":"c5cd9263b9b2f0178d7e0371d2fc48c94990e1d0ee7df2de64350eff4d036b96","reviewed":true},
+      "ru": {"text":"Восстановить настройки по умолчанию","sourceRevision":"c5cd9263b9b2f0178d7e0371d2fc48c94990e1d0ee7df2de64350eff4d036b96","reviewed":true},
+      "ko": {"text":"기본 정책 복원","sourceRevision":"c5cd9263b9b2f0178d7e0371d2fc48c94990e1d0ee7df2de64350eff4d036b96","reviewed":true},
+      "fr": {"text":"Rétablir les valeurs par défaut","sourceRevision":"c5cd9263b9b2f0178d7e0371d2fc48c94990e1d0ee7df2de64350eff4d036b96","reviewed":true}
+    }
+  },
+  "oneboxStatus": {
+    "source": "运行状态",
+    "context": "Onebox 外链预览后台抓取策略和运行状态",
+    "translations": {
+      "en": {"text":"Runtime status","sourceRevision":"a5edefb2f53119fb6e479ad7fd05e83a18dfc9a5c1ef7f41189cf5e8fb03f21d","reviewed":true},
+      "ja": {"text":"稼働状況","sourceRevision":"a5edefb2f53119fb6e479ad7fd05e83a18dfc9a5c1ef7f41189cf5e8fb03f21d","reviewed":true},
+      "it": {"text":"Stato operativo","sourceRevision":"a5edefb2f53119fb6e479ad7fd05e83a18dfc9a5c1ef7f41189cf5e8fb03f21d","reviewed":true},
+      "ru": {"text":"Состояние сервиса","sourceRevision":"a5edefb2f53119fb6e479ad7fd05e83a18dfc9a5c1ef7f41189cf5e8fb03f21d","reviewed":true},
+      "ko": {"text":"실행 상태","sourceRevision":"a5edefb2f53119fb6e479ad7fd05e83a18dfc9a5c1ef7f41189cf5e8fb03f21d","reviewed":true},
+      "fr": {"text":"État du service","sourceRevision":"a5edefb2f53119fb6e479ad7fd05e83a18dfc9a5c1ef7f41189cf5e8fb03f21d","reviewed":true}
+    }
+  },
+  "oneboxSuccess": {
+    "source": "网页抓取成功率",
+    "context": "Onebox 外链预览后台抓取策略和运行状态",
+    "translations": {
+      "en": {"text":"Page fetch success rate","sourceRevision":"e09086c3402511e4b8bfd5f0fd19c0e95730a658264a141fba301a89b296d66c","reviewed":true},
+      "ja": {"text":"ページ取得成功率","sourceRevision":"e09086c3402511e4b8bfd5f0fd19c0e95730a658264a141fba301a89b296d66c","reviewed":true},
+      "it": {"text":"Percentuale di recuperi riusciti","sourceRevision":"e09086c3402511e4b8bfd5f0fd19c0e95730a658264a141fba301a89b296d66c","reviewed":true},
+      "ru": {"text":"Успешные загрузки страниц","sourceRevision":"e09086c3402511e4b8bfd5f0fd19c0e95730a658264a141fba301a89b296d66c","reviewed":true},
+      "ko": {"text":"페이지 가져오기 성공률","sourceRevision":"e09086c3402511e4b8bfd5f0fd19c0e95730a658264a141fba301a89b296d66c","reviewed":true},
+      "fr": {"text":"Taux de récupération des pages","sourceRevision":"e09086c3402511e4b8bfd5f0fd19c0e95730a658264a141fba301a89b296d66c","reviewed":true}
     }
   },
   "postCooldown": {

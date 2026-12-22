@@ -46,7 +46,7 @@ func TestOneboxModes(t *testing.T) {
 		}
 		rows := []posts.LinkPreview{{URLHash: links[0].key, Title: "Card"}, {URLHash: links[2].key, Title: "Title", Cover: "unexpected.jpg"}}
 		isolated := render("", nil, links, rows, nil, true)
-		if strings.Contains(isolated, "before") || strings.Contains(isolated, "unexpected.jpg") || strings.Count(isolated, "data-onebox-source") != 2 || !strings.Contains(isolated, `class="onebox-inline">Title</a>`) {
+		if strings.Contains(isolated, "before") || strings.Contains(isolated, "unexpected.jpg") || strings.Count(isolated, "data-onebox-source") != 2 || !strings.Contains(isolated, `class="onebox-inline"`) || !strings.Contains(isolated, ">Title</a>") {
 			t.Fatal(isolated)
 		}
 		full := p.expand(body, rows)

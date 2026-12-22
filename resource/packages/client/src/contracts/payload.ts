@@ -887,6 +887,8 @@ export interface PublishPageProps {
   isEditing: boolean
   categories: PublishCategoryPayload[]
   topic: {
+    postId?: number
+    oneboxHtml?: string
     attachments?: AttachmentInfo[]
     version?: number
     sourceVersion?: 0 | 1

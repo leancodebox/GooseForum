@@ -68,8 +68,18 @@ func GetSecuritySettingsConfigCache() pageConfig.SecurityAndRegistration {
 	return v
 }
 
+func GetOneboxLimits() pageConfig.OneboxLimits {
+	return currentPageConfigs().posting.Onebox.EffectiveLimits()
+}
+
 func GetPostingSettingsConfigCache() pageConfig.PostingContent {
 	v := currentPageConfigs().posting
+	v.Onebox.Domains = slices.Clone(v.Onebox.Domains)
+	v.Onebox.BlockedDomains = slices.Clone(v.Onebox.BlockedDomains)
+	if v.Onebox.Limits != nil {
+		limits := *v.Onebox.Limits
+		v.Onebox.Limits = &limits
+	}
 	v.Attachments.Extensions = slices.Clone(v.Attachments.Extensions)
 	v.ExternalLinks.Whitelist = slices.Clone(v.ExternalLinks.Whitelist)
 	v.UploadControl.AuthorizedExtensions = slices.Clone(v.UploadControl.AuthorizedExtensions)

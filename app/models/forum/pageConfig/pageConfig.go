@@ -267,14 +267,66 @@ type DiscussionSettings struct {
 
 const MaxOneboxPerPost = 10
 
+type OneboxLimits struct {
+	AuthorPerMinute int `json:"authorPerMinute"`
+	GlobalPerMinute int `json:"globalPerMinute"`
+	HostPerMinute   int `json:"hostPerMinute"`
+	HostPerSecond   int `json:"hostPerSecond"`
+	Concurrency     int `json:"concurrency"`
+	RequestSeconds  int `json:"requestSeconds"`
+	CaptureSeconds  int `json:"captureSeconds"`
+	CacheMinutes    int `json:"cacheMinutes"`
+	FailureSeconds  int `json:"failureSeconds"`
+	DeniedSeconds   int `json:"deniedSeconds"`
+	CooldownSeconds int `json:"cooldownSeconds"`
+}
+
+func DefaultOneboxLimits() OneboxLimits {
+	return OneboxLimits{
+		AuthorPerMinute: 6,
+		GlobalPerMinute: 60,
+		HostPerMinute:   12,
+		HostPerSecond:   4,
+		Concurrency:     4,
+		RequestSeconds:  8,
+		CaptureSeconds:  12,
+		CacheMinutes:    10,
+		FailureSeconds:  30,
+		DeniedSeconds:   300,
+		CooldownSeconds: 60,
+	}
+}
+
+func (v OneboxLimits) Valid() bool {
+	return v.AuthorPerMinute >= 1 && v.AuthorPerMinute <= 60 &&
+		v.GlobalPerMinute >= 1 && v.GlobalPerMinute <= 300 &&
+		v.HostPerMinute >= 1 && v.HostPerMinute <= 60 &&
+		v.HostPerSecond >= 1 && v.HostPerSecond <= 10 &&
+		v.Concurrency >= 1 && v.Concurrency <= 8 &&
+		v.RequestSeconds >= 1 && v.RequestSeconds <= 15 &&
+		v.CaptureSeconds >= 1 && v.CaptureSeconds <= 30 &&
+		v.CacheMinutes >= 1 && v.CacheMinutes <= 1440 &&
+		v.FailureSeconds >= 5 && v.FailureSeconds <= 3600 &&
+		v.DeniedSeconds >= 30 && v.DeniedSeconds <= 86400 &&
+		v.CooldownSeconds >= 60 && v.CooldownSeconds <= 3600
+}
+
+func (o OneboxSettings) EffectiveLimits() OneboxLimits {
+	if o.Limits == nil || !o.Limits.Valid() {
+		return DefaultOneboxLimits()
+	}
+	return *o.Limits
+}
+
 type OneboxSettings struct {
-	Enabled        bool     `json:"enabled"`
-	AllowAll       bool     `json:"allowAll"`
-	Domains        []string `json:"domains"`
-	BlockedDomains []string `json:"blockedDomains"`
-	Cards          *bool    `json:"cards,omitempty"`
-	InlineTitles   *bool    `json:"inlineTitles,omitempty"`
-	MaxPerPost     int      `json:"maxPerPost,omitempty"`
+	Limits         *OneboxLimits `json:"limits,omitempty"`
+	Enabled        bool          `json:"enabled"`
+	AllowAll       bool          `json:"allowAll"`
+	Domains        []string      `json:"domains"`
+	BlockedDomains []string      `json:"blockedDomains"`
+	Cards          *bool         `json:"cards,omitempty"`
+	InlineTitles   *bool         `json:"inlineTitles,omitempty"`
+	MaxPerPost     int           `json:"maxPerPost,omitempty"`
 }
 
 type PostingContent struct {

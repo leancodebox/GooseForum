@@ -1464,6 +1464,8 @@ func DeleteSensitiveWord(req component.BetterRequest[SensitiveWordDeleteReq]) co
 // GetPostingSettings 获取发布内容设置
 func GetPostingSettings(req component.BetterRequest[component.Null]) component.Response {
 	res := hotdataserve.GetPostingSettingsConfigCache()
+	limits := res.Onebox.EffectiveLimits()
+	res.Onebox.Limits = &limits
 	return component.SuccessResponse(res)
 }
 
@@ -1492,8 +1494,12 @@ func SavePostingSettings(req component.BetterRequest[SavePostingSettingsReq]) co
 	}
 	req.Params.Settings.Onebox.Domains = domains
 	box := &req.Params.Settings.Onebox
+	if box.Limits == nil {
+		limits := hotdataserve.GetOneboxLimits()
+		box.Limits = &limits
+	}
 	box.BlockedDomains, err = outbound.NormalizeDomains(box.BlockedDomains)
-	if err != nil || box.MaxPerPost < 0 || box.MaxPerPost > pageConfig.MaxOneboxPerPost {
+	if err != nil || box.MaxPerPost < 0 || box.MaxPerPost > pageConfig.MaxOneboxPerPost || !box.Limits.Valid() {
 		return component.FailResponseCode(component.MessageRequestInvalidParams, nil)
 	}
 	var allowAuthorClose *bool

@@ -65,6 +65,8 @@ import { mermaidNodeView } from "@gooseforum/ui/lib/mermaid-node-view";
 import { codeBlockNodeView } from "./code-block-node-view";
 import { editorCodeHighlighter } from "@gooseforum/ui/lib/editor-code-highlighter";
 import { useMarkdownPreview } from "@gooseforum/ui/hooks/use-markdown-preview";
+import { oneboxSession, type OneboxEditBase } from "./onebox-session";
+export type { OneboxEditBase } from "./onebox-session";
 import { Spinner } from "@gooseforum/ui/components/spinner";
 import { MathDialog } from "./math-dialog";
 import { mathNodeView } from "@gooseforum/ui/lib/math-node-view";
@@ -99,6 +101,7 @@ const toolbar: Array<{ action: EditorAction; icon: typeof Bold }> = [
 
 export function MarkdownComposer({
   value,
+  editBase,
   onChange,
   minHeight = "min-h-80",
   toolbarPlacement = "top",
@@ -109,6 +112,7 @@ export function MarkdownComposer({
   mentionSuggestions = [],
 }: {
   value: string;
+  editBase?: OneboxEditBase;
   onChange(value: string): void;
   minHeight?: string;
   toolbarPlacement?: "top" | "bottom";
@@ -129,14 +133,23 @@ export function MarkdownComposer({
   const [preview, setPreview] = useState(false);
   const posts = runtime.api.posts;
   const fullSource = preview ? value.trim() : "";
+  const editPostId = editBase?.postId;
+  const session = useMemo(() => oneboxSession(editBase?.content ?? "", editBase?.oneboxHtml ?? "", sourceVersion),
+    [editPostId, editBase?.content, editBase?.oneboxHtml, sourceVersion]);
+  const cached = session.lookup(oneboxKey);
+  const scope = `${editPostId ?? 0}:${sourceVersion}`;
   const { result: previewResult, retry: retryPreview } = useMarkdownPreview(
-    fullSource && `${sourceVersion}:${fullSource}`,
-    signal => posts.preview(fullSource, sourceVersion, signal),
+    fullSource && `${scope}:${fullSource}`,
+    signal => posts.preview(fullSource, sourceVersion, signal, undefined, editPostId),
   );
   const { result: cards } = useMarkdownPreview(
-    !preview && mode === "visual" && oneboxKey ? `${sourceVersion}:${oneboxKey}` : "",
-    signal => posts.preview(value, sourceVersion, signal, true), 550,
+    !preview && mode === "visual" && cached.missing ? `${scope}:${oneboxKey}` : "",
+    signal => posts.preview(value, sourceVersion, signal, true, editPostId), 550,
   );
+  useEffect(() => {
+    const response = preview ? previewResult : cards;
+    if (response?.status === "ready") session.remember(response.html);
+  }, [session, preview, previewResult, cards]);
   const [diagram, setDiagram] = useState<SourceEdit | null>(null);
   const [formula, setFormula] = useState<(SourceEdit & { display: boolean }) | null>(null);
   const [imageLayout, setImageLayout] = useState("individual");
@@ -150,7 +163,7 @@ export function MarkdownComposer({
   const [error, setError] = useState("");
   const textarea = useRef<HTMLTextAreaElement>(null);
   const visual = useRef<VisualMarkdownEditorHandle>(null);
-  const oneboxHtml = !oneboxKey || cards?.status === "error" ? "" : cards?.html;
+  const oneboxHtml = cards?.status === "ready" ? cards.html : cached.html;
   const notices = useMemo(() => {
     if (!oneboxHtml?.includes("onebox-notice")) return [];
     const template = document.createElement("template");

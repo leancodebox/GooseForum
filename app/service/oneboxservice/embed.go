@@ -55,7 +55,7 @@ func (m *pageMetadata) complete(ctx context.Context, page *url.URL) {
 	}
 	req.Header.Set("User-Agent", "GooseForum-Onebox/1.0")
 	req.Header.Set("Accept", "application/json, application/json+oembed")
-	res, err := client.Do(req)
+	res, err := request(req)
 	if err != nil {
 		return
 	}

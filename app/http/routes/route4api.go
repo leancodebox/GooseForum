@@ -328,6 +328,7 @@ func apiRoute(ginApp *gin.Engine, stopEventPolls <-chan struct{}) {
 		POST("sensitive-word-save", UpButterReq(api.SaveSensitiveWord)).
 		POST("sensitive-word-delete", UpButterReq(api.DeleteSensitiveWord)).
 		GET("posting-settings", UpButterReq(api.GetPostingSettings)).
+		GET("onebox-status", UpButterReq(api.GetOneboxStatus)).
 		GET("agent-settings", UpButterReq(api.GetAgentSettings)).
 		POST("save-agent-settings", UpJsonReq(api.SaveAgentSettings)).
 		POST("save-posting-settings", UpFormReq(api.SavePostingSettings)).
