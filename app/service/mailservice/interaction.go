@@ -3,7 +3,6 @@ package mailservice
 import (
 	"errors"
 	"fmt"
-	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 	"github.com/leancodebox/GooseForum/app/http/controllers/markdown2html"
 	en "github.com/leancodebox/GooseForum/app/models/forum/eventNotification"
@@ -14,7 +13,6 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/accesscontrol"
-	"gorm.io/gorm"
 	"log/slog"
 	"slices"
 	"strings"
@@ -26,6 +24,7 @@ const interactionType = taskQueue.InteractionDigest
 
 type Digest struct {
 	User, Revision, Upper uint64
+	Claim                 uint64
 	IDs                   []uint64
 }
 
@@ -122,9 +121,14 @@ func prepareDigest(id uint64, now time.Time) error {
 	for _, r := range rows {
 		d.IDs = append(d.IDs, r.Id)
 	}
-	return nm.Enqueue(s, now, func(tx *gorm.DB) (uint64, error) {
-		return AddToQueueWithDB(tx, EmailTask{Type: interactionType, Digest: &d})
-	})
+	if err := nm.Claim(&s, now); err != nil {
+		return err
+	}
+	d.Claim = s.Pending
+	if err := AddToQueue(EmailTask{Type: interactionType, Digest: &d}); err != nil {
+		return errors.Join(err, nm.Finish(s, false))
+	}
+	return nil
 }
 
 func mailBase() string {
@@ -261,12 +265,17 @@ func deliverDigest(task uint64, d *Digest) (sent bool, err error) {
 		return false, errors.New("empty interaction task")
 	}
 	s, err := nm.Get(d.User)
-	if err != nil || s.Pending != task {
+	// Previously queued digests used the queue task ID as their claim.
+	claim := d.Claim
+	if claim == 0 {
+		claim = task
+	}
+	now := time.Now()
+	if err != nil || s.Pending != claim || s.PendingUntil <= now.UnixMilli() {
 		return false, err
 	}
 	defer func() { err = errors.Join(err, nm.Finish(s, sent)) }()
 	cfg := hotdataserve.GetMailSettingsConfigCache()
-	now := time.Now()
 	if s.Revision != d.Revision || !cfg.InteractionsEnabled() || !eligible(&s, cfg.Interaction, now) {
 		return false, nil
 	}
@@ -306,7 +315,7 @@ func deliverDigest(task uint64, d *Digest) (sent bool, err error) {
 	if err = validateConfiguration(cfg); err != nil {
 		return false, err
 	}
-	if err = nm.Reserve(dbconnect.Connect(), s, time.Now(), p.DailySiteLimit, p.DailyUserLimit); err != nil {
+	if err = nm.Reserve(s, time.Now(), p.DailySiteLimit, p.DailyUserLimit); err != nil {
 		if errors.Is(err, nm.ErrLimit) {
 			s.Covered = d.Upper
 			return false, nil

@@ -14,18 +14,32 @@ func TestReplacedDigestIsNotSent(t *testing.T) {
 	if err := db.AutoMigrate(&nm.State{}); err != nil {
 		t.Fatal(err)
 	}
-	s := nm.State{UserID: 99401, Enabled: true, Pending: 2}
+	s := nm.State{UserID: 99401, Enabled: true, Pending: 2, PendingUntil: time.Now().Add(time.Minute).UnixMilli()}
 	if err := nm.Save(s); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { db.Delete(&s) })
-	sent, err := deliverDigest(1, &Digest{User: s.UserID})
-	if sent || err != nil {
-		t.Fatalf("stale digest: sent=%v err=%v", sent, err)
+	for _, d := range []*Digest{{User: s.UserID}, {User: s.UserID, Claim: 3}} {
+		sent, err := deliverDigest(1, d)
+		if sent || err != nil {
+			t.Fatalf("stale digest: sent=%v err=%v", sent, err)
+		}
 	}
 	current, err := nm.Get(s.UserID)
-	if err != nil || current.Pending != 2 {
+	if err != nil || current.Pending != 2 || current.PendingUntil != s.PendingUntil {
 		t.Fatalf("replacement task lost: pending=%d err=%v", current.Pending, err)
+	}
+	// Once expired, even a matching task must leave the claim for the next scheduler.
+	expired := time.Now().Add(-time.Minute).UnixMilli()
+	if err := db.Model(&s).Update("pending_until", expired).Error; err != nil {
+		t.Fatal(err)
+	}
+	if sent, err := deliverDigest(9, &Digest{User: s.UserID, Claim: 2}); sent || err != nil {
+		t.Fatalf("expired digest: sent=%v err=%v", sent, err)
+	}
+	current, err = nm.Get(s.UserID)
+	if err != nil || current.PendingUntil != expired {
+		t.Fatalf("expired task changed the claim: %+v err=%v", current, err)
 	}
 }
 

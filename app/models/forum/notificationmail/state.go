@@ -2,6 +2,8 @@ package notificationmail
 
 import (
 	"errors"
+	"time"
+
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/models/forum/eventNotification"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
@@ -10,7 +12,6 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
-	"time"
 )
 
 type State struct {
@@ -22,7 +23,8 @@ type State struct {
 	Token                     string   `gorm:"size:64"`
 	Visit, Sent, PendingUntil int64
 	Count                     int
-	Covered, Pending          uint64
+	Covered                   uint64
+	Pending                   uint64   // Monotonic claim number. PendingUntil == 0 means idle.
 	Markers                   []uint64 `gorm:"serializer:json;type:text"`
 }
 
@@ -45,12 +47,13 @@ func Usage(now time.Time) (int, error) {
 	return v.Used, err
 }
 
-func reserve(tx *gorm.DB, day string, id uint64, limit int) error {
+func reserve(day string, id uint64, limit int) error {
+	db := dbconnect.Connect()
 	q := Quota{Day: day, UserID: id}
-	if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&q).Error; err != nil {
+	if err := db.Clauses(clause.OnConflict{DoNothing: true}).Create(&q).Error; err != nil {
 		return err
 	}
-	r := tx.Model(&Quota{}).Where("day = ? AND user_id = ? AND used < ?", day, id, limit).Update("used", gorm.Expr("used + 1"))
+	r := db.Model(&Quota{}).Where("day = ? AND user_id = ? AND used < ?", day, id, limit).Update("used", gorm.Expr("used + 1"))
 	if r.Error != nil {
 		return r.Error
 	}
@@ -60,18 +63,22 @@ func reserve(tx *gorm.DB, day string, id uint64, limit int) error {
 	return nil
 }
 
-func Reserve(db *gorm.DB, s State, now time.Time, site, user int) error {
+// Each cap is independent. A later failure can waste a slot but never exceeds a cap.
+func Reserve(s State, now time.Time, site, user int) error {
+	if s.UserID == 0 || s.PendingUntil <= now.UnixMilli() {
+		return ErrConflict
+	}
 	day := now.UTC().Format(time.DateOnly)
-	return db.Transaction(func(tx *gorm.DB) error {
-		if err := reserve(tx, day, 0, site); err != nil {
-			return err
-		}
-		if err := reserve(tx, day, s.UserID, user); err != nil {
-			return err
-		}
-		return check(owner(tx, s).Where("enabled = ? AND visit = ? AND pending_until > ?", true, s.Visit, now.UnixMilli()).Update("pending_until", now.Add(15*time.Minute).UnixMilli()+1))
-	})
+	if err := reserve(day, s.UserID, user); err != nil {
+		return err
+	}
+	if err := reserve(day, 0, site); err != nil {
+		return err
+	}
+	return check(owner(s).Where("enabled = ? AND visit = ? AND pending_until = ?", true, s.Visit, s.PendingUntil).
+		Update("pending_until", max(s.PendingUntil+1, now.Add(claimDuration).UnixMilli())))
 }
+
 func check(r *gorm.DB) error {
 	if r.Error != nil {
 		return r.Error
@@ -81,8 +88,9 @@ func check(r *gorm.DB) error {
 	}
 	return nil
 }
-func owner(tx *gorm.DB, s State) *gorm.DB {
-	return tx.Model(&State{}).Where("user_id = ? AND revision = ? AND pending = ?", s.UserID, s.Revision, s.Pending)
+
+func owner(s State) *gorm.DB {
+	return dbconnect.Connect().Model(&State{}).Where("user_id = ? AND revision = ? AND pending = ?", s.UserID, s.Revision, s.Pending)
 }
 
 func Get(id uint64) (State, error) {
@@ -185,24 +193,27 @@ func UnreadMarkers(s State) ([]eventNotification.Entity, error) {
 	return rows, err
 }
 
-func Enqueue(s State, now time.Time, add func(*gorm.DB) (uint64, error)) error {
-	return dbconnect.Connect().Transaction(func(tx *gorm.DB) error {
-		id, err := add(tx)
-		if err != nil {
-			return err
-		}
-		return check(owner(tx, s).Where("covered = ? AND sent = ? AND pending_until <= ?", s.Covered, s.Sent, now.UnixMilli()).Updates(map[string]any{"pending": id, "pending_until": now.Add(15 * time.Minute).UnixMilli()}))
-	})
+const claimDuration = 15 * time.Minute
+
+func Claim(s *State, now time.Time) error {
+	next := s.Pending + 1
+	until := now.Add(claimDuration).UnixMilli()
+	err := check(owner(*s).
+		Where("enabled = ? AND visit = ? AND covered = ? AND sent = ? AND pending_until <= ?", true, s.Visit, s.Covered, s.Sent, now.UnixMilli()).
+		Updates(map[string]any{"pending": next, "pending_until": until}))
+	if err == nil {
+		s.Pending, s.PendingUntil = next, until
+	}
+	return err
 }
 
 func Finish(s State, success bool) error {
-	fields := []string{"Pending", "PendingUntil", "Covered"}
+	fields := []string{"PendingUntil", "Covered"}
 	if success {
 		fields = append(fields, "Count", "Sent", "Markers")
 	}
 	// A preference edit during SMTP must not lose the successful send timestamp.
-	q := dbconnect.Connect().Model(&State{}).Where("user_id = ? AND pending = ?", s.UserID, s.Pending)
-	s.Pending = 0
+	q := dbconnect.Connect().Model(&State{}).Where("user_id = ? AND pending = ? AND pending_until > 0", s.UserID, s.Pending)
 	s.PendingUntil = 0
 	return check(q.Select(fields).Updates(&s))
 }
