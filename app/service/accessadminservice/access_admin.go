@@ -364,7 +364,7 @@ func ReplaceCategoryGrants(categoryID uint64, grants []GrantInput) error {
 	}
 
 	err = dbconnect.Connect().Transaction(func(tx *gorm.DB) error {
-		everyoneID, publicCategories, err := accesscontrol.LockPublicCategoryStateWithDB(tx, []uint64{categoryID})
+		everyoneID, publicCategories, err := categoryGroupPermissions.LockPublicCategoryStateWithDB(tx, []uint64{categoryID})
 		if err != nil {
 			return err
 		}

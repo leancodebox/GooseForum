@@ -1,15 +1,14 @@
 package topicservice
 
 import (
-	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
-	"github.com/leancodebox/GooseForum/app/models/forum/category"
-	"github.com/leancodebox/GooseForum/app/models/forum/solutions"
+	"errors"
+
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
+	"github.com/leancodebox/GooseForum/app/models/forum/topicwrite"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/accesscontrol"
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 )
 
 func CanManageAnswers(account users.AccountState, topic *topics.Entity, access accesscontrol.Snapshot) bool {
@@ -26,37 +25,18 @@ func ChangeQuestion(userID, topicID, postID uint64, action string) error {
 	if err != nil {
 		return err
 	}
-	err = dbconnect.Connect().Transaction(func(tx *gorm.DB) error {
-		topic, err := solutions.LockTopic(tx, topicID)
-		if err != nil {
-			return err
-		}
+	err = topicwrite.ChangeAnswer(userID, topicID, postID, action, func(topic *topics.Entity) error {
 		if !access.CanReadCategory(topic.MainCategoryId) || !topic.IsPublished() {
 			return gorm.ErrRecordNotFound
 		}
-		if !CanManageAnswers(account, &topic, access) {
+		if !CanManageAnswers(account, topic, access) {
 			return ErrDiscussionDenied
 		}
-		var main category.Entity
-		if err := tx.Clauses(clause.Locking{Strength: "SHARE"}).First(&main, topic.MainCategoryId).Error; err != nil {
-			return err
-		}
-		if !main.IsQuestion() {
-			return ErrDiscussionDenied
-		}
-		switch action {
-		case "accept":
-			days := main.AutoCloseDays
-			if topic.DiscussionState != topics.DiscussionOpen {
-				days = 0
-			}
-			return solutions.Accept(tx, topicID, userID, postID, days)
-		case "revoke":
-			return solutions.RemovePost(tx, topicID, postID)
-		default:
-			return ErrDiscussionDenied
-		}
+		return nil
 	})
+	if errors.Is(err, topicwrite.ErrNotQuestion) {
+		return ErrDiscussionDenied
+	}
 	if err == nil {
 		hotdataserve.ClearTopicListCache()
 	}

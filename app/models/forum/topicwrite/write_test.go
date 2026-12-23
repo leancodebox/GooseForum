@@ -1,4 +1,4 @@
-package topicservice
+package topicwrite
 
 import (
 	"errors"
@@ -13,7 +13,6 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/solutions"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicCategoryIndex"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
-	"github.com/leancodebox/GooseForum/app/service/accesscontrol"
 	"gorm.io/gorm"
 )
 
@@ -24,7 +23,7 @@ func TestSaveTopicAndFirstPostIsAtomic(t *testing.T) {
 	}
 	topic := &topics.Entity{Id: 10, Title: "atomic", UserId: 1, Status: 1}
 	firstPost := &posts.Entity{Id: 77, UserId: 1, Content: "body"}
-	err := SaveTopicAndFirstPostWithDB(conn, FirstPostWrite{
+	err := saveTopicAndFirstPostWithDB(conn, FirstPostWrite{
 		Topic:       topic,
 		FirstPost:   firstPost,
 		CategoryIDs: []uint64{3},
@@ -46,13 +45,13 @@ func TestSaveTopicAndFirstPostPersistsBothCategoryRepresentations(t *testing.T) 
 	conn := openTopicWriteDB(t)
 	topic := &topics.Entity{Title: "consistent", UserId: 1, Status: 1, Posters: []topics.Poster{{UserID: 1}}}
 	firstPost := &posts.Entity{UserId: 1, Content: "body"}
-	if err := SaveTopicAndFirstPostWithDB(conn, FirstPostWrite{
+	if err := saveTopicAndFirstPostWithDB(conn, FirstPostWrite{
 		Topic:       topic,
 		FirstPost:   firstPost,
 		CategoryIDs: []uint64{3, 4},
 		Create:      true,
 	}); err != nil {
-		t.Fatalf("SaveTopicAndFirstPostWithDB: %v", err)
+		t.Fatalf("saveTopicAndFirstPostWithDB: %v", err)
 	}
 	var stored topics.Entity
 	if err := conn.First(&stored, topic.Id).Error; err != nil {
@@ -77,7 +76,7 @@ func TestTitleEditAndReviewKeepLatestExcerpt(t *testing.T) {
 	write := FirstPostWrite{Topic: topic, FirstPost: post, CategoryIDs: []uint64{3}, Create: true}
 	save := func(want string) {
 		t.Helper()
-		if err := SaveTopicAndFirstPostWithDB(conn, write); err != nil {
+		if err := saveTopicAndFirstPostWithDB(conn, write); err != nil {
 			t.Fatal(err)
 		}
 		var stored topics.Entity
@@ -103,12 +102,12 @@ func TestSaveTopicAndFirstPostRecordsFirstPostRevision(t *testing.T) {
 	conn := openTopicWriteDB(t)
 	topic := &topics.Entity{Title: "editable", UserId: 1, Status: 1}
 	firstPost := &posts.Entity{UserId: 1, Content: "before", SourceVersion: 1}
-	if err := SaveTopicAndFirstPostWithDB(conn, FirstPostWrite{Topic: topic, FirstPost: firstPost, CategoryIDs: []uint64{3}, Create: true}); err != nil {
+	if err := saveTopicAndFirstPostWithDB(conn, FirstPostWrite{Topic: topic, FirstPost: firstPost, CategoryIDs: []uint64{3}, Create: true}); err != nil {
 		t.Fatalf("create topic: %v", err)
 	}
 	expected := topic.ModerationVersion
 	firstPost.Content, firstPost.SourceVersion = "after", 2
-	if err := SaveTopicAndFirstPostWithDB(conn, FirstPostWrite{Topic: topic, FirstPost: firstPost, CategoryIDs: topic.CategoryIds, ExpectedVersion: &expected}); err != nil {
+	if err := saveTopicAndFirstPostWithDB(conn, FirstPostWrite{Topic: topic, FirstPost: firstPost, CategoryIDs: topic.CategoryIds, ExpectedVersion: &expected}); err != nil {
 		t.Fatalf("edit first post: %v", err)
 	}
 	var revision postRevisions.Entity
@@ -124,10 +123,10 @@ func TestSaveTopicAndFirstPostRechecksRestrictedSelectionInTransaction(t *testin
 	conn := openTopicWriteDB(t)
 	topic := &topics.Entity{Title: "restricted mix", UserId: 1, Status: 1}
 	firstPost := &posts.Entity{UserId: 1, Content: "body"}
-	err := SaveTopicAndFirstPostWithDB(conn, FirstPostWrite{
+	err := saveTopicAndFirstPostWithDB(conn, FirstPostWrite{
 		Topic: topic, FirstPost: firstPost, CategoryIDs: []uint64{3, 5}, Create: true,
 	})
-	if !errors.Is(err, accesscontrol.ErrRestrictedCategorySingle) {
+	if !errors.Is(err, categoryGroupPermissions.ErrRestrictedCategorySingle) {
 		t.Fatalf("restricted mixed write error = %v", err)
 	}
 	var topicCount, postCount, indexCount int64
@@ -143,7 +142,7 @@ func TestSaveTopicAndFirstPostCanonicalizesAndBoundsCategories(t *testing.T) {
 	conn := openTopicWriteDB(t)
 	topic := &topics.Entity{Title: "canonical", UserId: 1, Status: 1}
 	firstPost := &posts.Entity{UserId: 1, Content: "body"}
-	if err := SaveTopicAndFirstPostWithDB(conn, FirstPostWrite{
+	if err := saveTopicAndFirstPostWithDB(conn, FirstPostWrite{
 		Topic: topic, FirstPost: firstPost, CategoryIDs: []uint64{0, 3, 3, 4}, Create: true,
 	}); err != nil {
 		t.Fatalf("canonical category write: %v", err)
@@ -152,11 +151,11 @@ func TestSaveTopicAndFirstPostCanonicalizesAndBoundsCategories(t *testing.T) {
 		t.Fatalf("canonical categories = %v main=%d", topic.CategoryIds, topic.MainCategoryId)
 	}
 
-	err := SaveTopicAndFirstPostWithDB(conn, FirstPostWrite{
+	err := saveTopicAndFirstPostWithDB(conn, FirstPostWrite{
 		Topic: &topics.Entity{Title: "too many"}, FirstPost: &posts.Entity{Content: "body"},
 		CategoryIDs: []uint64{1, 2, 3, 4}, Create: true,
 	})
-	if !errors.Is(err, accesscontrol.ErrTooManyCategories) {
+	if !errors.Is(err, topicCategoryIndex.ErrTooManyCategories) {
 		t.Fatalf("too many categories error = %v", err)
 	}
 }
@@ -165,7 +164,7 @@ func TestCategoryTopicCountsFollowTopicLifecycle(t *testing.T) {
 	conn := openTopicWriteDB(t)
 	topic := &topics.Entity{Title: "lifecycle", UserId: 1, Status: 0}
 	firstPost := &posts.Entity{UserId: 1, Content: "body"}
-	if err := SaveTopicAndFirstPostWithDB(conn, FirstPostWrite{
+	if err := saveTopicAndFirstPostWithDB(conn, FirstPostWrite{
 		Topic: topic, FirstPost: firstPost, CategoryIDs: []uint64{3}, Create: true,
 	}); err != nil {
 		t.Fatalf("create draft: %v", err)
@@ -173,31 +172,31 @@ func TestCategoryTopicCountsFollowTopicLifecycle(t *testing.T) {
 	assertCategoryTopicCount(t, conn, 3, 0)
 
 	staleDraft := *topic
-	if err := UpdateTopicStatusWithDB(conn, topic, 1); err != nil {
+	if err := updateTopicStatusWithDB(conn, topic, 1); err != nil {
 		t.Fatalf("publish topic: %v", err)
 	}
 	assertCategoryTopicCount(t, conn, 3, 1)
-	if err := UpdateTopicStatusWithDB(conn, &staleDraft, 1); err != nil {
+	if err := updateTopicStatusWithDB(conn, &staleDraft, 1); err != nil {
 		t.Fatalf("repeat stale published status: %v", err)
 	}
 	assertCategoryTopicCount(t, conn, 3, 1)
 
-	if err := SaveTopicCategoriesWithDB(conn, topic, []uint64{4}); err != nil {
+	if err := saveTopicCategoriesWithDB(conn, topic, []uint64{4}); err != nil {
 		t.Fatalf("move topic category: %v", err)
 	}
 	assertCategoryTopicCount(t, conn, 3, 0)
 	assertCategoryTopicCount(t, conn, 4, 1)
 
 	staleUnblocked := *topic
-	if err := UpdateTopicProcessStatusWithDB(conn, topic, 1); err != nil {
+	if err := updateTopicProcessStatusWithDB(conn, topic, 1); err != nil {
 		t.Fatalf("block topic: %v", err)
 	}
 	assertCategoryTopicCount(t, conn, 4, 0)
-	if err := UpdateTopicProcessStatusWithDB(conn, &staleUnblocked, 1); err != nil {
+	if err := updateTopicProcessStatusWithDB(conn, &staleUnblocked, 1); err != nil {
 		t.Fatalf("repeat stale blocked status: %v", err)
 	}
 	assertCategoryTopicCount(t, conn, 4, 0)
-	if err := UpdateTopicProcessStatusWithDB(conn, topic, 0); err != nil {
+	if err := updateTopicProcessStatusWithDB(conn, topic, 0); err != nil {
 		t.Fatalf("unblock topic: %v", err)
 	}
 	assertCategoryTopicCount(t, conn, 4, 1)
@@ -205,7 +204,7 @@ func TestCategoryTopicCountsFollowTopicLifecycle(t *testing.T) {
 	// Search removal prepares a blocked copy before deletion; persisted state is
 	// authoritative for deciding whether the category count must be decremented.
 	topic.ProcessStatus = 1
-	if err := DeleteTopicWithDB(conn, topic); err != nil {
+	if err := deleteTopicWithDB(conn, topic); err != nil {
 		t.Fatalf("delete topic: %v", err)
 	}
 	assertCategoryTopicCount(t, conn, 4, 0)
@@ -259,7 +258,7 @@ func TestFirstPostEditSurvivesHistoryFailure(t *testing.T) {
 	conn := openTopicWriteDB(t)
 	topic := &topics.Entity{Title: "editable", UserId: 1, Status: 1}
 	post := &posts.Entity{UserId: 1, Content: "before"}
-	if err := SaveTopicAndFirstPostWithDB(conn, FirstPostWrite{Topic: topic, FirstPost: post, CategoryIDs: []uint64{3}, Create: true}); err != nil {
+	if err := saveTopicAndFirstPostWithDB(conn, FirstPostWrite{Topic: topic, FirstPost: post, CategoryIDs: []uint64{3}, Create: true}); err != nil {
 		t.Fatal(err)
 	}
 	if err := conn.Migrator().DropTable(&postRevisions.Entity{}); err != nil {
@@ -267,7 +266,7 @@ func TestFirstPostEditSurvivesHistoryFailure(t *testing.T) {
 	}
 	expected := topic.ModerationVersion
 	post.Content = "after"
-	if err := SaveTopicAndFirstPostWithDB(conn, FirstPostWrite{Topic: topic, FirstPost: post, CategoryIDs: []uint64{3}, ExpectedVersion: &expected}); err != nil {
+	if err := saveTopicAndFirstPostWithDB(conn, FirstPostWrite{Topic: topic, FirstPost: post, CategoryIDs: []uint64{3}, ExpectedVersion: &expected}); err != nil {
 		t.Fatal(err)
 	}
 	var stored posts.Entity
@@ -311,4 +310,19 @@ func TestDiscussionStateSurvivesTopicSavesAndRejectsStaleReopen(t *testing.T) {
 	if stored.PostSeq != 0 || stored.DiscussionState != topics.DiscussionClosedByManager {
 		t.Fatalf("unexpected stored state %d, sequence %d", stored.DiscussionState, stored.PostSeq)
 	}
+}
+
+func TestCountFailureDoesNotFailCommittedTopic(t *testing.T) {
+	conn := openTopicWriteDB(t)
+	if err := conn.Exec("CREATE TRIGGER reject_counts BEFORE UPDATE OF topic_count ON category BEGIN SELECT RAISE(ABORT, 'counts unavailable'); END").Error; err != nil {
+		t.Fatal(err)
+	}
+	topic := &topics.Entity{UserId: 1, Status: 1, Title: "count failure"}
+	if err := saveTopicAndFirstPostWithDB(conn, FirstPostWrite{Topic: topic, FirstPost: &posts.Entity{UserId: 1, Content: "body"}, CategoryIDs: []uint64{3}, Create: true}); err != nil {
+		t.Fatal(err)
+	}
+	if err := conn.First(&topics.Entity{}, topic.Id).Error; err != nil {
+		t.Fatal(err)
+	}
+	assertCategoryTopicCount(t, conn, 3, 0)
 }

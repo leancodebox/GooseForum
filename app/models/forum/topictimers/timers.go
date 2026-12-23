@@ -1,8 +1,10 @@
 package topictimers
 
 import (
+	"context"
 	"time"
 
+	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
 	"gorm.io/gorm"
 )
@@ -22,7 +24,11 @@ type Timer struct {
 
 func (Timer) TableName() string { return "topic_timers" }
 
-func Due(db *gorm.DB, now time.Time, limit int) ([]Timer, error) {
+func Due(ctx context.Context, now time.Time, limit int) ([]Timer, error) {
+	return DueWithDB(dbconnect.Connect().WithContext(ctx), now, limit)
+}
+
+func DueWithDB(db *gorm.DB, now time.Time, limit int) ([]Timer, error) {
 	var rows []Timer
 	err := db.Select("id", "topic_id").Where("execute_at <= ?", now.UTC()).Order("execute_at, id").Limit(limit).Find(&rows).Error
 	return rows, err

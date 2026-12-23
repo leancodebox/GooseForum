@@ -19,6 +19,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/categoryGroupPermissions"
 	"github.com/leancodebox/GooseForum/app/models/forum/moderators"
 	"github.com/leancodebox/GooseForum/app/models/forum/rolePermissionRs"
+	"github.com/leancodebox/GooseForum/app/models/forum/topicCategoryIndex"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/moderationservice"
@@ -34,10 +35,10 @@ const (
 var ErrTooManyActiveGroups = errors.New("user exceeds active access group limit")
 
 var (
-	ErrCategoryRequired         = errors.New("at least one category is required")
-	ErrTooManyCategories        = errors.New("at most three categories are allowed")
+	ErrCategoryRequired         = topicCategoryIndex.ErrCategoryRequired
+	ErrTooManyCategories        = topicCategoryIndex.ErrTooManyCategories
 	ErrCategoryPermissionDenied = errors.New("category capability is insufficient")
-	ErrRestrictedCategorySingle = errors.New("a restricted category must be the topic's only category")
+	ErrRestrictedCategorySingle = categoryGroupPermissions.ErrRestrictedCategorySingle
 )
 
 type TopicCategoryWrite struct {
@@ -126,7 +127,7 @@ func MainCategoryOf(categoryIDs []uint64) uint64 {
 }
 
 func ValidateCategorySelection(actor Snapshot, categoryIDs []uint64, required Capability) ([]uint64, error) {
-	categoryIDs, err := CanonicalTopicCategoryIDs(categoryIDs)
+	categoryIDs, err := topicCategoryIndex.CanonicalTopicCategoryIDs(categoryIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -134,19 +135,6 @@ func ValidateCategorySelection(actor Snapshot, categoryIDs []uint64, required Ca
 		if actor.Capability(categoryID) < required {
 			return nil, ErrCategoryPermissionDenied
 		}
-	}
-	return categoryIDs, nil
-}
-
-// CanonicalTopicCategoryIDs enforces the persistence-level shape shared by
-// every topic write path while preserving the selected main-category order.
-func CanonicalTopicCategoryIDs(categoryIDs []uint64) ([]uint64, error) {
-	categoryIDs = uniqueNonZeroPreservingOrder(categoryIDs)
-	if len(categoryIDs) == 0 {
-		return nil, ErrCategoryRequired
-	}
-	if len(categoryIDs) > 3 {
-		return nil, ErrTooManyCategories
 	}
 	return categoryIDs, nil
 }

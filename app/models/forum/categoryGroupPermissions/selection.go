@@ -1,14 +1,15 @@
-package accesscontrol
+package categoryGroupPermissions
 
 import (
 	"errors"
 	"fmt"
 
 	"github.com/leancodebox/GooseForum/app/models/forum/accessGroups"
-	"github.com/leancodebox/GooseForum/app/models/forum/categoryGroupPermissions"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
+
+var ErrRestrictedCategorySingle = errors.New("a restricted category must be the topic's only category")
 
 // ValidateRestrictedCategorySelectionWithDB rechecks the single-restricted-
 // category invariant against current database grants. Callers must run it in
@@ -16,7 +17,6 @@ import (
 // locking, the everyone grants are locked so a concurrent restriction change
 // cannot pass between validation and the topic write.
 func ValidateRestrictedCategorySelectionWithDB(tx *gorm.DB, categoryIDs []uint64) error {
-	categoryIDs = uniqueNonZeroPreservingOrder(categoryIDs)
 	if len(categoryIDs) <= 1 {
 		return nil
 	}
@@ -43,7 +43,6 @@ func LockPublicCategoryStateWithDB(tx *gorm.DB, categoryIDs []uint64) (uint64, m
 	if tx == nil {
 		return 0, nil, errors.New("access control database is unavailable")
 	}
-	categoryIDs = uniqueNonZeroPreservingOrder(categoryIDs)
 	var everyone accessGroups.Entity
 	// System groups are immutable, so locking this shared row would only
 	// serialize otherwise unrelated multi-category topic writes.
@@ -53,7 +52,7 @@ func LockPublicCategoryStateWithDB(tx *gorm.DB, categoryIDs []uint64) (uint64, m
 		return 0, nil, fmt.Errorf("load everyone access group: %w", err)
 	}
 
-	var grants []categoryGroupPermissions.Entity
+	var grants []Entity
 	grantQuery := tx.
 		Where("access_group_id = ? AND category_id IN ?", everyone.Id, categoryIDs).
 		Order("category_id ASC")
@@ -63,7 +62,7 @@ func LockPublicCategoryStateWithDB(tx *gorm.DB, categoryIDs []uint64) (uint64, m
 	}
 	public := make(map[uint64]struct{}, len(grants))
 	for _, grant := range grants {
-		if grant.Status == categoryGroupPermissions.StatusEnabled && grant.PermissionLevel >= categoryGroupPermissions.PermissionRead {
+		if grant.Status == StatusEnabled && grant.PermissionLevel >= PermissionRead {
 			public[grant.CategoryId] = struct{}{}
 		}
 	}

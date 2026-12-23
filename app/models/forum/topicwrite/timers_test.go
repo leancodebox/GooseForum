@@ -1,13 +1,12 @@
-package topicservice
+package topicwrite
 
 import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/glebarez/sqlite"
 	"time"
 
+	"github.com/glebarez/sqlite"
 	"github.com/leancodebox/GooseForum/app/models/forum/category"
 	"github.com/leancodebox/GooseForum/app/models/forum/moderationLog"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
@@ -65,24 +64,25 @@ func TestSolvedTimerLifecycle(t *testing.T) {
 	if timer.ID == old.ID {
 		t.Fatal("new round reused stale timer")
 	}
-	must(processTimer(db, old, old.ExecuteAt.Add(time.Hour)))
+	process := func(timer topictimers.Timer, now time.Time) error { _, err := processTimer(db, timer, now); return err }
+	must(process(old, old.ExecuteAt.Add(time.Hour)))
 	// Simulate a reply approved after the stored topic counters were last updated.
 	activity := timer.ExecuteAt.Add(-time.Hour)
 	must(db.Table("posts").Where("id = ?", second.Id).UpdateColumn("created_at", activity).Error)
-	must(processTimer(db, timer, timer.ExecuteAt))
+	must(process(timer, timer.ExecuteAt))
 	next := getTimer()
 	want := activity.Add(72 * time.Hour)
 	if !next.ExecuteAt.Equal(want) {
 		t.Fatalf("deadline = %v, want %v", next.ExecuteAt, want)
 	}
-	due, err := topictimers.Due(db, want.Add(-time.Minute), 100)
+	due, err := topictimers.DueWithDB(db, want.Add(-time.Minute), 100)
 	must(err)
 	if len(due) != 0 {
 		t.Fatal("rescheduled timer selected early")
 	}
 	// A failed audit write must leave both the discussion and its plan intact.
 	must(db.Exec("CREATE TRIGGER reject_close_log BEFORE INSERT ON moderation_logs BEGIN SELECT RAISE(ABORT, 'audit unavailable'); END").Error)
-	if err := processTimer(db, timer, want); err == nil {
+	if err := process(timer, want); err == nil {
 		t.Fatal("expected audit failure")
 	}
 	if getTimer().ID != timer.ID {
@@ -93,7 +93,7 @@ func TestSolvedTimerLifecycle(t *testing.T) {
 	start := make(chan struct{})
 	results := make(chan error, 2)
 	for range 2 {
-		go func() { <-start; results <- processTimer(db, timer, want) }()
+		go func() { <-start; results <- process(timer, want) }()
 	}
 	close(start)
 	for range 2 {
@@ -103,7 +103,7 @@ func TestSolvedTimerLifecycle(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	must(processTimer(db, timer, want))
+	must(process(timer, want))
 	var stored topics.Entity
 	must(db.First(&stored, topic.Id).Error)
 	if stored.DiscussionState != topics.DiscussionClosedByManager {
