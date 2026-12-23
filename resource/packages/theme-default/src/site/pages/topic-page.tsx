@@ -88,7 +88,7 @@ import { TopicTable } from "../topics/topic-list";
 import { PostShare } from "../topics/post-share";
 import { ReplyReference } from "../topics/reply-reference";
 import { LocalDraftPanel } from "../drafts/local-draft-panel";
-import { clearAccountDrafts, draftOwner, draftFingerprint, type DraftValues, type LocalDraft } from "@gooseforum/runtime/local-draft-store";
+import { clearAccountDrafts, draftOwner, draftFingerprint, type DraftIdentity, type DraftValues, type LocalDraft } from "@gooseforum/runtime/local-draft-store";
 import { GooseClientError } from "@gooseforum/client";
 import { useLocalDraft } from "../drafts/use-local-draft";
 import { useDraftReplyTargets } from "../drafts/use-draft-reply-targets";
@@ -203,7 +203,24 @@ export function TopicPageView({
   const [draftBranch, setDraftBranch] = useState(0);
   const [composerBase, setComposerBase] = useState<DraftValues>({ version: undefined, title: "", content: "", categoryIds: [], replyTargetId: 0, sourceVersion: 1 });
   const composerValues = useMemo(() => ({ version: editVersion, title: "", content: composerContent, categoryIds: [], replyTargetId, sourceVersion }), [composerContent, replyTargetId, sourceVersion, editVersion]);
-  const localDraft = useLocalDraft({ userId: layout.viewer.id, kind: editingId ? "edit-reply" : "new-reply", objectId: editingId || page.topic.id, topicId: page.topic.id, branch: draftBranch, base: composerBase, values: composerValues, enabled: composerOpen });
+  const composerDirty = composerOpen && JSON.stringify(composerValues) !== JSON.stringify(composerBase);
+  const closedDrafts = useRef(new Map<number, DraftIdentity>());
+  const [failedClose, setFailedClose] = useState<{ proceed(): void }>();
+  const localDraft = useLocalDraft({
+    userId: layout.viewer.id, kind: editingId ? "edit-reply" : "new-reply",
+    objectId: editingId || page.topic.id, topicId: page.topic.id, branch: draftBranch,
+    base: composerBase, values: composerValues, enabled: composerOpen,
+    resumeDraft(draft) {
+      // New replies share one draft slot per topic, even when targeting different posts.
+      const saved = closedDrafts.current.get(editingId);
+      if (!saved || saved.id !== draft.id || saved.revision !== draft.revision || composerDirty ||
+          draft.replyTargetId !== replyTargetId || draft.version !== editVersion ||
+          (editingId && draft.sourceFingerprint !== draftFingerprint(composerBase))) return false;
+      closedDrafts.current.delete(editingId);
+      setComposerContent(draft.content);
+      return true;
+    },
+  });
   const [composerBusy, setComposerBusy] = useState(false);
   const composerSubmitting = useRef(false);
   const [composerError, setComposerError] = useState("");
@@ -298,7 +315,6 @@ export function TopicPageView({
     return [...users.values()];
   }, [replyTarget, page.topic.author, page.topic.participants, posts, layout.viewer.id]);
 
-  const composerDirty = JSON.stringify(composerValues) !== JSON.stringify(composerBase);
   const composerDirtyRef = useRef(false);
   const allowComposerLeave = useRef(false);
   useLayoutEffect(() => { composerDirtyRef.current = composerDirty; }, [composerDirty]);
@@ -558,22 +574,56 @@ export function TopicPageView({
       setActionBusy("");
     }
   }
+  async function leaveComposer(proceed: () => void) {
+    if (composerSubmitting.current) return;
+    if (composerDirty) {
+      const writer = localDraft.writer;
+      if (!writer || localDraft.recoveryPending) return;
+      composerSubmitting.current = true;
+      setComposerBusy(true);
+      try {
+        const result = await writer.saveForClose(composerValues);
+        if (result === "failed") {
+          setFailedClose({ proceed() {
+            // Leaving without saving must also skip the draft hook's final flush.
+            writer.stop();
+            proceed();
+          } });
+        }
+        if (result !== "saved") return;
+        if (composerContent.trim()) closedDrafts.current.set(editingId, { id: writer.id, revision: writer.revision });
+      } finally {
+        composerSubmitting.current = false;
+        setComposerBusy(false);
+      }
+    }
+    proceed();
+  }
+  function startComposer(editing: number, target: number, content: string, version?: number) {
+    if (composerOpen && editing === editingId && target === replyTargetId) {
+      setComposerMinimized(false);
+      return;
+    }
+    void leaveComposer(() => {
+      setEditingId(editing);
+      setReplyTargetId(target);
+      setComposerContent(content);
+      setEditVersion(version);
+      setComposerBase({ version, title: "", content, categoryIds: [], replyTargetId: target, sourceVersion: 1 });
+      setDraftBranch(value => value + 1);
+      setComposerError("");
+      setComposerMinimized(false);
+      setComposerExpanded(false);
+      setComposerOpen(true);
+    });
+  }
   function openComposer(post?: PostPayload) {
     if (composerSubmitting.current) return;
     if (!layout.viewer.isAuthenticated || !page.permissions.canPost) {
       void runtime.navigate(loginUrl(runtime.currentUrl));
       return;
     }
-    if (composerDirty && !window.confirm(t("localDraft.leave", { ns: "site.publish" }))) return;
-    setEditingId(0);
-    setReplyTargetId(post?.id || 0);
-    setComposerContent(""); setEditVersion(undefined);
-    setComposerBase({ version: undefined, title: "", content: "", categoryIds: [], replyTargetId: post?.id || 0, sourceVersion: 1 });
-    setDraftBranch((value) => value + 1);
-    setComposerError("");
-    setComposerMinimized(false);
-    setComposerExpanded(false);
-    setComposerOpen(true);
+    startComposer(0, post?.id || 0, "");
   }
   function editPost(post: PostPayload) {
     if (composerSubmitting.current) return;
@@ -581,16 +631,7 @@ export function TopicPageView({
       void runtime.navigate(`/publish?id=${page.topic.id}`);
       return;
     }
-    if (composerDirty && !window.confirm(t("localDraft.leave", { ns: "site.publish" }))) return;
-    setEditingId(post.id);
-    setReplyTargetId(0);
-    setComposerContent(post.content); setEditVersion(post.version);
-    setComposerBase({ version: post.version, title: "", content: post.content, categoryIds: [], replyTargetId: 0, sourceVersion: 1 });
-    setDraftBranch((value) => value + 1);
-    setComposerError("");
-    setComposerMinimized(false);
-    setComposerExpanded(false);
-    setComposerOpen(true);
+    startComposer(post.id, 0, post.content, post.version);
   }
   async function submitComposer() {
     if (localDraft.recoveryPending) return;
@@ -1118,13 +1159,22 @@ export function TopicPageView({
           error={composerError}
           onContent={setComposerContent}
           onSubmit={() => void submitComposer()}
-          onClose={() => { if (!composerSubmitting.current) setComposerOpen(false); }}
+          onClose={() => void leaveComposer(() => setComposerOpen(false))}
           onMinimize={() => setComposerMinimized((value) => !value)}
           onExpand={() => setComposerExpanded((value) => !value)}
           onClearTarget={() => { if (!composerSubmitting.current) setReplyTargetId(0); }}
           draftPanel={<LocalDraftPanel compact status={localDraft.status} candidates={localDraft.candidates} onRestore={restoreDraft} onDiscard={localDraft.discard} onRetry={localDraft.retry} available={availableDraft} checking={(draft) => page.permissions.canPost && draftTargets.target(draft.replyTargetId).status === "checking"} failed={(draft) => draftTargets.target(draft.replyTargetId).status === "error"} onRetryTarget={draftTargets.retry} conflicts={(draft) => draft.sourceFingerprint !== draftFingerprint(composerBase)} />}
         />
       </Suspense>
+      {failedClose && (
+        <ConfirmDialog open destructive busy={false}
+          title={t("localDraft.leave", { ns: "site.publish" })}
+          description={t(localDraft.status === "attachments" ? "localDraft.attachments" : localDraft.status === "capacity" ? "localDraft.capacity" : "localDraft.storage", { ns: "site.publish" })}
+          confirm={t("leaveWithoutSaving", { ns: "site.publish" })}
+          onClose={() => setFailedClose(undefined)}
+          onConfirm={() => { setFailedClose(undefined); failedClose.proceed(); }}
+        />
+      )}
       {pendingDiscussion && (
         <ConfirmDialog open
           title={t(pendingDiscussion === "takeOver" ? "discussionTakeOver" : "discussionCloseTitle")}

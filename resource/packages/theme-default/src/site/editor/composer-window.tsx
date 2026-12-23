@@ -1,6 +1,6 @@
 import { avatarInitial } from "@gooseforum/ui/lib/avatar-initial";
 import { Maximize2, Minimize2, Minus, X } from "lucide-react";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ViewerPayload } from "@gooseforum/client";
 import {
@@ -204,12 +204,13 @@ export function ComposerWindow({
         className={cn("pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center", !expanded && "sm:px-8")}>
         <section
           ref={panel}
+          style={{ "--panel-height": height + "px" } as CSSProperties}
           data-expanded={expanded}
           className={cn(
             "pointer-events-auto relative flex w-full flex-col overflow-hidden bg-background",
             expanded
               ? "h-dvh px-[max(0px,calc((100%_-_56rem)/2))]"
-              : "max-w-4xl rounded-t-xl border shadow-2xl sm:h-[var(--goose-composer-height)]",
+              : "max-w-4xl rounded-t-xl border shadow-2xl sm:h-[var(--panel-height)]",
             !expanded && (publishing ? "max-sm:h-dvh max-sm:rounded-none" : "max-sm:h-[min(31rem,70dvh)]"),
           )}
           aria-label={title}

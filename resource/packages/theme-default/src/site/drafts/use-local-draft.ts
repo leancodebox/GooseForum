@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import {
   deleteLocalDraft, draftFingerprint, draftGeneration, draftInstanceId, draftOwner,
   isEmptyDraft, listenDraftChanges, listLocalDrafts, writeLocalDraft,
@@ -125,6 +125,18 @@ export class DraftWriter {
     this.expected = this.restored;
   }
 
+  async saveForClose(values: DraftValues): Promise<"saved" | "changed" | "failed"> {
+    this.update(values);
+    const revision = this.revision;
+    await this.flush();
+    // A resolved queue alone doesn't imply a successful write (storage errors, conflicts).
+    if (this.stopped || this.revision !== revision) return "changed";
+    const saved = isEmptyDraft(values) || JSON.stringify(values) === this.baseline
+      ? this.cleanedRevision === revision
+      : !this.paused && this.expected?.id === this.id && this.expected.revision === revision;
+    return saved ? "saved" : "failed";
+  }
+
   expectDraft(draft?: LocalDraft) {
     this.expected = draft ? { id: draft.id, revision: draft.revision } : null;
   }
@@ -183,7 +195,7 @@ export class DraftWriter {
   }
 }
 
-export function useLocalDraft(options: DraftOptions) {
+export function useLocalDraft(options: DraftOptions & { resumeDraft?(draft: LocalDraft): boolean }) {
   const [statusEntry, setStatusEntry] = useState<{ id: string; status: DraftSaveStatus }>({ id: "", status: "idle" });
   const [candidateEntry, setCandidateEntry] = useState<{ id: string; drafts: LocalDraft[]; ready: boolean; failed?: boolean }>({ id: "", drafts: [], ready: false });
   const recoveryEpoch = useRef(0);
@@ -200,6 +212,7 @@ export function useLocalDraft(options: DraftOptions) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [options.userId, options.kind, options.objectId, options.topicId, options.branch, active]);
   const valuesRef = useRef(options.values);
+  const resumeDraft = useEffectEvent((draft: LocalDraft) => options.resumeDraft?.(draft));
   useEffect(() => {
     if (!writer) return;
     currentWriter.current = writer;
@@ -214,6 +227,11 @@ export function useLocalDraft(options: DraftOptions) {
       void listLocalDrafts(owner).then((drafts) => {
         if (disposed || epoch !== recoveryEpoch.current) return;
         const candidates = drafts.filter((draft) => draft.id !== writer.id && draft.kind === options.kind && draft.objectId === options.objectId);
+        if (writer.revision === 0 && candidates.length === 1 && resumeDraft(candidates[0])) {
+          writer.restore(candidates[0]);
+          setCandidateEntry({ id: writer.id, drafts: [], ready: true });
+          return;
+        }
         setCandidateEntry({ id: writer.id, drafts: candidates, ready: true });
         if (candidates.length) { writer.pause(); setStatus("idle"); }
         else { writer.expectDraft(drafts.find((draft) => draft.id === writer.id)); writer.resume(); }

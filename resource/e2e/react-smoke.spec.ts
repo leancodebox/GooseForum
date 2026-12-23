@@ -2389,8 +2389,9 @@ test('announcement folding keeps read status independent and loads no data', asy
   expect(requests).toHaveLength(count)
 })
 
-test('reply transitions preserve the minimized draft and existing fresh-reply behavior', async ({ page }) => {
-  page.on('dialog', dialog => dialog.accept())
+test('reply transitions preserve height and resume the same draft without double prompting', async ({ page }) => {
+  const prompts: string[] = []
+  page.on('dialog', async dialog => { prompts.push(dialog.message()); await dialog.dismiss() })
   await page.addInitScript(() => {
     const animate = Element.prototype.animate
     let paused = false
@@ -2409,10 +2410,12 @@ test('reply transitions preserve the minimized draft and existing fresh-reply be
   const panel = page.locator('.goose-composer-surface[data-state="open"] section')
   await panel.getByRole('radio', { name: 'Markdown', exact: true }).click()
   await panel.locator('textarea').fill('A draft that must survive transitions')
+  const height = await panel.evaluate(node => node.offsetHeight)
   await panel.locator('header').getByRole('button', { name: 'Minimize' }).click()
   const closed = page.locator('.goose-composer-surface[data-state="closed"]')
   // Exit content becomes inert immediately, even before the visual transition ends.
   await expect(closed).toHaveAttribute('inert', '')
+  expect(await closed.locator('section').evaluate(node => node.offsetHeight)).toBe(height)
   const bubble = page.locator('.goose-composer-surface[data-state="open"]')
   await bubble.getByRole('button', { name: 'Restore window', exact: true }).click()
   await panel.getByRole('radio', { name: 'Editor', exact: true }).click()
@@ -2421,7 +2424,91 @@ test('reply transitions preserve the minimized draft and existing fresh-reply be
   await panel.locator('header').getByRole('button', { name: 'Close', exact: true }).click()
   await expect(page.locator('.goose-composer-surface')).toHaveCount(0)
   await reply.click()
-  await expect(panel.locator('[contenteditable="true"]')).toHaveText('')
+  const editor = panel.locator('[contenteditable="true"]')
+  await expect(editor).toHaveText('A draft that must survive transitions')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await editor.fill('Second revision')
+  await panel.locator('header').getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(panel).toHaveCount(0)
+  await page.reload()
+  await reply.click()
+  const recovery = page.getByRole('dialog', { name: 'Local draft found' })
+  await expect(recovery).toContainText('Second revision')
+  await recovery.getByRole('button', { name: 'Restore copy' }).click()
+  await expect(editor).toHaveText('Second revision')
+  expect(prompts).toEqual([])
+})
+
+test('reply close resumes the same floor but asks before restoring to a different target', async ({ page }) => {
+  const payload = structuredClone(topicPage)
+  const first = payload.props.postStream.posts[0]
+  payload.props.postStream.posts.push({ ...first, id: 62, postNo: 2, isOwnPost: false, author: { ...first.author, id: 18, username: 'bob' } })
+  Object.assign(payload.props.topic, { replyCount: 1, maxPostNo: 2 })
+  Object.assign(payload.props.postStream, { total: 2, afterPostNo: 2, maxPostNo: 2 })
+  await page.route('**/__goose_page/**', route => route.fulfill({ json: payload }))
+  const prompts: string[] = []
+  page.on('dialog', async dialog => { prompts.push(dialog.message()); await dialog.dismiss() })
+  await page.goto('/p/test/60?lang=en')
+  const reply = page.locator('[data-post-no="2"]').getByRole('button', { name: 'Reply', exact: true })
+  const panel = page.locator('.goose-composer-surface[data-state="open"] section')
+  const editor = panel.locator('[contenteditable="true"]')
+  const close = panel.locator('header').getByRole('button', { name: 'Close', exact: true })
+  await reply.click()
+  await editor.fill('Only for Bob')
+  await close.click()
+  await expect(panel).toHaveCount(0)
+  await reply.click()
+  await expect(editor).toHaveText('Only for Bob')
+  await expect(panel.getByText('Reply to bob · #2', { exact: true })).toBeVisible()
+  await close.click()
+  await expect(panel).toHaveCount(0)
+  await page.getByRole('button', { name: 'Reply to topic', exact: true }).first().click()
+  await expect(page.getByRole('dialog', { name: 'Local draft found' })).toContainText('Only for Bob')
+  await expect(editor).toHaveText('')
+  expect(prompts).toEqual([])
+})
+
+test('reply close holds unsaved text when browser storage is unavailable', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, 'indexedDB', { value: undefined }))
+  await page.goto('/p/test/60?lang=en')
+  await page.getByRole('button', { name: 'Reply to topic', exact: true }).click()
+  const panel = page.locator('.goose-composer-surface[data-state="open"] section')
+  const editor = panel.locator('[contenteditable="true"]')
+  await editor.fill('Not saved')
+  const close = panel.locator('header').getByRole('button', { name: 'Close', exact: true })
+  await close.click()
+  const warning = page.getByRole('dialog')
+  await expect(warning).toContainText('Local save failed')
+  await warning.getByRole('button', { name: 'Cancel' }).click()
+  await expect(editor).toHaveText('Not saved')
+  await close.click()
+  await warning.getByRole('button', { name: 'Leave without saving' }).click()
+  await expect(panel).toHaveCount(0)
+})
+
+test('reply close skips a final write after choosing to leave without saving', async ({ page }) => {
+  await page.goto('/p/test/60?lang=en')
+  const reply = page.getByRole('button', { name: 'Reply to topic', exact: true })
+  await reply.click()
+  const panel = page.locator('.goose-composer-surface[data-state="open"] section')
+  const editor = panel.locator('[contenteditable="true"]')
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put = function (...args) {
+      if (this.name === 'drafts' && !sessionStorage.getItem('allow-draft-save')) throw new DOMException('Storage unavailable')
+      return put.apply(this, args)
+    }
+  })
+  await editor.fill('Not saved')
+  await panel.locator('header').getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(page.getByRole('dialog')).toContainText('Local save failed')
+  await page.evaluate(() => sessionStorage.setItem('allow-draft-save', '1'))
+  await page.getByRole('button', { name: 'Leave without saving' }).click()
+  await expect(page.locator('.goose-composer-surface')).toHaveCount(0)
+  await reply.click()
+  await expect(panel.getByRole('button', { name: 'Post reply', exact: true })).toBeEnabled()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(editor).toHaveText('')
 })
 
 test('loads post edit history only after the history action is opened', async ({ page }, testInfo) => {
