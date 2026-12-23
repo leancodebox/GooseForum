@@ -270,6 +270,24 @@ func TestReservationCanCommitOrReleaseWithoutLeakingAUse(t *testing.T) {
 	}
 }
 
+func TestRegistrationInsertFailureReleasesConnection(t *testing.T) {
+	db := dbconnect.Connect()
+	if err := db.AutoMigrate(&users.EntityComplete{}); err != nil {
+		t.Fatal(err)
+	}
+	// A primary key collision passes the identity precheck but fails the insert.
+	existing := users.MakeUser("invite_existing", "password", "invite_existing@example.org")
+	if err := db.Create(existing).Error; err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Unscoped().Delete(existing) })
+	user := users.MakeUser("invite_new", "password", "invite_new@example.org")
+	user.Id = existing.Id
+	if err := RegisterUser(user, "unused", "unused"); err == nil || errors.Is(err, ErrNotFound) {
+		t.Fatalf("expected user insert failure, got %v", err)
+	}
+}
+
 func TestInvitationWriteRollback(t *testing.T) {
 	db := dbconnect.Connect()
 	if err := db.AutoMigrate(&Entity{}, &users.EntityComplete{}, &taskQueue.Entity{}); err != nil {

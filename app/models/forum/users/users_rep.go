@@ -58,12 +58,16 @@ func MakeUser(name string, password string, email string) *EntityComplete {
 }
 
 func Create(entity *EntityComplete) error {
-	err := builder().Create(entity).Error
-	return identityWriteError(err, entity.Username, entity.Email, 0)
+	return ResolveCreateError(entity, CreateWithDB(builder(), entity))
 }
 
+// CreateWithDB leaves conflict resolution to the caller after rollback.
 func CreateWithDB(db *gorm.DB, entity *EntityComplete) error {
-	err := db.Create(entity).Error
+	return db.Create(entity).Error
+}
+
+// ResolveCreateError checks the committed identity using a fresh connection.
+func ResolveCreateError(entity *EntityComplete, err error) error {
 	return identityWriteError(err, entity.Username, entity.Email, 0)
 }
 

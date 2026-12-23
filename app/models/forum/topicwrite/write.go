@@ -206,7 +206,7 @@ func updateTopicStatusWithDB(conn *gorm.DB, topic *topics.Entity, nextStatus int
 	}
 	wasCounted := isCountedTopic(topic)
 	result := conn.Table("topics").
-		Where("id = ? AND status = ?", topic.Id, previousStatus).
+		Where("id = ? AND status = ? AND deleted_at IS NULL", topic.Id, previousStatus).
 		Updates(map[string]any{
 			"status":       nextStatus,
 			"updated_at":   time.Now(),
@@ -238,7 +238,7 @@ func updateTopicProcessStatusWithDB(conn *gorm.DB, topic *topics.Entity, nextSta
 	}
 	wasCounted := isCountedTopic(topic)
 	result := conn.Table("topics").
-		Where("id = ? AND process_status = ?", topic.Id, previousStatus).
+		Where("id = ? AND process_status = ? AND deleted_at IS NULL", topic.Id, previousStatus).
 		UpdateColumns(map[string]any{
 			"process_status": nextStatus,
 		})

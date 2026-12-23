@@ -157,15 +157,21 @@ func CommitWithDB(db *gorm.DB, raw, reservation string, userID uint64, now time.
 
 // RegisterUser consumes the reservation and creates its account in one transaction.
 func RegisterUser(user *users.EntityComplete, raw, reservation string) error {
-	return dbconnect.Connect().Transaction(func(tx *gorm.DB) error {
+	var insertErr error
+	err := dbconnect.Connect().Transaction(func(tx *gorm.DB) error {
 		if err := users.CheckIdentityAvailableWithDB(tx, user.Username, user.Email, 0); err != nil {
 			return err
 		}
-		if err := users.CreateWithDB(tx, user); err != nil {
-			return err
+		insertErr = users.CreateWithDB(tx, user)
+		if insertErr != nil {
+			return insertErr
 		}
 		return consume(tx, raw, reservation, user.Id, time.Now(), &Entity{})
 	})
+	if insertErr != nil {
+		return users.ResolveCreateError(user, insertErr)
+	}
+	return err
 }
 
 func consume(tx *gorm.DB, raw, reservation string, userID uint64, now time.Time, entity *Entity) error {

@@ -312,6 +312,24 @@ func TestDiscussionStateSurvivesTopicSavesAndRejectsStaleReopen(t *testing.T) {
 	}
 }
 
+func TestStaleStatusWritesIgnoreDeletedTopic(t *testing.T) {
+	conn := openTopicWriteDB(t)
+	topic := topics.Entity{UserId: 1, CategoryIds: []uint64{3}, MainCategoryId: 3}
+	if err := conn.Create(&topic).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := conn.Delete(&topics.Entity{}, topic.Id).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := updateTopicStatusWithDB(conn, &topic, 1); !errors.Is(err, gorm.ErrRecordNotFound) {
+		t.Errorf("publish deleted topic: %v", err)
+	}
+	if err := updateTopicProcessStatusWithDB(conn, &topic, 1); !errors.Is(err, gorm.ErrRecordNotFound) {
+		t.Errorf("block deleted topic: %v", err)
+	}
+	assertCategoryTopicCount(t, conn, 3, 0)
+}
+
 func TestCountFailureDoesNotFailCommittedTopic(t *testing.T) {
 	conn := openTopicWriteDB(t)
 	if err := conn.Exec("CREATE TRIGGER reject_counts BEFORE UPDATE OF topic_count ON category BEGIN SELECT RAISE(ABORT, 'counts unavailable'); END").Error; err != nil {
