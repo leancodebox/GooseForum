@@ -1723,7 +1723,7 @@ describe("AppShell and static pages", () => {
         moderationStatus: "approved",
         topicStatus: 1,
       });
-    const renderPreview = vi.fn().mockResolvedValue("<p>Topic body</p>");
+    const renderPreview = vi.fn<GooseSiteApi["posts"]["preview"]>().mockResolvedValue("<p>Topic body</p>");
     const { navigate, user } = renderPage(payload("publish.index", props), {
       posts: { preview: renderPreview } as unknown as GooseSiteApi["posts"],
       topics: { writeReviewed } as unknown as GooseSiteApi["topics"],
@@ -1781,7 +1781,13 @@ describe("AppShell and static pages", () => {
       '[data-slot="markdown-composer-preview"]',
     );
     await waitFor(() => expect(preview?.querySelector("p")?.textContent).toBe("Topic body"));
-    expect(renderPreview).toHaveBeenCalledWith("Topic body", 1, expect.any(AbortSignal));
+    expect(renderPreview).toHaveBeenCalledWith(
+      "Topic body",
+      1,
+      expect.any(AbortSignal),
+      undefined, // cardsOnly
+      undefined, // editPostId
+    );
     const previewContent = preview?.querySelector('[data-content-variant="post"]');
     expect(previewContent?.classList.contains("typeset-forum")).toBe(true);
     expect(previewContent?.classList.contains("markdown-composer-content")).toBe(true);
