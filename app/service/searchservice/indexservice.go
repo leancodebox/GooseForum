@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/meiliconnect"
 	"github.com/leancodebox/GooseForum/app/http/controllers/markdown2html"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
@@ -68,7 +67,7 @@ func BuildSingleTopicSearchDocument(topic *topics.Entity, firstPost *posts.Entit
 
 	var hasAnswer bool
 	if topic.IsPublished() {
-		solved, err := solutions.SolvedIDs(dbconnect.Connect(), []uint64{topic.Id})
+		solved, err := solutions.SolvedIDs([]uint64{topic.Id})
 		if err != nil {
 			return nil, fmt.Errorf("read solution status: %w", err)
 		}
@@ -139,7 +138,7 @@ func BuildMeilisearchIndex() (*IndexBuildResult, error) {
 				publishedIDs = append(publishedIDs, topic.Id)
 			}
 		}
-		solved, err := solutions.SolvedIDs(dbconnect.Connect(), publishedIDs)
+		solved, err := solutions.SolvedIDs(publishedIDs)
 		if err != nil {
 			return nil, fmt.Errorf("read solution status for index batch: %w", err)
 		}

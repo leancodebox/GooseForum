@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/eventbus"
 	"github.com/leancodebox/GooseForum/app/bundles/pageutil"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
@@ -121,41 +120,23 @@ type ReviewPostsReq struct {
 }
 
 type ReviewPostVo struct {
-	Username          string    `json:"username"`
-	Nickname          string    `json:"nickname"`
-	UserAvatarUrl     string    `json:"userAvatarUrl"`
-	CreatedAt         time.Time `json:"createdAt"`
-	Id                uint64    `json:"id"`
-	TopicId           uint64    `json:"topicId"`
-	TopicTitle        string    `json:"topicTitle"`
-	UserId            uint64    `json:"userId"`
-	PostNo            uint64    `json:"postNo"`
-	Content           string    `json:"content"`
-	ModerationStatus  string    `json:"moderationStatus"`
-	ModerationReason  string    `json:"moderationReason"`
-	ModerationVersion uint64    `json:"moderationVersion"`
-	ProcessStatus     int8      `json:"processStatus"`
-	UpdatedAt         time.Time `json:"updatedAt"`
+	Username      string `json:"username"`
+	Nickname      string `json:"nickname"`
+	UserAvatarUrl string `json:"userAvatarUrl"`
+	posts.ReviewRow
 }
 
 func ReviewPostsList(req component.BetterRequest[ReviewPostsReq]) component.Response {
 	page, size := max(req.Params.Page, 1), min(max(req.Params.PageSize, 1), 50)
-	var rows []ReviewPostVo
-	q := dbconnect.Connect().Model(&posts.Entity{}).
-		Select("posts.id, posts.topic_id, topics.title AS topic_title, posts.user_id, posts.post_no, posts.content, posts.moderation_status, posts.moderation_reason, posts.moderation_version, posts.process_status, posts.created_at, posts.updated_at").
-		Joins("JOIN topics ON topics.id = posts.topic_id AND topics.deleted_at IS NULL").Where("posts.post_no > 1")
-	if req.Params.ModerationStatus == "rejected" {
-		q = q.Where("posts.moderation_status IN ?", []string{"rejected", "denied"})
-	} else if req.Params.ModerationStatus != "" {
-		q = q.Where("posts.moderation_status = ?", req.Params.ModerationStatus)
-	}
-	if req.Params.Search != "" {
-		q = q.Where("topics.title LIKE ?", "%"+req.Params.Search+"%")
-	}
-	if err := q.Order("posts.updated_at ASC").Order("posts.id ASC").Offset((page - 1) * size).Limit(size + 1).Scan(&rows).Error; err != nil {
+	items, err := posts.ListForReview(req.Params.ModerationStatus, req.Params.Search, page, size)
+	if err != nil {
 		return component.FailResponseError(err)
 	}
-	rows, hasNext := pageutil.TrimPage(rows, size)
+	items, hasNext := pageutil.TrimPage(items, size)
+	rows := make([]ReviewPostVo, len(items))
+	for i := range items {
+		rows[i].ReviewRow = items[i]
+	}
 	if len(rows) > 0 {
 		ids := make([]uint64, len(rows))
 		for i := range rows {

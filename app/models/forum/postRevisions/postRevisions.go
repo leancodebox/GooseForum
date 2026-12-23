@@ -1,6 +1,7 @@
 package postRevisions
 
 import (
+	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"time"
 
 	"github.com/leancodebox/GooseForum/app/bundles/pageutil"
@@ -63,6 +64,10 @@ type Page struct {
 	HasMore    bool     `json:"hasMore"`
 }
 
+func ListPage(query PageQuery) (Page, error) {
+	return ListPageWithDB(dbconnect.Connect(), query)
+}
+
 func ListPageWithDB(db *gorm.DB, query PageQuery) (Page, error) {
 	if db == nil || query.PostId == 0 {
 		return Page{}, gorm.ErrInvalidData
@@ -86,7 +91,8 @@ func ListPageWithDB(db *gorm.DB, query PageQuery) (Page, error) {
 	return Page{Items: items, NextCursor: nextCursor, HasMore: hasMore}, nil
 }
 
-func GetWithDB(db *gorm.DB, postID, revisionNo uint64) (Entity, error) {
+func Get(postID, revisionNo uint64) (Entity, error) {
+	db := dbconnect.Connect()
 	if db == nil || postID == 0 || revisionNo == 0 {
 		return Entity{}, gorm.ErrInvalidData
 	}

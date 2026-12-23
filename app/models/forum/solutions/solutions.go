@@ -1,6 +1,7 @@
 package solutions
 
 import (
+	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"time"
 
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
@@ -42,7 +43,11 @@ type VisibleAnswer struct {
 	Excerpt       string `json:"excerpt"`
 }
 
-func Visible(db *gorm.DB, topicID uint64) ([]VisibleAnswer, error) {
+func Visible(topicID uint64) ([]VisibleAnswer, error) {
+	return VisibleWithDB(dbconnect.Connect(), topicID)
+}
+
+func VisibleWithDB(db *gorm.DB, topicID uint64) ([]VisibleAnswer, error) {
 	var rows []VisibleAnswer
 	err := db.Table("topic_solutions s").Select("p.id AS post_id, p.post_no, p.content, p.source_version").
 		Joins("JOIN topic_solution_answers a ON a.solution_id = s.id").
@@ -52,7 +57,11 @@ func Visible(db *gorm.DB, topicID uint64) ([]VisibleAnswer, error) {
 	return rows, err
 }
 
-func SolvedIDs(db *gorm.DB, ids []uint64) (map[uint64]bool, error) {
+func SolvedIDs(ids []uint64) (map[uint64]bool, error) {
+	return SolvedIDsWithDB(dbconnect.Connect(), ids)
+}
+
+func SolvedIDsWithDB(db *gorm.DB, ids []uint64) (map[uint64]bool, error) {
 	if len(ids) == 0 {
 		return nil, nil
 	}

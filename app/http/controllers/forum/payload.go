@@ -15,7 +15,6 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/usersearchservice"
 
 	"github.com/gin-gonic/gin"
-	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 	"github.com/leancodebox/GooseForum/app/bundles/pageutil"
 	"github.com/leancodebox/GooseForum/app/bundles/redirectopt"
@@ -1228,7 +1227,7 @@ func buildTopicDetailProps(c *gin.Context, topic *topics.Entity, firstPost *post
 	var answers []solutions.VisibleAnswer
 	if detail.IsQuestion {
 		var err error
-		answers, err = solutions.Visible(dbconnect.Connect(), topic.Id)
+		answers, err = solutions.Visible(topic.Id)
 		if err != nil {
 			slog.Error("read topic answers", "topic", topic.Id, "error", err)
 		}

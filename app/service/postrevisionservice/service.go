@@ -3,7 +3,6 @@ package postrevisionservice
 import (
 	"errors"
 
-	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/models/forum/postRevisions"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
@@ -36,7 +35,7 @@ func List(userID, postID, cursor, pageSize uint64) (postRevisions.Page, error) {
 	if err := Authorize(userID, post, topic); err != nil {
 		return postRevisions.Page{}, err
 	}
-	page, err := postRevisions.ListPageWithDB(dbconnect.Connect(), postRevisions.PageQuery{
+	page, err := postRevisions.ListPage(postRevisions.PageQuery{
 		PostId: postID, Cursor: cursor, PageSize: pageSize,
 	})
 	if err != nil {
@@ -54,7 +53,7 @@ func Get(userID, postID, revisionNo uint64) (postRevisions.Entity, error) {
 	if err := Authorize(userID, post, topic); err != nil {
 		return postRevisions.Entity{}, err
 	}
-	entity, err := postRevisions.GetWithDB(dbconnect.Connect(), postID, revisionNo)
+	entity, err := postRevisions.Get(postID, revisionNo)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return postRevisions.Entity{}, ErrNotFound
 	}

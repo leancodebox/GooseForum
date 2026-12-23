@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 	"github.com/leancodebox/GooseForum/app/bundles/clientbroadcast"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/db4fileconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
@@ -62,6 +61,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/permission"
 	"github.com/leancodebox/GooseForum/app/service/trustlevelservice"
 	"github.com/leancodebox/GooseForum/app/service/userservice"
+	"gorm.io/gorm"
 )
 
 // Exercise the registered HTTP routes, including binding, session auth and ACLs.
@@ -251,11 +251,11 @@ func TestTrustHTTPContract(t *testing.T) {
 		}
 		assertAnswers := func(want ...uint64) {
 			t.Helper()
-			visible, err := solutions.Visible(db, topic.Id)
+			visible, err := solutions.VisibleWithDB(db, topic.Id)
 			if err != nil || len(visible) != len(want) {
 				t.Fatalf("answers: %+v, want %v, err=%v", visible, want, err)
 			}
-			solved, err := solutions.SolvedIDs(db, []uint64{topic.Id})
+			solved, err := solutions.SolvedIDsWithDB(db, []uint64{topic.Id})
 			if err != nil || solved[topic.Id] != (len(want) > 0) {
 				t.Fatalf("solved flag for %v answers: %v, %v", want, solved, err)
 			}

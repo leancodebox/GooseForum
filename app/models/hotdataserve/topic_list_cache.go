@@ -6,7 +6,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 	"github.com/leancodebox/GooseForum/app/cacheconfig"
 	"github.com/leancodebox/GooseForum/app/http/controllers/transform"
@@ -167,7 +166,7 @@ func PopulateSolutionStatus(rows []*vo.TopicsSimpleVo, filter string) {
 	if len(ids) == 0 {
 		return
 	}
-	solved, err := solutions.SolvedIDs(dbconnect.Connect(), ids)
+	solved, err := solutions.SolvedIDs(ids)
 	if err != nil {
 		slog.Error("load solved topics", "error", err)
 		return

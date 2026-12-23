@@ -23,11 +23,15 @@ func SaveOrCreateById(entity *Entity) int64 {
 
 // SaveLinkPreviewsWithDB leaves the author's edit time and newer versions alone.
 func SaveLinkPreviewsWithDB(db *gorm.DB, id, version uint64, previews []LinkPreview) error {
-	_, err := StoreLinkPreviews(db, id, version, previews)
+	_, err := storeLinkPreviews(db, id, version, previews)
 	return err
 }
 
-func StoreLinkPreviews(db *gorm.DB, id, version uint64, previews []LinkPreview) (bool, error) {
+func StoreLinkPreviews(id, version uint64, previews []LinkPreview) (bool, error) {
+	return storeLinkPreviews(builder(), id, version, previews)
+}
+
+func storeLinkPreviews(db *gorm.DB, id, version uint64, previews []LinkPreview) (bool, error) {
 	result := db.Model(&Entity{}).Where("id = ? AND moderation_version = ?", id, version).
 		Select("link_previews").UpdateColumns(&Entity{LinkPreviews: previews})
 	return result.RowsAffected > 0, result.Error

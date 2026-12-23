@@ -11,7 +11,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/localcache"
 	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 	"github.com/leancodebox/GooseForum/app/http/controllers/markdown2html"
@@ -132,7 +131,7 @@ func (j job) run() {
 		snapshots = append(snapshots, row)
 	}
 	if changed {
-		saved, err := posts.StoreLinkPreviews(dbconnect.Connect(), post.Id, j.version, snapshots)
+		saved, err := posts.StoreLinkPreviews(post.Id, j.version, snapshots)
 		if err != nil {
 			slog.Warn("store post link previews", "postId", post.Id, "error", err)
 		}
