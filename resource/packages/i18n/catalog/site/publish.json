@@ -797,6 +797,18 @@
       "fr": {"text":"La première catégorie, « {category} », détermine qui peut lire ce sujet.","sourceRevision":"2d4d02ea3c9084248d934ac149f3ead53ff60d971be54893a44c6234dc81a96a","reviewed":true}
     }
   },
+  "makeMain": {
+    "source": "设为主分类",
+    "context": "发帖或回复窗口的分类选择、写作区和工具栏短文案",
+    "translations": {
+      "en": {"text":"Set as main category","sourceRevision":"fd111c2eb521e9a05189dffd37230f02fea55ebd5428cea0dc90d13d5ad2542b","reviewed":true},
+      "ja": {"text":"メインカテゴリに設定","sourceRevision":"fd111c2eb521e9a05189dffd37230f02fea55ebd5428cea0dc90d13d5ad2542b","reviewed":true},
+      "it": {"text":"Imposta come categoria principale","sourceRevision":"fd111c2eb521e9a05189dffd37230f02fea55ebd5428cea0dc90d13d5ad2542b","reviewed":true},
+      "ru": {"text":"Сделать основной категорией","sourceRevision":"fd111c2eb521e9a05189dffd37230f02fea55ebd5428cea0dc90d13d5ad2542b","reviewed":true},
+      "ko": {"text":"기본 분류로 설정","sourceRevision":"fd111c2eb521e9a05189dffd37230f02fea55ebd5428cea0dc90d13d5ad2542b","reviewed":true},
+      "fr": {"text":"Définir comme catégorie principale","sourceRevision":"fd111c2eb521e9a05189dffd37230f02fea55ebd5428cea0dc90d13d5ad2542b","reviewed":true}
+    }
+  },
   "markdownMode": {
     "source": "Markdown",
     "translations": {
@@ -925,6 +937,18 @@
       "ru": {"text":"До 3 категорий","sourceRevision":"6ec46603e2cfaf6e7ebe510ab2d67998c183f657fd4f7a0cdd2ae7af87698117","reviewed":true},
       "ko": {"text":"최대 3","sourceRevision":"6ec46603e2cfaf6e7ebe510ab2d67998c183f657fd4f7a0cdd2ae7af87698117","reviewed":true},
       "fr": {"text":"Jusqu’à 3","sourceRevision":"6ec46603e2cfaf6e7ebe510ab2d67998c183f657fd4f7a0cdd2ae7af87698117","reviewed":true}
+    }
+  },
+  "maximize": {
+    "source": "放大",
+    "context": "发帖和回复编辑窗口控制按钮的提示及无障碍标签",
+    "translations": {
+      "en": {"text":"Maximize","sourceRevision":"b34684a1be8fb11dc0b5cba945c453436b0f1ef6f858c840284a39495043a2db","reviewed":true},
+      "ja": {"text":"最大化","sourceRevision":"b34684a1be8fb11dc0b5cba945c453436b0f1ef6f858c840284a39495043a2db","reviewed":true},
+      "it": {"text":"Ingrandisci","sourceRevision":"b34684a1be8fb11dc0b5cba945c453436b0f1ef6f858c840284a39495043a2db","reviewed":true},
+      "ru": {"text":"Развернуть","sourceRevision":"b34684a1be8fb11dc0b5cba945c453436b0f1ef6f858c840284a39495043a2db","reviewed":true},
+      "ko": {"text":"최대화","sourceRevision":"b34684a1be8fb11dc0b5cba945c453436b0f1ef6f858c840284a39495043a2db","reviewed":true},
+      "fr": {"text":"Agrandir","sourceRevision":"b34684a1be8fb11dc0b5cba945c453436b0f1ef6f858c840284a39495043a2db","reviewed":true}
     }
   },
   "mentionEmpty": {
@@ -1152,6 +1176,18 @@
       "fr": {"text":"Diagramme Mermaid","sourceRevision":"a24b56fa8abb3b095308ea711158f21885deb54f56a39c466d3c52fdb3707fa0","reviewed":true}
     }
   },
+  "minimize": {
+    "source": "最小化",
+    "context": "发帖和回复编辑窗口控制按钮的提示及无障碍标签",
+    "translations": {
+      "en": {"text":"Minimize","sourceRevision":"c9467160b46b955a79faf7247909ee30b0fab6d3dee369be5d84069a9c3bc928","reviewed":true},
+      "ja": {"text":"最小化","sourceRevision":"c9467160b46b955a79faf7247909ee30b0fab6d3dee369be5d84069a9c3bc928","reviewed":true},
+      "it": {"text":"Riduci a icona","sourceRevision":"c9467160b46b955a79faf7247909ee30b0fab6d3dee369be5d84069a9c3bc928","reviewed":true},
+      "ru": {"text":"Свернуть","sourceRevision":"c9467160b46b955a79faf7247909ee30b0fab6d3dee369be5d84069a9c3bc928","reviewed":true},
+      "ko": {"text":"최소화","sourceRevision":"c9467160b46b955a79faf7247909ee30b0fab6d3dee369be5d84069a9c3bc928","reviewed":true},
+      "fr": {"text":"Réduire","sourceRevision":"c9467160b46b955a79faf7247909ee30b0fab6d3dee369be5d84069a9c3bc928","reviewed":true}
+    }
+  },
   "moderationRejected": {
     "source": "内容已保存，但未通过敏感词审核，暂不公开。请修改后重新发布，或联系管理员复核。",
     "translations": {
@@ -1161,6 +1197,18 @@
       "ru": {"text":"Ваш контент сохранён, но не прошёл модерацию и не публикуется. Отредактируйте его и отправьте снова либо обратитесь к администратору.","sourceRevision":"474ea04d0f53c2e53900ab101b1e19809b2dea5f83be07439ec9c73c0f9bfe90","reviewed":true},
       "ko": {"text":"내용은 저장됐지만 금칙어 검사에서 통과하지 못해 공개되지 않았습니다. 수정해서 다시 게시하거나 관리자에게 검토를 요청하세요.","sourceRevision":"474ea04d0f53c2e53900ab101b1e19809b2dea5f83be07439ec9c73c0f9bfe90","reviewed":true},
       "fr": {"text":"Votre contenu a été enregistré, mais le filtre de mots a bloqué sa publication. Modifiez-le et publiez-le de nouveau, ou demandez une vérification à l’équipe d’administration.","sourceRevision":"474ea04d0f53c2e53900ab101b1e19809b2dea5f83be07439ec9c73c0f9bfe90","reviewed":true}
+    }
+  },
+  "moreTools": {
+    "source": "更多工具",
+    "context": "发帖或回复窗口的分类选择、写作区和工具栏短文案",
+    "translations": {
+      "en": {"text":"More tools","sourceRevision":"8ecbf24fd89da45aa32ebdf185c2f31e64ea6d47b79bca4eb9a4f76452248af2","reviewed":true},
+      "ja": {"text":"その他のツール","sourceRevision":"8ecbf24fd89da45aa32ebdf185c2f31e64ea6d47b79bca4eb9a4f76452248af2","reviewed":true},
+      "it": {"text":"Altri strumenti","sourceRevision":"8ecbf24fd89da45aa32ebdf185c2f31e64ea6d47b79bca4eb9a4f76452248af2","reviewed":true},
+      "ru": {"text":"Другие инструменты","sourceRevision":"8ecbf24fd89da45aa32ebdf185c2f31e64ea6d47b79bca4eb9a4f76452248af2","reviewed":true},
+      "ko": {"text":"도구 더 보기","sourceRevision":"8ecbf24fd89da45aa32ebdf185c2f31e64ea6d47b79bca4eb9a4f76452248af2","reviewed":true},
+      "fr": {"text":"Plus d’outils","sourceRevision":"8ecbf24fd89da45aa32ebdf185c2f31e64ea6d47b79bca4eb9a4f76452248af2","reviewed":true}
     }
   },
   "moveImageAfter": {
@@ -1194,6 +1242,18 @@
       "ru": {"text":"Убрать из группы","sourceRevision":"083bd1da64b1c0de0c11e6875ded8aae5c7c6e3e93218d20ecf6c3edd0b06c4f","reviewed":true},
       "ko": {"text":"그룹 이동","sourceRevision":"083bd1da64b1c0de0c11e6875ded8aae5c7c6e3e93218d20ecf6c3edd0b06c4f","reviewed":true},
       "fr": {"text":"Déménagement du groupe","sourceRevision":"083bd1da64b1c0de0c11e6875ded8aae5c7c6e3e93218d20ecf6c3edd0b06c4f","reviewed":true}
+    }
+  },
+  "noCategoriesFound": {
+    "source": "没有匹配的分类",
+    "context": "发帖或回复窗口的分类选择、写作区和工具栏短文案",
+    "translations": {
+      "en": {"text":"No matching categories","sourceRevision":"a6b59c56bbdb7f761d41caf8091447acdd4b4d7198f09ac5b6a019d526f03f12","reviewed":true},
+      "ja": {"text":"該当するカテゴリはありません","sourceRevision":"a6b59c56bbdb7f761d41caf8091447acdd4b4d7198f09ac5b6a019d526f03f12","reviewed":true},
+      "it": {"text":"Nessuna categoria corrispondente","sourceRevision":"a6b59c56bbdb7f761d41caf8091447acdd4b4d7198f09ac5b6a019d526f03f12","reviewed":true},
+      "ru": {"text":"Нет подходящих категорий","sourceRevision":"a6b59c56bbdb7f761d41caf8091447acdd4b4d7198f09ac5b6a019d526f03f12","reviewed":true},
+      "ko": {"text":"일치하는 카테고리가 없습니다","sourceRevision":"a6b59c56bbdb7f761d41caf8091447acdd4b4d7198f09ac5b6a019d526f03f12","reviewed":true},
+      "fr": {"text":"Aucune catégorie correspondante","sourceRevision":"a6b59c56bbdb7f761d41caf8091447acdd4b4d7198f09ac5b6a019d526f03f12","reviewed":true}
     }
   },
   "noCreatePermission": {
@@ -1329,6 +1389,30 @@
       "fr": {"text":"Traitement des images {done}/{total}","sourceRevision":"90db030d44aa4be8f6f7e99a16072004f7562584b7430408c1e4f881a57a689a","reviewed":true}
     }
   },
+  "publishShort": {
+    "source": "发布",
+    "context": "发帖或回复窗口的分类选择、写作区和工具栏短文案",
+    "translations": {
+      "en": {"text":"Post","sourceRevision":"0c8d50fd3f7d5f7e5efb70a3db50a4f0e4d9d68a1886fe1196b20e073d7cf882","reviewed":true},
+      "ja": {"text":"投稿","sourceRevision":"0c8d50fd3f7d5f7e5efb70a3db50a4f0e4d9d68a1886fe1196b20e073d7cf882","reviewed":true},
+      "it": {"text":"Pubblica","sourceRevision":"0c8d50fd3f7d5f7e5efb70a3db50a4f0e4d9d68a1886fe1196b20e073d7cf882","reviewed":true},
+      "ru": {"text":"Отправить","sourceRevision":"0c8d50fd3f7d5f7e5efb70a3db50a4f0e4d9d68a1886fe1196b20e073d7cf882","reviewed":true},
+      "ko": {"text":"게시","sourceRevision":"0c8d50fd3f7d5f7e5efb70a3db50a4f0e4d9d68a1886fe1196b20e073d7cf882","reviewed":true},
+      "fr": {"text":"Publier","sourceRevision":"0c8d50fd3f7d5f7e5efb70a3db50a4f0e4d9d68a1886fe1196b20e073d7cf882","reviewed":true}
+    }
+  },
+  "publishTo": {
+    "source": "发布到",
+    "context": "发帖或回复窗口的分类选择、写作区和工具栏短文案",
+    "translations": {
+      "en": {"text":"Post to","sourceRevision":"1256c29305688bd1e1d75b4cbc278f3b4ea0d6fa22c14e2e63c1dec1d920b592","reviewed":true},
+      "ja": {"text":"投稿先","sourceRevision":"1256c29305688bd1e1d75b4cbc278f3b4ea0d6fa22c14e2e63c1dec1d920b592","reviewed":true},
+      "it": {"text":"Pubblica in","sourceRevision":"1256c29305688bd1e1d75b4cbc278f3b4ea0d6fa22c14e2e63c1dec1d920b592","reviewed":true},
+      "ru": {"text":"Опубликовать в","sourceRevision":"1256c29305688bd1e1d75b4cbc278f3b4ea0d6fa22c14e2e63c1dec1d920b592","reviewed":true},
+      "ko": {"text":"게시 위치","sourceRevision":"1256c29305688bd1e1d75b4cbc278f3b4ea0d6fa22c14e2e63c1dec1d920b592","reviewed":true},
+      "fr": {"text":"Publier dans","sourceRevision":"1256c29305688bd1e1d75b4cbc278f3b4ea0d6fa22c14e2e63c1dec1d920b592","reviewed":true}
+    }
+  },
   "publishTopic": {
     "source": "发布主题",
     "translations": {
@@ -1349,6 +1433,18 @@
       "ru": {"text":"После публикации можно принять ответ.","sourceRevision":"e9a088c2ab9de76d37c3e3a691be9ba6aabb1d3d65196d6684c11f7cf9c7902d","reviewed":true},
       "ko": {"text":"게시 후 답변을 채택할 수 있습니다.","sourceRevision":"e9a088c2ab9de76d37c3e3a691be9ba6aabb1d3d65196d6684c11f7cf9c7902d","reviewed":true},
       "fr": {"text":"Vous pourrez accepter une réponse après la publication.","sourceRevision":"e9a088c2ab9de76d37c3e3a691be9ba6aabb1d3d65196d6684c11f7cf9c7902d","reviewed":true}
+    }
+  },
+  "restoreWindow": {
+    "source": "还原窗口",
+    "context": "发帖和回复编辑窗口控制按钮的提示及无障碍标签",
+    "translations": {
+      "en": {"text":"Restore window","sourceRevision":"d5aa6d5d5900e15f2ddb2ef734e9728ef637e5f31de5915f5498198dc4e323e1","reviewed":true},
+      "ja": {"text":"元のサイズに戻す","sourceRevision":"d5aa6d5d5900e15f2ddb2ef734e9728ef637e5f31de5915f5498198dc4e323e1","reviewed":true},
+      "it": {"text":"Ripristina finestra","sourceRevision":"d5aa6d5d5900e15f2ddb2ef734e9728ef637e5f31de5915f5498198dc4e323e1","reviewed":true},
+      "ru": {"text":"Восстановить окно","sourceRevision":"d5aa6d5d5900e15f2ddb2ef734e9728ef637e5f31de5915f5498198dc4e323e1","reviewed":true},
+      "ko": {"text":"창 복원","sourceRevision":"d5aa6d5d5900e15f2ddb2ef734e9728ef637e5f31de5915f5498198dc4e323e1","reviewed":true},
+      "fr": {"text":"Restaurer la fenêtre","sourceRevision":"d5aa6d5d5900e15f2ddb2ef734e9728ef637e5f31de5915f5498198dc4e323e1","reviewed":true}
     }
   },
   "restrictedCategorySingleHint": {
@@ -1393,6 +1489,30 @@
       "ru": {"text":"Сохранение…","sourceRevision":"0eb5d51485ec102dcb64665df92ee3f27f4fadc6cecddc82ba412006434ed1a6","reviewed":true},
       "ko": {"text":"저장 중…","sourceRevision":"0eb5d51485ec102dcb64665df92ee3f27f4fadc6cecddc82ba412006434ed1a6","reviewed":true},
       "fr": {"text":"Enregistrement…","sourceRevision":"0eb5d51485ec102dcb64665df92ee3f27f4fadc6cecddc82ba412006434ed1a6","reviewed":true}
+    }
+  },
+  "searchCategories": {
+    "source": "搜索分类",
+    "context": "发帖或回复窗口的分类选择、写作区和工具栏短文案",
+    "translations": {
+      "en": {"text":"Search categories","sourceRevision":"2129634548b39277f9f4b901fb9e986d0177c6cd2f22313e1ac257e32761ad81","reviewed":true},
+      "ja": {"text":"カテゴリを検索","sourceRevision":"2129634548b39277f9f4b901fb9e986d0177c6cd2f22313e1ac257e32761ad81","reviewed":true},
+      "it": {"text":"Cerca categorie","sourceRevision":"2129634548b39277f9f4b901fb9e986d0177c6cd2f22313e1ac257e32761ad81","reviewed":true},
+      "ru": {"text":"Поиск категорий","sourceRevision":"2129634548b39277f9f4b901fb9e986d0177c6cd2f22313e1ac257e32761ad81","reviewed":true},
+      "ko": {"text":"카테고리 검색","sourceRevision":"2129634548b39277f9f4b901fb9e986d0177c6cd2f22313e1ac257e32761ad81","reviewed":true},
+      "fr": {"text":"Rechercher une catégorie","sourceRevision":"2129634548b39277f9f4b901fb9e986d0177c6cd2f22313e1ac257e32761ad81","reviewed":true}
+    }
+  },
+  "selectCategory": {
+    "source": "选择分类",
+    "context": "发帖或回复窗口的分类选择、写作区和工具栏短文案",
+    "translations": {
+      "en": {"text":"Choose category","sourceRevision":"32cf9fa9d0fb294a4af3dc7ce8b0bb4196842e2110f2692c204e16bf79f59e2f","reviewed":true},
+      "ja": {"text":"カテゴリを選択","sourceRevision":"32cf9fa9d0fb294a4af3dc7ce8b0bb4196842e2110f2692c204e16bf79f59e2f","reviewed":true},
+      "it": {"text":"Scegli categoria","sourceRevision":"32cf9fa9d0fb294a4af3dc7ce8b0bb4196842e2110f2692c204e16bf79f59e2f","reviewed":true},
+      "ru": {"text":"Выбрать категорию","sourceRevision":"32cf9fa9d0fb294a4af3dc7ce8b0bb4196842e2110f2692c204e16bf79f59e2f","reviewed":true},
+      "ko": {"text":"카테고리 선택","sourceRevision":"32cf9fa9d0fb294a4af3dc7ce8b0bb4196842e2110f2692c204e16bf79f59e2f","reviewed":true},
+      "fr": {"text":"Choisir une catégorie","sourceRevision":"32cf9fa9d0fb294a4af3dc7ce8b0bb4196842e2110f2692c204e16bf79f59e2f","reviewed":true}
     }
   },
   "selectedCategories": {
@@ -1781,6 +1901,18 @@
       "ru": {"text":"Текст содержит синтаксис, который не поддерживается визуальным редактором. Продолжайте редактирование в режиме Markdown.","sourceRevision":"133b29f0fbbc86ffe89a1f0126a6b3813279adb61c1fdff0911e4bfae4cfb20e","reviewed":true},
       "ko": {"text":"본문에 시각 편집기가 지원하지 않는 문법이 포함되어 있습니다. Markdown 모드에서 계속 편집해 주세요.","sourceRevision":"133b29f0fbbc86ffe89a1f0126a6b3813279adb61c1fdff0911e4bfae4cfb20e","reviewed":true},
       "fr": {"text":"Le texte contient une syntaxe que l’éditeur visuel ne prend pas en charge. Poursuivez la modification en mode Markdown.","sourceRevision":"133b29f0fbbc86ffe89a1f0126a6b3813279adb61c1fdff0911e4bfae4cfb20e","reviewed":true}
+    }
+  },
+  "writeSomething": {
+    "source": "写点什么…",
+    "context": "发帖或回复窗口的分类选择、写作区和工具栏短文案",
+    "translations": {
+      "en": {"text":"Write something…","sourceRevision":"fcb6c14705e773688c7ca0264190d0a7d03f5f2d2829694ad0995c223cff9e26","reviewed":true},
+      "ja": {"text":"本文を入力…","sourceRevision":"fcb6c14705e773688c7ca0264190d0a7d03f5f2d2829694ad0995c223cff9e26","reviewed":true},
+      "it": {"text":"Scrivi qualcosa…","sourceRevision":"fcb6c14705e773688c7ca0264190d0a7d03f5f2d2829694ad0995c223cff9e26","reviewed":true},
+      "ru": {"text":"Напишите что-нибудь…","sourceRevision":"fcb6c14705e773688c7ca0264190d0a7d03f5f2d2829694ad0995c223cff9e26","reviewed":true},
+      "ko": {"text":"내용을 입력하세요…","sourceRevision":"fcb6c14705e773688c7ca0264190d0a7d03f5f2d2829694ad0995c223cff9e26","reviewed":true},
+      "fr": {"text":"Écrivez quelque chose…","sourceRevision":"fcb6c14705e773688c7ca0264190d0a7d03f5f2d2829694ad0995c223cff9e26","reviewed":true}
     }
   }
 }

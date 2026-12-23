@@ -1,3 +1,4 @@
+import { usePublishLink } from "../editor/publish-dock";
 import { QuestionFilter } from "../topics/question-filter";
 import { Suspense } from "react";
 import type { CategoryPageProps } from "@gooseforum/client";
@@ -32,6 +33,7 @@ export function CategoryPageView({
   pageUrl: string;
 }) {
   const { t } = useTranslation("site.home");
+  const publish = usePublishLink(page.category.id);
   const list = useTopicList(page, pageUrl);
 
   function tabLabel(key: string, fallback?: string) {
@@ -71,7 +73,7 @@ export function CategoryPageView({
         <TopicListToolbar
           action={
             <Button asChild className="shrink-0">
-              <GooseLink href="/publish">
+              <GooseLink href="/publish" onClick={publish}>
                 <Plus data-icon="inline-start" />
                 {t("newTopic")}
               </GooseLink>

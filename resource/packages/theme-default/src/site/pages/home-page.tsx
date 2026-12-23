@@ -1,3 +1,4 @@
+import { usePublishLink } from "../editor/publish-dock";
 import { QuestionFilter } from "../topics/question-filter";
 import type { HomeProps, LayoutPayload } from "@gooseforum/client";
 import { Mail, Plus, UsersRound } from "lucide-react";
@@ -32,6 +33,7 @@ export function HomePageView({
   pageUrl: string;
 }) {
   const { t } = useTranslation("site.home");
+  const publish = usePublishLink();
   const list = useTopicList(page, pageUrl);
   const latestPublicID = usePublicTopicMax();
   const qa = new URL(pageUrl, "https://goose.invalid").searchParams.get("qa");
@@ -61,7 +63,7 @@ export function HomePageView({
         <TopicListToolbar
           action={
             <Button asChild className="shrink-0">
-              <GooseLink href="/publish">
+              <GooseLink href="/publish" onClick={publish}>
                 <Plus data-icon="inline-start" />
                 {t("newTopic")}
               </GooseLink>

@@ -264,6 +264,18 @@ function sourceNodeView(factory: () => CodeBlockNodeView | undefined): NodeViewC
   }) ?? DOMSerializer.renderSpec(editor.dom.ownerDocument, node.type.spec.toDOM!(node));
 }
 
+const formatNames: Record<string, EditorAction | undefined> = {
+  strong: "bold", em: "italic", strike: "strike", code: "inlineCode",
+  blockquote: "quote", code_block: "code", bullet_list: "bulletList", ordered_list: "orderedList",
+};
+
+function activeFormats(state: EditorState) {
+  const { $from } = state.selection;
+  const names = (state.storedMarks ?? $from.marks()).map(mark => mark.type.name);
+  for (let depth = 1; depth <= $from.depth; depth++) names.push($from.node(depth).type.name);
+  return names.map(name => formatNames[name]).filter(action => action !== undefined);
+}
+
 export interface VisualMarkdownEditorHandle {
   markdownSelection(): MarkdownSelection | undefined;
   restoreMarkdownSelection(selection: MarkdownSelection): void;
@@ -297,6 +309,7 @@ export const VisualMarkdownEditor = forwardRef<
     disabled?: boolean;
     editorClassName?: string;
     onChange(value: string): void;
+    onFormatsChange?(formats: EditorAction[]): void;
     sourceVersion?: 0 | 1;
     onMentionQuery?(query: string | null): void;
     onMentionKeyDown?(event: KeyboardEvent): boolean;
@@ -304,7 +317,7 @@ export const VisualMarkdownEditor = forwardRef<
     onDrop?(event: DragEvent): void;
   }
 >(function VisualMarkdownEditor(
-  { value, oneboxHtml, dismissPreview, codeBlockNodeView, highlightCodeBlock, mathNodeView, galleryLabels, taskCheckboxLabel = "Task", placeholder, disabled = false, editorClassName, onChange, onPaste, onDrop, sourceVersion = 1, onMentionQuery, onMentionKeyDown },
+  { value, oneboxHtml, dismissPreview, codeBlockNodeView, highlightCodeBlock, mathNodeView, galleryLabels, taskCheckboxLabel = "Task", placeholder, disabled = false, editorClassName, onChange, onFormatsChange, onPaste, onDrop, sourceVersion = 1, onMentionQuery, onMentionKeyDown },
   ref,
 ) {
   const galleryLabelsRef = useRef(galleryLabels);
@@ -322,6 +335,8 @@ export const VisualMarkdownEditor = forwardRef<
   const viewRef = useRef<EditorView | null>(null);
   const valueRef = useRef(value);
   const changeRef = useRef(onChange);
+  const formatsRef = useRef(onFormatsChange);
+  useLayoutEffect(() => { formatsRef.current = onFormatsChange; }, [onFormatsChange]);
   const pasteRef = useRef(onPaste);
   const dropRef = useRef(onDrop);
   const disabledRef = useRef(disabled);
@@ -434,6 +449,7 @@ export const VisualMarkdownEditor = forwardRef<
       dispatchTransaction(transaction) {
         const next = view.state.apply(transaction);
         view.updateState(next);
+        formatsRef.current?.(activeFormats(next));
         mentionRef.current?.(currentMention(next)?.query ?? null);
         if (transaction.docChanged)
           changeRef.current(serializeVisualMarkdown(next.doc));
@@ -480,6 +496,7 @@ export const VisualMarkdownEditor = forwardRef<
       },
     });
     viewRef.current = view;
+    formatsRef.current?.(activeFormats(view.state));
     return () => {
       view.destroy();
       viewRef.current = null;
@@ -490,6 +507,7 @@ export const VisualMarkdownEditor = forwardRef<
     if (!view) return;
     if (serializeVisualMarkdown(view.state.doc) === value && sourceVersion === previousVersion.current) return;
     view.updateState(createState(value));
+    formatsRef.current?.(activeFormats(view.state));
     previousVersion.current = sourceVersion;
   }, [value, sourceVersion, createState]);
   useEffect(() => {

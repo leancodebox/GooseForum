@@ -4,7 +4,7 @@ import type {
   PublishPageProps,
   LayoutPayload,
 } from "@gooseforum/client";
-import { Check, Crown, ListChecks, Lock, Send, X } from "lucide-react";
+import { Check, Crown, ListChecks, Lock, Save, Send, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Alert, AlertDescription } from "@gooseforum/ui/components/alert";
 import { Button } from "@gooseforum/ui/components/button";
@@ -31,6 +31,8 @@ import { cn } from "@gooseforum/ui/lib/utils";
 import { GooseLink, useGooseRuntime } from "@gooseforum/runtime";
 import { useServerErrorMessage } from "@gooseforum/runtime/i18n/server-error";
 import { MarkdownComposer } from "../editor/markdown-composer";
+import { ComposerWindow } from "../editor/composer-window";
+import { CategoryPicker } from "../editor/category-picker";
 import { PageHeader } from "../layout/page-header";
 import { SitePanel } from "../layout/site-panel";
 import { LocalDraftPanel } from "../drafts/local-draft-panel";
@@ -38,12 +40,26 @@ import { clearAccountDrafts, draftOwner, draftFingerprint, type DraftValues, typ
 import { GooseClientError } from "@gooseforum/client";
 import { useLocalDraft } from "../drafts/use-local-draft";
 
-export function PublishPageView({ page, layout }: { page: PublishPageProps; layout?: LayoutPayload }) {
+interface PublishDockControls {
+  hidden: boolean;
+  minimized: boolean;
+  onMinimize(): void;
+  onClose(): void;
+}
+
+export function PublishPageView({ page, layout, dock }: {
+  page: PublishPageProps;
+  layout?: LayoutPayload;
+  dock?: PublishDockControls;
+}) {
+  const [expanded, setExpanded] = useState(false);
   const { t } = useTranslation("site.publish");
   const runtime = useGooseRuntime();
   const serverError = useServerErrorMessage();
   const [attachments, setAttachments] = useState(page.topic.attachments || []);
-  const [attachmentBusy, setAttachmentBusy] = useState(false);
+  const [fileBusy, setFileBusy] = useState(false);
+  const [imageBusy, setImageBusy] = useState(false);
+  const attachmentBusy = fileBusy || imageBusy;
   const [version, setVersion] = useState(page.topic.version);
   const [title, setTitle] = useState(page.topic.title || "");
   const [content, setContent] = useState(page.topic.content || "");
@@ -81,7 +97,7 @@ export function PublishPageView({ page, layout }: { page: PublishPageProps; layo
   const canPublish =
     page.topic.topicStatus === 1 ||
     selected.every((category) => category.canCreate);
-  const registerNavigationBlocker = runtime.registerNavigationBlocker;
+  const registerNavigationBlocker = dock ? undefined : runtime.registerNavigationBlocker;
 
   useEffect(() => {
     function beforeUnload(event: BeforeUnloadEvent) {
@@ -185,6 +201,7 @@ export function PublishPageView({ page, layout }: { page: PublishPageProps; layo
           : t(page.isEditing ? "topicUpdated" : "topicPublished"),
       );
       if (destination && unchanged) {
+        dock?.onClose();
         await runtime.navigate(destination.replace(":id", String(result.id)));
       }
       return unchanged;
@@ -216,11 +233,223 @@ export function PublishPageView({ page, layout }: { page: PublishPageProps; layo
     leaveResolver.current?.(allow);
     leaveResolver.current = null;
     setPendingHref("");
-    if (allow) allowNavigation.current = true;
+    if (allow) {
+      allowNavigation.current = true;
+      dock?.onClose();
+    }
   }
   async function saveBeforeLeave() {
     if (!(await persist(0, ""))) return;
     resolveLeave(true);
+  }
+
+  const titleInput = (
+    <Input
+      id="topic-title"
+      value={title}
+      onChange={(event) => {
+        setTitle(event.target.value);
+        setValidation(false);
+      }}
+      aria-invalid={validation && !title.trim()}
+      aria-label={t("fields.title")}
+      className={dock ? "h-14 rounded-none border-0 border-b bg-transparent px-1 text-xl font-semibold shadow-none focus-visible:border-primary focus-visible:ring-0 md:text-xl dark:bg-transparent" : "h-11 text-lg font-semibold"}
+      placeholder={t("titlePlaceholder")}
+    />
+  );
+  const categories = (
+    <FieldSet data-invalid={validation && !categoryIds.length}>
+      <FieldLegend variant="label">{t("fields.category")}</FieldLegend>
+      <FieldDescription>
+        {categoryIds[0]
+          ? t("mainCategoryHint", {
+              category: mainCategory?.name || "",
+            })
+          : t("maxCategories")}
+        {mainCategory?.isQuestion && <> {t("questionCategoryHint")}</>}
+      </FieldDescription>
+      <div className="flex flex-wrap gap-2">
+        {page.categories.map((category) => {
+          const isSelected = categoryIds.includes(category.id);
+          const isMain = categoryIds[0] === category.id;
+          return (
+            <Button
+              key={category.id}
+              type="button"
+              variant={
+                isMain
+                  ? "default"
+                  : isSelected
+                    ? "secondary"
+                    : "outline"
+              }
+              className={cn(
+                isSelected &&
+                  !isMain &&
+                  "border-primary/50 bg-primary/10 text-primary hover:bg-primary/15",
+              )}
+              disabled={categoryDisabled(category)}
+              aria-pressed={isSelected}
+              title={
+                isMain
+                  ? t("mainCategoryHint", { category: category.name })
+                  : category.isRestricted
+                    ? t("restrictedCategorySingleHint")
+                    : undefined
+              }
+              onClick={() => chooseCategory(category)}
+            >
+              <span
+                className="size-2 rounded-sm"
+                style={{ backgroundColor: category.color }}
+              />
+              {category.name}
+              {isMain ? (
+                <>
+                  <Crown data-icon="inline-end" aria-hidden="true" />
+                  <span className="sr-only">
+                    {t("mainCategoryBadge")}
+                  </span>
+                </>
+              ) : null}
+              {isSelected && !isMain ? (
+                <Check data-icon="inline-end" aria-hidden="true" />
+              ) : null}
+              {category.isRestricted ? <Lock /> : null}
+            </Button>
+          );
+        })}
+      </div>
+      <FieldError>
+        {validation && !categoryIds.length
+          ? t("validation.categoryRequired")
+          : null}
+      </FieldError>
+    </FieldSet>
+  );
+  const saveLabel = submitting ? t("saving") : t("saveDraft");
+  const publishLabel = submitting ? t("saving") : t(page.isEditing ? "updateTopic" : "publishTopic");
+  const publishProps = {
+    disabled: attachmentBusy || submitting || localDraft.recoveryPending || !canPublish,
+    onClick: () => void persist(1, "/p/post/:id"),
+  };
+  const actions = (
+    <>
+      <Button
+        type="button"
+        variant={dock ? "ghost" : "outline"}
+        title={dock ? saveLabel : undefined}
+        disabled={attachmentBusy || submitting || localDraft.recoveryPending}
+        onClick={() => void persist(0, "/drafts")}
+      >
+        {submitting ? <Spinner data-icon="inline-start" /> : dock && <Save />}
+        {dock ? <span className="max-sm:sr-only">{saveLabel}</span> : saveLabel}
+      </Button>
+      <Button
+        type="button"
+        title={dock ? publishLabel : undefined}
+        className={dock ? "max-sm:hidden" : undefined}
+        {...publishProps}
+      >
+        <Send data-icon="inline-start" />
+        {publishLabel}
+      </Button>
+    </>
+  );
+  const editor = (
+    <MarkdownComposer
+      attachmentEditor={{ files: attachments, onChange: setAttachments, onBusy: setFileBusy, disabled: submitting }}
+      onImageBusy={setImageBusy}
+      submitting={submitting}
+      toolbarPlacement={dock ? "bottom" : "top"}
+      minHeight={dock ? expanded ? "min-h-[55dvh]" : "min-h-[min(35dvh,18rem)] max-sm:min-h-[48dvh]" : undefined}
+      actions={dock ? actions : undefined}
+      editBase={page.isEditing ? page.topic : undefined}
+      value={content}
+      sourceVersion={sourceVersion}
+      onChange={(value) => {
+        setContent(value);
+        setValidation(false);
+      }}
+    />
+  );
+  const draftPanel = (
+    <LocalDraftPanel compact={Boolean(dock)} status={localDraft.status} candidates={localDraft.candidates} onRestore={restoreDraft} onDiscard={localDraft.discard} onRetry={localDraft.retry} available={availableDraft} conflicts={(draft) => draft.sourceFingerprint !== draftFingerprint(base)} />
+  );
+  const leaveDialog = (
+    <Dialog
+      open={Boolean(pendingHref)}
+      onOpenChange={(open) => {
+        if (!open) resolveLeave(false);
+      }}
+    >
+      <DialogContent showCloseButton={false}>
+        <DialogHeader>
+          <DialogTitle>{t("leaveTitle")}</DialogTitle>
+          <DialogDescription>{t("leaveDescription")}</DialogDescription>
+        </DialogHeader>
+        {!valid ? (
+          <Alert>
+            <AlertDescription>{t("draftRequirement")}</AlertDescription>
+          </Alert>
+        ) : null}
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => resolveLeave(false)}>
+            {t("continueEditing")}
+          </Button>
+          <Button variant="outline" onClick={() => resolveLeave(true)}>
+            {t("leaveWithoutSaving")}
+          </Button>
+          <Button
+            disabled={!valid || submitting || attachmentBusy || localDraft.recoveryPending}
+            onClick={() => void saveBeforeLeave()}
+          >
+            {submitting ? <Spinner data-icon="inline-start" /> : null}
+            {t("saveDraft")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+
+  if (dock && layout) {
+    const problem = error || (validation && !valid
+      ? t(!categoryIds.length ? "validation.categoryRequired" : "validation.requiredFields")
+      : "");
+    return (
+      <>
+        <ComposerWindow
+          publishing
+          open={!dock.hidden}
+          viewer={layout.viewer}
+          title={t("createTitle")}
+          subtitle={dock.minimized ? title || mainCategory?.name : undefined}
+          heading={<CategoryPicker
+            categories={page.categories}
+            ids={categoryIds}
+            invalid={validation && !categoryIds.length}
+            disabled={categoryDisabled}
+            onChoose={chooseCategory}
+            onPromote={id => setCategoryIds(current => [id, ...current.filter(other => other !== id)])}
+          />}
+          mobileAction={<Button size="sm" className="sm:hidden" aria-label={publishLabel} {...publishProps}>
+            {submitting ? <Spinner /> : t("publishShort")}
+          </Button>}
+          draftPanel={draftPanel}
+          minimized={dock.minimized}
+          expanded={expanded}
+          busy={submitting || attachmentBusy}
+          onMinimize={dock.onMinimize}
+          onExpand={() => setExpanded(value => !value)}
+          onClose={() => hasChanges ? setPendingHref("close") : dock.onClose()}
+        >
+          <div className="shrink-0 px-3 sm:px-5">{titleInput}</div>
+          {problem && <div role="alert" className="px-4 pt-2 text-sm text-destructive">{problem}</div>}
+          <div className="min-h-0 flex-1">{editor}</div>
+        </ComposerWindow>
+        {leaveDialog}
+      </>
+    );
   }
 
   return (
@@ -235,102 +464,17 @@ export function PublishPageView({ page, layout }: { page: PublishPageProps; layo
           <FieldGroup>
             <Field data-invalid={validation && !title.trim()}>
               <FieldLabel htmlFor="topic-title">{t("fields.title")}</FieldLabel>
-              <Input
-                id="topic-title"
-                value={title}
-                onChange={(event) => {
-                  setTitle(event.target.value);
-                  setValidation(false);
-                }}
-                aria-invalid={validation && !title.trim()}
-                className="h-11 text-lg font-semibold"
-                placeholder={t("titlePlaceholder")}
-              />
+              {titleInput}
               <FieldError>
                 {validation && !title.trim()
                   ? t("validation.requiredFields")
                   : null}
               </FieldError>
             </Field>
-            <FieldSet data-invalid={validation && !categoryIds.length}>
-              <FieldLegend variant="label">{t("fields.category")}</FieldLegend>
-              <FieldDescription>
-                {categoryIds[0]
-                  ? t("mainCategoryHint", {
-                      category: mainCategory?.name || "",
-                    })
-                  : t("maxCategories")}
-                {mainCategory?.isQuestion && <> {t("questionCategoryHint")}</>}
-              </FieldDescription>
-              <div className="flex flex-wrap gap-2">
-                {page.categories.map((category) => {
-                  const isSelected = categoryIds.includes(category.id);
-                  const isMain = categoryIds[0] === category.id;
-                  return (
-                    <Button
-                      key={category.id}
-                      type="button"
-                      variant={
-                        isMain
-                          ? "default"
-                          : isSelected
-                            ? "secondary"
-                            : "outline"
-                      }
-                      className={cn(
-                        isSelected &&
-                          !isMain &&
-                          "border-primary/50 bg-primary/10 text-primary hover:bg-primary/15",
-                      )}
-                      disabled={categoryDisabled(category)}
-                      aria-pressed={isSelected}
-                      title={
-                        isMain
-                          ? t("mainCategoryHint", { category: category.name })
-                          : category.isRestricted
-                            ? t("restrictedCategorySingleHint")
-                            : undefined
-                      }
-                      onClick={() => chooseCategory(category)}
-                    >
-                      <span
-                        className="size-2 rounded-sm"
-                        style={{ backgroundColor: category.color }}
-                      />
-                      {category.name}
-                      {isMain ? (
-                        <>
-                          <Crown data-icon="inline-end" aria-hidden="true" />
-                          <span className="sr-only">
-                            {t("mainCategoryBadge")}
-                          </span>
-                        </>
-                      ) : null}
-                      {isSelected && !isMain ? (
-                        <Check data-icon="inline-end" aria-hidden="true" />
-                      ) : null}
-                      {category.isRestricted ? <Lock /> : null}
-                    </Button>
-                  );
-                })}
-              </div>
-              <FieldError>
-                {validation && !categoryIds.length
-                  ? t("validation.categoryRequired")
-                  : null}
-              </FieldError>
-            </FieldSet>
+            {categories}
             <Field data-invalid={validation && !content.trim()}>
               <FieldLabel>{t("fields.body")}</FieldLabel>
-              <MarkdownComposer attachmentEditor={{ files: attachments, onChange: setAttachments, onBusy: setAttachmentBusy, disabled: submitting }}
-                editBase={page.isEditing ? page.topic : undefined}
-                value={content}
-                sourceVersion={sourceVersion}
-                onChange={(value) => {
-                  setContent(value);
-                  setValidation(false);
-                }}
-              />
+              {editor}
               <FieldError>
                 {validation && !content.trim()
                   ? t("validation.requiredFields")
@@ -352,25 +496,7 @@ export function PublishPageView({ page, layout }: { page: PublishPageProps; layo
               <Button asChild variant="ghost">
                 <GooseLink href="/">{t("cancel")}</GooseLink>
               </Button>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={attachmentBusy || submitting || localDraft.recoveryPending}
-                onClick={() => void persist(0, "/drafts")}
-              >
-                {submitting ? <Spinner data-icon="inline-start" /> : null}
-                {submitting ? t("saving") : t("saveDraft")}
-              </Button>
-              <Button
-                type="button"
-                disabled={attachmentBusy || submitting || localDraft.recoveryPending || !canPublish}
-                onClick={() => void persist(1, "/p/post/:id")}
-              >
-                <Send data-icon="inline-start" />
-                {submitting
-                  ? t("saving")
-                  : t(page.isEditing ? "updateTopic" : "publishTopic")}
-              </Button>
+              {actions}
             </div>
           </FieldGroup>
         </SitePanel>
@@ -402,7 +528,7 @@ export function PublishPageView({ page, layout }: { page: PublishPageProps; layo
               />
             </ul>
           </SitePanel>
-          <LocalDraftPanel status={localDraft.status} candidates={localDraft.candidates} onRestore={restoreDraft} onDiscard={localDraft.discard} onRetry={localDraft.retry} available={availableDraft} conflicts={(draft) => draft.sourceFingerprint !== draftFingerprint(base)} />
+          {draftPanel}
           {selected.length ? (
             <SitePanel className="p-4">
               <h2 className="text-sm font-semibold">
@@ -430,39 +556,7 @@ export function PublishPageView({ page, layout }: { page: PublishPageProps; layo
           ) : null}
         </aside>
       </div>
-      <Dialog
-        open={Boolean(pendingHref)}
-        onOpenChange={(open) => {
-          if (!open) resolveLeave(false);
-        }}
-      >
-        <DialogContent showCloseButton={false}>
-          <DialogHeader>
-            <DialogTitle>{t("leaveTitle")}</DialogTitle>
-            <DialogDescription>{t("leaveDescription")}</DialogDescription>
-          </DialogHeader>
-          {!valid ? (
-            <Alert>
-              <AlertDescription>{t("draftRequirement")}</AlertDescription>
-            </Alert>
-          ) : null}
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => resolveLeave(false)}>
-              {t("continueEditing")}
-            </Button>
-            <Button variant="outline" onClick={() => resolveLeave(true)}>
-              {t("leaveWithoutSaving")}
-            </Button>
-            <Button
-              disabled={!valid || submitting || attachmentBusy || localDraft.recoveryPending}
-              onClick={() => void saveBeforeLeave()}
-            >
-              {submitting ? <Spinner data-icon="inline-start" /> : null}
-              {t("saveDraft")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {leaveDialog}
       <Dialog open={confirmMainCategory} onOpenChange={setConfirmMainCategory}>
         <DialogContent showCloseButton={false}>
           <DialogHeader>

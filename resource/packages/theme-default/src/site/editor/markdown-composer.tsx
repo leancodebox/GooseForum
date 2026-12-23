@@ -2,7 +2,7 @@ import type { UserSearchHit } from "@gooseforum/client";
 import { textareaCaretRect } from "./mention-anchor";
 import { RenderedContent } from "../content/rendered-content";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@gooseforum/ui/components/select";
-import { AttachmentEditor, type AttachmentEditorProps } from "./attachment-editor";
+import { AttachmentChips, AttachmentEditor, type AttachmentEditorProps } from "./attachment-editor";
 import {
   useMemo,
   useRef,
@@ -19,6 +19,7 @@ import {
   Bold,
   Code,
   Code2,
+  Ellipsis,
   Eye,
   Heading,
   Image,
@@ -109,6 +110,8 @@ export function MarkdownComposer({
   status,
   sourceVersion = 1,
   attachmentEditor,
+  onImageBusy,
+  submitting = false,
   mentionSuggestions = [],
 }: {
   value: string;
@@ -120,6 +123,8 @@ export function MarkdownComposer({
   status?: ReactNode;
   sourceVersion?: 0 | 1;
   attachmentEditor?: AttachmentEditorProps;
+  onImageBusy?(busy: boolean): void;
+  submitting?: boolean;
   mentionSuggestions?: UserSearchHit[];
 }) {
   const { t } = useTranslation("site.publish");
@@ -325,9 +330,11 @@ export function MarkdownComposer({
     setPreview(false);
     setMode(next as EditorMode);
     updateQuery(null);
-    requestAnimationFrame(() =>
-      next === "visual" ? visual.current?.focus() : textarea.current?.focus(),
-    );
+    requestAnimationFrame(() => {
+      if (next === "visual") visual.current?.focus();
+      else textarea.current?.focus();
+      if (preview && docked) scrollArea.current?.scrollTo(0, editScroll.current);
+    });
   }
   function replace(next: { value: string; start: number; end: number }) {
     pendingSelection.current = next;
@@ -491,10 +498,23 @@ export function MarkdownComposer({
     if (mode === "visual") visual.current?.insertTable(2, 2);
     else insertMarkdown(markdown);
   }
+  // Uploads can outlive the current text, selection and even the editor mode.
+  const insertUploaded = useRef(insertMarkdown);
+  useLayoutEffect(() => { insertUploaded.current = insertMarkdown; });
+
   async function upload(files: File[]) {
     const images = files.filter((file) => file.type.startsWith("image/"));
-    if (!images.length || uploading) return;
+    if (!images.length || uploading || submitting) return;
     setUploading(true);
+    onImageBusy?.(true);
+    try {
+      await uploadImages(images);
+    } finally {
+      setUploading(false);
+      onImageBusy?.(false);
+    }
+  }
+  async function uploadImages(images: File[]) {
     setUploadProgress([0, images.length]);
     setMessage("");
     setError("");
@@ -522,7 +542,7 @@ export function MarkdownComposer({
       setUploadProgress([index + 1, images.length]);
     }
     if (inserted.length) {
-      insertMarkdown(inserted.length > 1 && imageLayout !== "individual" && sourceVersion === 1
+      insertUploaded.current(inserted.length > 1 && imageLayout !== "individual" && sourceVersion === 1
         ? `[gallery mode="${imageLayout}"]\n${inserted.join("\n")}\n[/gallery]`
         : inserted.join("\n"));
       setMessage(
@@ -532,7 +552,6 @@ export function MarkdownComposer({
       );
     }
     if (failures.length) setError(failures.slice(0, 3).join("；"));
-    setUploading(false);
   }
   async function handleInput(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files || []);
@@ -580,169 +599,250 @@ export function MarkdownComposer({
     void upload(files);
   }
 
-  const toolbarRow = (
-    <div
-      data-slot="markdown-composer-toolbar"
-      className={cn(
-        "flex flex-wrap items-center gap-1.5",
-        toolbarPlacement === "top" ? "mb-2" : "shrink-0 border-t bg-muted/30 px-3 py-2 sm:px-4",
-      )}
-    >
-        <div className="flex flex-wrap items-center gap-1">
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t("toolbar.headingMenu")}
-              >
-                <Heading />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="start" className="w-44">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="w-full justify-start"
-                onClick={() => setHeading(0)}
-              >
-                {t("toolbar.paragraph")}
-              </Button>
-              {[1, 2, 3, 4, 5, 6].map((level) => (
-                <Button
-                  key={level}
-                  variant="ghost"
-                  size="sm"
-                  className="w-full justify-start"
-                  onClick={() => setHeading(level)}
-                >
-                  H{level}
-                </Button>
-              ))}
-            </PopoverContent>
-          </Popover>
-          {toolbar.map(({ action, icon: Icon }) => (
-            <Button
-              key={action}
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              title={t(`toolbar.${action}`)}
-              aria-label={t(`toolbar.${action}`)}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => apply(action)}
-            >
-              <Icon />
-            </Button>
-          ))}
+  const docked = toolbarPlacement === "bottom";
+  const [formats, setFormats] = useState<EditorAction[]>([]);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [imagesOpen, setImagesOpen] = useState(false);
+  const scrollArea = useRef<HTMLDivElement>(null);
+  const editScroll = useRef(0);
+  function togglePreview() {
+    if (!preview) {
+      editScroll.current = scrollArea.current?.scrollTop ?? 0;
+      updateMode("preview");
+      scrollArea.current?.scrollTo(0, 0);
+    } else {
+      updateMode(mode);
+    }
+  }
+
+  const heading = (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          title={t("toolbar.headingMenu")} aria-label={t("toolbar.headingMenu")}
+        >
+          <Heading />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-44">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="w-full justify-start"
+          onClick={() => setHeading(0)}
+        >
+          {t("toolbar.paragraph")}
+        </Button>
+        {[1, 2, 3, 4, 5, 6].map((level) => (
           <Button
-            type="button"
+            key={level}
             variant="ghost"
-            size="icon-sm"
-            title={t("toolbar.link")}
-            aria-label={t("toolbar.link")}
-            onClick={insertLink}
-          >
-            <Link />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            title={t("toolbar.table")}
-            aria-label={t("toolbar.table")}
-            onClick={insertTable}
-          >
-            <Table2 />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            title={t("toolbar.mermaid")}
-            aria-label={t("toolbar.mermaid")}
-            aria-haspopup="dialog"
-            disabled={preview}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={openDiagram}
-          >
-            <Workflow />
-          </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button type="button" variant="ghost" size="icon-sm" title={t("math.title")} aria-label={t("math.title")} disabled={preview}>
-                <Sigma />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" onCloseAutoFocus={(event) => event.preventDefault()}>
-              <DropdownMenuItem onSelect={() => insertFormula(false)}>{t("math.inline")}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => insertFormula(true)}>{t("math.block")}</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <label
-            className="inline-flex size-7 cursor-pointer items-center justify-center rounded-lg hover:bg-muted"
-            title={t("uploadImageTitle")}
-          >
-            <Image className="size-4" />
-            <span className="sr-only">{t("uploadImageTitle")}</span>
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              className="sr-only"
-              disabled={uploading}
-              onChange={(event) => void handleInput(event)}
-            />
-          </label>
-          {sourceVersion === 1 ? (
-            <Select value={imageLayout} disabled={uploading} onValueChange={setImageLayout}>
-              <SelectTrigger size="sm" className="gap-1 px-2" aria-label={t("imageLayout")} title={t("imageLayout")}><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="individual">{t("imageIndividual")}</SelectItem>
-                <SelectItem value="grid">{t("imageGridShort")}</SelectItem>
-                <SelectItem value="carousel">{t("imageCarouselShort")}</SelectItem>
-              </SelectContent>
-            </Select>
-          ) : null}
-          {sourceVersion === 1 && mode === "visual" && !preview ? (
-            <Button type="button" variant="outline" size="sm" className="px-2" aria-label={t("groupImages")} title={t("groupImagesHint")}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => {
-                if (visual.current?.groupImages(imageLayout === "carousel" ? "carousel" : "grid")) setMessage("");
-                else setMessage(t("groupImagesHint"));
-              }}>{t("groupImagesShort")}</Button>
-          ) : null}
-          {uploading ? (
-            <Badge variant="secondary">
-              {t(
-                uploadProgress[1] > 1 ? "processingImages" : "processingImage",
-                { done: uploadProgress[0], total: uploadProgress[1] },
-              )}
-            </Badge>
-          ) : null}
-        </div>
-        <div className="ml-auto flex items-center gap-1">
-          <ToggleGroup
-            type="single"
-            value={preview ? "preview" : mode}
-            variant="outline"
             size="sm"
-            spacing={0}
-            className="[&>[data-state=on]]:border-primary [&>[data-state=on]]:bg-primary [&>[data-state=on]]:text-primary-foreground"
-            onValueChange={updateMode}
+            className="w-full justify-start"
+            onClick={() => setHeading(level)}
           >
-            <ToggleGroupItem value="visual">{t("visualMode")}</ToggleGroupItem>
-            <ToggleGroupItem value="markdown" aria-label={t("markdownMode")} title={t("markdownMode")}>
-              MD
-            </ToggleGroupItem>
-            <ToggleGroupItem value="preview">
-              <Eye data-icon="inline-start" aria-hidden="true" />
-              {t("preview")}
+            H{level}
+          </Button>
+        ))}
+      </PopoverContent>
+    </Popover>
+  );
+  const linkTool = (
+    <Button type="button" variant="ghost" size="icon-sm" title={t("toolbar.link")} aria-label={t("toolbar.link")} onClick={insertLink}>
+      <Link />
+    </Button>
+  );
+  const extraTools = (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        title={t("toolbar.table")}
+        aria-label={t("toolbar.table")}
+        onClick={() => { setMoreOpen(false); insertTable(); }}
+      >
+        <Table2 />
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        title={t("toolbar.mermaid")}
+        aria-label={t("toolbar.mermaid")}
+        aria-haspopup="dialog"
+        disabled={preview}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => { setMoreOpen(false); openDiagram(); }}
+      >
+        <Workflow />
+      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button type="button" variant="ghost" size="icon-sm" title={t("math.title")} aria-label={t("math.title")} disabled={preview}>
+            <Sigma />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" onCloseAutoFocus={(event) => event.preventDefault()}>
+          <DropdownMenuItem onSelect={() => { setMoreOpen(false); insertFormula(false); }}>{t("math.inline")}</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => { setMoreOpen(false); insertFormula(true); }}>{t("math.block")}</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </>
+  );
+  const images = (
+    <>
+      <label
+        className={cn("inline-flex size-7 cursor-pointer items-center justify-center rounded-lg hover:bg-muted", docked && "w-full justify-start gap-2 px-2 text-sm")}
+        title={t("uploadImageTitle")}
+      >
+        <Image className="size-4" />
+        <span className={docked ? undefined : "sr-only"}>{t("uploadImageTitle")}</span>
+        <input
+          type="file"
+          accept="image/*"
+          multiple
+          className="sr-only"
+          disabled={uploading || submitting}
+          onChange={(event) => { setImagesOpen(false); void handleInput(event); }}
+        />
+      </label>
+      {sourceVersion === 1 ? (
+        <Select value={imageLayout} disabled={uploading} onValueChange={setImageLayout}>
+          <SelectTrigger size="sm" className="gap-1 px-2" aria-label={t("imageLayout")} title={t("imageLayout")}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="individual">{t("imageIndividual")}</SelectItem>
+            <SelectItem value="grid">{t("imageGridShort")}</SelectItem>
+            <SelectItem value="carousel">{t("imageCarouselShort")}</SelectItem>
+          </SelectContent>
+        </Select>
+      ) : null}
+      {sourceVersion === 1 && mode === "visual" && !preview ? (
+        <Button type="button" variant="outline" size="sm" className="px-2" aria-label={t("groupImages")} title={t("groupImagesHint")}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => {
+            setImagesOpen(false);
+            if (visual.current?.groupImages(imageLayout === "carousel" ? "carousel" : "grid")) setMessage("");
+            else setMessage(t("groupImagesHint"));
+          }}>{t("groupImagesShort")}</Button>
+      ) : null}
+    </>
+  );
+  const uploadStatus = (
+    <>
+      {uploading ? (
+        <Badge variant="secondary">
+          {t(
+            uploadProgress[1] > 1 ? "processingImages" : "processingImage",
+            { done: uploadProgress[0], total: uploadProgress[1] },
+          )}
+        </Badge>
+      ) : null}
+    </>
+  );
+  function formatTool({ action, icon: Icon }: typeof toolbar[number], className?: string) {
+    return (
+      <Button key={action} type="button" variant="ghost" size="icon-sm"
+        className={cn("aria-pressed:bg-muted aria-pressed:text-primary", className)}
+        title={t(`toolbar.${action}`)} aria-label={t(`toolbar.${action}`)}
+        aria-pressed={mode === "visual" && action !== "horizontalRule" ? formats.includes(action) : undefined}
+        onMouseDown={event => event.preventDefault()} onClick={() => { setMoreOpen(false); apply(action); }}>
+        <Icon />
+      </Button>
+    );
+  }
+
+  const divider = <span className="mx-1 h-4 w-px shrink-0 bg-border max-sm:hidden" />;
+  const toolbarRow = docked ? (
+    <div data-slot="markdown-composer-toolbar" className="shrink-0 border-t bg-background pb-[env(safe-area-inset-bottom)]">
+      <div inert={preview} className={cn("flex h-11 items-center gap-0.5 px-2 text-muted-foreground max-sm:justify-between max-sm:[&>button]:size-8 sm:gap-1 sm:px-4", preview && "opacity-40")}>
+        <div className="max-sm:hidden">{heading}</div>
+        {toolbar.map(tool => {
+          if (tool.action === "horizontalRule") return null;
+          const mobile = ["bold", "italic", "quote", "code"].includes(tool.action);
+          return tool.action === "inlineCode" ? <div key={tool.action} className="hidden items-center sm:flex">{divider}{formatTool(tool)}</div>
+            : formatTool(tool, mobile ? undefined : "max-sm:hidden");
+        })}
+        {divider}
+        {linkTool}
+        <Popover open={imagesOpen} onOpenChange={setImagesOpen}>
+          <PopoverTrigger asChild>
+            <Button type="button" variant="ghost" size="icon-sm" title={t("uploadImageTitle")} aria-label={t("uploadImageTitle")}>
+              {uploading ? <Spinner /> : <Image />}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent side="top" className="flex w-52 flex-wrap items-center gap-2 p-2">{images}</PopoverContent>
+        </Popover>
+        {attachmentEditor && <AttachmentEditor compact {...attachmentEditor} />}
+        <Popover open={moreOpen} onOpenChange={setMoreOpen}>
+          <PopoverTrigger asChild>
+            <Button type="button" variant="ghost" size="icon-sm" title={t("moreTools")} aria-label={t("moreTools")}><Ellipsis /></Button>
+          </PopoverTrigger>
+          <PopoverContent side="top" className="grid w-fit grid-cols-5 gap-1 p-2" onCloseAutoFocus={event => event.preventDefault()}>
+            <div className="contents sm:hidden">
+              {heading}
+              {toolbar.filter(tool => ["strike", "inlineCode", "bulletList", "orderedList"].includes(tool.action)).map(tool => formatTool(tool))}
+            </div>
+            {toolbar.filter(tool => tool.action === "horizontalRule").map(tool => formatTool(tool))}
+            {extraTools}
+          </PopoverContent>
+        </Popover>
+      </div>
+      <div className="flex h-13 items-center justify-between gap-1 border-t bg-muted/25 px-2 sm:px-5">
+        <div className="flex min-w-0 items-center gap-1 sm:gap-2">
+          <ToggleGroup type="single" value={preview ? "" : mode} size="sm" spacing={1} onValueChange={updateMode}
+            className="rounded-lg bg-muted p-0.5 text-muted-foreground [&>[data-state=on]]:bg-background [&>[data-state=on]]:text-foreground [&>[data-state=on]]:shadow-sm">
+            <ToggleGroupItem value="visual" className="px-2">{t("visualMode")}</ToggleGroupItem>
+            <ToggleGroupItem value="markdown" className="px-2" aria-label={t("markdownMode")} title={t("markdownMode")}>
+              <span className="sm:hidden">MD</span><span className="max-sm:hidden">Markdown</span>
             </ToggleGroupItem>
           </ToggleGroup>
-          {actions}
+          <Button variant="ghost" size="sm" className="shrink-0 text-muted-foreground aria-pressed:bg-muted aria-pressed:text-foreground"
+            aria-label={t("preview")} title={t("preview")} aria-pressed={preview} onClick={togglePreview}>
+            <Eye /><span className="max-sm:sr-only">{t("preview")}</span>
+          </Button>
         </div>
+        <div className="flex shrink-0 items-center gap-2">{actions}</div>
+      </div>
+    </div>
+  ) : (
+    <div data-slot="markdown-composer-toolbar" className="mb-2 flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1">
+        {heading}
+        {toolbar.map(tool => formatTool(tool))}
+        {linkTool}
+        {extraTools}
+        {images}
+        {uploadStatus}
+      </div>
+      <div className="ml-auto flex items-center gap-1">
+        <ToggleGroup
+          type="single"
+          value={preview ? "preview" : mode}
+          variant="outline"
+          size="sm"
+          spacing={0}
+          className={cn(
+            "[&>[data-state=on]]:border-primary [&>[data-state=on]]:bg-primary [&>[data-state=on]:hover]:bg-primary [&>[data-state=on]]:text-primary-foreground",
+            // At zero spacing, the previous button draws the shared border.
+            "[&>:has(+[data-state=on])]:border-r-primary",
+          )}
+          onValueChange={updateMode}
+        >
+          <ToggleGroupItem value="visual">{t("visualMode")}</ToggleGroupItem>
+          <ToggleGroupItem value="markdown" aria-label={t("markdownMode")} title={t("markdownMode")}>
+            MD
+          </ToggleGroupItem>
+          <ToggleGroupItem value="preview">
+            <Eye data-icon="inline-start" aria-hidden="true" />
+            {t("preview")}
+          </ToggleGroupItem>
+        </ToggleGroup>
+        {actions}
+      </div>
     </div>
   );
 
@@ -771,16 +871,24 @@ export function MarkdownComposer({
         onRestoreFocus={formula.restoreFocus ?? (() => mode === "visual" ? visual.current?.focus() : textarea.current?.focus())}
       />}
       <div
+        ref={scrollArea}
         className={cn(
-          toolbarPlacement === "bottom" && "min-h-0 flex-1 overflow-auto p-3 sm:p-4",
+          docked && "flex min-h-0 flex-1 flex-col overflow-auto overscroll-contain px-3 sm:px-5",
         )}
       >
         <div
           ref={editorArea}
           className={cn(
-            "relative rounded-lg border bg-background px-3",
+            "relative",
+            docked ? "flex-1 cursor-text" : "rounded-lg border bg-background px-3",
             dragging && "ring-2 ring-primary",
           )}
+          onClick={event => {
+            if (docked && !preview && event.target === event.currentTarget) {
+              if (mode === "visual") visual.current?.focus();
+              else textarea.current?.focus();
+            }
+          }}
           onDragStartCapture={(event) => {
             if (!(event.target instanceof HTMLImageElement)) return;
             internalImageDrag.current = true;
@@ -862,7 +970,8 @@ export function MarkdownComposer({
                 sourceVersion={sourceVersion}
                 onMentionQuery={updateQuery}
                 onMentionKeyDown={mentionKey}
-                placeholder={t("visualPlaceholder")}
+                onFormatsChange={next => setFormats(old => old.join() === next.join() ? old : next)}
+                placeholder={t(docked ? "writeSomething" : "visualPlaceholder")}
                 onPaste={(event) => {
                   if (event.clipboardData)
                     handlePasteData(event.clipboardData, () =>
@@ -900,7 +1009,7 @@ export function MarkdownComposer({
                   "markdown-composer-content typeset typeset-forum resize-none rounded-none border-0 px-1 py-4 shadow-none focus-visible:ring-0",
                   minHeight,
                 )}
-                placeholder={t("bodyPlaceholder")}
+                placeholder={t(docked ? "writeSomething" : "bodyPlaceholder")}
               />
             )}
             {mode === "visual" && notices.map((notice, index) => (
@@ -925,10 +1034,12 @@ export function MarkdownComposer({
         </div>
         {error ? <p className="mt-2 text-sm text-destructive">{error}</p> : null}
         {message ? <p className="mt-2 text-sm text-success">{message}</p> : null}
-        {attachmentEditor ? <AttachmentEditor {...attachmentEditor} /> : null}
+        {attachmentEditor && !docked && <AttachmentEditor {...attachmentEditor} />}
         {status}
       </div>
-      {toolbarPlacement === "bottom" ? toolbarRow : null}
+      {docked && uploading && <div className="px-4 pb-1">{uploadStatus}</div>}
+      {docked && attachmentEditor && <AttachmentChips {...attachmentEditor} />}
+      {docked && toolbarRow}
     </div>
   );
 }

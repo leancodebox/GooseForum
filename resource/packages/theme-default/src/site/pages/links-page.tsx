@@ -19,8 +19,11 @@ import { GooseLink } from "@gooseforum/runtime";
 import { InfoPanel } from "../layout/info-panel";
 import { PageHeader } from "../layout/page-header";
 
+import { usePublishLink } from "../editor/publish-dock";
+
 export function LinksPageView({ page }: { page: LinksPageProps }) {
   const { t } = useTranslation("site.links");
+  const publish = usePublishLink();
   return (
     <div className="pb-12">
       <PageHeader
@@ -112,7 +115,7 @@ export function LinksPageView({ page }: { page: LinksPageProps }) {
             title={t("applyTitle")}
             action={
               <Button asChild>
-                <GooseLink href="/publish">
+                <GooseLink href="/publish" onClick={publish}>
                   <SendIcon data-icon="inline-start" />
                   {t("applyAction")}
                 </GooseLink>

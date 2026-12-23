@@ -500,13 +500,121 @@ test('presents the OAuth callback as explained copyable segments', async ({ page
   })
 })
 
+test('keeps the category topic draft across navigation and yields to replies', async ({ page, isMobile }, testInfo) => {
+  await page.route('**/__goose_page/c/Coding/4*', route => route.fulfill({ json: {
+    ...homePage, component: 'category.index', layout: publishPage.layout, url: '/c/Coding/4',
+    props: {
+      ...homePage.props, category: publishedTopic.categories[0],
+      topics: [{ ...publishedTopic, id: 60, title: 'Existing discussion', url: '/p/test/60' }],
+    },
+  } }))
+  await page.goto('/c/Coding/4?lang=en')
+  await page.getByRole('link', { name: 'New topic' }).click()
+  const panel = page.getByRole('region', { name: 'Publish topic' })
+  await expect(panel.getByRole('button', { name: 'Coding' })).toBeVisible()
+  await panel.getByPlaceholder('Enter topic title').fill('Work in progress')
+  await panel.getByRole('radio', { name: 'Markdown', exact: true }).click()
+  await panel.locator('textarea').fill('Draft body')
+  await expect(panel).toBeInViewport({ ratio: 0.99 })
+  await testInfo.attach('publish-dock', { body: await page.screenshot(), contentType: 'image/png' })
+  if (!isMobile) {
+    await panel.getByRole('button', { name: 'Maximize' }).click()
+    await panel.getByRole('button', { name: 'Restore window' }).click()
+  }
+  await panel.getByRole('button', { name: 'Minimize' }).click()
+  await page.getByRole('link', { name: 'Existing discussion' }).click()
+  const restore = page.getByRole('button', { name: 'Restore window' })
+  await expect(restore).toBeVisible()
+  await page.getByRole('button', { name: 'Reply to topic', exact: true }).click()
+  await expect(restore).toBeHidden()
+  await page.locator('.goose-composer-surface[data-state="open"] header').getByRole('button', { name: 'Close' }).click()
+  await restore.click()
+  await expect(panel.getByPlaceholder('Enter topic title')).toHaveValue('Work in progress')
+  await expect(panel.locator('textarea')).toHaveValue('Draft body')
+  await panel.getByRole('button', { name: 'Close', exact: true }).click()
+  await page.getByRole('button', { name: 'Continue editing' }).click()
+  await expect(panel.locator('textarea')).toHaveValue('Draft body')
+})
+
+test('dock switches main category, toggles preview and keeps attachments next to the toolbar', async ({ page }) => {
+  await page.route('**/__goose_page/?lang=en', route => route.fulfill({ json: { ...homePage, layout: publishPage.layout } }))
+  const coding = publishPage.props.categories[0]
+  await page.route('**/__goose_page/publish*', route => route.fulfill({ json: {
+    ...publishPage, props: { ...publishPage.props, categories: [coding, { ...coding, id: 6, name: 'Design' }] },
+  } }))
+  await page.route('**/file/attachments/policy', route => route.fulfill({ json: { code: 0, result: {
+    enabled: true, maxFilesPerPost: 3, maxFileSizeKb: 512, extensions: ['.txt'],
+  } } }))
+  await page.route('**/file/attachments', route => route.fulfill({ json: { code: 0, result: {
+    id: 401, filename: 'notes.txt', size: 5, url: '/file/attachments/401',
+  } } }))
+  await page.goto('/?lang=en')
+  await page.getByRole('link', { name: 'New topic' }).click()
+  const panel = page.getByRole('region', { name: 'Publish topic' })
+  await panel.getByRole('button', { name: 'Choose category' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Coding' }).click()
+  await dialog.getByRole('button', { name: 'Design' }).click()
+  await dialog.getByRole('button', { name: 'Set as main category: Design' }).click()
+  await page.keyboard.press('Escape')
+  await expect(panel.getByRole('button', { name: /Design.*\+1/ })).toBeVisible()
+  const preview = panel.getByRole('button', { name: 'Preview', exact: true })
+  await panel.getByRole('radio', { name: 'Markdown', exact: true }).click()
+  await panel.locator('textarea').fill('Draft in source mode')
+  await preview.click()
+  await expect(preview).toHaveAttribute('aria-pressed', 'true')
+  await preview.click()
+  await expect(panel.locator('textarea')).toHaveValue('Draft in source mode')
+  await panel.getByRole('button', { name: 'Upload attachment' }).click()
+  await dialog.locator('input[type=file]').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') })
+  await expect(panel.getByRole('link', { name: 'notes.txt' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await panel.getByRole('button', { name: /notes.txt/ }).click()
+  await expect(panel.getByRole('link', { name: 'notes.txt' })).toHaveCount(0)
+})
+
+test('dock keeps newer Markdown and blocks publication while images upload', async ({ page }) => {
+  await page.route('**/__goose_page/?lang=en', route => route.fulfill({ json: { ...homePage, layout: publishPage.layout } }))
+  await page.route('**/file/img-upload/init', route => route.fulfill({ json: { code: 0, result: { mode: 'proxy' } } }))
+  let release!: () => void
+  const pending = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/file/img-upload', async route => {
+    await pending
+    await route.fulfill({ json: { code: 0, result: { url: '/static/pic/icons/icon-192.png' } } })
+  })
+  await page.goto('/?lang=en')
+  await page.getByRole('link', { name: 'New topic' }).click()
+  const panel = page.getByRole('region', { name: 'Publish topic' })
+  const publish = panel.getByRole('button', { name: 'Publish topic' })
+  await panel.getByRole('radio', { name: 'Markdown', exact: true }).click()
+  const source = panel.locator('textarea')
+  await source.fill('First')
+  await expect(publish).toBeEnabled()
+  await panel.getByRole('button', { name: /Upload images/ }).click()
+  const started = page.waitForRequest('**/file/img-upload')
+  await page.locator('input[type=file][accept="image/*"]').setInputFiles(fileURLToPath(new URL('../static/pic/icons/icon-192.png', import.meta.url)))
+  await started
+  await source.fill('First and second')
+  const blocked = await publish.isDisabled()
+  release()
+  await expect(source).toHaveValue(/icon-192.png/)
+  await expect(source).toHaveValue(/First and second/)
+  expect(blocked).toBe(true)
+  await expect(publish).toBeEnabled()
+})
+
 test('shows a newly published topic when returning to the cached latest list', async ({ page }, testInfo) => {
+  await page.route('**/__goose_page/?lang=en', route => route.fulfill({ json: { ...homePage, layout: publishPage.layout } }))
   await page.goto('/?lang=en')
   await expect(page.getByText('No topics yet')).toBeVisible()
   await page.getByRole('link', { name: 'New topic' }).click()
   await page.getByPlaceholder('Enter topic title').fill('Freshly published topic')
-  await page.getByRole('button', { name: 'Coding' }).click()
-  await page.getByRole('textbox', { name: 'Write and format the body directly' }).fill('Published body')
+  await expect(page).toHaveURL('/?lang=en')
+  await page.getByRole('button', { name: 'Choose category', exact: true }).click()
+  await page.getByRole('searchbox', { name: 'Search categories' }).fill('Cod')
+  await page.getByRole('dialog').getByRole('button', { name: 'Coding' }).click()
+  await page.keyboard.press('Escape')
+  await page.getByRole('textbox', { name: 'Write something…' }).fill('Published body')
   await page.getByRole('button', { name: 'Publish topic' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Freshly published topic' })).toBeVisible()
 
@@ -1774,7 +1882,7 @@ test('places the short-topic reply after the post and shares one composer action
   const toolbar = page.locator('[data-slot="markdown-composer-toolbar"]')
   await expect(toolbar.getByRole('button', { name: 'Post reply' })).toBeVisible()
   await expect(toolbar.getByRole('radio', { name: 'Markdown' })).toBeVisible()
-  await expect(toolbar.getByRole('radio', { name: 'Preview' })).toBeVisible()
+  await expect(toolbar.getByRole('button', { name: 'Preview' })).toBeVisible()
   if (testInfo.project.name === 'mobile-chromium') {
     const editor = page.locator('.markdown-composer-content').filter({ visible: true }).first()
     expect(await editor.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(16)
@@ -2207,12 +2315,12 @@ test('reply transitions preserve the minimized draft and existing fresh-reply be
   const panel = page.locator('.goose-composer-surface[data-state="open"] section')
   await panel.getByRole('radio', { name: 'Markdown', exact: true }).click()
   await panel.locator('textarea').fill('A draft that must survive transitions')
-  await panel.locator('header').getByRole('button', { name: 'Join the discussion' }).click()
+  await panel.locator('header').getByRole('button', { name: 'Minimize' }).click()
   const closed = page.locator('.goose-composer-surface[data-state="closed"]')
   // Exit content becomes inert immediately, even before the visual transition ends.
   await expect(closed).toHaveAttribute('inert', '')
   const bubble = page.locator('.goose-composer-surface[data-state="open"]')
-  await bubble.getByRole('button', { name: 'Join the discussion', exact: true }).click()
+  await bubble.getByRole('button', { name: 'Restore window', exact: true }).click()
   await panel.getByRole('radio', { name: 'Editor', exact: true }).click()
   await expect(panel.locator('[contenteditable="true"]')).toHaveText('A draft that must survive transitions')
   await page.evaluate(() => document.getAnimations().forEach(animation => animation.play()))
@@ -3518,9 +3626,9 @@ test('restoring the reply window never reveals an exiting bubble when its animat
   await page.getByRole('button', { name: 'Reply to topic', exact: true }).click()
   const panel = page.locator('.goose-composer-surface[data-state="open"] section')
   for (let i = 0; i < 3; i++) {
-    await panel.locator('header').getByRole('button', { name: 'Join the discussion' }).click()
+    await panel.locator('header').getByRole('button', { name: 'Minimize' }).click()
     const bubble = page.locator('.goose-composer-surface[data-state="open"]')
-    await bubble.getByRole('button', { name: 'Join the discussion', exact: true }).click()
+    await bubble.getByRole('button', { name: 'Restore window', exact: true }).click()
     await expect(panel).toBeVisible()
     await expect(page.locator('.goose-composer-surface[data-state="closed"]')).toHaveCount(0)
   }

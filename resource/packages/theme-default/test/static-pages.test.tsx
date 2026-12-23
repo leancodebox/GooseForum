@@ -2105,7 +2105,7 @@ describe("AppShell and static pages", () => {
         name: "Markdown",
       }),
     );
-    await user.type(screen.getByPlaceholderText(/输入正文/), "Reply body");
+    await user.type(screen.getByPlaceholderText(/写点什么/), "Reply body");
     await user.click(publishReply);
     expect(create).toHaveBeenCalledWith({
       topicId: 60,

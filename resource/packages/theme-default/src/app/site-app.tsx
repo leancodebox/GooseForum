@@ -18,6 +18,7 @@ import type { Locale } from "@gooseforum/client/i18n/locale";
 import type { Resource } from "i18next";
 import { GoosePage, isStandalonePage } from "./root";
 import { AppShell } from "../site/layout/app-shell";
+import { PublishDock } from "../site/editor/publish-dock";
 import { categoryIconName } from "@gooseforum/ui/components/category-icon";
 import { PageNavigationIcons, preloadNavigationIcons } from "@gooseforum/ui/components/navigation-icon";
 import { BootstrapError, BootstrapLoading } from "@gooseforum/ui/bootstrap";
@@ -506,9 +507,11 @@ export function SiteApp({
           />
         ) : page ? (
           <PageNavigationIcons value={page.layout.icons}>
-            <AppShell layout={page.layout} standalone={isStandalonePage(page)}>
-              {pageContent}
-            </AppShell>
+            <PublishDock page={page}>
+              <AppShell layout={page.layout} standalone={isStandalonePage(page)}>
+                {pageContent}
+              </AppShell>
+            </PublishDock>
           </PageNavigationIcons>
         ) : (
           <BootstrapLoading />

@@ -95,6 +95,7 @@ import { useDraftReplyTargets } from "../drafts/use-draft-reply-targets";
 import { UserCardPopover } from "../users/user-card-popover";
 import { userDisplayName } from "../users/display-name";
 import { ProfileAvatar } from "../users/profile-avatar";
+import { useReplyVisibility } from "../editor/publish-dock";
 
 type PendingReport = {
   targetType: "topic" | "post";
@@ -191,6 +192,7 @@ export function TopicPageView({
   const [actionBusy, setActionBusy] = useState("");
   const [actionError, setActionError] = useState("");
   const [composerOpen, setComposerOpen] = useState(false);
+  useReplyVisibility(composerOpen);
   const [composerMinimized, setComposerMinimized] = useState(false);
   const [composerExpanded, setComposerExpanded] = useState(false);
   const [editVersion, setEditVersion] = useState<number>();
