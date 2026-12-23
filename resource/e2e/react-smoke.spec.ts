@@ -536,11 +536,11 @@ test('keeps the category topic draft across navigation and yields to replies', a
   await expect(panel.locator('textarea')).toHaveValue('Draft body')
 })
 
-test('dock switches main category, toggles preview and keeps attachments next to the toolbar', async ({ page }) => {
+test('dock switches main category, toggles preview and keeps attachments next to the toolbar', async ({ page, isMobile }) => {
   await page.route('**/__goose_page/?lang=en', route => route.fulfill({ json: { ...homePage, layout: publishPage.layout } }))
   const coding = publishPage.props.categories[0]
   await page.route('**/__goose_page/publish*', route => route.fulfill({ json: {
-    ...publishPage, props: { ...publishPage.props, categories: [coding, { ...coding, id: 6, name: 'Design' }] },
+    ...publishPage, props: { ...publishPage.props, categories: [coding, { ...coding, id: 6, name: 'Design' }, { ...coding, id: 7, name: 'Projects' }] },
   } }))
   await page.route('**/file/attachments/policy', route => route.fulfill({ json: { code: 0, result: {
     enabled: true, maxFilesPerPost: 3, maxFileSizeKb: 512, extensions: ['.txt'],
@@ -551,13 +551,18 @@ test('dock switches main category, toggles preview and keeps attachments next to
   await page.goto('/?lang=en')
   await page.getByRole('link', { name: 'New topic' }).click()
   const panel = page.getByRole('region', { name: 'Publish topic' })
+  await panel.getByRole('button', { name: 'Publish topic' }).click()
+  const warning = panel.locator('header').getByRole('alert')
+  await expect(warning).toHaveText('Select at least one category before publishing.')
   await panel.getByRole('button', { name: 'Choose category' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('button', { name: 'Coding' }).click()
   await dialog.getByRole('button', { name: 'Design' }).click()
+  await dialog.getByRole('button', { name: 'Projects' }).click()
   await dialog.getByRole('button', { name: 'Set as main category: Design' }).click()
   await page.keyboard.press('Escape')
-  await expect(panel.getByRole('button', { name: /Design.*\+1/ })).toBeVisible()
+  await expect(warning).toHaveCount(0)
+  await expect(panel.getByRole('button', { name: isMobile ? /Design.*\+2/ : /Design.*Coding.*Projects/ })).toBeVisible()
   const preview = panel.getByRole('button', { name: 'Preview', exact: true })
   await panel.getByRole('radio', { name: 'Markdown', exact: true }).click()
   await panel.locator('textarea').fill('Draft in source mode')

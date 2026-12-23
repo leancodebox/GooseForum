@@ -413,9 +413,7 @@ export function PublishPageView({ page, layout, dock }: {
   );
 
   if (dock && layout) {
-    const problem = error || (validation && !valid
-      ? t(!categoryIds.length ? "validation.categoryRequired" : "validation.requiredFields")
-      : "");
+    const problem = error || (validation && categoryIds.length > 0 && !valid ? t("validation.requiredFields") : "");
     return (
       <>
         <ComposerWindow

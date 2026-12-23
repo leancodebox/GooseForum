@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { PublishCategoryPayload } from "@gooseforum/client";
 import { Check, ChevronDown, Crown, Lock, Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -18,14 +18,21 @@ export function CategoryPicker({ categories, ids, invalid, disabled, onChoose, o
 }) {
   const { t } = useTranslation("site.publish");
   const [query, setQuery] = useState("");
-  const main = categories.find(item => item.id === ids[0]);
+  const errorId = useId();
+  const selectedCategories = ids.map(id => categories.find(item => item.id === id)).filter(item => item !== undefined);
+  const main = selectedCategories[0];
   const filtered = categories.filter(item => item.name.toLowerCase().includes(query.trim().toLowerCase()));
   const trigger = (className: string) => (
-    <Button type="button" variant="ghost" aria-invalid={invalid}
-      className={cn("min-w-0 gap-1.5 px-2 text-sm font-semibold", className)}>
-      {main && <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: main.color }} />}
-      <span className="truncate">{main?.name || t("selectCategory")}</span>
-      {ids.length > 1 && <span className="text-xs text-muted-foreground">+{ids.length - 1}</span>}
+    <Button type="button" variant="ghost" aria-invalid={invalid} aria-describedby={invalid ? errorId : undefined}
+      className={cn("min-w-0 shrink gap-1.5 px-2 text-sm font-semibold sm:gap-3", className)}>
+      {main ? selectedCategories.map((category, index) => (
+        <span key={category.id} title={category.name}
+          className={cn("flex min-w-0 items-center gap-1.5", index > 0 && "font-normal max-sm:hidden")}>
+          <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: category.color }} />
+          <span className="truncate">{category.name}</span>
+        </span>
+      )) : <span className="truncate">{t("selectCategory")}</span>}
+      {ids.length > 1 && <span className="shrink-0 text-xs text-muted-foreground sm:hidden">+{ids.length - 1}</span>}
       <ChevronDown className="text-muted-foreground" />
     </Button>
   );
@@ -65,7 +72,7 @@ export function CategoryPicker({ categories, ids, invalid, disabled, onChoose, o
     </>
   );
   return (
-    <div className="flex min-w-0 items-center">
+    <div className="flex min-w-0 items-center max-sm:flex-wrap">
       <span className="mr-1 shrink-0 text-sm text-muted-foreground max-sm:hidden">{t("publishTo")}</span>
       <Popover onOpenChange={() => setQuery("")}>
         <PopoverTrigger asChild>{trigger("max-sm:hidden")}</PopoverTrigger>
@@ -79,6 +86,11 @@ export function CategoryPicker({ categories, ids, invalid, disabled, onChoose, o
           {list}
         </SheetContent>
       </Sheet>
+      {invalid && (
+        <span id={errorId} role="alert" className="px-2 text-xs text-destructive max-sm:w-full max-sm:pt-1 sm:text-sm">
+          {t("validation.categoryRequired")}
+        </span>
+      )}
     </div>
   );
 }
