@@ -1,5 +1,59 @@
 /* Keep GF visual policy outside the generated shadcn components. */
+@layer components {
+  /* Dedicated viewers and scroll containers set their own viewport limits. */
+  [data-slot="dialog-content"]:not([data-lightbox-backdrop]) {
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  [data-slot="dialog-content"] > [data-slot="dialog-header"]:has(~ [data-slot="dialog-close"]) {
+    padding-inline-end: 2rem;
+  }
+
+  :is([data-slot="dialog-footer"], [data-slot="sheet-footer"]) > [data-slot="button"] {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+
 @layer utilities {
+  body:has(:is([data-slot="dialog-overlay"], [data-slot="sheet-overlay"], [data-slot="drawer-overlay"])) [data-slot="site-notice"] {
+    display: none;
+  }
+
+  body:has(.goose-composer-surface[data-state="open"] section) [data-slot="site-notice"] {
+    top: max(1rem, env(safe-area-inset-top));
+    bottom: auto;
+  }
+
+  :is([data-slot="dialog-overlay"], [data-slot="sheet-overlay"], [data-slot="drawer-overlay"]).bg-black\/10 {
+    @apply bg-black/20 dark:bg-black/45 backdrop-blur-[2px];
+  }
+
+  :is([data-slot="dialog-content"].ring-1, [data-slot="site-notice"]) {
+    @apply rounded-lg bg-popover text-popover-foreground ring-1 ring-border shadow-xl;
+  }
+
+  :is([data-slot="dialog-title"], [data-slot="sheet-title"], [data-slot="drawer-title"]) {
+    @apply text-base leading-6 font-semibold wrap-anywhere;
+  }
+
+  :is([data-slot="dialog-description"], [data-slot="sheet-description"], [data-slot="drawer-description"]) {
+    @apply text-sm leading-relaxed text-muted-foreground wrap-anywhere;
+  }
+
+  :is([data-slot="dialog-footer"], [data-slot="sheet-footer"]) > [data-slot="button"]:not(:has(> svg:only-child)) {
+    @apply h-auto min-h-8 whitespace-normal py-1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot]:is([data-slot^="dialog-"], [data-slot^="sheet-"], [data-slot^="drawer-"])[data-state] {
+      animation: none;
+      transition: none;
+    }
+  }
+
   /* Align card edges with adjacent bordered panels without changing floating surfaces. */
   [data-slot="card"].ring-1 {
     @apply border border-border ring-0;

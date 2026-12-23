@@ -46,6 +46,8 @@ it("offers restoration without overwriting server text and deletes a discarded d
   expect(screen.getByText<HTMLButtonElement>("保存草稿").disabled).toBe(true);
   expect(screen.getByText<HTMLButtonElement>("更新主题").disabled).toBe(true);
   await userEvent.click(screen.getByRole("button", { name: "丢弃本地草稿" }));
+  expect(await listLocalDrafts(draftOwner(userId))).toHaveLength(1);
+  await userEvent.click(screen.getByRole("button", { name: "删除副本" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "更新主题" }).disabled).toBe(false));
   expect(await listLocalDrafts(draftOwner(userId))).toHaveLength(0);

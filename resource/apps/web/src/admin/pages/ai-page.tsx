@@ -1,3 +1,4 @@
+import { useConfirmation } from "@gooseforum/ui/components/confirm-dialog"
 import { useState, useEffect, useRef } from "react";
 import {
   DropdownMenu,
@@ -380,8 +381,9 @@ function ProviderDialog({
   };
   const proxy = (patch: Partial<AIProvider["proxy"]>) =>
     edit({ proxy: { ...p.proxy, ...patch } });
-  function cancel() {
-    if (!busy && (p === initial || window.confirm(t("themeLeave")))) close();
+  const { ask, confirmation } = useConfirmation()
+  async function cancel() {
+    if (!busy && (p === initial || await ask({ title: t("themeLeave"), cancel: t("cancel"), confirm: t("close"), destructive: true }))) close();
   }
   function choose(key: string) {
     setPreset(key);
@@ -503,6 +505,7 @@ function ProviderDialog({
       }}
     >
       <DialogContent className="flex h-[min(36rem,90dvh)] min-w-0 flex-col sm:max-w-2xl">
+        {confirmation}
         <DialogHeader>
           <DialogTitle>{t(existing ? "aiProvider" : "aiAdd")}</DialogTitle>
           <DialogDescription className="sr-only">
@@ -554,13 +557,13 @@ function ProviderDialog({
                       label={t("aiProtocol")}
                       value={p.protocol}
                       options={protocols}
-                      onChange={(protocol) => {
+                      onChange={async (protocol) => {
                         const removeDefault =
                           protocol === "gemini" &&
                           p.models.some((m) => m.id === providerDefaultID);
                         if (
                           removeDefault &&
-                          !window.confirm(t("aiConfirmGemini"))
+                          !await ask({ title: t("aiProtocol"), description: t("aiConfirmGemini"), cancel: t("cancel"), confirm: "Google Gemini" })
                         )
                           return;
                         setRemote([]);

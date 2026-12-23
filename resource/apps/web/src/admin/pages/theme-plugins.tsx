@@ -1,3 +1,4 @@
+import { useConfirmation } from "@gooseforum/ui/components/confirm-dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@gooseforum/ui/components/select'
 import { useEffect, useState } from 'react'
 import { Info, Settings, Trash2, Upload } from 'lucide-react'
@@ -106,9 +107,10 @@ export default function PluginsPage({ api, locale, search = window.location.sear
     setEdit({ digest, generation: view.generation, plugin: p.digest, enabled: binding?.enabled ?? false,
       values: binding?.values ?? {}, slotValues: view.config.slots[p.slot] ?? {} })
   }
-  function cancel() {
+  const { ask, confirmation } = useConfirmation()
+  async function cancel() {
     if (busy) return
-    if (dirty && !window.confirm(t('themeLeave'))) return
+    if (dirty && !await ask({ title: t("themeLeave"), cancel: t("cancel"), confirm: t("close"), destructive: true })) return
     setEdit(undefined)
     setError('')
   }
@@ -236,6 +238,7 @@ export default function PluginsPage({ api, locale, search = window.location.sear
     </Dialog>}
     {theme && edit && selected && (slot || selected.target) && <Dialog open onOpenChange={open => { if (!open) cancel() }}>
       <DialogContent className="flex max-h-[90dvh] min-w-0 flex-col sm:max-w-xl">
+        {confirmation}
         <DialogHeader>
           <DialogTitle className="wrap-anywhere pr-6">{selected.name} {selected.version}</DialogTitle>
           <DialogDescription>{slot ? [theme.name, theme.version, slot.name].join(' ') : targetLabel(selected)}</DialogDescription>

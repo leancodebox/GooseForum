@@ -104,13 +104,12 @@ it("tests an unsaved model directly without saving or enabling the service", asy
   });
   expect(settings.saveAI).not.toHaveBeenCalled();
   await user.click(screen.getByRole("tab", { name: "aiBasic" }));
-  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
   await user.click(screen.getByRole("combobox", { name: "aiProtocol" }));
   await user.click(
     await screen.findByRole("option", { name: "Google Gemini" }),
   );
-  expect(confirm).toHaveBeenCalledWith("aiConfirmGemini");
-  confirm.mockRestore();
+  expect(await screen.findByText("aiConfirmGemini")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "cancel" }));
   await user.click(screen.getByRole("button", { name: "save" }));
   expect(settings.saveAI).toHaveBeenCalledTimes(1);
   expect(settings.saveAI.mock.calls[0][0].providers[0]).toMatchObject({

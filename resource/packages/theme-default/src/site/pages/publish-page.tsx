@@ -35,6 +35,8 @@ import { ComposerWindow } from "../editor/composer-window";
 import { CategoryPicker } from "../editor/category-picker";
 import { PageHeader } from "../layout/page-header";
 import { SitePanel } from "../layout/site-panel";
+import { registerLogoutGuard } from "@gooseforum/runtime/account";
+import { useConfirmation } from "@gooseforum/ui/components/confirm-dialog";
 import { LocalDraftPanel } from "../drafts/local-draft-panel";
 import { clearAccountDrafts, draftOwner, draftFingerprint, type DraftValues, type LocalDraft } from "@gooseforum/runtime/local-draft-store";
 import { GooseClientError } from "@gooseforum/client";
@@ -97,6 +99,7 @@ export function PublishPageView({ page, layout, dock }: {
   const canPublish =
     page.topic.topicStatus === 1 ||
     selected.every((category) => category.canCreate);
+  const { ask, confirmation } = useConfirmation();
   const registerNavigationBlocker = dock ? undefined : runtime.registerNavigationBlocker;
 
   useEffect(() => {
@@ -107,11 +110,13 @@ export function PublishPageView({ page, layout, dock }: {
       }
     }
     window.addEventListener("beforeunload", beforeUnload);
-    const beforeLogout = (event: Event) => {
-      if (hasChangesRef.current && !window.confirm(t("localDraft.leave"))) event.preventDefault();
-      else allowNavigation.current = true;
-    };
-    window.addEventListener("goose:before-logout", beforeLogout);
+    const removeLogout = registerLogoutGuard({
+      check: () => !hasChangesRef.current || ask({
+        title: t("localDraft.leave"), cancel: t("continueEditing"),
+        confirm: t("leaveWithoutSaving"), destructive: true,
+      }),
+      onLogout: () => { allowNavigation.current = true; },
+    });
     const remove = registerNavigationBlocker?.((href) => {
       if (allowNavigation.current || !hasChangesRef.current) return true;
       setPendingHref(href);
@@ -122,11 +127,11 @@ export function PublishPageView({ page, layout, dock }: {
     });
     return () => {
       window.removeEventListener("beforeunload", beforeUnload);
-      window.removeEventListener("goose:before-logout", beforeLogout);
+      removeLogout();
       remove?.();
       leaveResolver.current?.(true);
     };
-  }, [registerNavigationBlocker, t]);
+  }, [registerNavigationBlocker, ask, t]);
 
   function chooseCategory(category: PublishCategoryPayload) {
     setValidation(false);
@@ -224,7 +229,6 @@ export function PublishPageView({ page, layout, dock }: {
   function restoreDraft(draft: LocalDraft) {
     if (attachmentBusy || submitting) return false;
     if (!availableDraft(draft)) return false;
-    if (hasChanges && !window.confirm(t("localDraft.confirmRestore"))) return false;
     localDraft.restore(draft);
     setAttachments(draft.attachments ?? base.attachments ?? []); setVersion(draft.version ?? page.topic.version); setTitle(draft.title); setContent(draft.content); setCategoryIds(draft.categoryIds);
     return true;
@@ -374,13 +378,13 @@ export function PublishPageView({ page, layout, dock }: {
     />
   );
   const draftPanel = (
-    <LocalDraftPanel compact={Boolean(dock)} status={localDraft.status} candidates={localDraft.candidates} onRestore={restoreDraft} onDiscard={localDraft.discard} onRetry={localDraft.retry} available={availableDraft} conflicts={(draft) => draft.sourceFingerprint !== draftFingerprint(base)} />
+    <LocalDraftPanel onDismiss={dock?.onClose} dirty={hasChanges} compact={Boolean(dock)} status={localDraft.status} candidates={localDraft.candidates} onRestore={restoreDraft} onDiscard={localDraft.discard} onRetry={localDraft.retry} available={availableDraft} conflicts={(draft) => draft.sourceFingerprint !== draftFingerprint(base)} />
   );
-  const leaveDialog = (
+  const leaveDialog = confirmation || (
     <Dialog
       open={Boolean(pendingHref)}
       onOpenChange={(open) => {
-        if (!open) resolveLeave(false);
+        if (!open && !submitting) resolveLeave(false);
       }}
     >
       <DialogContent showCloseButton={false}>
@@ -394,10 +398,10 @@ export function PublishPageView({ page, layout, dock }: {
           </Alert>
         ) : null}
         <DialogFooter>
-          <Button variant="ghost" onClick={() => resolveLeave(false)}>
+          <Button variant="ghost" disabled={submitting} onClick={() => resolveLeave(false)}>
             {t("continueEditing")}
           </Button>
-          <Button variant="outline" onClick={() => resolveLeave(true)}>
+          <Button variant="outline" disabled={submitting} onClick={() => resolveLeave(true)}>
             {t("leaveWithoutSaving")}
           </Button>
           <Button

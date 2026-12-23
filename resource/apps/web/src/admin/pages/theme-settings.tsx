@@ -1,3 +1,4 @@
+import { useConfirmation } from "@gooseforum/ui/components/confirm-dialog"
 import { useEffect, useState } from 'react'
 import { ArrowDown, ArrowUp, Info, Plus, RotateCcw, Trash2, X } from 'lucide-react'
 import type { GooseAdminApi, ThemeCatalog, ThemeField, ThemeProfile, ThemeValues } from '@gooseforum/client'
@@ -39,8 +40,9 @@ export function ThemeSettings({ api, catalog, theme, t, close }: {
     window.addEventListener('beforeunload', confirmLeave)
     return () => window.removeEventListener('beforeunload', confirmLeave)
   }, [dirty])
-  function cancel() {
-    if (!busy && (!dirty || window.confirm(t('themeLeave')))) close()
+  const { ask, confirmation } = useConfirmation()
+  async function cancel() {
+    if (!busy && (!dirty || await ask({ title: t("themeLeave"), cancel: t("cancel"), confirm: t("close"), destructive: true }))) close()
   }
   async function upload(file: File, update: (key: string) => void) {
     setBusy(true)
@@ -71,6 +73,7 @@ export function ThemeSettings({ api, catalog, theme, t, close }: {
   }
   return <Dialog open onOpenChange={open => { if (!open) cancel() }}>
     <DialogContent className="flex max-h-[90dvh] min-w-0 flex-col sm:max-w-[460px]">
+        {confirmation}
       <DialogHeader>
         <DialogTitle className="relative flex items-center gap-2 pr-6 wrap-anywhere">
           {theme.name} · {t('settings')}

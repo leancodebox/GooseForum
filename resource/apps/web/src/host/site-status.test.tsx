@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { GooseSiteApi } from '@gooseforum/client'
 import { SiteStatusNotice } from './site-status'
@@ -151,9 +151,11 @@ it('does not mistake network failure for an update; resource errors offer recove
   expect(screen.queryByRole('status')).toBeNull()
   fireEvent(window, new Event('vite:preloadError'))
   expect(screen.getByRole('status').textContent).toContain('resources failed to load')
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
   fireEvent.click(screen.getByText('Refresh page'))
-  expect(confirm).toHaveBeenCalledOnce()
+  expect(screen.getByRole('dialog').textContent).toContain('unsaved changes')
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Later' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.getByRole('status').textContent).toContain('resources failed to load')
 })
 
 it('does not overwrite a newer read action with an old poll response', async () => {

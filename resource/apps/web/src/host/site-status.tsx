@@ -1,5 +1,6 @@
 import { Button } from "@gooseforum/ui/components/button"
-import { RefreshCw } from "lucide-react"
+import { ConfirmDialog } from "@gooseforum/ui/components/confirm-dialog"
+import { RefreshCw, TriangleAlert } from "lucide-react"
 import { useEffect, useState } from 'react'
 import type { GooseSiteApi, SiteEventsPayload, UnreadStatusPayload } from '@gooseforum/client'
 import { announceUnreadStatus, unreadStatusEvent, announcePublicTopicMax } from '@gooseforum/runtime'
@@ -13,6 +14,8 @@ export function SiteStatusNotice({ api, initialDeployment, viewerId, admin = fal
 }) {
   const [available, setAvailable] = useState('')
   const [dismissed, setDismissed] = useState('')
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [confirmRefresh, setConfirmRefresh] = useState(false)
   const [language, setLanguage] = useState(document.documentElement.lang)
   const zh = language.toLowerCase().startsWith('zh')
   useEffect(() => {
@@ -183,7 +186,7 @@ export function SiteStatusNotice({ api, initialDeployment, viewerId, admin = fal
       suspended = false
       visible()
     }
-    const preloadFailed = () => { setAvailable('resource-load-failed'); setDismissed('') }
+    const preloadFailed = () => setLoadFailed(true)
     window.addEventListener(unreadStatusEvent, invalidateUnread)
     document.addEventListener('visibilitychange', visible)
     window.addEventListener('pagehide', pageHide)
@@ -205,30 +208,35 @@ export function SiteStatusNotice({ api, initialDeployment, viewerId, admin = fal
       window.removeEventListener('vite:preloadError', preloadFailed)
     }
   }, [api, initialDeployment, viewerId])
-  if (!available || available === dismissed) return null
-  const refresh = () => {
-    // Main-site editors already guard full reloads via beforeunload. Admin
-    // forms do not all have that protection, so require an explicit reminder.
-    if (admin && !window.confirm(zh ? '刷新会丢失未保存的修改，请确认已保存。现在刷新？' : 'Refreshing discards unsaved changes. Have you saved your work?')) return
-    window.location.reload()
-  }
-  const failed = available === 'resource-load-failed'
-  return <aside role="status" aria-live="polite"
-    className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-[10000] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-xl border bg-card p-4 text-card-foreground shadow-lg">
-    <div className="flex items-start gap-3">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary" aria-hidden="true">
-        <RefreshCw className="size-4" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold">{zh ? (failed ? '页面需要刷新' : '网站已更新') : (failed ? 'Refresh needed' : 'Update available')}</p>
-        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{zh
-          ? (failed ? '页面资源加载失败，请保存未完成的内容后刷新重试。' : '请先保存未完成的内容，再刷新页面使用最新版本。')
-          : (failed ? 'Page resources failed to load. Save your work, then refresh to retry.' : 'The site has been updated. Save your work, then refresh.')}</p>
+  if (!loadFailed && (!available || available === dismissed)) return null
+  const failed = loadFailed
+  const Icon = failed ? TriangleAlert : RefreshCw
+  const title = zh ? (failed ? '页面需要刷新' : '网站已更新') : (failed ? 'Refresh needed' : 'Update available')
+  const later = zh ? '稍后' : 'Later'
+  const refresh = zh ? '刷新页面' : 'Refresh page'
+  return <>
+    <aside data-slot="site-notice" role="status" aria-live="polite"
+      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-40 w-[calc(100%-2rem)] max-w-[25rem] -translate-x-1/2 p-4 sm:p-5">
+      <div className="flex items-start gap-2.5">
+        <Icon aria-hidden="true" className={failed ? "mt-0.5 size-5 shrink-0 text-warning-ink" : "mt-0.5 size-5 shrink-0 text-primary"} />
+        <div className="min-w-0 flex-1">
+          <p className="text-base font-semibold">{title}</p>
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{zh
+            ? (failed ? '页面资源加载失败，请保存未完成的内容后刷新重试。' : '请先保存未完成的内容，再刷新页面使用最新版本。')
+            : (failed ? 'Page resources failed to load. Save your work, then refresh to retry.' : 'The site has been updated. Save your work, then refresh.')}</p>
+        </div>
       </div>
-    </div>
-    <div className="mt-4 flex flex-wrap justify-end gap-2">
-      <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setDismissed(available)}>{zh ? '稍后' : 'Later'}</Button>
-      <Button type="button" size="sm" onClick={refresh}>{zh ? '刷新页面' : 'Refresh page'}</Button>
-    </div>
-  </aside>
+      <div className="mt-4 flex flex-wrap justify-end gap-2">
+        <Button type="button" variant="ghost" className="text-muted-foreground" onClick={() => {
+          setDismissed(available)
+          setLoadFailed(false)
+        }}>{later}</Button>
+        <Button type="button" onClick={() => admin ? setConfirmRefresh(true) : window.location.reload()}>{refresh}</Button>
+      </div>
+    </aside>
+    {admin && confirmRefresh && <ConfirmDialog open title={title} cancel={later} confirm={refresh}
+      description={zh ? '刷新会丢失未保存的修改，请确认已保存。现在刷新？' : 'Refreshing discards unsaved changes. Have you saved your work?'}
+      onClose={() => setConfirmRefresh(false)}
+      onConfirm={() => { setConfirmRefresh(false); window.location.reload() }} />}
+  </>
 }

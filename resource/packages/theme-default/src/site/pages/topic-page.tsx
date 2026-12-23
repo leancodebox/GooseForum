@@ -88,6 +88,8 @@ import { TopicTable } from "../topics/topic-list";
 import { PostShare } from "../topics/post-share";
 import { ReplyReference } from "../topics/reply-reference";
 import { LocalDraftPanel } from "../drafts/local-draft-panel";
+import { ConfirmDialog, useConfirmation } from "@gooseforum/ui/components/confirm-dialog";
+import { registerLogoutGuard } from "@gooseforum/runtime/account";
 import { clearAccountDrafts, draftOwner, draftFingerprint, type DraftIdentity, type DraftValues, type LocalDraft } from "@gooseforum/runtime/local-draft-store";
 import { GooseClientError } from "@gooseforum/client";
 import { useLocalDraft } from "../drafts/use-local-draft";
@@ -319,20 +321,26 @@ export function TopicPageView({
   const allowComposerLeave = useRef(false);
   useLayoutEffect(() => { composerDirtyRef.current = composerDirty; }, [composerDirty]);
   const registerNavigationBlocker = runtime.registerNavigationBlocker;
+  const { ask, confirmation } = useConfirmation();
   useEffect(() => { allowComposerLeave.current = false; }, [composerValues]);
   useEffect(() => {
     const beforeUnload = (event: BeforeUnloadEvent) => {
       if (composerDirtyRef.current && !allowComposerLeave.current) { event.preventDefault(); event.returnValue = ""; }
     };
     window.addEventListener("beforeunload", beforeUnload);
-    const beforeLogout = (event: Event) => {
-      if (composerDirtyRef.current && !window.confirm(t("localDraft.leave", { ns: "site.publish" }))) event.preventDefault();
-      else allowComposerLeave.current = true;
-    };
-    window.addEventListener("goose:before-logout", beforeLogout);
-    const remove = registerNavigationBlocker?.(() => !composerDirtyRef.current || window.confirm(t("localDraft.leave", { ns: "site.publish" })));
-    return () => { window.removeEventListener("beforeunload", beforeUnload); window.removeEventListener("goose:before-logout", beforeLogout); remove?.(); };
-  }, [registerNavigationBlocker, t]);
+    const checkLeave = () => !composerDirtyRef.current || ask({
+      title: t("localDraft.leave", { ns: "site.publish" }),
+      cancel: t("continueEditing", { ns: "site.publish" }),
+      confirm: t("leaveWithoutSaving", { ns: "site.publish" }),
+      destructive: true,
+    });
+    const removeLogout = registerLogoutGuard({
+      check: checkLeave,
+      onLogout: () => { allowComposerLeave.current = true; },
+    });
+    const remove = registerNavigationBlocker?.(checkLeave);
+    return () => { window.removeEventListener("beforeunload", beforeUnload); removeLogout(); remove?.(); };
+  }, [registerNavigationBlocker, ask, t]);
   const openedLocalCopy = useRef(false);
   useEffect(() => {
     if (openedLocalCopy.current || !layout.viewer.isAuthenticated) return;
@@ -781,7 +789,6 @@ export function TopicPageView({
   function restoreDraft(draft: LocalDraft) {
     if (composerSubmitting.current) return false;
     if (!availableDraft(draft)) return false;
-    if (composerDirty && !window.confirm(t("localDraft.confirmRestore", { ns: "site.publish" }))) return false;
     localDraft.restore(draft);
     setEditVersion(draft.version ?? composerBase.version); setComposerContent(draft.content); setReplyTargetId(draft.replyTargetId);
     return true;
@@ -1163,11 +1170,12 @@ export function TopicPageView({
           onMinimize={() => setComposerMinimized((value) => !value)}
           onExpand={() => setComposerExpanded((value) => !value)}
           onClearTarget={() => { if (!composerSubmitting.current) setReplyTargetId(0); }}
-          draftPanel={<LocalDraftPanel compact status={localDraft.status} candidates={localDraft.candidates} onRestore={restoreDraft} onDiscard={localDraft.discard} onRetry={localDraft.retry} available={availableDraft} checking={(draft) => page.permissions.canPost && draftTargets.target(draft.replyTargetId).status === "checking"} failed={(draft) => draftTargets.target(draft.replyTargetId).status === "error"} onRetryTarget={draftTargets.retry} conflicts={(draft) => draft.sourceFingerprint !== draftFingerprint(composerBase)} />}
+          draftPanel={<LocalDraftPanel compact onDismiss={() => setComposerOpen(false)} dirty={composerDirty} status={localDraft.status} candidates={localDraft.candidates} onRestore={restoreDraft} onDiscard={localDraft.discard} onRetry={localDraft.retry} available={availableDraft} checking={(draft) => page.permissions.canPost && draftTargets.target(draft.replyTargetId).status === "checking"} failed={(draft) => draftTargets.target(draft.replyTargetId).status === "error"} onRetryTarget={draftTargets.retry} conflicts={(draft) => draft.sourceFingerprint !== draftFingerprint(composerBase)} />}
         />
       </Suspense>
+      {confirmation}
       {failedClose && (
-        <ConfirmDialog open destructive busy={false}
+        <ConfirmDialog open destructive cancel={t("cancel")}
           title={t("localDraft.leave", { ns: "site.publish" })}
           description={t(localDraft.status === "attachments" ? "localDraft.attachments" : localDraft.status === "capacity" ? "localDraft.capacity" : "localDraft.storage", { ns: "site.publish" })}
           confirm={t("leaveWithoutSaving", { ns: "site.publish" })}
@@ -1176,7 +1184,7 @@ export function TopicPageView({
         />
       )}
       {pendingDiscussion && (
-        <ConfirmDialog open
+        <ConfirmDialog open cancel={t("cancel")}
           title={t(pendingDiscussion === "takeOver" ? "discussionTakeOver" : "discussionCloseTitle")}
           description={pendingDiscussion === "takeOver" ? t("discussionTakeOverHint") :
             t(page.permissions.managerClose ? "discussionManagerClose" : "discussionCloseHint")}
@@ -1185,6 +1193,7 @@ export function TopicPageView({
           onConfirm={() => void changeDiscussion(pendingDiscussion)} />
       )}
       <ConfirmDialog
+        cancel={t("cancel")}
         open={Boolean(pendingDelete)}
         title={
           pendingDelete?.postNo === 1
@@ -1203,6 +1212,7 @@ export function TopicPageView({
         onConfirm={() => void deletePost()}
       />
       <ConfirmDialog
+        cancel={t("cancel")}
         open={Boolean(pendingModeration)}
         title={t(
           pendingModeration?.action === "unban"
@@ -1220,7 +1230,7 @@ export function TopicPageView({
             : "confirmModerationBan",
         )}
         busy={moderationBusy}
-        destructive
+        destructive={pendingModeration?.action === "ban"}
         onClose={() => setPendingModeration(undefined)}
         onConfirm={() => void applyModeration()}
       />
@@ -2282,50 +2292,6 @@ function Stat({ label, value }: { label: string; value: number }) {
       <dt className="font-semibold text-muted-foreground">{label}</dt>
       <dd className="font-semibold tabular-nums">{value.toLocaleString()}</dd>
     </div>
-  );
-}
-function ConfirmDialog({
-  open,
-  title,
-  description,
-  confirm,
-  busy,
-  destructive = false,
-  onClose,
-  onConfirm,
-}: {
-  open: boolean;
-  title: string;
-  description: string;
-  confirm: string;
-  busy: boolean;
-  destructive?: boolean;
-  onClose(): void;
-  onConfirm(): void;
-}) {
-  const { t } = useTranslation("site.topic");
-  return (
-    <Dialog open={open} onOpenChange={(value) => !value && onClose()}>
-      <DialogContent showCloseButton={false}>
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button variant="outline" disabled={busy} onClick={onClose}>
-            {t("cancel")}
-          </Button>
-          <Button
-            variant={destructive ? "destructive" : "default"}
-            disabled={busy}
-            onClick={onConfirm}
-          >
-            {busy ? <Spinner data-icon="inline-start" /> : null}
-            {confirm}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }
 function firstNo(posts: PostPayload[]) {
