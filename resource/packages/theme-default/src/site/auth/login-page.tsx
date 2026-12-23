@@ -565,7 +565,7 @@ function CaptchaField({
         >
           {loading || !image
             ? <Spinner />
-            : <img src={image} alt={imageAlt} className="h-full w-full object-contain" />}
+            : <img src={image} alt={imageAlt} className="h-full w-full bg-white object-contain" />}
         </Button>
       </div>
     </Field>
