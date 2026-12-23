@@ -13,6 +13,7 @@ import type { Locale as AuthLocale } from "@gooseforum/client/i18n/locale";
 
 export interface GooseNavigateOptions {
   replace?: boolean;
+  onError?(reason: unknown): void;
 }
 
 export interface GooseRuntime {

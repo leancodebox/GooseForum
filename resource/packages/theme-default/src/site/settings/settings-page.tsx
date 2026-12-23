@@ -15,6 +15,7 @@ import {
   Check,
   Image,
   Link as LinkIcon,
+  List,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "@gooseforum/ui/components/sonner";
@@ -39,6 +40,8 @@ import { ConnectionsSettings } from "./settings-connections";
 import { AgentTokenSettings } from "./settings-agent-tokens";
 import { TrustProgressSection, useTrustProgress } from './settings-trust';
 import { PrivacySettings } from "./settings-privacy";
+import { SettingsSectionHeader } from "./settings-section-header";
+import { readMode, saveMode } from "../topics/topic-list-mode";
 import { ProfileSettings } from "./settings-profile";
 import { AvatarCropDialog } from "./avatar-crop-dialog";
 import { useAvatarCrop } from "./use-avatar-crop";
@@ -548,6 +551,7 @@ export function SettingsPageView({
                 showStatus={showStatus}
                 showError={showError}
               />
+              <BrowsingPreferences />
             </TabsContent>
             <TabsContent value="account">
               <TrustProgressSection progress={trustProgress} />
@@ -667,6 +671,42 @@ function MailPreferences({load}:{load:ReturnType<typeof useGooseRuntime>["api"][
       finally{setBusy(false)}
     }}>{t("interaction.apply")}</Button>
   </fieldset>
+}
+
+export function BrowsingPreferences() {
+  const { t } = useTranslation("site.settings");
+  const { t: home } = useTranslation("site.home");
+  const [mode, setMode] = useState(readMode);
+
+  return (
+    <section className="border-t">
+      <SettingsSectionHeader icon={List} title={t("browsing")} />
+      <fieldset className="px-4 py-4 text-sm">
+        <legend className="text-muted-foreground">{t("topicMode")}</legend>
+        <div className="flex flex-wrap gap-4">
+          {(["waterfall", "pagination"] as const).map((value) => (
+            <label key={value} className="flex cursor-pointer items-center gap-2">
+              <input
+                type="radio"
+                name="topic-list-mode"
+                className="accent-primary"
+                checked={mode === value}
+                onChange={() => {
+                  try {
+                    saveMode(value);
+                    setMode(value);
+                  } catch {
+                    toast.error(t("errors.save"));
+                  }
+                }}
+              />
+              {home(value)}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    </section>
+  );
 }
 
 function tabLabel(

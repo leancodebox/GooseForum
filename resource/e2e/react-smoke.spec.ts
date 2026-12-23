@@ -2291,6 +2291,9 @@ test('moderation shows a single underline while switching tabs', async ({ page }
 })
 
 test('settings underline follows variable-width tabs, keyboard selection and resize', async ({ page }) => {
+  await page.route('**/api/mfa', route => route.fulfill({ json: {
+    code: 0, result: { enabled: false, available: false, remainingCodes: 0 },
+  } }))
   await page.route('**/__goose_page/settings**', route => route.fulfill({ json: {
     ...homePage,
     component: 'settings.index',
@@ -2312,6 +2315,8 @@ test('settings underline follows variable-width tabs, keyboard selection and res
     url: '/settings?lang=en',
   } }))
   await page.goto('/settings?lang=en')
+  await expect(page.getByRole('radio', { name: 'Infinite scroll' })).toBeChecked()
+  await page.getByRole('radio', { name: 'Pagination' }).check()
   const list = page.getByRole('tablist', { name: 'Settings sections' })
   const indicator = list.locator(':scope > span[aria-hidden="true"]')
   await expect(list).toHaveAttribute('data-sliding-indicator', 'true')
@@ -2330,6 +2335,7 @@ test('settings underline follows variable-width tabs, keyboard selection and res
   await page.getByRole('tab', { name: 'Privacy', exact: true }).press('ArrowLeft')
   await expect(page.getByRole('tab', { name: 'Profile', exact: true })).toHaveAttribute('aria-selected', 'true')
   await expect.poll(aligned).toBe(true)
+  await expect(page.getByRole('radio', { name: 'Pagination' })).toBeChecked()
   await page.setViewportSize({ width: 600, height: 900 })
   await expect.poll(aligned).toBe(true)
 })
@@ -4775,39 +4781,78 @@ test('admin uses the shared update notice with a save reminder', async ({ page }
 })
 
 
+test('filtered lists refresh without a public topic hint', async ({ page }) => {
+  await page.route(/\/api\/forum\/(?:status|events)(?:\?.*)?$/, route =>
+    fulfillSiteSnapshot(route, { deploymentId: 'e2e', publicMaxTopicId: 12 }))
+  await page.route('**/__goose_page/**', route => {
+    const url = new URL(route.request().url())
+    return route.fulfill({ json: {
+      ...homePage, url: '/' + url.search,
+      props: { ...homePage.props, sort: url.searchParams.get('sort') || 'latest', publicMaxTopicId: 10 },
+    } })
+  })
+  for (const filter of ['qa=unsolved', 'sort=hot', 'sort=popular']) {
+    await page.goto('/?lang=en&page=2&' + filter)
+    await page.getByRole('button', { name: 'Refresh topics' }).click()
+    await expect(page).toHaveURL(url => url.search.includes(filter) && !url.searchParams.has('page'))
+    await expect(page.getByRole('button', { name: 'Refresh topics' })).toBeEnabled()
+  }
+})
+
 test('public new topics hint only appears on the main list and refreshes on demand', async ({ page }, testInfo) => {
+  let failRefresh = false
   let maximum = 10
   let homeRequests = 0
   let release: (() => void) | undefined
   await page.route('**/__goose_page/**', route => {
     if (route.request().url().includes('/p/test/60')) return route.fulfill({ json: topicPage })
     homeRequests++
-    return route.fulfill({ json: { ...homePage, props: { ...homePage.props, publicMaxTopicId: maximum } } })
+    if (failRefresh) return route.fulfill({ status: 503 })
+    return route.fulfill({ json: { ...homePage, props: {
+      ...homePage.props,
+      tabs: [...homePage.props.tabs, { key: 'hot', url: '/?sort=hot' }, { key: 'popular', url: '/?sort=popular' }],
+      publicMaxTopicId: maximum,
+    } } })
   })
   await page.route(/\/api\/forum\/(?:status|events)(?:\?.*)?$/, async route => {
     const known = new URL(route.request().url()).searchParams.get('publicMaxTopicId')
     if (known !== null) {
       if (Number(known) === maximum) await new Promise<void>(resolve => { release = resolve })
-      return route.fulfill({ json: [{
+      return fulfillSiteEvents(route, [{
         channel: 'site', type: 'topics.publicMaxChanged', data: { publicMaxTopicId: maximum },
-      }] })
+      }])
     }
     return fulfillSiteSnapshot(route, { deploymentId: 'old', publicMaxTopicId: maximum })
   })
   await page.goto('/?lang=en')
-  const hint = page.getByRole('button', { name: 'New topics available — click to view' })
+  const toolbar = page.locator('[data-slot="topic-list-toolbar"]')
+  const refresh = toolbar.getByRole('button', { name: 'Refresh topics' })
+  const status = toolbar.getByRole('status')
+  const hint = toolbar.getByRole('button', { name: 'New topics available. Click to refresh' })
+  await expect(refresh).toBeVisible()
+  const position = await refresh.boundingBox()
   await expect(page.locator('main').first()).toBeVisible()
   await expect.poll(() => Boolean(release)).toBe(true)
   await expect(hint).toHaveCount(0)
   maximum = 12
   release!()
   await expect(hint).toBeVisible()
+  await expect(hint.locator('span')).toBeVisible()
   const beforeRefresh = homeRequests
   const bounds = await hint.boundingBox()
+  expect(bounds).toEqual(position)
   expect(bounds!.x).toBeGreaterThanOrEqual(0)
   expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(page.viewportSize()!.width)
   await page.screenshot({ path: testInfo.outputPath('new-topics.png') })
+  failRefresh = true
   await hint.click()
+  await expect.poll(() => homeRequests).toBeGreaterThan(beforeRefresh)
+  await expect(hint).toBeEnabled()
+  await expect(status).toHaveText('New topics available. Click to refresh')
+  failRefresh = false
+  await hint.click()
+  await expect(refresh).toBeVisible()
+  await expect(status).toBeEmpty()
   await expect(hint).toHaveCount(0)
   expect(homeRequests).toBeGreaterThan(beforeRefresh)
   maximum = 11

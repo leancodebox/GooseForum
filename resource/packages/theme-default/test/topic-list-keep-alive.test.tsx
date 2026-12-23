@@ -14,11 +14,15 @@ import {
   GooseRuntimeProvider,
   type GooseRuntime,
 } from "@gooseforum/runtime";
+import { BrowsingPreferences } from "../src/site/settings/settings-page";
 import { SearchPageView } from "../src/site/pages/search-page";
 import { TopicListFooter, useTopicList } from "../src/site/topics/topic-list";
 import { Calendar } from "@gooseforum/ui/components/calendar";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.removeItem("goose:topic-list-mode");
+});
 
 describe("topic list keep-alive state", () => {
   it("uses unique search input IDs across cached page instances", () => {
@@ -164,9 +168,24 @@ describe("topic list keep-alive state", () => {
       nextUrl: "",
     });
     const fetchPage = vi.fn(() => new Promise<AnyPagePayload>((resolve) => { resolvePage = resolve; }));
-    render(<GooseRuntimeProvider runtime={createRuntime(fetchPage)}><TopicListState page={firstPage} /></GooseRuntimeProvider>);
+    const runtime = createRuntime(fetchPage);
+    const view = (visible: boolean) => (
+      <GooseI18nProvider locale="zh">
+        <GooseRuntimeProvider runtime={runtime}>
+          <Activity mode={visible ? "visible" : "hidden"}>
+            <TopicListState page={firstPage} />
+          </Activity>
+          {!visible && <BrowsingPreferences />}
+        </GooseRuntimeProvider>
+      </GooseI18nProvider>
+    );
+    const rendered = render(view(true));
     fireEvent.click(screen.getByRole("button", { name: "load more" }));
-    fireEvent.click(screen.getByRole("button", { name: "switch mode" }));
+    rendered.rerender(view(false));
+    fireEvent.click(screen.getByRole("radio", { name: "分页" }));
+    expect(localStorage.getItem("goose:topic-list-mode")).toBe("pagination");
+    rendered.rerender(view(true));
+    await waitFor(() => expect(screen.getByTestId("mode").textContent).toBe("pagination"));
     resolvePage(payload(nextPage, "/?page=2"));
     await waitFor(() => expect(screen.getByTestId("topics").textContent).toBe("1"));
   });
@@ -244,9 +263,7 @@ function TopicListState({ page }: { page: HomeProps }) {
       <button type="button" onClick={() => void list.loadMore()}>
         load more
       </button>
-      <button type="button" onClick={() => list.switchMode()}>
-        switch mode
-      </button>
+      <output data-testid="mode">{list.mode}</output>
     </div>
   );
 }

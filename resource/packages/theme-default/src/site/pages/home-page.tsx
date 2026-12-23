@@ -1,6 +1,6 @@
 import { QuestionFilter } from "../topics/question-filter";
 import type { HomeProps, LayoutPayload } from "@gooseforum/client";
-import { Mail, Plus, UsersRound, RefreshCw } from "lucide-react";
+import { Mail, Plus, UsersRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@gooseforum/ui/components/button";
 import { ListFilter, ListFilterItem } from "@gooseforum/ui/components/list-filter";
@@ -11,13 +11,13 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@gooseforum/ui/components/empty";
-import { GooseLink, useGooseRuntime, usePublicTopicMax } from "@gooseforum/runtime";
+import { GooseLink, usePublicTopicMax } from "@gooseforum/runtime";
 import { AnnouncementPanel } from "../content/announcement-panel";
 import { SiteListPanel } from "../layout/site-panel";
 import {
   TopicListFooter,
   TopicListToolbar,
-  TopicListModeSwitch,
+  TopicListRefresh,
   TopicTable,
   useTopicList,
 } from "../topics/topic-list";
@@ -33,15 +33,14 @@ export function HomePageView({
 }) {
   const { t } = useTranslation("site.home");
   const list = useTopicList(page, pageUrl);
-  const runtime = useGooseRuntime();
   const latestPublicID = usePublicTopicMax();
-  const hasNewTopics = page.publicMaxTopicId !== undefined && latestPublicID !== undefined && latestPublicID > page.publicMaxTopicId;
-  const refreshTopics = () => {
-    const url = new URL(pageUrl, window.location.origin);
-    url.searchParams.delete("page");
-    url.searchParams.delete("cursor");
-    void runtime.navigate(`${url.pathname}${url.search}`, { replace: true });
-  };
+  const qa = new URL(pageUrl, "https://goose.invalid").searchParams.get("qa");
+  const hasNewTopics =
+    (!page.sort || page.sort === "latest") &&
+    (!qa || qa === "all") &&
+    page.publicMaxTopicId !== undefined &&
+    latestPublicID !== undefined &&
+    latestPublicID > page.publicMaxTopicId;
   return (
     <div className="pb-12">
       {layout.viewer.requiresEmailVerification ? (
@@ -69,7 +68,7 @@ export function HomePageView({
             </Button>
           }
         >
-            <ListFilter asChild>
+          <ListFilter asChild>
             <nav>
               {page.tabs.map((tab) => (
                 <ListFilterItem
@@ -91,21 +90,12 @@ export function HomePageView({
                 </ListFilterItem>
               ))}
             </nav>
-            </ListFilter>
+          </ListFilter>
+          <div className="flex items-center gap-2">
             <QuestionFilter pageUrl={pageUrl} />
-            <TopicListModeSwitch
-              mode={list.mode}
-              t={t}
-              onClick={list.switchMode}
-            />
-        </TopicListToolbar>
-        {hasNewTopics ? (
-          <div className="border-b px-4 py-2" role="status">
-            <Button variant="outline" className="w-full" disabled={runtime.isNavigating} onClick={refreshTopics}>
-              <RefreshCw data-icon="inline-start" />{t("newTopicsAvailable")}
-            </Button>
+            <TopicListRefresh pageUrl={pageUrl} hasNewTopics={hasNewTopics} />
           </div>
-        ) : null}
+        </TopicListToolbar>
         <TopicTable
           topics={list.topics}
           showPinned={page.sort === "" || page.sort === "latest"}

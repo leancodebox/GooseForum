@@ -185,6 +185,7 @@ export function SiteApp({
       historyAction: "push" | "replace" | "none",
       scrollAction: ScrollAction = "preserve",
       targetHistoryIndex?: number,
+      onError?: GooseNavigateOptions["onError"],
     ) => {
       activeRequest.current?.abort();
       const request = new AbortController();
@@ -238,7 +239,9 @@ export function SiteApp({
           setPage(nextPage);
         });
       } catch (nextError) {
-        if (!request.signal.aborted) setError(nextError);
+        if (request.signal.aborted) return;
+        if (onError) onError(nextError);
+        else setError(nextError);
       } finally {
         if (activeRequest.current === request) {
           activeRequest.current = null;
@@ -264,7 +267,7 @@ export function SiteApp({
         window.location.assign(url);
         return;
       }
-      await loadPage(url, options.replace ? "replace" : "push", "reset");
+      await loadPage(url, options.replace ? "replace" : "push", "reset", undefined, options.onError);
     },
     [loadPage, navigateArea],
   );

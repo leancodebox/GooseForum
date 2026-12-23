@@ -1502,6 +1502,17 @@
       "fr": {"text":"Non pris en charge","sourceRevision":"f99be5b2b80972c8cdf574536393ac4f0241d57198e54cf40471fe83a15769ea","reviewed":true}
     }
   },
+  "browsing": {
+    "source": "浏览偏好",
+    "translations": {
+      "en": {"text":"Browsing preferences","sourceRevision":"1fa1baaddf63c0f915fc57440f84a590e1c37a113ab5e7cc0574df849c6481f4","reviewed":true},
+      "ja": {"text":"閲覧設定","sourceRevision":"1fa1baaddf63c0f915fc57440f84a590e1c37a113ab5e7cc0574df849c6481f4","reviewed":true},
+      "it": {"text":"Preferenze di navigazione","sourceRevision":"1fa1baaddf63c0f915fc57440f84a590e1c37a113ab5e7cc0574df849c6481f4","reviewed":true},
+      "ru": {"text":"Настройки просмотра","sourceRevision":"1fa1baaddf63c0f915fc57440f84a590e1c37a113ab5e7cc0574df849c6481f4","reviewed":true},
+      "ko": {"text":"탐색 설정","sourceRevision":"1fa1baaddf63c0f915fc57440f84a590e1c37a113ab5e7cc0574df849c6481f4","reviewed":true},
+      "fr": {"text":"Préférences de navigation","sourceRevision":"1fa1baaddf63c0f915fc57440f84a590e1c37a113ab5e7cc0574df849c6481f4","reviewed":true}
+    }
+  },
   "cancel": {
     "source": "取消",
     "translations": {
@@ -2639,6 +2650,17 @@
       "ru": {"text":"Разделы настроек","sourceRevision":"509259d7906bf60885bacb0ec973daf985849c92dddb1fc7731658379c982cd8","reviewed":true},
       "ko": {"text":"설정 메뉴","sourceRevision":"509259d7906bf60885bacb0ec973daf985849c92dddb1fc7731658379c982cd8","reviewed":true},
       "fr": {"text":"Sections des paramètres","sourceRevision":"509259d7906bf60885bacb0ec973daf985849c92dddb1fc7731658379c982cd8","reviewed":true}
+    }
+  },
+  "topicMode": {
+    "source": "主题列表显示方式（仅此浏览器）",
+    "translations": {
+      "en": {"text":"Topic list display (this browser only)","sourceRevision":"cdaa6179e77c5b4b97863137f28ffed3f25890d8b53a164331a7233bb29e3ad0","reviewed":true},
+      "ja": {"text":"スレッド一覧の表示方法（このブラウザのみ）","sourceRevision":"cdaa6179e77c5b4b97863137f28ffed3f25890d8b53a164331a7233bb29e3ad0","reviewed":true},
+      "it": {"text":"Elenco discussioni (solo in questo browser)","sourceRevision":"cdaa6179e77c5b4b97863137f28ffed3f25890d8b53a164331a7233bb29e3ad0","reviewed":true},
+      "ru": {"text":"Отображение списка тем (только в этом браузере)","sourceRevision":"cdaa6179e77c5b4b97863137f28ffed3f25890d8b53a164331a7233bb29e3ad0","reviewed":true},
+      "ko": {"text":"게시글 목록 표시 방식(이 브라우저에만 적용)","sourceRevision":"cdaa6179e77c5b4b97863137f28ffed3f25890d8b53a164331a7233bb29e3ad0","reviewed":true},
+      "fr": {"text":"Affichage des sujets (ce navigateur uniquement)","sourceRevision":"cdaa6179e77c5b4b97863137f28ffed3f25890d8b53a164331a7233bb29e3ad0","reviewed":true}
     }
   },
   "trustProgress.ageMet": {

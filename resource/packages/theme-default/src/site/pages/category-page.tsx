@@ -19,7 +19,7 @@ import { SiteListPanel } from "../layout/site-panel";
 import {
   TopicListFooter,
   TopicListToolbar,
-  TopicListModeSwitch,
+  TopicListRefresh,
   TopicTable,
   useTopicList,
 } from "../topics/topic-list";
@@ -78,7 +78,7 @@ export function CategoryPageView({
             </Button>
           }
         >
-            <ListFilter asChild>
+          <ListFilter asChild>
             <nav
               aria-label={t("topic")}
             >
@@ -96,13 +96,11 @@ export function CategoryPageView({
                 </ListFilterItem>
               ))}
             </nav>
-            </ListFilter>
+          </ListFilter>
+          <div className="flex items-center gap-2">
             <QuestionFilter pageUrl={pageUrl} />
-            <TopicListModeSwitch
-              mode={list.mode}
-              t={t}
-              onClick={list.switchMode}
-            />
+            <TopicListRefresh pageUrl={pageUrl} />
+          </div>
         </TopicListToolbar>
         <TopicTable
           topics={list.topics}

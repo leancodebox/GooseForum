@@ -6,9 +6,8 @@ import type { TFunction } from "i18next";
 import {
   ChevronLeft,
   ChevronRight,
-  Grid3X3,
-  List,
   Pin,
+  RefreshCw,
   Sparkles,
   SquareCheck,
 } from "lucide-react";
@@ -18,7 +17,9 @@ import {
   AvatarImage,
 } from "@gooseforum/ui/components/avatar";
 import { Button } from "@gooseforum/ui/components/button";
-import { GooseLink, useGoosePageFetcher, useLatestRequest } from "@gooseforum/runtime";
+import { useTranslation } from "react-i18next";
+import { toast } from "@gooseforum/ui/components/sonner";
+import { GooseLink, useGooseRuntime, useGoosePageFetcher, useLatestRequest } from "@gooseforum/runtime";
 import { useServerErrorMessage } from "@gooseforum/runtime/i18n/server-error";
 import { UserCardPopover } from "../users/user-card-popover";
 import { userDisplayName } from "../users/display-name";
@@ -26,8 +27,7 @@ import { appendUniqueById } from "../collection-utils";
 import { formatTopicActivityTime } from "../date-format";
 import { useIntersectionSentinel } from "../use-intersection-sentinel";
 import { TopicCategoryLink } from "./topic-category";
-
-export type TopicListMode = "waterfall" | "pagination";
+import { readMode, type TopicListMode } from "./topic-list-mode";
 
 type TopicPagination = {
   page: number;
@@ -40,8 +40,6 @@ type TopicPage = {
   topics: TopicPayload[];
   pagination: TopicPagination;
 };
-
-const modeKey = "goose:topic-list-mode";
 
 export function TopicListToolbar({
   children,
@@ -82,12 +80,15 @@ export function useTopicList<T extends TopicPage>(page: T, pageUrl: string) {
   }, [loading]);
 
   useEffect(() => {
+    const nextMode = readMode();
     if (
+      mode === nextMode &&
       currentPageUrl.current === pageUrl &&
       currentTopics.current === page.topics &&
       currentPagination.current === page.pagination
     )
       return;
+    setMode(nextMode);
     currentPageUrl.current = pageUrl;
     currentTopics.current = page.topics;
     currentPagination.current = page.pagination;
@@ -96,7 +97,7 @@ export function useTopicList<T extends TopicPage>(page: T, pageUrl: string) {
     setPagination(page.pagination);
     setLoading(false);
     setError("");
-  }, [beginRequest, page, pageUrl]);
+  }, [beginRequest, mode, page, pageUrl]);
 
   useEffect(() => {
     paginationRef.current = pagination;
@@ -136,20 +137,6 @@ export function useTopicList<T extends TopicPage>(page: T, pageUrl: string) {
 
   useIntersectionSentinel(sentinel, () => void loadMore(), mode === "waterfall");
 
-  function switchMode() {
-    const next = mode === "waterfall" ? "pagination" : "waterfall";
-    beginRequest();
-    loadingRef.current = false;
-    setMode(next);
-    try {
-      localStorage.setItem(modeKey, next);
-    } catch {}
-    if (next === "pagination") {
-      setTopics(page.topics);
-      setPagination(page.pagination);
-    }
-  }
-
   return {
     topics,
     pagination,
@@ -158,31 +145,54 @@ export function useTopicList<T extends TopicPage>(page: T, pageUrl: string) {
     error,
     sentinel,
     loadMore,
-    switchMode,
   };
 }
 
-export function TopicListModeSwitch({
-  mode,
-  t,
-  onClick,
+export function TopicListRefresh({
+  pageUrl,
+  hasNewTopics = false,
 }: {
-  mode: TopicListMode;
-  t: TFunction<"site.home">;
-  onClick(): void;
+  pageUrl: string;
+  hasNewTopics?: boolean;
 }) {
-  const target = mode === "waterfall" ? "pagination" : "waterfall";
+  const { t } = useTranslation("site.home");
+  const runtime = useGooseRuntime();
+  const serverError = useServerErrorMessage();
+  const [refreshing, setRefreshing] = useState(false);
+  const label = hasNewTopics ? t("newTopicsAvailable") : t("refreshTopics");
+
+  async function refresh() {
+    const url = new URL(pageUrl, window.location.origin);
+    url.searchParams.delete("page");
+    url.searchParams.delete("cursor");
+    setRefreshing(true);
+    try {
+      await runtime.navigate(url.pathname + url.search, {
+        replace: true,
+        onError: (reason) => toast.error(serverError(reason, t("retryLoad"))),
+      });
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
   return (
-    <span className="border-l pl-2">
+    <span className="shrink-0 border-l pl-2">
       <Button
         variant="ghost"
         size="icon-sm"
-        title={t("switchMode", { mode: t(target) })}
-        aria-label={t("switchMode", { mode: t(target) })}
-        onClick={onClick}
+        className="relative"
+        title={label}
+        aria-label={label}
+        disabled={refreshing || runtime.isNavigating}
+        onClick={refresh}
       >
-        {mode === "waterfall" ? <List /> : <Grid3X3 />}
+        <RefreshCw className={refreshing ? "motion-safe:animate-spin" : undefined} />
+        {hasNewTopics && (
+          <span aria-hidden="true" className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-destructive ring-1 ring-background" />
+        )}
       </Button>
+      <span role="status" className="sr-only">{hasNewTopics ? label : ""}</span>
     </span>
   );
 }
@@ -504,16 +514,6 @@ export function compactNumber(value: number) {
     : value >= 1e3
       ? `${(value / 1e3).toFixed(value >= 1e4 ? 0 : 1)}k`
       : String(value);
-}
-
-function readMode(): TopicListMode {
-  try {
-    return localStorage.getItem(modeKey) === "pagination"
-      ? "pagination"
-      : "waterfall";
-  } catch {
-    return "waterfall";
-  }
 }
 
 function topicDescription(topic: TopicPayload) {

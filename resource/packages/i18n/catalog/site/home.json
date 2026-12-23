@@ -320,14 +320,14 @@
     }
   },
   "newTopicsAvailable": {
-    "source": "有新帖子，点击查看",
+    "source": "有新主题，点击刷新",
     "translations": {
-      "en": {"text":"New topics available — click to view","sourceRevision":"61555028972aecbb602acc6b863d28ec58e29816ba0118381847ce49d026dd64","reviewed":true},
-      "ja": {"text":"新着スレッドを表示する","sourceRevision":"61555028972aecbb602acc6b863d28ec58e29816ba0118381847ce49d026dd64","reviewed":true},
-      "it": {"text":"Mostra le nuove discussioni","sourceRevision":"61555028972aecbb602acc6b863d28ec58e29816ba0118381847ce49d026dd64","reviewed":true},
-      "ru": {"text":"Появились новые темы. Нажмите, чтобы посмотреть.","sourceRevision":"61555028972aecbb602acc6b863d28ec58e29816ba0118381847ce49d026dd64","reviewed":true},
-      "ko": {"text":"새 글 보기","sourceRevision":"61555028972aecbb602acc6b863d28ec58e29816ba0118381847ce49d026dd64","reviewed":true},
-      "fr": {"text":"Afficher les nouveaux sujets","sourceRevision":"61555028972aecbb602acc6b863d28ec58e29816ba0118381847ce49d026dd64","reviewed":true}
+      "en": {"text":"New topics available. Click to refresh","sourceRevision":"37a9820ddefb3da5766566af664bb450996ff0952591ac40d92b3965fe486217","reviewed":true},
+      "ja": {"text":"新しいスレッドがあります。クリックして更新","sourceRevision":"37a9820ddefb3da5766566af664bb450996ff0952591ac40d92b3965fe486217","reviewed":true},
+      "it": {"text":"Nuove discussioni. Fai clic per aggiornare","sourceRevision":"37a9820ddefb3da5766566af664bb450996ff0952591ac40d92b3965fe486217","reviewed":true},
+      "ru": {"text":"Есть новые темы. Нажмите, чтобы обновить","sourceRevision":"37a9820ddefb3da5766566af664bb450996ff0952591ac40d92b3965fe486217","reviewed":true},
+      "ko": {"text":"새 게시글이 있습니다. 클릭하여 새로고침","sourceRevision":"37a9820ddefb3da5766566af664bb450996ff0952591ac40d92b3965fe486217","reviewed":true},
+      "fr": {"text":"Nouveaux sujets disponibles. Cliquez pour actualiser","sourceRevision":"37a9820ddefb3da5766566af664bb450996ff0952591ac40d92b3965fe486217","reviewed":true}
     }
   },
   "next": {
@@ -440,6 +440,17 @@
       "fr": {"text":"Non résolu","sourceRevision":"9a30d619528b2161e9477ded62c35408b92c189ebe8b86a6a7b7aa8051ce8fb3","reviewed":true}
     }
   },
+  "refreshTopics": {
+    "source": "刷新主题",
+    "translations": {
+      "en": {"text":"Refresh topics","sourceRevision":"021877f65168a74972c895a86a527ccc896b0925a62a3261b2a4997408545c48","reviewed":true},
+      "ja": {"text":"スレッドを更新","sourceRevision":"021877f65168a74972c895a86a527ccc896b0925a62a3261b2a4997408545c48","reviewed":true},
+      "it": {"text":"Aggiorna discussioni","sourceRevision":"021877f65168a74972c895a86a527ccc896b0925a62a3261b2a4997408545c48","reviewed":true},
+      "ru": {"text":"Обновить темы","sourceRevision":"021877f65168a74972c895a86a527ccc896b0925a62a3261b2a4997408545c48","reviewed":true},
+      "ko": {"text":"게시글 새로고침","sourceRevision":"021877f65168a74972c895a86a527ccc896b0925a62a3261b2a4997408545c48","reviewed":true},
+      "fr": {"text":"Actualiser les sujets","sourceRevision":"021877f65168a74972c895a86a527ccc896b0925a62a3261b2a4997408545c48","reviewed":true}
+    }
+  },
   "replies": {
     "source": "回复",
     "translations": {
@@ -460,17 +471,6 @@
       "ru": {"text":"Повторить загрузку","sourceRevision":"01481fd1cf9f24ed85dfe57ed56336afda360795589c03b560dbbf89f801d38d","reviewed":true},
       "ko": {"text":"다시 불러오기","sourceRevision":"01481fd1cf9f24ed85dfe57ed56336afda360795589c03b560dbbf89f801d38d","reviewed":true},
       "fr": {"text":"Réessayer","sourceRevision":"01481fd1cf9f24ed85dfe57ed56336afda360795589c03b560dbbf89f801d38d","reviewed":true}
-    }
-  },
-  "switchMode": {
-    "source": "切换到{mode}",
-    "translations": {
-      "en": {"text":"Switch to {mode}","sourceRevision":"507b007f7ad97f736f2a5bd4f176109d4432cbc239f7429f6ef50c948ae1cbb3","reviewed":true},
-      "ja": {"text":"{mode}に切り替える","sourceRevision":"507b007f7ad97f736f2a5bd4f176109d4432cbc239f7429f6ef50c948ae1cbb3","reviewed":true},
-      "it": {"text":"Passa a {mode}","sourceRevision":"507b007f7ad97f736f2a5bd4f176109d4432cbc239f7429f6ef50c948ae1cbb3","reviewed":true},
-      "ru": {"text":"Переключиться на {mode}","sourceRevision":"507b007f7ad97f736f2a5bd4f176109d4432cbc239f7429f6ef50c948ae1cbb3","reviewed":true},
-      "ko": {"text":"{mode}(으)로 전환","sourceRevision":"507b007f7ad97f736f2a5bd4f176109d4432cbc239f7429f6ef50c948ae1cbb3","reviewed":true},
-      "fr": {"text":"Passer en mode {mode}","sourceRevision":"507b007f7ad97f736f2a5bd4f176109d4432cbc239f7429f6ef50c948ae1cbb3","reviewed":true}
     }
   },
   "topic": {
@@ -507,14 +507,14 @@
     }
   },
   "waterfall": {
-    "source": "瀑布流",
+    "source": "无限滚动",
     "translations": {
-      "en": {"text":"Waterfall","sourceRevision":"1821fc5788ece608d9d2b7c39115b66c95e69bea2dbc5e3be92f079dca15aca0","reviewed":true},
-      "ja": {"text":"続けて表示","sourceRevision":"1821fc5788ece608d9d2b7c39115b66c95e69bea2dbc5e3be92f079dca15aca0","reviewed":true},
-      "it": {"text":"Scorrimento continuo","sourceRevision":"1821fc5788ece608d9d2b7c39115b66c95e69bea2dbc5e3be92f079dca15aca0","reviewed":true},
-      "ru": {"text":"Водопад (плитки)","sourceRevision":"1821fc5788ece608d9d2b7c39115b66c95e69bea2dbc5e3be92f079dca15aca0","reviewed":true},
-      "ko": {"text":"연속 스크롤","sourceRevision":"1821fc5788ece608d9d2b7c39115b66c95e69bea2dbc5e3be92f079dca15aca0","reviewed":true},
-      "fr": {"text":"Défilement continu","sourceRevision":"1821fc5788ece608d9d2b7c39115b66c95e69bea2dbc5e3be92f079dca15aca0","reviewed":true}
+      "en": {"text":"Infinite scroll","sourceRevision":"8bdc7809b9f58ac89d66384cc471810af5e5185a3b980715f3968ea1ce438e7c","reviewed":true},
+      "ja": {"text":"無限スクロール","sourceRevision":"8bdc7809b9f58ac89d66384cc471810af5e5185a3b980715f3968ea1ce438e7c","reviewed":true},
+      "it": {"text":"Scorrimento infinito","sourceRevision":"8bdc7809b9f58ac89d66384cc471810af5e5185a3b980715f3968ea1ce438e7c","reviewed":true},
+      "ru": {"text":"Бесконечная прокрутка","sourceRevision":"8bdc7809b9f58ac89d66384cc471810af5e5185a3b980715f3968ea1ce438e7c","reviewed":true},
+      "ko": {"text":"무한 스크롤","sourceRevision":"8bdc7809b9f58ac89d66384cc471810af5e5185a3b980715f3968ea1ce438e7c","reviewed":true},
+      "fr": {"text":"Défilement infini","sourceRevision":"8bdc7809b9f58ac89d66384cc471810af5e5185a3b980715f3968ea1ce438e7c","reviewed":true}
     }
   }
 }
