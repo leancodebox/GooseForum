@@ -7,7 +7,9 @@
 - migration/ 与 service/datamigration/：结构及业务数据迁移，沿用现有注册流程。
 - console/：服务启动及 CLI。
 
-数据库查询与更新封装到所属 model 包的 repository 方法，service 调用这些方法协调业务，不在 controller 中堆 SQL。需要跨步骤数据一致性时明确事务范围，不为普通多步骤操作默认加事务。
+数据库查询与更新封装到所属 model 包的 repository 方法，service 调用这些方法协调业务，普通业务 service 和 HTTP 层不获取数据库连接、不传递 `*gorm.DB`、不编写 SQL 或开启事务；可用 `errors.Is` 判断 `gorm.ErrRecordNotFound`。数据迁移、基础设施初始化与测试除外。
+
+需要跨步骤数据一致性时明确事务范围，不为普通多步骤操作默认加事务。
 
 复用现有权限、账号限制、结构化消息和缓存失效入口；修改共享写入行为时检查浏览器、管理后台及 Agent API 等调用路径。
 

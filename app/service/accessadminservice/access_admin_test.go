@@ -126,8 +126,20 @@ func TestApplicationOnlyActivatesMembershipAfterApproval(t *testing.T) {
 	if err != nil || len(active) != 0 {
 		t.Fatalf("active groups before review = %v, %v", active, err)
 	}
+	if err := ReviewApplication(group.Id, member.Id, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := ReviewApplication(group.Id, member.Id, true); !errors.Is(err, ErrInvalidMember) {
+		t.Fatalf("approve rejected application = %v", err)
+	}
+	if err := ApplyToGroup(group.Id, userID); err != nil {
+		t.Fatal(err)
+	}
 	if err := ReviewApplication(group.Id, member.Id, true); err != nil {
 		t.Fatalf("approve application: %v", err)
+	}
+	if err := ReviewApplication(group.Id, member.Id, false); !errors.Is(err, ErrInvalidMember) {
+		t.Fatalf("reject approved application = %v", err)
 	}
 	active, err = accessGroupMembers.ActiveGroupIDsByUser(userID)
 	if err != nil || !reflect.DeepEqual(active, []uint64{group.Id}) {

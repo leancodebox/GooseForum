@@ -28,11 +28,11 @@ import (
 )
 
 const (
-	MaxActiveCustomGroups = 32
+	MaxActiveCustomGroups = accessGroupMembers.MaxActiveCustomGroups
 	metadataTTL           = 2 * time.Minute
 )
 
-var ErrTooManyActiveGroups = errors.New("user exceeds active access group limit")
+var ErrTooManyActiveGroups = accessGroupMembers.ErrTooManyActiveGroups
 
 var (
 	ErrCategoryRequired         = topicCategoryIndex.ErrCategoryRequired
