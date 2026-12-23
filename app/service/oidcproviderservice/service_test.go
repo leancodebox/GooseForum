@@ -20,7 +20,7 @@ import (
 func TestNewPersistsAndReusesEncryptedSigningKey(t *testing.T) {
 	db := testDB(t)
 	secret := []byte("01234567890123456789012345678901")
-	opts := Options{DB: db, SiteURL: "https://forum.example/base/", KeyEncryptionSecret: secret}
+	opts := Options{Store: testStore(t, db), SiteURL: "https://forum.example/base/", KeyEncryptionSecret: secret}
 	first, err := New(t.Context(), opts)
 	if err != nil {
 		t.Fatal(err)
@@ -51,7 +51,7 @@ func TestNewPersistsAndReusesEncryptedSigningKey(t *testing.T) {
 
 func TestRecoverSigningKeyAfterSystemSecretChanges(t *testing.T) {
 	db := testDB(t)
-	opts := Options{DB: db, SiteURL: "https://forum.example", KeyEncryptionSecret: []byte("01234567890123456789012345678901")}
+	opts := Options{Store: testStore(t, db), SiteURL: "https://forum.example", KeyEncryptionSecret: []byte("01234567890123456789012345678901")}
 	before, err := New(t.Context(), opts)
 	if err != nil {
 		t.Fatal(err)
@@ -90,7 +90,7 @@ func TestSigningKeyRotationRetainsOldJWKSUntilIDTokensExpire(t *testing.T) {
 	now := time.Unix(1_700_000_000, 0)
 	secret := []byte("01234567890123456789012345678901")
 	opts := Options{
-		DB: db, SiteURL: "https://forum.example", KeyEncryptionSecret: secret,
+		Store: testStore(t, db), SiteURL: "https://forum.example", KeyEncryptionSecret: secret,
 		Now: func() time.Time { return now }, IDTokenTTL: 10 * time.Minute,
 	}
 	service, err := New(t.Context(), opts)
@@ -132,7 +132,7 @@ func TestSigningKeyRotationRetainsOldJWKSUntilIDTokensExpire(t *testing.T) {
 
 func TestNewFailsExplicitlyForWrongEncryptionSecret(t *testing.T) {
 	db := testDB(t)
-	base := Options{DB: db, SiteURL: "https://forum.example", KeyEncryptionSecret: []byte("01234567890123456789012345678901")}
+	base := Options{Store: testStore(t, db), SiteURL: "https://forum.example", KeyEncryptionSecret: []byte("01234567890123456789012345678901")}
 	if _, err := New(t.Context(), base); err != nil {
 		t.Fatal(err)
 	}
@@ -149,10 +149,10 @@ func TestNewValidation(t *testing.T) {
 		name string
 		opts Options
 	}{
-		{name: "nil database", opts: Options{SiteURL: "https://forum.example", KeyEncryptionSecret: secret}},
-		{name: "empty site URL", opts: Options{DB: db, KeyEncryptionSecret: secret}},
-		{name: "short encryption secret", opts: Options{DB: db, SiteURL: "https://forum.example", KeyEncryptionSecret: []byte("short")}},
-		{name: "production HTTP issuer", opts: Options{DB: db, SiteURL: "http://forum.example", KeyEncryptionSecret: secret}},
+		{name: "nil store", opts: Options{SiteURL: "https://forum.example", KeyEncryptionSecret: secret}},
+		{name: "empty site URL", opts: Options{Store: testStore(t, db), KeyEncryptionSecret: secret}},
+		{name: "short encryption secret", opts: Options{Store: testStore(t, db), SiteURL: "https://forum.example", KeyEncryptionSecret: []byte("short")}},
+		{name: "production HTTP issuer", opts: Options{Store: testStore(t, db), SiteURL: "http://forum.example", KeyEncryptionSecret: secret}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -166,7 +166,7 @@ func TestNewValidation(t *testing.T) {
 func TestNewAllowsHTTPOnlyWhenExplicitlyConfigured(t *testing.T) {
 	db := testDB(t)
 	service, err := New(t.Context(), Options{
-		DB: db, SiteURL: "http://localhost:5234", KeyEncryptionSecret: []byte("01234567890123456789012345678901"), AllowInsecureIssuer: true,
+		Store: testStore(t, db), SiteURL: "http://localhost:5234", KeyEncryptionSecret: []byte("01234567890123456789012345678901"), AllowInsecureIssuer: true,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -181,7 +181,7 @@ func TestUserResolverMapsClaimsAndAvailability(t *testing.T) {
 	if err := db.Create(&users.EntityComplete{Id: 7, Username: "ada", Nickname: "Ada", Email: "ada@example.com", AvatarUrl: "/avatar.png", IsActivated: users.ActivationSuccess}).Error; err != nil {
 		t.Fatal(err)
 	}
-	resolver := &userResolver{db: db, siteBase: mustURL(t, "https://forum.example/community")}
+	resolver := &userResolver{store: testStore(t, db), siteBase: mustURL(t, "https://forum.example/community")}
 	user, err := resolver.ResolveUser(t.Context(), "7")
 	if err != nil {
 		t.Fatal(err)
@@ -209,7 +209,7 @@ func TestUserResolverMapsClaimsAndAvailability(t *testing.T) {
 func TestPurgeHasNoBackgroundLifecycle(t *testing.T) {
 	db := testDB(t)
 	service, err := New(t.Context(), Options{
-		DB: db, SiteURL: "https://forum.example", KeyEncryptionSecret: []byte("01234567890123456789012345678901"), Now: func() time.Time { return time.Unix(1_700_000_000, 0) },
+		Store: testStore(t, db), SiteURL: "https://forum.example", KeyEncryptionSecret: []byte("01234567890123456789012345678901"), Now: func() time.Time { return time.Unix(1_700_000_000, 0) },
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -239,6 +239,15 @@ func TestRuntimeStateCanRecoverAfterInitializationFailure(t *testing.T) {
 	if service, err := state.get(); service != nil || !errors.Is(err, ErrUnavailable) {
 		t.Fatalf("disabled state = %#v, %v", service, err)
 	}
+}
+
+func testStore(t *testing.T, db *gorm.DB) *oidcProviderStore.Store {
+	t.Helper()
+	store, err := oidcProviderStore.New(db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return store
 }
 
 func testDB(t *testing.T) *gorm.DB {

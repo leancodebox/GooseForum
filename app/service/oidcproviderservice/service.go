@@ -21,7 +21,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	core "github.com/leancodebox/GooseForum/app/bundles/oidcprovider"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 	"github.com/leancodebox/GooseForum/app/bundles/setting"
@@ -39,7 +38,7 @@ const (
 )
 
 type Options struct {
-	DB                      *gorm.DB
+	Store                   *oidcProviderStore.Store
 	SiteURL                 string
 	KeyEncryptionSecret     []byte
 	AllowInsecureIssuer     bool
@@ -68,8 +67,8 @@ func New(ctx context.Context, opts Options) (*Service, error) {
 	if ctx == nil {
 		return nil, errors.New("OIDC provider context is required")
 	}
-	if opts.DB == nil {
-		return nil, errors.New("OIDC provider database is required")
+	if opts.Store == nil {
+		return nil, errors.New("OIDC provider store is required")
 	}
 	issuer, siteBase, err := deriveIssuer(opts.SiteURL, opts.AllowInsecureIssuer)
 	if err != nil {
@@ -78,10 +77,7 @@ func New(ctx context.Context, opts Options) (*Service, error) {
 	if len(opts.KeyEncryptionSecret) < 32 {
 		return nil, errors.New("OIDC signing-key encryption secret must contain at least 32 bytes")
 	}
-	store, err := oidcProviderStore.New(opts.DB)
-	if err != nil {
-		return nil, fmt.Errorf("create OIDC store: %w", err)
-	}
+	store := opts.Store
 	signer, err := loadOrCreateSigner(ctx, store, opts.KeyEncryptionSecret, opts.Random)
 	if err != nil {
 		return nil, fmt.Errorf("initialize OIDC signing key: %w", err)
@@ -94,7 +90,7 @@ func New(ctx context.Context, opts Options) (*Service, error) {
 		RefreshTokenMaxLifetime: opts.RefreshTokenMaxLifetime,
 		IDTokenTTL:              opts.IDTokenTTL,
 		Store:                   store,
-		Users:                   &userResolver{db: opts.DB, siteBase: siteBase},
+		Users:                   &userResolver{store: store, siteBase: siteBase},
 		Signer:                  signer,
 		Now:                     opts.Now,
 		AllowInsecureIssuer:     opts.AllowInsecureIssuer,
@@ -244,8 +240,12 @@ func (s *runtimeState) replace(service *Service, err error) {
 
 func newDefaultService(ctx context.Context) (*Service, error) {
 	siteURL := strings.TrimSpace(hotdataserve.GetSiteSettingsConfigCache().SiteUrl)
+	store, err := oidcProviderStore.Default()
+	if err != nil {
+		return nil, err
+	}
 	return New(ctx, Options{
-		DB:                  dbconnect.Connect(),
+		Store:               store,
 		SiteURL:             siteURL,
 		KeyEncryptionSecret: []byte(preferences.SecretKey()),
 		AllowInsecureIssuer: setting.IsLocal(),
@@ -305,7 +305,7 @@ func ResetDefaultSigningKey(ctx context.Context) error {
 	if _, _, err := deriveIssuer(hotdataserve.GetSiteSettingsConfigCache().SiteUrl, setting.IsLocal()); err != nil {
 		return err
 	}
-	store, err := oidcProviderStore.New(dbconnect.Connect())
+	store, err := oidcProviderStore.Default()
 	if err != nil {
 		return err
 	}
@@ -413,7 +413,7 @@ func deriveIssuer(raw string, allowInsecure bool) (issuer string, siteBase *url.
 }
 
 type userResolver struct {
-	db       *gorm.DB
+	store    *oidcProviderStore.Store
 	siteBase *url.URL
 }
 
@@ -422,8 +422,7 @@ func (r *userResolver) ResolveUser(ctx context.Context, subject string) (*core.U
 	if err != nil || id == 0 {
 		return nil, core.ErrUserUnavailable
 	}
-	var entity users.EntityComplete
-	err = r.db.WithContext(ctx).Where("id = ?", id).Take(&entity).Error
+	entity, err := r.store.User(ctx, id)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, core.ErrUserUnavailable
 	}

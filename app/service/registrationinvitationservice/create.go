@@ -6,7 +6,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/models/forum/invitations"
 	"github.com/leancodebox/GooseForum/app/models/forum/taskQueue"
 	"github.com/leancodebox/GooseForum/app/service/mailservice"
@@ -33,24 +32,22 @@ func Create(createdBy uint64, maxUses int, expiresAt *time.Time, recipient strin
 		}
 	}
 
-	var entity invitations.Entity
-	var raw string
-	err := dbconnect.Connect().Transaction(func(tx *gorm.DB) error {
-		var err error
-		entity, raw, err = invitations.CreateWithDB(tx, createdBy, maxUses, expiresAt)
-		if err != nil || recipient == "" {
-			return err
-		}
-		taskID, err := mailservice.AddToQueueWithDB(tx, mailservice.EmailTask{
-			To: recipient, Token: raw, Type: mailservice.EmailTypeRegistrationInvitation,
-		})
-		if err != nil {
-			return err
-		}
-		entity.EmailTaskId = &taskID
-		return tx.Model(&invitations.Entity{}).Where("id = ?", entity.Id).Update("email_task_id", taskID).Error
-	})
-	return entity, raw, recipient != "" && err == nil, err
+	if recipient == "" {
+		entity, raw, err := invitations.Create(createdBy, maxUses, expiresAt)
+		return entity, raw, false, err
+	}
+	entity, raw, err := invitations.Prepare(createdBy, maxUses, expiresAt)
+	if err != nil {
+		return invitations.Entity{}, "", false, err
+	}
+	task, err := mailservice.BuildQueueTask(mailservice.EmailTask{To: recipient, Token: raw, Type: mailservice.EmailTypeRegistrationInvitation})
+	if err != nil {
+		return invitations.Entity{}, "", false, err
+	}
+	if err := invitations.CreateWithEmail(&entity, task); err != nil {
+		return invitations.Entity{}, "", false, err
+	}
+	return entity, raw, true, nil
 }
 
 // RetryEmail requeues only a failed registration invitation task linked to the invitation.
@@ -58,8 +55,8 @@ func RetryEmail(invitationID uint64) error {
 	if invitationID == 0 {
 		return ErrInvitationNotFound
 	}
-	var invitation invitations.Entity
-	if err := dbconnect.Connect().First(&invitation, invitationID).Error; err != nil {
+	invitation, err := invitations.Get(invitationID)
+	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return ErrInvitationNotFound
 		}

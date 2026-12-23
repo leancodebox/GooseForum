@@ -11,6 +11,8 @@ import (
 
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/pageutil"
+	"github.com/leancodebox/GooseForum/app/models/forum/taskQueue"
+	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"gorm.io/gorm"
 )
 
@@ -35,7 +37,21 @@ func Create(createdBy uint64, maxUses int, expiresAt *time.Time) (Entity, string
 }
 
 func CreateWithDB(db *gorm.DB, createdBy uint64, maxUses int, expiresAt *time.Time) (Entity, string, error) {
-	if db == nil || createdBy == 0 || maxUses < 1 || maxUses > 100000 {
+	if db == nil {
+		return Entity{}, "", ErrInvalidParameters
+	}
+	entity, raw, err := Prepare(createdBy, maxUses, expiresAt)
+	if err != nil {
+		return Entity{}, "", err
+	}
+	if err := db.Create(&entity).Error; err != nil {
+		return Entity{}, "", err
+	}
+	return entity, raw, nil
+}
+
+func Prepare(createdBy uint64, maxUses int, expiresAt *time.Time) (Entity, string, error) {
+	if createdBy == 0 || maxUses < 1 || maxUses > 100000 {
 		return Entity{}, "", ErrInvalidParameters
 	}
 	if expiresAt != nil && !expiresAt.After(time.Now()) {
@@ -47,10 +63,23 @@ func CreateWithDB(db *gorm.DB, createdBy uint64, maxUses int, expiresAt *time.Ti
 	}
 	raw := "gf_inv_" + base64.RawURLEncoding.EncodeToString(entropy[:])
 	entity := Entity{Hash: Digest(raw), Prefix: raw[:16], MaxUses: maxUses, CreatedBy: createdBy, ExpiresAt: expiresAt}
-	if err := db.Create(&entity).Error; err != nil {
-		return Entity{}, "", err
-	}
 	return entity, raw, nil
+}
+
+func CreateWithEmail(entity *Entity, task *taskQueue.Entity) error {
+	return dbconnect.Connect().Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(task).Error; err != nil {
+			return err
+		}
+		entity.EmailTaskId = &task.Id
+		return tx.Create(entity).Error
+	})
+}
+
+func Get(id uint64) (Entity, error) {
+	var entity Entity
+	err := dbconnect.Connect().First(&entity, id).Error
+	return entity, err
 }
 
 func Redeem(raw string, userID uint64) (Entity, error) {
@@ -118,38 +147,58 @@ func CommitWithDB(db *gorm.DB, raw, reservation string, userID uint64, now time.
 	}
 	var entity Entity
 	err := db.Transaction(func(tx *gorm.DB) error {
-		if err := tx.Where("hash = ?", Digest(raw)).First(&entity).Error; err != nil {
-			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return ErrNotFound
-			}
+		if err := consume(tx, raw, reservation, userID, now, &entity); err != nil {
 			return err
-		}
-		if entity.RevokedAt != nil {
-			return ErrRevoked
-		}
-		if entity.ExpiresAt != nil && !entity.ExpiresAt.After(now) {
-			return ErrExpired
-		}
-		if entity.UsedCount >= entity.MaxUses {
-			return ErrExhausted
-		}
-		if entity.ReservationHash != Digest(reservation) {
-			if entity.ReservationUntil != nil && !entity.ReservationUntil.After(now) {
-				return ErrReservationExpired
-			}
-			return ErrReserved
-		}
-		result := tx.Model(&Entity{}).Where("id = ? AND reservation_hash = ? AND reservation_until > ? AND used_count < max_uses", entity.Id, Digest(reservation), now).
-			Updates(map[string]any{"used_count": gorm.Expr("used_count + 1"), "last_used_at": now, "last_used_user_id": userID, "reservation_hash": "", "reservation_until": nil})
-		if result.Error != nil {
-			return result.Error
-		}
-		if result.RowsAffected != 1 {
-			return ErrReservationExpired
 		}
 		return tx.First(&entity, entity.Id).Error
 	})
 	return entity, err
+}
+
+// RegisterUser consumes the reservation and creates its account in one transaction.
+func RegisterUser(user *users.EntityComplete, raw, reservation string) error {
+	return dbconnect.Connect().Transaction(func(tx *gorm.DB) error {
+		if err := users.CheckIdentityAvailableWithDB(tx, user.Username, user.Email, 0); err != nil {
+			return err
+		}
+		if err := users.CreateWithDB(tx, user); err != nil {
+			return err
+		}
+		return consume(tx, raw, reservation, user.Id, time.Now(), &Entity{})
+	})
+}
+
+func consume(tx *gorm.DB, raw, reservation string, userID uint64, now time.Time, entity *Entity) error {
+	if err := tx.Where("hash = ?", Digest(raw)).First(entity).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return ErrNotFound
+		}
+		return err
+	}
+	if entity.RevokedAt != nil {
+		return ErrRevoked
+	}
+	if entity.ExpiresAt != nil && !entity.ExpiresAt.After(now) {
+		return ErrExpired
+	}
+	if entity.UsedCount >= entity.MaxUses {
+		return ErrExhausted
+	}
+	if entity.ReservationHash != Digest(reservation) {
+		if entity.ReservationUntil != nil && !entity.ReservationUntil.After(now) {
+			return ErrReservationExpired
+		}
+		return ErrReserved
+	}
+	result := tx.Model(&Entity{}).Where("id = ? AND reservation_hash = ? AND reservation_until > ? AND used_count < max_uses AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?)", entity.Id, Digest(reservation), now, now).
+		Updates(map[string]any{"used_count": gorm.Expr("used_count + 1"), "last_used_at": now, "last_used_user_id": userID, "reservation_hash": "", "reservation_until": nil})
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected != 1 {
+		return ErrReservationExpired
+	}
+	return nil
 }
 
 func Release(raw, reservation string, now time.Time) error {

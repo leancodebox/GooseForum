@@ -8,7 +8,9 @@ import (
 	"errors"
 	"time"
 
+	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	core "github.com/leancodebox/GooseForum/app/bundles/oidcprovider"
+	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -28,6 +30,16 @@ type UserGrant struct {
 	Scopes    []string
 	GrantedAt time.Time
 	Enabled   bool
+}
+
+func Default() (*Store, error) {
+	return New(dbconnect.Connect())
+}
+
+func (s *Store) User(ctx context.Context, id uint64) (users.EntityComplete, error) {
+	var entity users.EntityComplete
+	err := s.db.WithContext(ctx).Where("id = ?", id).Take(&entity).Error
+	return entity, err
 }
 
 func New(db *gorm.DB) (*Store, error) {

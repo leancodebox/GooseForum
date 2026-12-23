@@ -9,10 +9,8 @@ import (
 	"time"
 
 	"github.com/leancodebox/GooseForum/app/bundles/closer"
-	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	paniclog "github.com/leancodebox/GooseForum/app/bundles/recovery"
 	"github.com/leancodebox/GooseForum/app/models/forum/taskQueue"
-	"gorm.io/gorm"
 )
 
 const (
@@ -44,32 +42,29 @@ var emailProcessor = struct {
 
 // AddToQueue stores an email task for background processing.
 func AddToQueue(task EmailTask) error {
-	_, err := AddToQueueWithDB(dbconnect.Connect(), task)
-	return err
+	row, err := BuildQueueTask(task)
+	if err != nil {
+		return err
+	}
+	if err := taskQueue.Create(row); err != nil {
+		slog.Debug("邮件任务写入队列失败", "type", task.Type, "to", task.To, "err", err)
+		return err
+	}
+	slog.Debug("邮件任务写入队列成功", "id", row.Id, "type", task.Type, "to", task.To)
+	return nil
 }
 
-// AddToQueueWithDB stores an email task in the supplied transaction or connection.
-func AddToQueueWithDB(db *gorm.DB, task EmailTask) (uint64, error) {
+func BuildQueueTask(task EmailTask) (*taskQueue.Entity, error) {
 	taskJson, err := json.Marshal(task)
 	if err != nil {
-		return 0, fmt.Errorf("序列化邮件任务失败: %w", err)
+		return nil, fmt.Errorf("序列化邮件任务失败: %w", err)
 	}
 
-	queueTask := &taskQueue.Entity{
+	return &taskQueue.Entity{
 		Type:     task.Type,
 		Status:   taskQueue.StatusPending,
 		TaskJson: string(taskJson),
-	}
-
-	if db == nil {
-		return 0, fmt.Errorf("邮件任务写入队列失败: 数据库连接为空")
-	}
-	if err = db.Create(queueTask).Error; err != nil {
-		slog.Debug("邮件任务写入队列失败", "type", task.Type, "to", task.To, "err", err)
-		return 0, err
-	}
-	slog.Debug("邮件任务写入队列成功", "id", queueTask.Id, "type", task.Type, "to", task.To)
-	return queueTask.Id, nil
+	}, nil
 }
 
 // StartEmailProcessor starts the background email queue worker.

@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	core "github.com/leancodebox/GooseForum/app/bundles/oidcprovider"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/forum/oidcProviderStore"
@@ -176,7 +175,7 @@ func RotateOIDCClientSecret(req component.BetterRequest[RotateOIDCClientSecretRe
 }
 
 func newOIDCClientStore() (*oidcProviderStore.Store, error) {
-	return oidcProviderStore.New(dbconnect.Connect())
+	return oidcProviderStore.Default()
 }
 
 func listOIDCClients(ctx context.Context, store oidcClientStore) component.Response {

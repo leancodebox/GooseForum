@@ -7,15 +7,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/service/usersearchservice"
-
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
+	"github.com/leancodebox/GooseForum/app/models/forum/invitations"
 	"github.com/leancodebox/GooseForum/app/models/forum/userOAuth"
 	"github.com/leancodebox/GooseForum/app/models/forum/userStatistics"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/pointservice"
-	"gorm.io/gorm"
+	"github.com/leancodebox/GooseForum/app/service/usersearchservice"
 )
 
 // NewUserAvatar selects the stored file name or built-in path for a new account.
@@ -32,31 +31,33 @@ func CreateUser(username, password, email string, needValid bool, locale ...stri
 	return CreateUserWithBinding(username, password, email, needValid, nil, locale...)
 }
 
-// CreateUserEntityWithDB creates only the user row. Callers that need to
-// coordinate another write (such as an invitation reservation) can run this
-// inside their own transaction and initialize secondary projections after it
-// commits.
-func CreateUserEntityWithDB(db *gorm.DB, username, password, email, avatar string, needValid bool, locale ...string) (*users.EntityComplete, error) {
-	if db == nil {
-		return nil, fmt.Errorf("database is required")
-	}
+func newUser(username, password, email string, needValid bool, locale ...string) *users.EntityComplete {
 	username = strings.TrimSpace(username)
 	email = strings.TrimSpace(email)
 	userEntity := users.MakeUser(username, password, email)
-	userEntity.AvatarUrl = avatar
+
 	userEntity.Locale = normalizeUserLocale(locale...)
 	userEntity.Nickname = GenerateGooseNickname()
 	userEntity.RequiresEmailVerification = needValid
 	if !needValid {
 		userEntity.IsActivated = users.ActivationSuccess
 	}
-	if err := users.CheckIdentityAvailableWithDB(db, username, email, 0); err != nil {
+
+	return userEntity
+}
+
+func CreateInvitedUser(username, password, email string, needValid bool, locale, code string) (*users.EntityComplete, error) {
+	_, reservation, err := invitations.Reserve(code, time.Now(), 5*time.Minute)
+	if err != nil {
 		return nil, err
 	}
-	if err := users.CreateWithDB(db, userEntity); err != nil {
+	user := newUser(username, password, email, needValid, locale)
+	user.AvatarUrl = NewUserAvatar()
+	if err := invitations.RegisterUser(user, code, reservation); err != nil {
+		_ = invitations.Release(code, reservation, time.Now())
 		return nil, err
 	}
-	return userEntity, nil
+	return user, InitializeCreatedUser(user)
 }
 
 func InitializeCreatedUser(userEntity *users.EntityComplete) error {
@@ -76,15 +77,7 @@ func InitializeCreatedUser(userEntity *users.EntityComplete) error {
 
 // CreateUserWithBinding retains a provider identity on the account so failed bindings can be retried.
 func CreateUserWithBinding(username, password, email string, needValid bool, binding *userOAuth.Entity, locale ...string) (*users.EntityComplete, error) {
-	username = strings.TrimSpace(username)
-	email = strings.TrimSpace(email)
-	userEntity := users.MakeUser(username, password, email)
-	userEntity.Locale = normalizeUserLocale(locale...)
-	userEntity.Nickname = GenerateGooseNickname()
-	userEntity.RequiresEmailVerification = needValid
-	if !needValid {
-		userEntity.IsActivated = users.ActivationSuccess
-	}
+	userEntity := newUser(username, password, email, needValid, locale...)
 	if binding != nil {
 		if binding.Provider == "" || binding.ProviderUid == "" {
 			return nil, fmt.Errorf("OAuth identity is missing")
@@ -104,7 +97,7 @@ func CreateUserWithBinding(username, password, email string, needValid bool, bin
 		}
 		if userEntity.Id == 0 {
 			userEntity.AvatarUrl = NewUserAvatar()
-			if err := users.CheckIdentityAvailable(username, email, 0); err != nil {
+			if err := users.CheckIdentityAvailable(userEntity.Username, userEntity.Email, 0); err != nil {
 				return err
 			}
 			if err := users.Create(userEntity); err != nil {

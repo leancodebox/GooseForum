@@ -105,7 +105,11 @@ func TestAuthorizationForumWritesAndIsolation(t *testing.T) {
 	resolver := accesscontrol.NewResolver(testAccessStore{}, nil, nil)
 	accesscontrol.Default = resolver
 	t.Cleanup(func() { accesscontrol.Default = previous })
-	service, err := oidcproviderservice.New(context.Background(), oidcproviderservice.Options{DB: db, SiteURL: "https://forum.example", KeyEncryptionSecret: []byte(strings.Repeat("k", 32)), SupportedScopes: []string{"openid", "offline_access", core.ScopeForumRead, core.ScopeTopicsCreate, core.ScopePostsCreate, core.ScopeTopicsEdit, core.ScopePostsEdit, core.ScopeImagesUpload}})
+	store, err := oidcProviderStore.New(db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := oidcproviderservice.New(context.Background(), oidcproviderservice.Options{Store: store, SiteURL: "https://forum.example", KeyEncryptionSecret: []byte(strings.Repeat("k", 32)), SupportedScopes: []string{"openid", "offline_access", core.ScopeForumRead, core.ScopeTopicsCreate, core.ScopePostsCreate, core.ScopeTopicsEdit, core.ScopePostsEdit, core.ScopeImagesUpload}})
 	if err != nil {
 		t.Fatal(err)
 	}

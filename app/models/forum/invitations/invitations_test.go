@@ -12,6 +12,7 @@ import (
 	"github.com/glebarez/sqlite"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/models/forum/taskQueue"
+	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"gorm.io/driver/mysql"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -266,5 +267,32 @@ func TestReservationCanCommitOrReleaseWithoutLeakingAUse(t *testing.T) {
 	}
 	if committed, err := CommitWithDB(db, raw, reservation, 730002, now); err != nil || committed.UsedCount != 1 {
 		t.Fatalf("commit = %+v, err=%v; want one use", committed, err)
+	}
+}
+
+func TestInvitationWriteRollback(t *testing.T) {
+	db := dbconnect.Connect()
+	if err := db.AutoMigrate(&Entity{}, &users.EntityComplete{}, &taskQueue.Entity{}); err != nil {
+		t.Fatal(err)
+	}
+	invite, raw, err := Create(710001, 1, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	task := &taskQueue.Entity{Type: "registration_invitation", TaskJson: "{}"}
+	if err := CreateWithEmail(&invite, task); err == nil || task.Id == 0 {
+		t.Fatalf("expected duplicate invitation after inserting task, got %v", err)
+	}
+	var count int64
+	if err := db.Model(&taskQueue.Entity{}).Where("id = ?", task.Id).Count(&count).Error; err != nil || count != 0 {
+		t.Fatalf("orphan task: count=%d err=%v", count, err)
+	}
+
+	user := users.MakeUser("invite_rollback", "password", "invite_rollback@example.org")
+	if err := RegisterUser(user, raw, "wrong"); !errors.Is(err, ErrReserved) || user.Id == 0 {
+		t.Fatalf("expected reservation failure after creating user, got %v", err)
+	}
+	if err := db.Model(&users.EntityComplete{}).Where("id = ?", user.Id).Count(&count).Error; err != nil || count != 0 {
+		t.Fatalf("orphan account: count=%d err=%v", count, err)
 	}
 }
