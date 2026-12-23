@@ -1435,6 +1435,18 @@
       "fr": {"text":"Vous pourrez accepter une réponse après la publication.","sourceRevision":"e9a088c2ab9de76d37c3e3a691be9ba6aabb1d3d65196d6684c11f7cf9c7902d","reviewed":true}
     }
   },
+  "resizeHeight": {
+    "source": "调整写作窗口高度",
+    "context": "发帖与回复窗口顶部拖动手柄的提示和无障碍名称",
+    "translations": {
+      "en": {"text":"Resize composer height","sourceRevision":"3b648f8faa5e8f31c7a0004da3f4f6f444e2a7e28e6f8b1719f949007ce76035","reviewed":true},
+      "ja": {"text":"入力欄の高さを調整","sourceRevision":"3b648f8faa5e8f31c7a0004da3f4f6f444e2a7e28e6f8b1719f949007ce76035","reviewed":true},
+      "it": {"text":"Regola l’altezza dell’editor","sourceRevision":"3b648f8faa5e8f31c7a0004da3f4f6f444e2a7e28e6f8b1719f949007ce76035","reviewed":true},
+      "ru": {"text":"Изменить высоту редактора","sourceRevision":"3b648f8faa5e8f31c7a0004da3f4f6f444e2a7e28e6f8b1719f949007ce76035","reviewed":true},
+      "ko": {"text":"작성 창 높이 조절","sourceRevision":"3b648f8faa5e8f31c7a0004da3f4f6f444e2a7e28e6f8b1719f949007ce76035","reviewed":true},
+      "fr": {"text":"Ajuster la hauteur de l’éditeur","sourceRevision":"3b648f8faa5e8f31c7a0004da3f4f6f444e2a7e28e6f8b1719f949007ce76035","reviewed":true}
+    }
+  },
   "restoreWindow": {
     "source": "还原窗口",
     "context": "发帖和回复编辑窗口控制按钮的提示及无障碍标签",

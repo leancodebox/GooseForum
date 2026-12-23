@@ -572,6 +572,7 @@ export function TopicPageView({
     setDraftBranch((value) => value + 1);
     setComposerError("");
     setComposerMinimized(false);
+    setComposerExpanded(false);
     setComposerOpen(true);
   }
   function editPost(post: PostPayload) {
@@ -588,6 +589,7 @@ export function TopicPageView({
     setDraftBranch((value) => value + 1);
     setComposerError("");
     setComposerMinimized(false);
+    setComposerExpanded(false);
     setComposerOpen(true);
   }
   async function submitComposer() {

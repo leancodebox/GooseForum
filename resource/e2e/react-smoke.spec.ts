@@ -500,6 +500,95 @@ test('presents the OAuth callback as explained copyable segments', async ({ page
   })
 })
 
+test('composer resizing preserves text and restores the preferred height after maximizing', async ({ page, isMobile }) => {
+  await page.route('**/__goose_page/?lang=en', route => route.fulfill({ json: { ...homePage, layout: publishPage.layout } }))
+  await page.goto('/?lang=en')
+  await page.getByRole('link', { name: 'New topic' }).click()
+  const panel = page.getByRole('region', { name: 'Publish topic' })
+  const handle = panel.getByRole('separator', { name: 'Resize composer height' })
+  const viewport = page.viewportSize()!
+  const height = () => panel.evaluate(node => node.clientHeight + node.clientTop * 2)
+  if (isMobile) {
+    await expect(panel).toBeVisible()
+    await expect(handle).toBeHidden()
+    await expect.poll(height).toBe(viewport.height)
+    return
+  }
+  await panel.getByRole('radio', { name: 'Markdown', exact: true }).click()
+  const editor = panel.locator('textarea')
+  await editor.fill('Selected words stay selected')
+  await editor.evaluate(node => node.setSelectionRange(2, 7))
+  const drag = async (dy: number) => {
+    await handle.hover()
+    const box = (await handle.boundingBox())!
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + dy, { steps: 5 })
+    await page.mouse.up()
+  }
+  const initial = await height()
+  await drag(-70)
+  await expect.poll(height).toBe(initial + 70)
+  await expect.poll(() => page.locator('[data-slot="goose-page-content"]').evaluate(node => getComputedStyle(node, '::after').height)).toBe((initial + 70) + 'px')
+  expect(await editor.evaluate(node => [node.selectionStart, node.selectionEnd])).toEqual([2, 7])
+  await drag(-160)
+  await expect(panel).toHaveCSS('width', viewport.width + 'px')
+  await expect.poll(height).toBe(viewport.height)
+  await panel.getByRole('button', { name: 'Choose category' }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(panel).toHaveAttribute('data-expanded', 'true')
+  await panel.getByRole('button', { name: 'Minimize' }).click()
+  await page.getByRole('button', { name: 'Restore window', exact: true }).click()
+  await expect(panel).toHaveAttribute('data-expanded', 'true')
+  await page.keyboard.press('Escape')
+  await expect.poll(height).toBe(initial + 70)
+  await expect(editor).toHaveValue('Selected words stay selected')
+  await panel.locator('header').dblclick()
+  await expect(panel).toHaveAttribute('data-expanded', 'true')
+  await panel.getByRole('button', { name: 'Restore window' }).click()
+  await handle.dblclick()
+  await expect.poll(height).toBe(initial)
+  await handle.press('Enter')
+  await expect(panel.getByRole('button', { name: 'Restore window' })).toBeFocused()
+  const background = page.getByRole('link', { name: 'New topic' })
+  await background.evaluate(node => node.focus())
+  await expect(panel.getByRole('button', { name: 'Restore window' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await background.focus()
+  await expect(background).toBeFocused()
+})
+
+test('composer resizing remembers reply and topic sizes independently', async ({ page, isMobile }) => {
+  await page.goto('/p/test/60?lang=en')
+  const reply = page.getByRole('button', { name: 'Reply to topic', exact: true })
+  await reply.click()
+  const handle = page.getByRole('separator', { name: 'Resize composer height' })
+  const panel = page.locator('.goose-composer-surface[data-state="open"] section')
+  await expect(panel).toBeVisible()
+  if (isMobile) {
+    await expect(handle).toBeHidden()
+    await panel.getByRole('button', { name: 'Maximize' }).click()
+    await expect(panel).toHaveCSS('height', page.viewportSize()!.height + 'px')
+    return
+  }
+  await handle.press('ArrowUp')
+  const preferred = await handle.getAttribute('aria-valuenow')
+  await panel.getByRole('button', { name: 'Maximize' }).click()
+  await reply.evaluate(node => node.focus())
+  await expect(reply).not.toBeFocused()
+  await panel.getByRole('button', { name: 'Close', exact: true }).click()
+  await reply.click()
+  await expect(handle).toHaveAttribute('aria-valuenow', preferred!)
+  await page.route('**/__goose_page/?lang=en', route => route.fulfill({ json: { ...homePage, layout: publishPage.layout } }))
+  await page.goto('/?lang=en')
+  await page.getByRole('link', { name: 'New topic' }).click()
+  await handle.press('End')
+  await expect(handle).toHaveAttribute('aria-valuenow', String(Math.floor(page.viewportSize()!.height * 0.85)))
+  await page.goto('/p/test/60?lang=en')
+  await reply.click()
+  await expect(handle).toHaveAttribute('aria-valuenow', preferred!)
+})
+
 test('keeps the category topic draft across navigation and yields to replies', async ({ page, isMobile }, testInfo) => {
   await page.route('**/__goose_page/c/Coding/4*', route => route.fulfill({ json: {
     ...homePage, component: 'category.index', layout: publishPage.layout, url: '/c/Coding/4',

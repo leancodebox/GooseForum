@@ -79,6 +79,17 @@
   .announcement-unread-bell { animation: none; }
 }
 
+@media (width >= 40rem) {
+  [data-slot="goose-page-content"]::after {
+    content: "";
+    display: block;
+    height: var(--goose-composer-height, 0px);
+  }
+}
+html:has(.goose-composer-surface[data-state="open"] > [data-expanded="true"]) {
+  overflow: hidden;
+}
+
 /* Closed reply surfaces cannot intercept clicks while their exit completes. */
 .goose-composer-surface[data-state="closed"],
 .goose-composer-surface[data-state="closed"] * {
