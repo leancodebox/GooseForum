@@ -68,6 +68,7 @@ const tabKeys = [
 type TabKey = (typeof tabKeys)[number];
 type Users = GooseSiteApi["users"];
 type TabData = {
+  mail?: Awaited<ReturnType<Users["interactionMail"]>>;
   sessions?: Awaited<ReturnType<Users["authSessions"]>>;
   logs?: Awaited<ReturnType<Users["authLogs"]>>;
   bindings?: Awaited<ReturnType<Users["oauthBindings"]>>;
@@ -83,6 +84,7 @@ export function SettingsPageView({
   layout: LayoutPayload;
 }) {
   const { t } = useTranslation("site.settings");
+  const { t: userText } = useTranslation("site.user");
   const runtime = useGooseRuntime();
   const serverError = useServerErrorMessage();
   const [activeTab, setActiveTab] = useState<TabKey>(readTab);
@@ -194,6 +196,9 @@ export function SettingsPageView({
             load(users.authSessions(), t("account.sessionsLoadFailed")).then((rows) => (data.sessions = rows)),
             load(users.authLogs({ cursor: 0, pageSize: 20, result: "", method: "" }), t("authLogs.error")).then((rows) => (data.logs = rows)),
           );
+          break;
+        case "notifications":
+          tasks.push(load(users.interactionMail(), userText("loadFailed")).then((mail) => (data.mail = mail)));
           break;
         case "binding":
           tasks.push(load(users.oauthBindings(), t("errors.bindings")).then((rows) => (data.bindings = rows)));
@@ -564,7 +569,7 @@ export function SettingsPageView({
               <SessionSettings initialSessions={tabData.sessions} initialLogs={tabData.logs} key={layout.viewer.id} showStatus={showStatus} showError={showError} />
             </TabsContent>
             <TabsContent value="notifications">
-              {activeTab==="notifications" && <MailPreferences load={runtime.api.users.interactionMail}/>}
+              {activeTab === "notifications" && <MailPreferences initial={tabData.mail} load={runtime.api.users.interactionMail} />}
             </TabsContent>
             <TabsContent value="privacy">
               <PrivacySettings settings={privacy} saving={savingPrivacy} onChange={savePrivacy} />
@@ -637,14 +642,23 @@ function buildExternalInformation(page: SettingsPageProps) {
   );
 }
 
-function MailPreferences({load}:{load:ReturnType<typeof useGooseRuntime>["api"]["users"]["interactionMail"]}) {
+function MailPreferences({ initial, load }: { initial?: TabData["mail"]; load: Users["interactionMail"] }) {
   const {t}=useTranslation("site.settings")
-  const [data,setData]=useState<Awaited<ReturnType<typeof load>>>()
+  const { t: userText } = useTranslation("site.user");
+  const [data, setData] = useState(initial);
   const serverError=useServerErrorMessage()
   const [busy,setBusy]=useState(false)
   const [failed,setFailed]=useState(false)
-  useEffect(()=>{let active=true;void load().then(v=>{if(active)setData(v)},()=>{if(active)setFailed(true)});return ()=>{active=false}},[load])
-  if(!data)return <p role="status">{failed?t("errors.privacy"):"..."}</p>
+  useEffect(() => {
+    if (initial) return;
+    let active = true;
+    void load().then(
+      value => { if (active) setData(value); },
+      () => { if (active) setFailed(true); },
+    );
+    return () => { active = false; };
+  }, [initial, load]);
+  if (!data) return failed ? <p role="alert">{userText("loadFailed")}</p> : <NavigationProgress />;
   const types=data.types ?? data.allowed
   const enabled=data.enabled
   return <fieldset disabled={busy} className="grid max-w-xl gap-5 p-5 text-sm">

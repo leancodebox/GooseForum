@@ -747,6 +747,36 @@ describe("AppShell and static pages", () => {
     expect(screen.getByRole("tab", { name: "资料" }).getAttribute("aria-selected")).toBe("true");
   });
 
+  it("keeps the current tab on mail load failure and waits for the retry before switching", async () => {
+    const originalUrl = location.href;
+    const props = settingsProps();
+    props.tabs.push({ key: "notifications", url: "/settings?tab=notifications", active: false });
+    let finish!: () => void;
+    const pending = new Promise<void>(resolve => { finish = resolve; });
+    const interactionMail = vi.fn(async () => {
+      await pending;
+      return { enabled: false, types: null, allowed: ["comment"], available: true, revision: 2, address: "***@example.invalid", daily: 3, hours: 2 };
+    });
+    interactionMail.mockRejectedValueOnce(new Error());
+    const { user } = renderPage(payload("settings.index", props), {
+      users: { interactionMail } as unknown as GooseSiteApi["users"],
+    });
+    try {
+      const mail = screen.getByRole("tab", { name: "互动邮件" });
+      await user.click(mail);
+      expect((await screen.findByRole("alert")).textContent).toContain("加载失败，请稍后重试。");
+      expect(location.href).toBe(originalUrl);
+      await user.click(mail);
+      expect(screen.getByRole("tab", { name: "资料" }).getAttribute("aria-selected")).toBe("true");
+      expect(screen.queryByText("...")).toBeNull();
+      finish();
+      await screen.findByRole("checkbox", { name: /互动邮件/ });
+      expect(interactionMail).toHaveBeenCalledTimes(2);
+    } finally {
+      window.history.replaceState(null, "", originalUrl);
+    }
+  });
+
   it("keeps the current tab after load failure and allows a retry", async () => {
     const oauthBindings = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue([]);
     const { user } = renderPage(payload("settings.index", settingsProps()), {
