@@ -17,6 +17,7 @@ import {
 } from "react";
 import {
   Bold,
+  ClipboardPaste,
   Code,
   Code2,
   Ellipsis,
@@ -558,7 +559,18 @@ export function MarkdownComposer({
     event.target.value = "";
     await upload(files);
   }
+  const [plainPaste, setPlainPaste] = useState(false);
+  const plainShortcut = useRef(false);
   function handlePasteData(data: DataTransfer, preventDefault: () => void) {
+    const textOnly = plainPaste || plainShortcut.current;
+    plainShortcut.current = false;
+    if (textOnly) {
+      // The textarea already pastes plain text with native selection and undo.
+      const text = data.getData("text/plain");
+      if (mode === "visual" || !text) preventDefault();
+      if (mode === "visual" && text) visual.current?.pasteText(text);
+      return;
+    }
     const files = Array.from(data.items)
       .filter((item) => item.kind === "file" && item.type.startsWith("image/"))
       .map((item) => item.getAsFile())
@@ -657,6 +669,20 @@ export function MarkdownComposer({
   );
   const extraTools = (
     <>
+      <Button
+        type="button" variant="ghost" size="icon-sm"
+        title={t("pastePlain")} aria-label={t("pastePlain")} aria-pressed={plainPaste}
+        className="aria-pressed:bg-muted aria-pressed:text-primary"
+        onMouseDown={event => event.preventDefault()}
+        onClick={() => {
+          setPlainPaste(current => !current);
+          setMoreOpen(false);
+          if (mode === "visual") visual.current?.focus();
+          else textarea.current?.focus();
+        }}
+      >
+        <ClipboardPaste />
+      </Button>
       <Button
         type="button"
         variant="ghost"
@@ -946,7 +972,13 @@ export function MarkdownComposer({
               </p>
             )
           ) : null}
-          <div hidden={preview}>
+          <div hidden={preview}
+            onKeyDownCapture={event => {
+              plainShortcut.current = (event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "v";
+            }}
+            onKeyUpCapture={() => { plainShortcut.current = false; }}
+            onBlurCapture={() => { plainShortcut.current = false; }}
+          >
             {mode === "visual" ? (
               <VisualMarkdownEditor
                 oneboxHtml={oneboxHtml}

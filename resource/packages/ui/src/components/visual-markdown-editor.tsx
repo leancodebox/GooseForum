@@ -288,6 +288,7 @@ export interface VisualMarkdownEditorHandle {
   insertMath(source: string, display: boolean): void;
   selectedCodeBlock(language: string): EditableCodeBlock | null;
   insertText(text: string): void;
+  pasteText(text: string): void;
   setBlock(
     block: "paragraph" | "code_block" | `heading_${1 | 2 | 3 | 4 | 5 | 6}`,
   ): void;
@@ -554,6 +555,7 @@ export const VisualMarkdownEditor = forwardRef<
       insertMath: (source, display) => insertNode(visualMarkdownSchema.nodes[display ? "math_block" : "math_inline"].create({ source })),
       selectedCodeBlock,
       insertText,
+      pasteText(text) { viewRef.current?.pasteText(text); },
       setBlock,
       insertTable,
       mentionCaretRect: () => {

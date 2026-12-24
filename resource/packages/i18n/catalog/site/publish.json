@@ -1278,6 +1278,18 @@
       "fr": {"text":"Aucune image à envoyer","sourceRevision":"90ea0d132ce181c238f02ccad4be245006cb46ec3b5dfd1533c21f06d49c1351","reviewed":true}
     }
   },
+  "pastePlain": {
+    "source": "仅粘贴文本",
+    "context": "编辑器工具栏开关，开启后粘贴时忽略富文本格式",
+    "translations": {
+      "en": {"text":"Paste as plain text","sourceRevision":"93f8d578831e876c852bc7a54f1ab00a1b4de3d3926fb7d793fbcc18af13e1ff","reviewed":true},
+      "ja": {"text":"プレーンテキストとして貼り付け","sourceRevision":"93f8d578831e876c852bc7a54f1ab00a1b4de3d3926fb7d793fbcc18af13e1ff","reviewed":true},
+      "it": {"text":"Incolla come testo semplice","sourceRevision":"93f8d578831e876c852bc7a54f1ab00a1b4de3d3926fb7d793fbcc18af13e1ff","reviewed":true},
+      "ru": {"text":"Вставить как обычный текст","sourceRevision":"93f8d578831e876c852bc7a54f1ab00a1b4de3d3926fb7d793fbcc18af13e1ff","reviewed":true},
+      "ko": {"text":"일반 텍스트로 붙여넣기","sourceRevision":"93f8d578831e876c852bc7a54f1ab00a1b4de3d3926fb7d793fbcc18af13e1ff","reviewed":true},
+      "fr": {"text":"Coller en texte brut","sourceRevision":"93f8d578831e876c852bc7a54f1ab00a1b4de3d3926fb7d793fbcc18af13e1ff","reviewed":true}
+    }
+  },
   "placeholder.bold": {
     "source": "加粗文本",
     "translations": {

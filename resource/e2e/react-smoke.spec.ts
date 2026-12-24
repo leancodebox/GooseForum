@@ -3404,6 +3404,38 @@ test('Onebox keeps consecutive cards in the document when editing and dismissing
   await expect(source).toHaveValue(`Before\n${urls[0]}\n<${urls[1]}>\\\nAfter`)
 })
 
+for (const surface of ['publish', 'reply']) {
+  test(`${surface} supports plain text paste without HTML conversion`, async ({ page }) => {
+    await page.goto(surface === 'publish' ? '/publish?lang=en' : '/p/test/60?lang=en')
+    if (surface === 'reply') await page.getByRole('button', { name: 'Reply to topic', exact: true }).click()
+    const toggle = page.getByRole('button', { name: 'Paste as plain text' })
+    const more = page.getByRole('button', { name: 'More tools' })
+    const visual = page.locator('.ProseMirror')
+    await visual.click()
+    if (await more.isVisible()) await more.click()
+    await toggle.click()
+    const paste = (editor: Element) => {
+      const clipboardData = new DataTransfer()
+      clipboardData.setData('text/plain', 'a_b *literal*\nnext')
+      clipboardData.setData('text/html', '<b>formatted</b>')
+      return editor.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }))
+    }
+    await visual.evaluate(paste)
+    await expect(visual).toContainText('a_b *literal*')
+    await expect(visual).toContainText('next')
+    await page.getByRole('radio', { name: 'Markdown', exact: true }).click()
+    const source = page.locator('textarea.markdown-composer-content')
+    // Synthetic events cannot perform the native textarea insertion.
+    expect(await source.evaluate(paste)).toBe(true)
+    if (await more.isVisible()) await more.click()
+    await toggle.click()
+    await source.dispatchEvent('keydown', { key: 'V', shiftKey: true, ctrlKey: true })
+    expect(await source.evaluate(paste)).toBe(true)
+    expect(await source.evaluate(paste)).toBe(false)
+    await expect(source).toHaveValue(/\*\*formatted\*\*/)
+  })
+}
+
 test('Onebox displays titles in place and keeps authored links intact', async ({ page }) => {
   const url = 'https://go.dev/doc/gc-guide'
   const draft = `See ${url} here`
