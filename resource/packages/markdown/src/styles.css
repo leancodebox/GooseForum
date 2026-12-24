@@ -34,14 +34,12 @@
   }
 
   .typeset-forum {
-    --typeset-size: 0.9375rem;
+    --typeset-size: 1rem;
     --typeset-leading: 1.625;
-    --typeset-flow: 0.4em;
+    --typeset-flow: var(--typeset-size);
+    --typeset-space: calc(var(--typeset-size) / 4);
     font-size: var(--typeset-size);
-
-    @media (max-width: 767px) {
-      --typeset-size: 1rem;
-    }
+    line-break: strict;
   }
 
   .typeset-announcement {
@@ -498,6 +496,41 @@
       margin-block-start: calc(0.5em / 0.875);
     }
 
+    /* Put the gap on the following block so a heading never adds trailing space. */
+    &:where(.typeset-forum *) {
+      &:where(h1) {
+        font-size: 1.5em;
+        line-height: calc(8 * var(--typeset-space));
+      }
+
+      &:where(h2, h3) {
+        margin-block-start: var(--typeset-flow);
+        line-height: calc(7 * var(--typeset-space));
+      }
+
+      &:where(h5, h6) {
+        margin-block-start: 0;
+        color: inherit;
+        font-size: 1em;
+        font-weight: 600;
+        line-height: var(--typeset-leading);
+        letter-spacing: 0;
+        text-transform: none;
+      }
+
+      &:where(h1 + p) { margin-block-start: calc(2 * var(--typeset-space)); }
+      &:where(:is(h2, h3) + p) { margin-block-start: var(--typeset-space); }
+      &:where(:is(h4, h5, h6) + p) { margin-block-start: 0; }
+
+      &:where(ol, ul:not(.contains-task-list, :has(> li.visual-task-item))) {
+        padding-inline-start: 1lh;
+      }
+
+      &:where(li) { padding-inline-start: 0; }
+      &:where(li > p + p) { margin-block-start: calc(2 * var(--typeset-space)); }
+      &:where(hr) { margin-block-start: calc(6 * var(--typeset-space)); }
+    }
+
     @media print {
       &:where(pre, table, blockquote, figure) {
         break-inside: avoid;
@@ -588,6 +621,15 @@
   .gf-table-shell[data-scroll-left="true"]::before, .gf-table-shell[data-scroll-right="true"]::after { opacity: 1; }
   .gf-prose a { color: var(--primary); text-decoration-line: none; }
   .gf-prose blockquote { border-inline-start-width: 4px; background: color-mix(in oklch, var(--muted) 70%, transparent); padding-block: 0.25rem; padding-inline: 0.75rem; color: color-mix(in oklch, var(--foreground) 75%, transparent); }
+  .gf-prose.typeset-forum blockquote {
+    border-inline-start-width: 3px;
+    background: transparent;
+    padding-block: 0;
+    color: inherit;
+  }
+  .gf-prose.typeset-forum :not(pre) > code { color: inherit; font-size: 0.875em; }
+  .gf-prose.typeset-forum .gf-table-scroll :is(th, td) { border-inline-end: 0; }
+  .gf-prose.typeset-forum .gf-table-scroll th { background: transparent; }
   .gf-prose img { max-width: 100%; max-height: min(360px, 70vh); margin-block-start: var(--typeset-flow); border-radius: 0.5rem; object-fit: contain; }
 
   .typeset-announcement :where(h1, h2, h3, h4) {

@@ -1287,6 +1287,40 @@ test('follows the system theme and remembers explicit preferences across reloads
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'gf-dark')
 })
 
+test('forum Markdown groups headings with their links and separates sections', async ({ page }, testInfo) => {
+  const payload = structuredClone(topicPage)
+  payload.props.postStream.posts[0].renderedContent = [
+    '<h1>关于 Agent Harness，推荐几篇值得阅读的文章</h1>',
+    '<p>最近看了一些关于 Harness Engineering 的文章，挑选了几篇个人认为比较有参考价值的，分享一下。</p>',
+    '<h3>1. OpenAI — Unrolling the Codex Agent Loop</h3>',
+    '<p><a href="https://openai.com/">阅读原文</a></p>',
+    '<p>从一次用户输入开始，详细介绍 Codex 的执行循环、工具调用、上下文管理以及退出机制。建议第一篇阅读。</p>',
+    '<h3>2. Pi — What I learned building an opinionated and minimal coding agent</h3>',
+    '<p><a href="https://example.com/">阅读原文</a></p>',
+    '<p>Pi 作者分享构建极简 Coding Agent 的经验与设计取舍。尤其推荐给准备自己实现 Harness 的开发者。</p>',
+  ].join('')
+  await page.route('**/__goose_page/p/**', route => route.fulfill({ json: payload }))
+  await page.goto('/p/test/60?lang=en')
+  const post = page.locator('.gf-prose-post').filter({ hasText: 'Unrolling' }).first()
+  await expect(post).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  const layout = await post.evaluate(root => {
+    const blocks = Array.from(root.querySelectorAll(':scope > :is(h1, h3, p)'))
+    return {
+      typography: blocks.slice(0, 3).map(block => {
+        const { fontSize, lineHeight, fontWeight } = getComputedStyle(block)
+        return [fontSize, lineHeight, fontWeight]
+      }),
+      gaps: blocks.slice(1).map((block, i) => block.getBoundingClientRect().top - blocks[i].getBoundingClientRect().bottom),
+      overflow: root.scrollWidth > root.clientWidth,
+    }
+  })
+  await post.screenshot({ path: `/tmp/gooseforum-markdown-${testInfo.project.name}.png`, scale: 'css' })
+  expect(layout.typography).toEqual([['24px', '32px', '600'], ['16px', '26px', '400'], ['18px', '28px', '600']])
+  expect(layout.gaps).toEqual([8, 16, 4, 16, 16, 4, 16])
+  expect(layout.overflow).toBe(false)
+})
+
 test('Markdown tables preserve readable columns and scroll inside the post', async ({ page }, testInfo) => {
   const payload = structuredClone(topicPage)
   payload.props.postStream.posts[0].renderedContent = `<table><thead><tr><th>序号</th><th>项目名称</th><th>适用人群</th><th>功能说明</th><th align="right">备注</th></tr></thead><tbody><tr><td>10</td><td>付费抓取预算与重试成本守门器</td><td>爬虫、数据团队 · B2B</td><td>请求前预留预算，追踪重试费用，定位异常支出</td><td align="right">研究池；费用规模和买方未证实，内部脚本可能足够</td></tr><tr><td>11</td><td>代理服务</td><td>商户与开发团队</td><td>检查 AI 代理商的服务可用性</td><td>https://example.com/${'long-path'.repeat(10)}</td></tr></tbody></table><table><thead><tr><th>名称</th><th>数量</th></tr></thead><tbody><tr><td>测试</td><td>10</td></tr></tbody></table>`
