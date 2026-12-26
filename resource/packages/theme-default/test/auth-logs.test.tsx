@@ -42,6 +42,17 @@ it('paginates and resets the page when applying a result filter', async () => {
   expect(screen.getByText(/127.0.0.1/)).toBeTruthy();
 });
 
+it('shows the location returned by the security log endpoint under the IP address', async () => {
+  const logs = vi.fn().mockResolvedValue({
+    list: [{ ...row(1), continent: 'Asia', country: 'China', province: 'Guangdong', city: 'Zhongshan', isp: 'China Mobile' }],
+    nextCursor: 0,
+    hasMore: false,
+    pageSize: 20,
+  });
+  setup(logs);
+  expect(await screen.findByText('Asia / China / Guangdong / Zhongshan / China Mobile')).toBeTruthy();
+});
+
 it('ignores an older response after a filter change and exposes retryable errors', async () => {
   let finishOld: (value: unknown) => void = () => {};
   const logs = vi.fn().mockReturnValueOnce(new Promise((resolve) => { finishOld = resolve; })).mockResolvedValueOnce({ list: [row(2)], nextCursor: 0, hasMore: false }).mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce({ list: [], nextCursor: 0, hasMore: false });

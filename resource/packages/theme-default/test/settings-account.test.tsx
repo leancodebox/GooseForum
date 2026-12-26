@@ -11,7 +11,7 @@ afterEach(cleanup)
 
 it('lists sessions, revokes other devices, and redirects after password change', async () => {
   const authSessions = vi.fn().mockResolvedValue([
-    { id: 1, authMethod: 'password', clientIp: '127.0.0.1', userAgent: 'Current browser', createdAt: '', lastSeenAt: '2026-09-28T00:00:00Z', current: true },
+    { id: 1, authMethod: 'password', clientIp: '127.0.0.1', userAgent: 'Current browser', continent: 'Asia', country: 'China', province: 'Guangdong', city: 'Zhongshan', isp: 'China Mobile', createdAt: '', lastSeenAt: '2026-09-28T00:00:00Z', current: true },
     { id: 2, authMethod: 'oauth', oauthProvider: 'github', clientIp: '127.0.0.2', userAgent: 'Other browser', createdAt: '', lastSeenAt: '2026-09-27T00:00:00Z', current: false },
   ])
   const revokeOtherAuthSessions = vi.fn().mockResolvedValue(true)
@@ -28,6 +28,7 @@ it('lists sessions, revokes other devices, and redirects after password change',
   </GooseRuntimeProvider></GooseI18nProvider>)
 
   expect(await screen.findByText('Other browser')).toBeTruthy()
+  expect(await screen.findByText('Asia / China / Guangdong / Zhongshan / China Mobile')).toBeTruthy()
   await user.click(screen.getByRole('button', { name: 'Sign out other devices' }))
   await waitFor(() => expect(revokeOtherAuthSessions).toHaveBeenCalledOnce())
   expect(screen.queryByText('Other browser')).toBeNull()

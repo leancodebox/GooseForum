@@ -26,6 +26,7 @@ func Handlers() []cqrs.EventHandler {
 		cqrs.NewEventHandler("ActivityLikeHandler", handleActivityLike),
 		cqrs.NewEventHandler("ActivityFollowHandler", handleActivityFollow),
 		cqrs.NewEventHandler("ActivityReplyHandler", handleActivityReply),
+		cqrs.NewEventHandler("AuthAuditLogHandler", handleAuthAuditLog),
 
 		// 每日统计处理器
 		cqrs.NewEventHandler("StatsSignUpHandler", handleStatsSignUp),

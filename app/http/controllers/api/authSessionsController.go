@@ -5,6 +5,7 @@ import (
 
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/service/authsessionservice"
+	"github.com/leancodebox/GooseForum/app/service/iplocationservice"
 )
 
 type sessionView struct {
@@ -12,6 +13,12 @@ type sessionView struct {
 	AuthMethod    string    `json:"authMethod"`
 	OAuthProvider string    `json:"oauthProvider,omitempty"`
 	ClientIP      string    `json:"clientIp"`
+	Continent     string    `json:"continent,omitempty"`
+	Country       string    `json:"country,omitempty"`
+	Province      string    `json:"province,omitempty"`
+	City          string    `json:"city,omitempty"`
+	District      string    `json:"district,omitempty"`
+	ISP           string    `json:"isp,omitempty"`
 	UserAgent     string    `json:"userAgent"`
 	CreatedAt     time.Time `json:"createdAt"`
 	LastSeenAt    time.Time `json:"lastSeenAt"`
@@ -29,11 +36,15 @@ func ListAuthSessions(req component.BetterRequest[component.Null]) component.Res
 	}
 	views := make([]sessionView, 0, len(sessions))
 	for _, session := range sessions {
+		continent, country, province, city, district, isp := iplocationservice.LookupRegion(session.ClientIP)
 		views = append(views, sessionView{
-			Id: session.Id, AuthMethod: session.AuthMethod, OAuthProvider: session.OAuthProvider,
-			ClientIP: session.ClientIP, UserAgent: session.UserAgent,
-			CreatedAt: session.CreatedAt, LastSeenAt: session.LastSeenAt,
-			Current: session.Id == req.GinContext.GetUint64("sessionId"),
+		    Id: session.Id, AuthMethod: session.AuthMethod, OAuthProvider: session.OAuthProvider,
+		    ClientIP: session.ClientIP,
+		    Continent: continent, Country: country, Province: province, City: city,
+		    District: district, ISP: isp,
+		    UserAgent: session.UserAgent,
+		    CreatedAt: session.CreatedAt, LastSeenAt: session.LastSeenAt,
+		    Current: session.Id == req.GinContext.GetUint64("sessionId"),
 		})
 	}
 	return component.SuccessResponse(views)
