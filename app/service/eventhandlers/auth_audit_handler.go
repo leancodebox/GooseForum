@@ -10,7 +10,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/authsessions"
 )
 
-func clip(value string, max int) string {
+func Clip(value string, max int) string {
 	value = strings.ToValidUTF8(value, "")
 	if len(value) <= max {
 		return value
@@ -28,19 +28,19 @@ func handleAuthAuditLog(ctx context.Context, events *loginlogservice.AuthAuditLo
 	row := authsessions.Log{
 		UserId:          events.UserID,
 		UserAuthTokenId: events.UserAuthTokenID,
-		Action:          clip(events.Action, 32),
-		AuthMethod:      clip(events.AuthMethod, 32),
-		OAuthProvider:   clip(events.OAuthProvider, 64),
-		Result:          clip(events.Result, 16),
-		Reason:          clip(events.Reason, 256),
-		ClientIP:        clip(events.ClientIP, 45),
-		UserAgent:       clip(events.UserAgent, 512),
-		Continent:       clip(continent, 64),
-		Country:         clip(country, 64),
-		Province:        clip(province, 64),
-		City:            clip(city, 64),
-		District:        clip(district, 64),
-		ISP:             clip(isp, 64),
+		Action:          Clip(events.Action, 32),
+		AuthMethod:      Clip(events.AuthMethod, 32),
+		OAuthProvider:   Clip(events.OAuthProvider, 64),
+		Result:          Clip(events.Result, 16),
+		Reason:          Clip(events.Reason, 256),
+		ClientIP:        Clip(events.ClientIP, 45),
+		UserAgent:       Clip(events.UserAgent, 512),
+		Continent:       Clip(continent, 64),
+		Country:         Clip(country, 64),
+		Province:        Clip(province, 64),
+		City:            Clip(city, 64),
+		District:        Clip(district, 64),
+		ISP:             Clip(isp, 64),
 		CreatedAt:       events.CreatedAt,
 	}
 	if err := authsessions.CreateSecurityLog(&row); err != nil {

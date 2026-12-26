@@ -140,7 +140,7 @@ func TestCursorPagesKeepOwnerIsolationAndHideInternalReasons(t *testing.T) {
 }
 
 func TestClipPreservesUTF8(t *testing.T) {
-	if got := clip(strings.Repeat("文", 200), 512); len(got) > 512 || strings.ContainsRune(got, '\uFFFD') {
+	if got := eventhandlers.clip(strings.Repeat("文", 200), 512); len(got) > 512 || strings.ContainsRune(got, '\uFFFD') {
 		t.Fatal("invalid truncated UTF8")
 	}
 }
