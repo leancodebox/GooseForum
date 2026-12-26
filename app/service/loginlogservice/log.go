@@ -14,6 +14,7 @@ import (
 
 	"github.com/leancodebox/GooseForum/app/bundles/pageutil"
 	"github.com/leancodebox/GooseForum/app/models/forum/authsessions"
+	"github.com/leancodebox/GooseForum/app/service/iplocationservice"
 )
 
 // UserID is zero until authentication has completed; attempted usernames are never stored.
@@ -85,16 +86,30 @@ func (b *failureBudget) allow(ip string, now time.Time, account ...string) bool 
 }
 
 func Record(c *gin.Context, event Event, accountKey ...string) {
-	ip, ua := "", ""
+	ip, ua, country, province, city := "", "", "", "", ""
 	if c != nil && c.Request != nil {
 		ip, ua = c.ClientIP(), c.Request.UserAgent()
+		country, province, city = iplocationservice.LookupRegion(ip)
 	}
 	if (event.Result == "failure" || event.Result == "challenge") && !failures.allow(ip, time.Now(), accountKey...) {
 		return
 	}
-	row := authsessions.Log{UserId: event.UserID, UserAuthTokenId: event.SessionID,
-		Action: clip(event.Action, 32), AuthMethod: clip(event.Method, 32), OAuthProvider: clip(event.Provider, 64),
-		Result: clip(event.Result, 16), Reason: clip(event.Reason, 256), ClientIP: clip(ip, 45), UserAgent: clip(ua, 512), CreatedAt: time.Now()}
+
+	row := authsessions.Log{
+		UserId:          event.UserID,
+		UserAuthTokenId: event.SessionID,
+		Action:          clip(event.Action, 32),
+		AuthMethod:      clip(event.Method, 32),
+		OAuthProvider:   clip(event.Provider, 64),
+		Result:          clip(event.Result, 16),
+		Reason:          clip(event.Reason, 256),
+		ClientIP:        clip(ip, 45),
+		UserAgent:       clip(ua, 512),
+		Country:         clip(country, 64),
+		Province:        clip(province, 64),
+		City:            clip(city, 64),
+		CreatedAt:       time.Now(),
+	}
 	if err := authsessions.CreateSecurityLog(&row); err != nil {
 		slog.Error("Authentication audit write failed", "action", row.Action, "error", err)
 	}

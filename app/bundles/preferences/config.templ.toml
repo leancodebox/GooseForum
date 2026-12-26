@@ -97,6 +97,11 @@ max_per_second = 20
 url = ""
 masterkey = ""
 
+[IPLocation] # IP属地
+V4path = "" # IPV4 XDB文件地址
+V6path = "" # IPV6 XDB文件地址
+Pool = 20 # 池
+
 [log]
 type = "file"# LOG_TYPE stdout,file
 path = "./storage/logs/run.log"

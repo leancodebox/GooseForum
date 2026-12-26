@@ -28,6 +28,9 @@ type LogRow struct {
 	Reason        string    `json:"reason,omitempty"`
 	ClientIP      string    `json:"clientIp"`
 	UserAgent     string    `json:"userAgent"`
+	Country       string    `json:"country,omitempty"`
+	Province      string    `json:"province,omitempty"`
+	City          string    `json:"city,omitempty"`	
 	CreatedAt     time.Time `json:"createdAt"`
 }
 type LogPage struct {
