@@ -29,6 +29,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/mailservice"
 	"github.com/leancodebox/GooseForum/app/service/oauthservice"
 	"github.com/leancodebox/GooseForum/app/service/sitebundle"
+	"github.com/leancodebox/GooseForum/shadow"
 
 	"github.com/leancodebox/GooseForum/app/service/topicrankservice"
 	"github.com/spf13/cast"
@@ -139,6 +140,7 @@ func newServeRuntime(port string) (*serveRuntime, error) {
 	engine.Use(middleware.SecurityHeader, startupGate.Handler)
 	stopEventPolls := make(chan struct{})
 	routes.RegisterByGin(engine, stopEventPolls)
+	shadow.MountRoutes(engine)
 	srv := &http.Server{
 		Addr:              address,
 		Handler:           engine,

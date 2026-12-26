@@ -7,6 +7,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 	"github.com/leancodebox/GooseForum/app/console/cmd"
 	"github.com/leancodebox/GooseForum/app/service/eventhandlers"
+	"github.com/leancodebox/GooseForum/shadow"
 	"github.com/spf13/cobra"
 )
 
@@ -33,6 +34,7 @@ var rootCmd = &cobra.Command{
 func init() {
 	rootCmd.AddCommand(CmdServe)
 	rootCmd.AddCommand(cmd.GetCommands()...)
+	shadow.MountCommands(rootCmd)
 }
 
 // Execute adds all child commands to the root command and sets flags appropriately.
