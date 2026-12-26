@@ -122,6 +122,7 @@ pnpm --dir resource dev
 
 ## 文档
 
+- [文档目录](docs/README.md)
 - [配置文档](docs/configuration_ZH.md)
 - [前端工作区](resource/README.md)
 - [注册控制](docs/registration-controls.md)

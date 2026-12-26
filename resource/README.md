@@ -13,7 +13,7 @@ Go 负责业务、认证授权、页面 payload、HTML/SEO 和静态资源服务
 | templates | — | Go HTML、SEO 和 no-js 内容 |
 | static/dist/react | — | 生产构建产物，沿用 /assets/react/ URL |
 
-依赖方向：web → theme-default → runtime/client/ui；runtime → client；ui 不依赖论坛主题或业务 API。Vite 后台和浏览器 host 不导入 theme-default。后续主题可替换 theme-default，继续复用相同的数据和运行时接口。当前不提供动态主题安装或插件注册机制。
+依赖方向：web → theme-default → runtime/client/ui；runtime → client；ui 不依赖论坛主题或业务 API。Vite 后台和浏览器 host 不导入 theme-default。主站可安装外部主题和插件，见[主题与插件开发指南](../docs/site-theme-plugin-design.md)。
 
 `apps/web/src/host` 实现 Go 注入 payload、Vite 开发代理、浏览器 Cookie/主题状态及启动错误提示。`apps/web/src/site` 负责选用默认主题、导航、缓存与滚动；`apps/web/src/admin` 拥有独立后台。
 

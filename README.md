@@ -122,6 +122,7 @@ Open [http://localhost:3011](http://localhost:3011) for the public site or visit
 
 ## Documentation
 
+- [Documentation index (Chinese)](docs/README.md)
 - [Configuration](docs/configuration.md)
 - [Frontend workspace](resource/README.md)
 - [Registration controls](docs/registration-controls.md)
