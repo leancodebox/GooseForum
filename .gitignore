@@ -47,8 +47,3 @@ tmp_refs/
 /resource/packages/i18n/.catalog-lock.sqlite
 /resource/packages/i18n/.catalog-lock.sqlite-*
 /.agents
-
-# Local backend extensions
-/shadow/*
-!/shadow/register.go
-!/shadow/register_test.go

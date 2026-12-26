@@ -1,6 +1,7 @@
 package console
 
 import (
+	"context"
 	"errors"
 	"net"
 	"net/http"
@@ -142,6 +143,22 @@ func TestShutdownSignalsPollsBeforeDrainingHTTP(t *testing.T) {
 	}
 	if got := <-status; got != http.StatusServiceUnavailable {
 		t.Fatalf("waiting handler status: %d", got)
+	}
+}
+
+func TestShadowAfterShutdownDeadline(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if !waitForShadow(ctx, nil) {
+		t.Fatal("no workers should not trigger a timeout")
+	}
+	done := make(chan struct{})
+	if waitForShadow(ctx, done) {
+		t.Fatal("running workers should trigger a timeout")
+	}
+	close(done)
+	if !waitForShadow(ctx, done) {
+		t.Fatal("finished workers should not trigger a timeout")
 	}
 }
 

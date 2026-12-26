@@ -29,9 +29,8 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/mailservice"
 	"github.com/leancodebox/GooseForum/app/service/oauthservice"
 	"github.com/leancodebox/GooseForum/app/service/sitebundle"
-	"github.com/leancodebox/GooseForum/shadow"
-
 	"github.com/leancodebox/GooseForum/app/service/topicrankservice"
+	"github.com/leancodebox/GooseForum/app/shadow"
 	"github.com/spf13/cast"
 
 	"github.com/gin-gonic/gin"
@@ -120,6 +119,7 @@ type serveRuntime struct {
 	stopEventPolls chan struct{}
 	cancelStartup  context.CancelFunc
 	startup        sync.WaitGroup
+	shadowDone     <-chan struct{}
 }
 
 func newServeRuntime(port string) (*serveRuntime, error) {
@@ -140,7 +140,7 @@ func newServeRuntime(port string) (*serveRuntime, error) {
 	engine.Use(middleware.SecurityHeader, startupGate.Handler)
 	stopEventPolls := make(chan struct{})
 	routes.RegisterByGin(engine, stopEventPolls)
-	shadow.MountRoutes(engine)
+	shadow.Local.MountRoutes(engine)
 	srv := &http.Server{
 		Addr:              address,
 		Handler:           engine,
@@ -217,6 +217,7 @@ func (r *serveRuntime) start() {
 		if ctx.Err() == nil {
 			r.startupGate.Complete()
 			cluster.Ready()
+			r.shadowDone = shadow.Local.Start(ctx)
 		}
 	})
 }
@@ -246,7 +247,28 @@ func (r *serveRuntime) wait() {
 		slog.Info("Server Shutdown", "err", err)
 	}
 	r.startup.Wait()
+	if !waitForShadow(shutdownCtx, r.shadowDone) {
+		slog.Warn("Shadow workers still running at shutdown deadline")
+	}
 	slog.Info("Server exiting")
+}
+
+func waitForShadow(ctx context.Context, done <-chan struct{}) bool {
+	if done == nil {
+		return true
+	}
+	select {
+	case <-done:
+		return true
+	case <-ctx.Done():
+		// HTTP shutdown may have used the entire deadline after workers exited.
+		select {
+		case <-done:
+			return true
+		default:
+			return false
+		}
+	}
 }
 
 func newGinEngine() (*gin.Engine, error) {
