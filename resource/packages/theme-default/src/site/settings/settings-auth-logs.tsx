@@ -14,6 +14,7 @@ import { DateRangePicker } from '@gooseforum/ui/components/date-range-picker';
 import { Field, FieldLabel } from '@gooseforum/ui/components/field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@gooseforum/ui/components/select';
 import { SettingsSectionHeader } from './settings-section-header';
+import { authLocationText } from './auth-location';
 
 export function AuthLogSettings({initial}: {initial?: AuthLogPage}) {
   const runtime = useGooseRuntime();
@@ -68,7 +69,7 @@ export function AuthLogSettings({initial}: {initial?: AuthLogPage}) {
             <TableCell className="whitespace-normal break-words font-medium">{runtimeText(t, `authLogActions.${row.action}`, { defaultValue: row.action })}</TableCell>
             <TableCell className="whitespace-normal break-words">{row.oauthProvider || label(row.authMethod || 'all')}</TableCell>
             <TableCell><Badge variant={row.result === 'success' ? 'secondary' : 'outline'}>{label(row.result || 'success')}</Badge></TableCell>
-            <TableCell className="whitespace-normal break-all text-xs"><p>{row.clientIp || '-'}</p>{row.userAgent && <p className="mt-1 text-muted-foreground">{row.userAgent}</p>}</TableCell>
+            <TableCell className="whitespace-normal break-all text-xs"><p>{row.clientIp || '-'}</p>{authLocationText(row) && <p className="mt-1 text-muted-foreground">{authLocationText(row)}</p>}{row.userAgent && <p className="mt-1 text-muted-foreground">{row.userAgent}</p>}</TableCell>
           </TableRow>)}</TableBody>
         </Table>
       </div>}

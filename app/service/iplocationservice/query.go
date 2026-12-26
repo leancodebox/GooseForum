@@ -6,7 +6,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 )
 
-func LookupRegion(ip string) (country, province, city string) {
+func LookupRegion(ip string) (continent, country, province, city, district, isp string) {
 	svc := hotdataserve.InitIP2Region()
 	if svc == nil {
 		return
@@ -16,10 +16,13 @@ func LookupRegion(ip string) (country, province, city string) {
 		return
 	}
 	parts := strings.Split(region, "|")
-	if len(parts) < 4 {
+	if len(parts) < 6 {
 		return
 	}
-	country, province, city = parts[0], parts[2], parts[3]
+	continent, country, province, city, district, isp = parts[0], parts[1], parts[2], parts[3], parts[4], parts[5]
+	if continent == "0" {
+		continent = ""
+	}
 	if country == "0" {
 		country = ""
 	}
@@ -29,5 +32,11 @@ func LookupRegion(ip string) (country, province, city string) {
 	if city == "0" {
 		city = ""
 	}
+	if district == "0" {
+		district = ""
+	}
+	if isp == "0" {
+		isp = ""
+	}
 	return
-}	
+}

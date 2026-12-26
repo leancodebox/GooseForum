@@ -7,6 +7,7 @@ import { useGooseRuntime, useLatestRequest } from "@gooseforum/runtime";
 import { useServerErrorMessage } from "@gooseforum/runtime/i18n/server-error";
 import { SettingsSectionHeader } from "./settings-section-header";
 import { AuthLogSettings } from "./settings-auth-logs";
+import { authLocationText } from "./auth-location";
 
 export function SessionSettings({
   initialSessions, initialLogs,
@@ -73,6 +74,7 @@ export function SessionSettings({
               <div className="min-w-0 text-sm">
                 <p className="truncate font-medium">{item.userAgent || t("account.unknownDevice")}{item.current && <span className="ml-2 text-primary">{t("account.currentSession")}</span>}</p>
                 <p className="text-xs text-muted-foreground">{item.clientIp || t("account.unknownIP")} · {item.oauthProvider || item.authMethod} · {new Date(item.lastSeenAt).toLocaleString(runtime.locale)}</p>
+                {authLocationText(item) && <p className="mt-1 break-words text-xs text-muted-foreground">{authLocationText(item)}</p>}
               </div>
               {!item.current && <Button type="button" variant="ghost" size="icon" title={t("account.revokeSession")} aria-label={t("account.revokeSession")} disabled={revoking !== null} onClick={() => void revoke(item.id)}><Trash2 className="size-4" /></Button>}
             </div>)}

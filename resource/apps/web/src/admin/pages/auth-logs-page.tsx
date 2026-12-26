@@ -91,5 +91,12 @@ function LogText({ value, className = '' }: { value: string; className?: string 
 }
 
 function locationText(row: AuthLogPayload) {
-  return [row.country, row.province, row.city].filter(Boolean).join(' / ');
+  const fields = row as AuthLogPayload & {
+    continent?: string;
+    country?: string;
+    province?: string;
+    city?: string;
+    isp?: string;
+  };
+  return [fields.continent, fields.country, fields.province, fields.city, fields.isp].filter(Boolean).join(' / ');
 }
