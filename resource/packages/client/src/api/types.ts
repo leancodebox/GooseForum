@@ -374,6 +374,12 @@ export interface AuthLogPayload {
   reason?: string
   clientIp: string
   userAgent: string
+  continent?: string
+  country?: string
+  province?: string
+  city?: string
+  district?: string
+  isp?: string
   createdAt: string
 }
 export interface AuthLogPage { list: AuthLogPayload[]; nextCursor: number; hasMore: boolean; pageSize: number }

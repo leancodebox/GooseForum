@@ -33,6 +33,12 @@ type Log struct {
 	Reason          string    `gorm:"type:varchar(256)"`
 	ClientIP        string    `gorm:"type:varchar(45)"`
 	UserAgent       string    `gorm:"type:varchar(512)"`
+	Continent       string    `gorm:"type:varchar(32);not null;default:''"`
+	Country         string    `gorm:"type:varchar(64);not null;default:''"`
+	Province        string    `gorm:"type:varchar(64);not null;default:''"`
+	City            string    `gorm:"type:varchar(64);not null;default:''"`
+	District        string    `gorm:"type:varchar(64);not null;default:''"`
+	ISP             string    `gorm:"type:varchar(64);not null;default:''"`
 	CreatedAt       time.Time `gorm:"not null;index"`
 }
 
