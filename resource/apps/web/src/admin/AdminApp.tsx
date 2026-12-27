@@ -330,7 +330,7 @@ export function AdminApp({ page, api, initialListData, navigateArea }: { navigat
         : pathname === '/admin/settings/trust'
           ? <TrustSettingsPage api={api} locale={locale} title={text('trust')} text={trustSettingsText} />
         : pathname === '/admin/settings/announcement'
-          ? <AnnouncementSettingsPage api={api} text={contentSettingsText} />
+          ? <AnnouncementSettingsPage api={api} text={contentSettingsText} actionsLabel={text('actions')} />
         : pathname === '/admin/settings/http-notify'
           ? <HttpNotifySettingsPage api={api} text={moderationSettingsText} locale={locale} />
         : pathname === '/admin/settings/sensitive-words'

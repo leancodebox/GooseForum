@@ -2171,6 +2171,7 @@ test('edits, previews, and saves an announcement in Markdown', async ({ page }, 
   const editor = page.getByRole('textbox', { name: 'Announcement content' })
   await expect(editor).toHaveValue(/Maintenance/)
   await editor.fill('## Updated announcement\n\n**Everything is ready.**')
+  await expect(page.getByRole('button', { name: '1. Updated announcement' })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('radio', { name: 'Preview' }).click()
   const preview = page.locator('[data-slot="announcement-markdown-preview"]')
   await expect(preview.getByRole('heading', { name: 'Updated announcement' })).toBeVisible()
@@ -3981,6 +3982,26 @@ test('keeps Markdown styles in the active layout when opening admin from the hom
   expect(await markdownSheets()).toEqual(['goose-layout-style'])
 })
 
+test('keeps new announcements visible in a long list and shows plain labels', async ({ page }) => {
+  const items = Array.from({ length: 20 }, (_, index) => ({
+    id: String(index + 1), title: '', content: `- [x] Notice ${index + 1}`, enabled: true,
+  }))
+  await page.route('**/api/admin/announcement', route => route.fulfill({ json: {
+    code: 0, result: { enabled: true, content: '', items },
+  } }))
+  await page.goto('/admin/settings/announcement?lang=en')
+  const list = page.getByRole('region', { name: 'Announcements', exact: true })
+  const selected = list.getByRole('button', { pressed: true })
+  await expect(selected).toHaveText('Notice 1')
+  await list.getByRole('button', { name: 'Add', exact: true }).click()
+  const longTitle = 'A long announcement title '.repeat(8).trim()
+  await page.getByRole('textbox', { name: 'Announcement title' }).fill(longTitle)
+  await expect(selected).toHaveText(longTitle)
+  await expect(selected).toBeInViewport({ ratio: 1 })
+  await expect(selected).toHaveCSS('white-space', 'nowrap')
+  await expect(selected).toHaveCSS('text-overflow', 'ellipsis')
+})
+
 test('manages ordered announcements with visual editing and preserves drafts across modes', async ({ page }, testInfo) => {
   await page.route('**/api/admin/announcement', route => route.fulfill({ json: { code: 0, result: {
     enabled: true, content: '', items: [
@@ -3997,8 +4018,11 @@ test('manages ordered announcements with visual editing and preserves drafts acr
   await page.getByRole('radio', { name: 'Visual', exact: true }).click()
   await expect(visual).toHaveText('Updated first body')
   const list = page.getByRole('region', { name: 'Announcements', exact: true })
-  await list.getByRole('button', { name: 'Move down' }).first().click()
+  await list.getByRole('button', { name: 'Actions 1' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Move up' })).toBeDisabled()
+  await page.getByRole('menuitem', { name: 'Move down' }).click()
   await expect(list.getByRole('button', { name: /1\. Second notice/ })).toBeVisible()
+  await expect(list.getByRole('button', { name: '2. First notice' })).toHaveAttribute('aria-pressed', 'true')
   await expect(visual).toHaveText('Updated first body')
   await list.getByRole('button', { name: 'Add', exact: true }).click()
   await page.getByRole('textbox', { name: 'Announcement title' }).fill('Third notice')

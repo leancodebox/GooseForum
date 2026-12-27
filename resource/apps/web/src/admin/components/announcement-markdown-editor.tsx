@@ -454,11 +454,11 @@ export function AnnouncementMarkdownEditor({
             <MarkdownContent
               variant="announcement"
               data-slot="announcement-markdown-preview"
-              className="min-h-48 px-4 py-3"
+              className="min-h-56 lg:min-h-80 px-4 py-3"
               html={previewResult.html}
             />
           ) : (
-            <div className="min-h-48 px-4 py-3" data-slot="announcement-markdown-preview">
+            <div className="min-h-56 lg:min-h-80 px-4 py-3" data-slot="announcement-markdown-preview">
               {previewResult?.status === "error" ? (
                 <div className="flex items-center gap-2">
                   <p role="alert">{errorMessage(previewResult.error, text("loadFailed"))}</p>
@@ -470,7 +470,7 @@ export function AnnouncementMarkdownEditor({
         ) : (
           <p
             data-slot="announcement-markdown-preview"
-            className="min-h-48 px-4 py-3 text-sm text-muted-foreground"
+            className="min-h-56 lg:min-h-80 px-4 py-3 text-sm text-muted-foreground"
           >
             {text("announcementEditorEmptyPreview")}
           </p>
@@ -486,7 +486,7 @@ export function AnnouncementMarkdownEditor({
             placeholder={text("announcementEditorVisualPlaceholder")}
             onChange={onChange}
             onPaste={paste}
-            editorClassName={`${markdownPresentationClasses.announcement} min-h-48 max-w-none px-4 py-3 outline-none`}
+            editorClassName={`${markdownPresentationClasses.announcement} min-h-56 lg:min-h-80 max-w-none px-4 py-3 outline-none`}
             highlightCodeBlock={editorCodeHighlighter}
             mathNodeView={context => mathNodeView(
               context,
@@ -508,7 +508,7 @@ export function AnnouncementMarkdownEditor({
             value={value}
             disabled={disabled || uploading}
             aria-label={text("announcementContent")}
-            className="min-h-48 resize-y rounded-none border-0 px-4 py-3 font-mono text-sm shadow-none focus-visible:ring-0"
+            className="min-h-56 lg:min-h-80 resize-y rounded-none border-0 px-4 py-3 font-mono text-sm shadow-none focus-visible:ring-0"
             placeholder={text("announcementEditorPlaceholder")}
             onChange={(event) => onChange(event.target.value)}
             onPaste={paste}

@@ -24,6 +24,7 @@ it("formats, previews, and saves announcement Markdown", async () => {
   render(
     <AnnouncementSettingsPage
       api={api}
+      actionsLabel="操作"
       text={(key) => messages[key]}
     />,
   );
@@ -59,7 +60,7 @@ it("uses timestamp IDs without collisions when adding in the same millisecond", 
     saveAnnouncement,
   }, pages: { uploadImage: vi.fn() } } as unknown as GooseAdminApi;
   const user = userEvent.setup();
-  render(<AnnouncementSettingsPage api={api} text={key => messages[key]} />);
+  render(<AnnouncementSettingsPage api={api} text={key => messages[key]} actionsLabel="操作" />);
   await waitFor(() => expect(screen.getByRole("button", { name: "保存" }).hasAttribute("disabled")).toBe(false));
   await user.click(screen.getByRole("button", { name: "添加" }));
   await user.click(screen.getByRole("switch", { name: "启用公告 1" }));
@@ -76,12 +77,14 @@ it("uses timestamp IDs without collisions when adding in the same millisecond", 
 it("saves an authoritative empty list after deleting a legacy announcement", async () => {
   const saveAnnouncement = vi.fn().mockResolvedValue(undefined);
   const api = { settings: {
-    announcement: vi.fn().mockResolvedValue({ enabled: true, content: "旧公告" }),
+    announcement: vi.fn().mockResolvedValue({ enabled: true, content: "## [GooseForum](https://example.org) **发布**\n第二行" }),
     saveAnnouncement,
   }, pages: { uploadImage: vi.fn() } } as unknown as GooseAdminApi;
   const user = userEvent.setup();
-  render(<AnnouncementSettingsPage api={api} text={key => messages[key]} />);
-  await user.click(await screen.findByRole("button", { name: messages.remove }));
+  render(<AnnouncementSettingsPage api={api} text={key => messages[key]} actionsLabel="操作" />);
+  expect(await screen.findByRole("button", { name: "1. GooseForum 发布" })).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "操作 1" }));
+  await user.click(await screen.findByRole("menuitem", { name: messages.remove }));
   await user.click(screen.getByRole("button", { name: "保存" }));
   await waitFor(() => expect(saveAnnouncement).toHaveBeenCalledWith({ enabled: true, content: "", items: [] }));
 });

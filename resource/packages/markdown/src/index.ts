@@ -52,6 +52,14 @@ const turndown = new TurndownService({
   codeBlockStyle: "fenced",
 });
 export const renderMarkdown = (source: string, sourceVersion: 0 | 1 = 1) => renderer.render(source || "", { sourceVersion });
+export function markdownFirstLine(source: string, sourceVersion: 0 | 1 = 1) {
+  const line = source.trimStart().split(/\r?\n/, 1)[0];
+  const tokens = renderer.parse(line, { sourceVersion, visualRestriction: true });
+  return tokens.flatMap(token => token.children ?? [])
+    .map(child => child.content)
+    .join("").trim();
+}
+
 export const markdownFromClipboard = (data: DataTransfer | null) => {
   const html = data?.getData("text/html") || "";
   return html.trim() ? turndown.turndown(html).trim() : "";

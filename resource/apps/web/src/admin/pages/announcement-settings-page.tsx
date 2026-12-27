@@ -5,12 +5,15 @@ import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, us
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { AnnouncementConfig, AnnouncementItemConfig, GooseAdminApi } from "@gooseforum/client";
+import { markdownFirstLine } from "@gooseforum/markdown";
 import { Button } from "@gooseforum/ui/components/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@gooseforum/ui/components/dropdown-menu";
 import { Field, FieldLabel } from "@gooseforum/ui/components/field";
 import { Input } from "@gooseforum/ui/components/input";
 import { Spinner } from "@gooseforum/ui/components/spinner";
 import { Switch } from "@gooseforum/ui/components/switch";
-import { ArrowDown, ArrowUp, Code, GripVertical, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Code, Ellipsis, GripVertical, Plus, Save, Trash2 } from "lucide-react";
+import { AdminPage } from "../components/admin-page";
 import { toast } from "@gooseforum/ui/components/sonner";
 import type { ContentSettingsTextKey } from "../content-settings-i18n";
 import { AnnouncementMarkdownEditor } from "../components/announcement-markdown-editor";
@@ -23,20 +26,24 @@ function normalize(config: AnnouncementConfig): Form {
     ? [{ id: "legacy", title: "", content: config.content, enabled: true }] : []) };
 }
 
-function SortableAnnouncement({ id, disabled, children, text }: {
-  id: string; disabled: boolean; children: ReactNode; text: Text;
+function announcementLabel(item: AnnouncementItemConfig, text: Text) {
+  return item.title.trim() || markdownFirstLine(item.content, 0) || text("announcementUntitled");
+}
+
+function SortableAnnouncement({ id, selected, disabled, children, text }: {
+  id: string; selected: boolean; disabled: boolean; children: ReactNode; text: Text;
 }) {
   const { setNodeRef, transform, transition, isDragging, attributes, listeners } = useSortable({ id, disabled });
   return <div ref={setNodeRef}
     style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : undefined }}
-    className="flex items-center gap-0.5 rounded-lg border bg-background p-1">
-    <Button type="button" variant="ghost" size="icon-xs" className="touch-none cursor-grab shrink-0" disabled={disabled}
+    className={`flex items-center gap-1 rounded-md p-1 ${selected ? "bg-primary/10 text-primary" : "hover:bg-muted"}`}>
+    <Button type="button" variant="ghost" size="icon-xs" title={text("announcementReorder")} className="touch-none cursor-grab shrink-0 text-muted-foreground active:cursor-grabbing" disabled={disabled}
       aria-label={text("announcementReorder")} {...attributes} {...listeners}><GripVertical /></Button>
     {children}
   </div>;
 }
 
-export function AnnouncementSettingsPage({ api, text }: { api: GooseAdminApi; text: Text }) {
+export function AnnouncementSettingsPage({ api, text, actionsLabel }: { api: GooseAdminApi; text: Text; actionsLabel: string }) {
   const [form, setForm] = useState<Form>({ enabled: false, content: "", items: [] });
   const [selectedId, setSelectedId] = useState("");
   const [loading, setLoading] = useState(true);
@@ -45,7 +52,9 @@ export function AnnouncementSettingsPage({ api, text }: { api: GooseAdminApi; te
   const [uploading, setUploading] = useState(false);
   const tr = useRef(text);
   const disabled = loading || saving || uploading;
-  const selected = form.items.find(item => item.id === selectedId);
+  const listRef = useRef<HTMLDivElement>(null);
+  const selectedIndex = form.items.findIndex(item => item.id === selectedId);
+  const selected = form.items[selectedIndex];
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   useEffect(() => { tr.current = text; }, [text]);
@@ -60,6 +69,14 @@ export function AnnouncementSettingsPage({ api, text }: { api: GooseAdminApi; te
     } finally { setLoading(false); }
   }, [reportLoadError, api]);
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const list = listRef.current;
+    const row = list?.children[selectedIndex];
+    if (!list || !(row instanceof HTMLElement)) return;
+    const bottom = row.offsetTop + row.offsetHeight;
+    if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop;
+    else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+  }, [selectedId, selectedIndex]);
 
   function update(id: string, patch: Partial<AnnouncementItemConfig>) {
     setForm(current => ({ ...current, items: current.items.map(item => item.id === id ? { ...item, ...patch } : item) }));
@@ -92,11 +109,11 @@ export function AnnouncementSettingsPage({ api, text }: { api: GooseAdminApi; te
     finally { setSaving(false); }
   }
 
-  return <main className="flex flex-1 flex-col gap-4 px-4 py-3">
-    <header className="flex items-center justify-between gap-3">
-      <div><h2 className="text-lg font-semibold">{text("announcement")}</h2>
-        <p className="text-xs text-muted-foreground">{text("announcementOrderHint")}</p></div>
-      <div className="flex shrink-0 items-center gap-3">
+  return <AdminPage spacing="relaxed">
+    <header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b pb-4">
+      <h2 className="text-lg font-semibold">{text("announcement")}</h2>
+      <p className="order-last basis-full text-xs text-muted-foreground sm:order-none sm:min-w-0 sm:flex-1">{text("announcementOrderHint")}</p>
+      <div className="ml-auto flex items-center gap-3">
         <label className="flex items-center gap-2 text-xs text-muted-foreground">
           <span className="hidden sm:inline">{text("announcementEnabled")}</span>
           <Switch aria-label={text("announcementEnabled")} checked={form.enabled} disabled={disabled}
@@ -107,43 +124,51 @@ export function AnnouncementSettingsPage({ api, text }: { api: GooseAdminApi; te
         </Button>
       </div>
     </header>
-    <div className="grid max-w-6xl items-start gap-3 lg:grid-cols-[18rem_minmax(0,1fr)]">
-      <section className="min-w-0 rounded-xl border bg-muted/20 p-3" aria-label={text("announcementList")}>
-        <div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">{text("announcementList")}</h3>
+    <div className="grid min-w-0 gap-5 lg:grid-cols-[clamp(17rem,30%,21rem)_minmax(0,1fr)]">
+      <section className="min-w-0 border-b pb-4 lg:border-r lg:border-b-0 lg:pr-5 lg:pb-0" aria-label={text("announcementList")}>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">{text("announcementList")} <span className="ml-1 text-xs font-normal tabular-nums text-muted-foreground">{form.items.length}</span></h3>
           <Button size="sm" variant="outline" disabled={disabled} onClick={add}><Plus data-icon="inline-start" />{text("add")}</Button></div>
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={({ active, over }) => {
           if (!over || active.id === over.id) return;
           move(form.items.findIndex(item => item.id === active.id), form.items.findIndex(item => item.id === over.id));
         }}>
           <SortableContext items={form.items.map(item => item.id)} strategy={verticalListSortingStrategy}>
-            <div className="space-y-1">
-              {form.items.map((item, index) => <SortableAnnouncement key={item.id} id={item.id} disabled={disabled} text={text}>
+            <div ref={listRef} className="relative max-h-48 space-y-1 overflow-y-auto lg:max-h-[60vh]">
+              {form.items.map((item, index) => {
+                const label = announcementLabel(item, text);
+                return <SortableAnnouncement key={item.id} id={item.id} selected={item.id === selectedId} disabled={disabled} text={text}>
                   <button type="button" disabled={disabled} aria-pressed={item.id === selectedId}
-                    onClick={() => setSelectedId(item.id)}
-                    className={`flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1 py-1.5 text-left text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring ${item.id === selectedId ? "text-primary" : ""}`}>
-                    <span className="shrink-0 text-xs tabular-nums">{index + 1}.</span>
-                    <span className="truncate font-medium">{item.title || text("announcementUntitled")}</span>
+                    aria-label={`${index + 1}. ${label}`} title={label} onClick={() => setSelectedId(item.id)}
+                    className="min-w-0 flex-1 truncate rounded-md py-1.5 text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring">
+                    {label}
                   </button>
-                    <Switch aria-label={`${text("announcementEnabled")} ${index + 1}`} checked={item.enabled} disabled={disabled} onCheckedChange={enabled => update(item.id, { enabled })} />
-                    <div className="flex shrink-0 gap-0.5">
-                      <Button variant="ghost" size="icon-xs" disabled={disabled || index === 0} aria-label={text("announcementMoveUp")} onClick={() => move(index, index - 1)}><ArrowUp /></Button>
-                      <Button variant="ghost" size="icon-xs" disabled={disabled || index === form.items.length - 1} aria-label={text("announcementMoveDown")} onClick={() => move(index, index + 1)}><ArrowDown /></Button>
-                      <Button variant="ghost" size="icon-xs" disabled={disabled} aria-label={text("remove")} onClick={() => remove(index)}><Trash2 /></Button>
-                    </div>
-              </SortableAnnouncement>)}
+                  <Switch aria-label={`${text("announcementEnabled")} ${index + 1}`} checked={item.enabled} disabled={disabled} onCheckedChange={enabled => update(item.id, { enabled })} />
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon-sm" disabled={disabled} title={actionsLabel} aria-label={`${actionsLabel} ${index + 1}`}><Ellipsis /></Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem disabled={index === 0} onSelect={() => move(index, index - 1)}><ArrowUp />{text("announcementMoveUp")}</DropdownMenuItem>
+                      <DropdownMenuItem disabled={index === form.items.length - 1} onSelect={() => move(index, index + 1)}><ArrowDown />{text("announcementMoveDown")}</DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem variant="destructive" onSelect={() => remove(index)}><Trash2 />{text("remove")}</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </SortableAnnouncement>;
+              })}
             </div>
           </SortableContext>
         </DndContext>
         {!form.items.length && !loading ? <p className="py-4 text-center text-xs text-muted-foreground">{text("announcementEmpty")}</p> : null}
       </section>
-      <section className="min-w-0 rounded-xl border bg-background p-3">
-        {selected ? <div className="space-y-3">
-          <Field orientation="horizontal"><FieldLabel className="shrink-0 whitespace-nowrap" htmlFor="announcement-title">{text("announcementTitle")}</FieldLabel>
+      <section className="min-w-0">
+        {selected ? <div className="space-y-4">
+          <Field><FieldLabel htmlFor="announcement-title">{text("announcementTitle")}</FieldLabel>
             <Input id="announcement-title" value={selected.title} disabled={disabled} onChange={event => update(selected.id, { title: event.target.value })} /></Field>
           <Field>
-            <div className="flex items-center justify-between gap-2"><FieldLabel>{text("announcementContent")}</FieldLabel>
-              <Button variant="ghost" size="sm" disabled={disabled || !!selected.content} onClick={() => update(selected.id, { content: text("exampleContent") })}>
-                <Code data-icon="inline-start" />{text("example")}</Button>
+            <div className="flex min-h-7 items-center justify-between gap-2"><FieldLabel>{text("announcementContent")}</FieldLabel>
+              {!selected.content.trim() && <Button variant="ghost" size="sm" disabled={disabled} onClick={() => update(selected.id, { content: text("exampleContent") })}>
+                <Code data-icon="inline-start" />{text("example")}</Button>}
             </div>
             <AnnouncementMarkdownEditor key={selected.id} value={selected.content} disabled={loading || saving} text={text}
               renderPreview={api.settings.previewAnnouncement} onBusyChange={setUploading} onChange={content => update(selected.id, { content })}
@@ -154,5 +179,5 @@ export function AnnouncementSettingsPage({ api, text }: { api: GooseAdminApi; te
         </div>}
       </section>
     </div>
-  </main>;
+  </AdminPage>;
 }
