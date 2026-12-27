@@ -35,6 +35,7 @@ export function adminPageNamespaces(path: string) {
     "/admin/settings/registration-agreements": ["admin.settings", "admin.content-settings"],
     "/admin/settings/site-chrome": ["admin.settings"],
     "/admin/settings/mail": ["admin.system-settings"],
+    "/admin/settings/ip-location": ["admin.system-settings"],
     "/admin/settings/security": ["admin.system-settings"],
     "/admin/settings/posting": ["admin.content-settings"],
     "/admin/settings/agent": ["admin.system-settings"],

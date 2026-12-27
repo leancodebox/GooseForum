@@ -49,6 +49,7 @@ const pathPermissions: Record<string, AdminPermission | AdminPermission[]> = {
   '/admin/settings/security': AdminPermission.SiteManager,
   '/admin/settings/posting': AdminPermission.SiteManager,
   '/admin/settings/agent': AdminPermission.SiteManager,
+  '/admin/settings/ip-location': AdminPermission.SiteManager,
   '/admin/settings/trust': AdminPermission.Admin,
   '/admin/settings/announcement': AdminPermission.PageManager,
   '/admin/settings/http-notify': AdminPermission.SiteManager,

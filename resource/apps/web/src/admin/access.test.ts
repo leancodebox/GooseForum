@@ -21,6 +21,8 @@ describe('React admin access', () => {
 
   it('selects the first route available to a limited administrator', () => {
     expect(firstAdminPath([AdminPermission.Admin])).toBe('/admin')
+    expect(canVisitAdminPath([AdminPermission.SiteManager], '/admin/settings/ip-location')).toBe(true)
+    expect(canVisitAdminPath([AdminPermission.UserManager], '/admin/settings/ip-location')).toBe(false)
     expect(canVisitAdminPath([AdminPermission.SiteManager], '/admin/settings/trust')).toBe(false)
     expect(canVisitAdminPath([AdminPermission.Admin], '/admin/settings/trust')).toBe(true)
     expect(firstAdminPath([AdminPermission.RoleManager])).toBe('/admin/roles')

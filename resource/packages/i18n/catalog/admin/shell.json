@@ -1731,6 +1731,18 @@
       "fr": {"text":"Installer un thème","sourceRevision":"0735b7c18cf8e82996663573a023a7d9256cc776a8ab2b42c08fc99c5b7a504b","reviewed":true}
     }
   },
+  "ipLocation": {
+    "source": "IP 属地",
+    "context": "社区规则下的 IP 属地标签页",
+    "translations": {
+      "en": {"text":"IP location","sourceRevision":"f5e0fa7836b2b20fabea4c64985049d5b7e4be31b7c4b234da0c5e70cfaa05f3","reviewed":true},
+      "ja": {"text":"IP の所在地","sourceRevision":"f5e0fa7836b2b20fabea4c64985049d5b7e4be31b7c4b234da0c5e70cfaa05f3","reviewed":true},
+      "it": {"text":"Posizione IP","sourceRevision":"f5e0fa7836b2b20fabea4c64985049d5b7e4be31b7c4b234da0c5e70cfaa05f3","reviewed":true},
+      "ru": {"text":"Геолокация IP","sourceRevision":"f5e0fa7836b2b20fabea4c64985049d5b7e4be31b7c4b234da0c5e70cfaa05f3","reviewed":true},
+      "ko": {"text":"IP 위치","sourceRevision":"f5e0fa7836b2b20fabea4c64985049d5b7e4be31b7c4b234da0c5e70cfaa05f3","reviewed":true},
+      "fr": {"text":"Localisation IP","sourceRevision":"f5e0fa7836b2b20fabea4c64985049d5b7e4be31b7c4b234da0c5e70cfaa05f3","reviewed":true}
+    }
+  },
   "legacyImages": {
     "source": "设为受限后，旧正文中的公开图片链接不会自动变为私有。",
     "translations": {
@@ -2165,17 +2177,6 @@
       "ru": {"text":"Вход через OAuth","sourceRevision":"7a38f0abd57e3d59dc807ceaff5340ac3b332646ba6b000268fbcbe2f918b805","reviewed":true},
       "ko": {"text":"OAuth 로그인","sourceRevision":"7a38f0abd57e3d59dc807ceaff5340ac3b332646ba6b000268fbcbe2f918b805","reviewed":true},
       "fr": {"text":"Connexion OAuth","sourceRevision":"7a38f0abd57e3d59dc807ceaff5340ac3b332646ba6b000268fbcbe2f918b805","reviewed":true}
-    }
-  },
-  "oauthOidc": {
-    "source": "OAuth / OIDC",
-    "translations": {
-      "en": {"text":"OAuth / OIDC","sourceRevision":"6244546e9db9ed18025162339e54393902a4ffd0a1af794e29b51868fc7991d6","reviewed":true},
-      "ja": {"text":"OAuth / OIDC","sourceRevision":"6244546e9db9ed18025162339e54393902a4ffd0a1af794e29b51868fc7991d6","reviewed":true},
-      "it": {"text":"OAuth / OIDC","sourceRevision":"6244546e9db9ed18025162339e54393902a4ffd0a1af794e29b51868fc7991d6","reviewed":true},
-      "ru": {"text":"OAuth / OIDC","sourceRevision":"6244546e9db9ed18025162339e54393902a4ffd0a1af794e29b51868fc7991d6","reviewed":true},
-      "ko": {"text":"OAuth / OIDC","sourceRevision":"6244546e9db9ed18025162339e54393902a4ffd0a1af794e29b51868fc7991d6","reviewed":true},
-      "fr": {"text":"OAuth / OIDC","sourceRevision":"6244546e9db9ed18025162339e54393902a4ffd0a1af794e29b51868fc7991d6","reviewed":true}
     }
   },
   "oidc": {

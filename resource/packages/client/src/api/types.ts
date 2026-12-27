@@ -374,15 +374,21 @@ export interface AuthLogPayload {
   reason?: string
   clientIp: string
   userAgent: string
-  continent?: string
-  country?: string
-  province?: string
-  city?: string
-  district?: string
-  isp?: string
+  location?: IPLocation
   createdAt: string
 }
 export interface AuthLogPage { list: AuthLogPayload[]; nextCursor: number; hasMore: boolean; pageSize: number }
+
+export interface IPLocation {
+  countryCode?: string
+  country?: string
+  region?: Record<string, string>
+  city?: Record<string, string>
+  district?: string
+  isp?: string
+  asn?: number
+  organization?: string
+}
 
 export interface AuthSessionPayload {
   id: number
@@ -390,6 +396,7 @@ export interface AuthSessionPayload {
   oauthProvider?: string
   clientIp: string
   userAgent: string
+  location?: IPLocation
   createdAt: string
   lastSeenAt: string
   current: boolean

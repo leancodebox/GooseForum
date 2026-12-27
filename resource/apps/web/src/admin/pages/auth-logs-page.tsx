@@ -1,3 +1,4 @@
+import { formatIPLocation } from '@gooseforum/client';
 import { useAdminPageReady } from '../page-ready'
 import { useEffect, useState } from 'react';
 import type { AuthLogPayload, GooseAdminApi } from '@gooseforum/client';
@@ -77,7 +78,7 @@ export function AuthLogsPage({ api, locale }: { api: GooseAdminApi; locale: Auth
           <TableCell className="font-mono text-xs">{row.userId || '-'}</TableCell>
           <TableCell><LogText value={row.oauthProvider || option(row.authMethod || 'all')} /></TableCell>
           <TableCell><Badge variant={row.result === 'success' ? 'secondary' : 'outline'}>{option(row.result || 'success')}</Badge></TableCell>
-          <TableCell className="text-xs"><LogText value={row.clientIp || '-'} className="font-mono" />{locationText(row) && <p className="mt-1 truncate leading-4 text-muted-foreground">{locationText(row)}</p>}{row.userAgent && <LogText value={row.userAgent} className="mt-1 text-muted-foreground" />}</TableCell>
+          <TableCell className="text-xs"><LogText value={row.clientIp || '-'} className="font-mono" />{row.location && <p className="mt-1 truncate leading-4 text-muted-foreground">{formatIPLocation(row.location, locale)}</p>}{row.userAgent && <LogText value={row.userAgent} className="mt-1 text-muted-foreground" />}</TableCell>
         </TableRow>)}</TableBody>
       </Table>
     </>}
@@ -88,15 +89,4 @@ export function AuthLogsPage({ api, locale }: { api: GooseAdminApi; locale: Auth
 
 function LogText({ value, className = '' }: { value: string; className?: string }) {
   return <Tooltip><TooltipTrigger asChild><p tabIndex={0} className={`truncate leading-4 ${className}`}>{value}</p></TooltipTrigger><TooltipContent className="max-w-sm break-words">{value}</TooltipContent></Tooltip>;
-}
-
-function locationText(row: AuthLogPayload) {
-  const fields = row as AuthLogPayload & {
-    continent?: string;
-    country?: string;
-    province?: string;
-    city?: string;
-    isp?: string;
-  };
-  return [fields.continent, fields.country, fields.province, fields.city, fields.isp].filter(Boolean).join(' / ');
 }

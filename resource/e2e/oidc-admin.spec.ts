@@ -74,9 +74,11 @@ test('manages OIDC connections, grants, deletion and key recovery', async ({ pag
       await route.fulfill({ json: { code: 0, result: { siteUrl: 'https://forum.example.com', providers: [] } } })
     }
   })
-  const navigation = page.getByRole('navigation', { name: 'OAuth / OIDC', exact: true })
-  const oauthLink = navigation.getByRole('link', { name: 'OAuth login', exact: true })
+  const mobile = testInfo.project.name === 'mobile-chromium'
+  const menu = page.getByRole('button', { name: 'Open menu', exact: true })
+  const oauthLink = page.getByRole('link', { name: 'OAuth login', exact: true })
   const request = page.waitForRequest('**/api/admin/oauth-settings')
+  if (mobile) await menu.click()
   await oauthLink.click()
   await request
   await expect(page.getByRole('progressbar')).toBeVisible()
@@ -87,10 +89,14 @@ test('manages OIDC connections, grants, deletion and key recovery', async ({ pag
   await expect(endpoints).toBeVisible()
   await expect(page).toHaveURL(/\/admin\/settings\/oidc-provider/)
   unavailable = false
+  if (mobile) await menu.click()
   await oauthLink.click()
   await expect(page).toHaveURL(/\/admin\/settings\/oauth/)
-  await expect(navigation.getByRole('link', { name: 'OAuth login', exact: true })).toHaveAttribute('aria-current', 'page')
-  await navigation.getByRole('link', { name: 'OIDC provider', exact: true }).click()
+  if (mobile) await menu.click()
+  await expect(oauthLink).toHaveAttribute('aria-current', 'page')
+  await page.getByRole('link', { name: 'OIDC provider', exact: true }).click()
   await expect(page).toHaveURL(/\/admin\/settings\/oidc-provider/)
-  await expect(navigation.getByRole('link', { name: 'OIDC provider', exact: true })).toHaveAttribute('aria-current', 'page')
+  await expect(page).toHaveTitle(/OIDC provider/)
+  if (mobile) await menu.click()
+  await expect(page.getByRole('link', { name: 'OIDC provider', exact: true })).toHaveAttribute('aria-current', 'page')
 })

@@ -25,7 +25,7 @@ test('attachment types use separate inputs and persist after reload', async ({ p
     return route.fulfill({ json: { code: 0, result: true } })
   })
   await page.goto('/admin/settings/posting?lang=en')
-  await expect(page).toHaveTitle(/Community rules/)
+  await expect(page).toHaveTitle(/Posting/)
   const save = page.getByRole('button', { name: 'Save', exact: true })
   await expect(save).toBeInViewport()
   const section = page.locator('fieldset').filter({ has: page.getByText('File attachments', { exact: true }) })

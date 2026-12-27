@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import {
   createGooseClient,
   formatCompactNumber,
+  formatIPLocation,
   GooseClientError,
   GooseProtocolError,
   normalizeLocale,
@@ -45,6 +46,20 @@ describe('i18n contracts', () => {
 })
 
 describe('format contracts', () => {
+  it('uses the first available nonblank place name when preferred languages are missing', () => {
+    const region = { en: ' ', de: 'Bayern' }
+    const city = { und: '', it: '   ', de: 'München' }
+    expect(formatIPLocation({ region, city }, 'ja')).toBe('Bayern / München')
+    expect(formatIPLocation({ region: {}, city: { de: ' ' } }, 'ja')).toBe('')
+  })
+
+  it('prefers the current language, English and untagged names over other languages', () => {
+    const city = { de: 'München', und: 'Munich (local)', en: 'Munich', it: 'Monaco di Baviera' }
+    expect(formatIPLocation({ city }, 'it-IT')).toBe('Monaco di Baviera')
+    expect(formatIPLocation({ city }, 'ja')).toBe('Munich')
+    expect(formatIPLocation({ city: { ...city, en: '' } }, 'ja')).toBe('Munich (local)')
+  })
+
   it.each([
     [999, '999'],
     [1_250, '1.3k'],

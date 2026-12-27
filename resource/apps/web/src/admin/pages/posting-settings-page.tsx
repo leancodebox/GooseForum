@@ -1,3 +1,4 @@
+import { AdminPage, AdminPageHeader } from '../components/admin-page'
 import { useAdminPageLoadError } from '../page-ready'
 import { OneboxSettings, validLimits } from "./onebox-settings";
 import { errorMessage } from "../error-message";
@@ -184,8 +185,8 @@ export function PostingSettingsPage({
     }
   }
   return (
-    <main className="flex flex-1 flex-col gap-5 px-4 py-3">
-      <header className="flex justify-end">
+    <AdminPage spacing="relaxed">
+      <AdminPageHeader title={text("posting")}>
         <Button
           size="sm"
           disabled={loading || saving || !validLimits(form.onebox?.limits)}
@@ -198,7 +199,7 @@ export function PostingSettingsPage({
           )}
           {text("save")}
         </Button>
-      </header>
+      </AdminPageHeader>
 
       <div className="grid items-start gap-10 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-8">
@@ -406,7 +407,7 @@ export function PostingSettingsPage({
         </Field>
       </FieldSet>
 
-    </main>
+    </AdminPage>
   );
 }
 function N({

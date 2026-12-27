@@ -26,6 +26,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/cluster"
 	"github.com/leancodebox/GooseForum/app/service/filestorage"
+	"github.com/leancodebox/GooseForum/app/service/iplocationservice"
 	"github.com/leancodebox/GooseForum/app/service/mailservice"
 	"github.com/leancodebox/GooseForum/app/service/oauthservice"
 	"github.com/leancodebox/GooseForum/app/service/sitebundle"
@@ -211,6 +212,7 @@ func (r *serveRuntime) start() {
 			return
 		}
 
+		iplocationservice.Start(ctx)
 		mailservice.StartEmailProcessor()
 		topicrankservice.StartWorker()
 		job.Run()

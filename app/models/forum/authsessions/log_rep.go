@@ -5,6 +5,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/leancodebox/GooseForum/app/bundles/iplocation"
 	"github.com/leancodebox/GooseForum/app/bundles/pageutil"
 	"gorm.io/gorm"
 )
@@ -18,24 +19,21 @@ type LogFilter struct {
 	Since    string `json:"since" form:"since"`
 	Until    string `json:"until" form:"until"`
 }
+
 type LogRow struct {
-	Id            uint64    `json:"id"`
-	UserId        uint64    `json:"userId"`
-	Action        string    `json:"action"`
-	AuthMethod    string    `json:"authMethod"`
-	OAuthProvider string    `json:"oauthProvider"`
-	Result        string    `json:"result"`
-	Reason        string    `json:"reason,omitempty"`
-	ClientIP      string    `json:"clientIp"`
-	UserAgent     string    `json:"userAgent"`
-	Continent     string    `json:"continent,omitempty"`
-	Country       string    `json:"country,omitempty"`
-	Province      string    `json:"province,omitempty"`
-	City          string    `json:"city,omitempty"`
-	District      string    `json:"district,omitempty"`
-	ISP           string    `json:"isp,omitempty"`
-	CreatedAt     time.Time `json:"createdAt"`
+	Id            uint64               `json:"id"`
+	UserId        uint64               `json:"userId"`
+	Action        string               `json:"action"`
+	AuthMethod    string               `json:"authMethod"`
+	OAuthProvider string               `json:"oauthProvider"`
+	Result        string               `json:"result"`
+	Reason        string               `json:"reason,omitempty"`
+	ClientIP      string               `json:"clientIp"`
+	UserAgent     string               `json:"userAgent"`
+	Location      *iplocation.Location `gorm:"column:ip_location;serializer:json" json:"location,omitempty"`
+	CreatedAt     time.Time            `json:"createdAt"`
 }
+
 type LogPage struct {
 	List       []LogRow `json:"list"`
 	NextCursor uint64   `json:"nextCursor"`

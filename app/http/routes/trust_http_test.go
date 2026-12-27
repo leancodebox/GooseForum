@@ -192,6 +192,12 @@ func TestTrustHTTPContract(t *testing.T) {
 		}
 		return out
 	}
+	t.Run("IP location is admin only", func(t *testing.T) {
+		for _, endpoint := range []struct{ method, path string }{{"GET", "/api/admin/ip-location"}, {"POST", "/api/admin/ip-location"}, {"POST", "/api/admin/ip-location/test"}} {
+			request(t, endpoint.method, endpoint.path, memberToken, nil, 403, "permission.denied")
+		}
+		request(t, "GET", "/api/admin/ip-location", adminToken, nil, 200, "")
+	})
 	t.Run("question-answers", func(t *testing.T) {
 		if err := db.AutoMigrate(&solutions.Solution{}, &solutions.Answer{}, &moderationLog.Entity{}); err != nil {
 			t.Fatal(err)

@@ -48,6 +48,7 @@ export const SiteInfoManagementPage = preparedPage('admin:/admin/settings/site-i
 export const SiteChromeManagementPage = preparedPage('admin:/admin/settings/site-chrome', loadSiteChromePage)
 export const StoragePage = preparedPage('admin:/admin/settings/storage', () => import('./pages/storage-page').then(m => ({default: m.StoragePage})))
 export const MailSettingsPage = preparedPage('admin:/admin/settings/mail', loadMailPage)
+export const IPLocationSettingsPage = preparedPage('admin:/admin/settings/ip-location', () => import('./pages/ip-location-settings'))
 export const SecuritySettingsPage = preparedPage('admin:/admin/settings/security', loadSecurityPage)
 export const PostingSettingsPage = preparedPage('admin:/admin/settings/posting', loadPostingPage)
 export const AgentSettingsPage = preparedPage('admin:/admin/settings/agent', loadAgentPage)

@@ -11,7 +11,8 @@ const AISettings = "aiSettings"
 
 const TopicSummarySettings = "topicSummarySettings"
 
-var ErrAIConflict = errors.New("AI settings changed")
+var ErrSettingsConflict = errors.New("settings changed")
+var ErrAIConflict = ErrSettingsConflict
 
 // Never include credentials in GORM's SQL trace. Compare against the snapshot
 // used to merge credentials, not a fresh row that may have rotated them.
@@ -27,7 +28,7 @@ func SaveVersionedSettings(pageType, previous, next string) error {
 		return result.Error
 	}
 	if result.RowsAffected != 1 {
-		return ErrAIConflict
+		return ErrSettingsConflict
 	}
 	return nil
 }

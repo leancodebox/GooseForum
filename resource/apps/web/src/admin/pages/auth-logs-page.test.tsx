@@ -61,19 +61,14 @@ it('shows the location returned by the auth log endpoint under the IP address', 
   const authLogs = vi.fn().mockResolvedValue({
     list: [{
       ...row(1),
-      continent: '亚洲',
-      country: '中国',
-      province: '广东省',
-      city: '中山市',
-      district: '西区街道',
-      isp: '移动',
+      location: { country: '中国', region: { und: '广东省' }, city: { und: '中山市' }, district: '西区街道', isp: '移动' },
     }],
     nextCursor: 0,
     hasMore: false,
   });
   const api = { audit: { authLogs } } as unknown as GooseAdminApi;
   render(<TooltipProvider><AuthLogsPage api={api} locale="en" /></TooltipProvider>);
-  expect(await screen.findByText('亚洲 / 中国 / 广东省 / 中山市 / 西区街道 / 移动')).toBeTruthy();
+  expect(await screen.findByText('中国 / 广东省 / 中山市 / 西区街道 / 移动')).toBeTruthy();
 });
 
 it('ignores an outdated cursor response, blocks paging after errors, and retries from the first page', async () => {

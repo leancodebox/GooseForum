@@ -1,6 +1,6 @@
 import { useAdminPageLoadError } from '../page-ready'
 import { errorMessage } from "../error-message";
-import { AdminPage } from '../components/admin-page'
+import { AdminPage, AdminPageHeader } from '../components/admin-page'
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   GooseAdminApi,
@@ -187,6 +187,7 @@ export function OIDCProviderSettingsPage({
   }
   return (
     <AdminPage spacing="relaxed">
+      <AdminPageHeader title={text("oidc")} />
       <section className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2 font-semibold">

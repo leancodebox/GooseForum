@@ -30,16 +30,15 @@ import { adminNavGroups } from './nav'
 import { AuthLogsPage, ClusterPage, ThemesPage, PluginsPage } from './page-registry'
 import { AgentSettingsPage } from './page-registry'
 import { TrustSettingsPage } from './page-registry'
-import { normalizeAdminPath, communityRulePaths, identitySettingPaths } from './navigation'
+import { normalizeAdminPath } from './navigation'
 import { prepareAdminTranslations, adminPageNamespaces, loadedAdminNamespaces } from './translation-loader'
 import { prepareAdminListData, type AdminListData } from './list-data'
 import { errorMessage } from './error-message'
 import { AdminPermission, hasAdminPermission } from './access'
 
-import { DashboardPage, CategoriesManagementPage, AccessGroupsManagementPage, RolesManagementPage, UsersManagementPage, RegistrationInvitationsPage, PostsManagementPage, LinksManagementPage, SponsorsManagementPage, BadgesManagementPage, FileResourcesManagementPage, OptRecordsManagementPage, TemplatesPage, RegistrationAgreementsPage, SiteInfoManagementPage, SiteChromeManagementPage, StoragePage, MailSettingsPage, SecuritySettingsPage, PostingSettingsPage, AnnouncementSettingsPage, HttpNotifySettingsPage, SensitiveWordsSettingsPage, OAuthSettingsPage, OIDCProviderSettingsPage, prepareAdminPage } from './page-registry'
+import { DashboardPage, CategoriesManagementPage, AccessGroupsManagementPage, RolesManagementPage, UsersManagementPage, RegistrationInvitationsPage, PostsManagementPage, LinksManagementPage, SponsorsManagementPage, BadgesManagementPage, FileResourcesManagementPage, OptRecordsManagementPage, TemplatesPage, RegistrationAgreementsPage, SiteInfoManagementPage, SiteChromeManagementPage, StoragePage, MailSettingsPage, SecuritySettingsPage, IPLocationSettingsPage, PostingSettingsPage, AnnouncementSettingsPage, HttpNotifySettingsPage, SensitiveWordsSettingsPage, OAuthSettingsPage, OIDCProviderSettingsPage, prepareAdminPage } from './page-registry'
 import { TopicSummaryPage, AIPage, SEOPage } from './page-registry'
 
-const SettingsSectionLayout = lazy(() => import('./components/settings-section-layout').then(module => ({ default: module.SettingsSectionLayout })))
 const Toaster = lazy(() => import('@gooseforum/ui/components/sonner').then(module => ({ default: module.Toaster })))
 
 function UnavailablePage({ children }: { children: React.ReactNode }) {
@@ -103,9 +102,7 @@ export function AdminApp({ page, api, initialListData, navigateArea }: { navigat
   const moderationSettingsText = useMemo(() => createModerationSettingsText(locale), [locale])
   const identityText = useMemo(() => createIdentityText(locale), [locale])
   const dashboardText = useMemo(() => createDashboardText(locale), [locale])
-  const isCommunityRules = communityRulePaths.some(path => path === pathname)
-  const isIdentitySettings = identitySettingPaths.some(path => path === pathname)
-  const titleKey = isCommunityRules ? 'communityRules' : isIdentitySettings ? 'oauthOidc' : adminNavGroups.flatMap((group) => group.items).find((item) => item.url === pathname)?.label || 'console'
+  const titleKey = adminNavGroups.flatMap((group) => group.items).find((item) => item.url === pathname)?.label || 'console'
   const rememberQueryUrl = useCallback((url: string) => { committedUrl.current = url }, [])
 
   useEffect(() => {
@@ -275,7 +272,7 @@ export function AdminApp({ page, api, initialListData, navigateArea }: { navigat
   }, [])
 
   function renderRoute({ search, pathname, id: routeKey, listData }: AdminRoute) {
-    const content = pathname === '/admin/categories'
+    return pathname === '/admin/categories'
       ? <CategoriesManagementPage groupText={accessGroupText} api={api} permissions={page.layout.viewer.adminPermissions} text={text} settingsText={settingsText} />
       : pathname === '/admin/access-groups'
         ? <AccessGroupsManagementPage api={api} text={accessGroupText} onNavigate={navigate} />
@@ -324,12 +321,14 @@ export function AdminApp({ page, api, initialListData, navigateArea }: { navigat
           ? <MailSettingsPage api={api} text={systemSettingsText} />
         : pathname === '/admin/settings/security'
           ? <SecuritySettingsPage api={api} text={systemSettingsText} />
+        : pathname === '/admin/settings/ip-location'
+          ? <IPLocationSettingsPage locale={locale} api={api} text={systemSettingsText} />
         : pathname === '/admin/settings/posting'
           ? <PostingSettingsPage api={api} text={contentSettingsText} />
         : pathname === '/admin/settings/agent'
           ? <AgentSettingsPage api={api} text={systemSettingsText} />
         : pathname === '/admin/settings/trust'
-          ? <TrustSettingsPage api={api} locale={locale} text={trustSettingsText} />
+          ? <TrustSettingsPage api={api} locale={locale} title={text('trust')} text={trustSettingsText} />
         : pathname === '/admin/settings/announcement'
           ? <AnnouncementSettingsPage api={api} text={contentSettingsText} />
         : pathname === '/admin/settings/http-notify'
@@ -344,17 +343,12 @@ export function AdminApp({ page, api, initialListData, navigateArea }: { navigat
                           ? <DashboardPage api={api} text={dashboardText} locale={locale} />
                           : <UnavailablePage><div className="flex flex-1 items-center justify-center p-6"><div className="max-w-md rounded-xl border bg-card p-6 text-center"><h2 className="text-lg font-semibold">{text(titleKey)}</h2><p className="mt-2 text-sm text-muted-foreground">{text('notAvailable')}</p></div></div></UnavailablePage>
 
-    const community = communityRulePaths.some(path => path === pathname)
-    const identity = identitySettingPaths.some(path => path === pathname)
-    return community || identity
-      ? <SettingsSectionLayout section={identity ? 'identity' : 'community'} pathname={pathname} permissions={page.layout.viewer.adminPermissions} text={text} navigate={navigate}>{content}</SettingsSectionLayout>
-      : content
   }
 
   const visibleError = navigationError || (initialStatus === 'failed' && !isNavigating ? text('loadFailed') : '')
 
   const navigation = <AppSidebar layout={page.layout}
-    pathname={isCommunityRules ? '/admin/settings/security' : isIdentitySettings ? '/admin/settings/oauth' : pathname}
+    pathname={pathname}
     text={text} onPrefetch={prefetch} onNavigate={path => {
       sidebar.setMobileOpen(false)
       void navigate(path)

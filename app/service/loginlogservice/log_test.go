@@ -2,12 +2,15 @@ package loginlogservice
 
 import (
 	"fmt"
+	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
+	"github.com/leancodebox/GooseForum/app/bundles/iplocation"
 	"github.com/leancodebox/GooseForum/app/models/forum/authsessions"
 )
 
@@ -112,8 +115,9 @@ func TestCursorPagesKeepOwnerIsolationAndHideInternalReasons(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	previous := connection.Stats().MaxOpenConnections
 	connection.SetMaxOpenConns(1)
-	t.Cleanup(func() { _ = connection.Close() })
+	t.Cleanup(func() { connection.SetMaxOpenConns(previous) })
 	if err := db.AutoMigrate(&authsessions.Log{}); err != nil {
 		t.Fatal(err)
 	}
@@ -140,7 +144,35 @@ func TestCursorPagesKeepOwnerIsolationAndHideInternalReasons(t *testing.T) {
 }
 
 func TestClipPreservesUTF8(t *testing.T) {
-	if got := Clip(strings.Repeat("文", 200), 512); len(got) > 512 || strings.ContainsRune(got, '\uFFFD') {
+	if got := clip(strings.Repeat("文", 200), 512); len(got) > 512 || strings.ContainsRune(got, '\uFFFD') {
 		t.Fatal("invalid truncated UTF8")
+	}
+}
+
+func TestSynchronousAuditAndLocationSnapshot(t *testing.T) {
+	db := dbconnect.Connect()
+	if err := db.AutoMigrate(&authsessions.Log{}); err != nil {
+		t.Fatal(err)
+	}
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest("POST", "/login", nil)
+	c.Request.RemoteAddr = "8.8.8.8:443"
+	Record(c, Event{UserID: 78919, Action: "login_success", Result: "success"})
+	var row authsessions.Log
+	if err := db.Where("user_id = ?", 78919).Last(&row).Error; err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Delete(&row) })
+	if row.ClientIP != "8.8.8.8" || row.Location != nil {
+		t.Fatal(row)
+	}
+	for _, code := range []string{"US", "CA"} {
+		if err := authsessions.SetLogLocation(t.Context(), row.Id, row.ClientIP, &iplocation.Location{CountryCode: code}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	page, err := List(Filter{}, 78919, false)
+	if err != nil || len(page.List) == 0 || page.List[0].Location == nil || page.List[0].Location.CountryCode != "US" {
+		t.Fatalf("snapshot %+v: %v", page, err)
 	}
 }

@@ -1,3 +1,4 @@
+import { AdminPage, AdminPageHeader } from '../components/admin-page'
 import { useAdminPageReady } from '../page-ready'
 import { trustLevelName } from '@gooseforum/i18n/admin'
 import type { AuthLocale } from '@gooseforum/runtime/i18n/auth'
@@ -18,7 +19,7 @@ import { toast } from '@gooseforum/ui/components/sonner'
 import type { TrustSettingsText } from '../trust-settings-i18n'
 import { errorMessage } from '../error-message'
 
-export function TrustSettingsPage({ api, locale, text }: { api: GooseAdminApi; locale: AuthLocale; text: TrustSettingsText }) {
+export function TrustSettingsPage({ api, locale, title, text }: { title: string; api: GooseAdminApi; locale: AuthLocale; text: TrustSettingsText }) {
   const [form, setForm] = useState<TrustConfig>()
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
@@ -49,11 +50,11 @@ export function TrustSettingsPage({ api, locale, text }: { api: GooseAdminApi; l
   function updateLimit(index: number, patch: Partial<TrustLimits>) {
     setForm(current => current && { ...current, levelLimits: current.levelLimits.map((value, i) => i === index ? { ...value, ...patch } : value) })
   }
-  return <main className="flex flex-1 flex-col gap-5 px-4 py-3">
+  return <AdminPage spacing="relaxed">
     <form onSubmit={event => void save(event)} className="w-full space-y-5">
-      <header className="flex justify-end"><Button type="submit" size="sm" disabled={!form || loading || saving}>{saving ? <Spinner /> : <Save />}{text('save')}</Button></header>
+      <AdminPageHeader title={title}><Button type="submit" size="sm" disabled={!form || loading || saving}>{saving ? <Spinner /> : <Save />}{text('save')}</Button></AdminPageHeader>
       {error ? <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-destructive">{error}<Button type="button" size="sm" variant="outline" disabled={saving} onClick={() => { setLoading(true); setError(''); setReload(value => value + 1) }}><RefreshCw />{text('reload')}</Button></div> : null}
-      {loading ? <Spinner /> : form ? <fieldset disabled={saving} className="min-w-0 max-w-6xl space-y-5">
+      {loading ? <Spinner /> : form ? <fieldset disabled={saving} className="min-w-0 space-y-5">
         <Tabs defaultValue="promotion">
           <TabsList><TabsTrigger value="promotion">{text('promotion')}</TabsTrigger><TabsTrigger value="limits">{text('limits')}</TabsTrigger><TabsTrigger value="cooldown">{text('cooldown')}</TabsTrigger></TabsList>
           <TabsContent value="promotion" className="space-y-5">
@@ -101,5 +102,5 @@ export function TrustSettingsPage({ api, locale, text }: { api: GooseAdminApi; l
         </Tabs>
       </fieldset> : null}
     </form>
-  </main>
+  </AdminPage>
 }

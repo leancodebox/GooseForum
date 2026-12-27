@@ -20,7 +20,7 @@ it("loads legacy settings and saves the external link policy alongside existing 
   const toggle = screen.getByRole("switch", { name: "开启离站提醒" });
   await waitFor(() => expect(toggle.hasAttribute("disabled")).toBe(false));
   await user.click(toggle);
-  const section = screen.getByText("帖子外链安全跳转").closest("fieldset")!;
+  const section = screen.getByRole("group", { name: "域名白名单" });
   await user.click(within(section).getByRole("button", { name: "添加" }));
   await user.type(screen.getByRole("textbox", { name: "域名白名单 1" }), "example.com");
   await user.click(within(section).getByRole("button", { name: "添加" }));

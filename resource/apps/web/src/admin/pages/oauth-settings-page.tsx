@@ -1,5 +1,5 @@
 import { useAdminPageReady } from '../page-ready'
-import { AdminPage } from '../components/admin-page'
+import { AdminPage, AdminPageHeader } from '../components/admin-page'
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { GooseAdminApi, OAuthProviderSettings } from "@gooseforum/client";
 import { Badge } from "@gooseforum/ui/components/badge";
@@ -201,6 +201,7 @@ export function OAuthSettingsPage({
   );
   return (
     <AdminPage spacing="relaxed">
+      <AdminPageHeader title={text("oauth")} />
       {loading ? (
         <div className="grid min-h-64 place-items-center">
           <Spinner />

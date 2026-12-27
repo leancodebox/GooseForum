@@ -573,6 +573,150 @@
       "fr": {"text":"Seules les inscriptions avec un code d’invitation valide seront acceptées.","sourceRevision":"0434c0e2728e7afff7dc0444da1b63e730fc421f007ba4f05a9d7037c2100c52","reviewed":true}
     }
   },
+  "ipConflict": {
+    "source": "配置已变化，请刷新后重试",
+    "context": "后台安全设置中的 IP 属地",
+    "translations": {
+      "en": {"text":"Settings changed. Refresh and retry.","sourceRevision":"65f83a86ece2385ed173e1b073fbe5df000525a8317b3105d1eaffc9463e2d19","reviewed":true},
+      "ja": {"text":"設定が変更されました。再読み込みしてください","sourceRevision":"65f83a86ece2385ed173e1b073fbe5df000525a8317b3105d1eaffc9463e2d19","reviewed":true},
+      "it": {"text":"Impostazioni modificate. Aggiorna la pagina.","sourceRevision":"65f83a86ece2385ed173e1b073fbe5df000525a8317b3105d1eaffc9463e2d19","reviewed":true},
+      "ru": {"text":"Настройки изменились. Обновите страницу.","sourceRevision":"65f83a86ece2385ed173e1b073fbe5df000525a8317b3105d1eaffc9463e2d19","reviewed":true},
+      "ko": {"text":"설정이 변경되었습니다. 새로고침하세요.","sourceRevision":"65f83a86ece2385ed173e1b073fbe5df000525a8317b3105d1eaffc9463e2d19","reviewed":true},
+      "fr": {"text":"Configuration modifiée. Actualisez la page.","sourceRevision":"65f83a86ece2385ed173e1b073fbe5df000525a8317b3105d1eaffc9463e2d19","reviewed":true}
+    }
+  },
+  "ipDownload": {
+    "source": "官方下载",
+    "context": "IP 属地数据库官方下载链接",
+    "translations": {
+      "en": {"text":"Official download","sourceRevision":"26390d0470194bd73cad300e05afe6976363da71a0f684d5512629f4eda6bf66","reviewed":true},
+      "ja": {"text":"公式ダウンロード","sourceRevision":"26390d0470194bd73cad300e05afe6976363da71a0f684d5512629f4eda6bf66","reviewed":true},
+      "it": {"text":"Download ufficiale","sourceRevision":"26390d0470194bd73cad300e05afe6976363da71a0f684d5512629f4eda6bf66","reviewed":true},
+      "ru": {"text":"Скачать с официального сайта","sourceRevision":"26390d0470194bd73cad300e05afe6976363da71a0f684d5512629f4eda6bf66","reviewed":true},
+      "ko": {"text":"공식 다운로드","sourceRevision":"26390d0470194bd73cad300e05afe6976363da71a0f684d5512629f4eda6bf66","reviewed":true},
+      "fr": {"text":"Téléchargement officiel","sourceRevision":"26390d0470194bd73cad300e05afe6976363da71a0f684d5512629f4eda6bf66","reviewed":true}
+    }
+  },
+  "ipError": {
+    "source": "本节点加载失败",
+    "context": "后台安全设置中的 IP 属地",
+    "translations": {
+      "en": {"text":"Load failed on this node","sourceRevision":"c5016621e5a06738a9d910b1043228204a7a70876e83cc9b7e02fedd484b16a2","reviewed":true},
+      "ja": {"text":"このノードで読み込み失敗","sourceRevision":"c5016621e5a06738a9d910b1043228204a7a70876e83cc9b7e02fedd484b16a2","reviewed":true},
+      "it": {"text":"Caricamento non riuscito sul nodo","sourceRevision":"c5016621e5a06738a9d910b1043228204a7a70876e83cc9b7e02fedd484b16a2","reviewed":true},
+      "ru": {"text":"Ошибка загрузки на этом узле","sourceRevision":"c5016621e5a06738a9d910b1043228204a7a70876e83cc9b7e02fedd484b16a2","reviewed":true},
+      "ko": {"text":"이 노드에서 로드 실패","sourceRevision":"c5016621e5a06738a9d910b1043228204a7a70876e83cc9b7e02fedd484b16a2","reviewed":true},
+      "fr": {"text":"Échec du chargement sur ce nœud","sourceRevision":"c5016621e5a06738a9d910b1043228204a7a70876e83cc9b7e02fedd484b16a2","reviewed":true}
+    }
+  },
+  "ipInvalid": {
+    "source": "请检查数据库格式和大小",
+    "context": "后台安全设置中的 IP 属地",
+    "translations": {
+      "en": {"text":"Check the database format and size","sourceRevision":"51240cc12dd4b21729db2a9e39f930aeadb952bc92b334a0a89cd14d4e06e932","reviewed":true},
+      "ja": {"text":"データベースの形式とサイズを確認してください","sourceRevision":"51240cc12dd4b21729db2a9e39f930aeadb952bc92b334a0a89cd14d4e06e932","reviewed":true},
+      "it": {"text":"Verifica formato e dimensioni del database","sourceRevision":"51240cc12dd4b21729db2a9e39f930aeadb952bc92b334a0a89cd14d4e06e932","reviewed":true},
+      "ru": {"text":"Проверьте формат и размер базы","sourceRevision":"51240cc12dd4b21729db2a9e39f930aeadb952bc92b334a0a89cd14d4e06e932","reviewed":true},
+      "ko": {"text":"데이터베이스 형식과 크기를 확인하세요","sourceRevision":"51240cc12dd4b21729db2a9e39f930aeadb952bc92b334a0a89cd14d4e06e932","reviewed":true},
+      "fr": {"text":"Vérifiez le format et la taille de la base","sourceRevision":"51240cc12dd4b21729db2a9e39f930aeadb952bc92b334a0a89cd14d4e06e932","reviewed":true}
+    }
+  },
+  "ipLoading": {
+    "source": "加载中",
+    "context": "后台安全设置中的 IP 属地",
+    "translations": {
+      "en": {"text":"Loading","sourceRevision":"996cdb15a2362aaf9940889e549378ffdcf0af615dbc5f97ca461a6dd26df16b","reviewed":true},
+      "ja": {"text":"読み込み中","sourceRevision":"996cdb15a2362aaf9940889e549378ffdcf0af615dbc5f97ca461a6dd26df16b","reviewed":true},
+      "it": {"text":"Caricamento","sourceRevision":"996cdb15a2362aaf9940889e549378ffdcf0af615dbc5f97ca461a6dd26df16b","reviewed":true},
+      "ru": {"text":"Загрузка","sourceRevision":"996cdb15a2362aaf9940889e549378ffdcf0af615dbc5f97ca461a6dd26df16b","reviewed":true},
+      "ko": {"text":"불러오는 중","sourceRevision":"996cdb15a2362aaf9940889e549378ffdcf0af615dbc5f97ca461a6dd26df16b","reviewed":true},
+      "fr": {"text":"Chargement","sourceRevision":"996cdb15a2362aaf9940889e549378ffdcf0af615dbc5f97ca461a6dd26df16b","reviewed":true}
+    }
+  },
+  "ipLocation": {
+    "source": "IP 属地",
+    "context": "后台安全设置中的 IP 属地",
+    "translations": {
+      "en": {"text":"IP location","sourceRevision":"91488cda75688cc6a0fafa3a9882d98a2f9f372a52b22bdc06352dca8f6b575c","reviewed":true},
+      "ja": {"text":"IP の所在地","sourceRevision":"91488cda75688cc6a0fafa3a9882d98a2f9f372a52b22bdc06352dca8f6b575c","reviewed":true},
+      "it": {"text":"Posizione IP","sourceRevision":"91488cda75688cc6a0fafa3a9882d98a2f9f372a52b22bdc06352dca8f6b575c","reviewed":true},
+      "ru": {"text":"Геолокация IP","sourceRevision":"91488cda75688cc6a0fafa3a9882d98a2f9f372a52b22bdc06352dca8f6b575c","reviewed":true},
+      "ko": {"text":"IP 위치","sourceRevision":"91488cda75688cc6a0fafa3a9882d98a2f9f372a52b22bdc06352dca8f6b575c","reviewed":true},
+      "fr": {"text":"Localisation IP","sourceRevision":"91488cda75688cc6a0fafa3a9882d98a2f9f372a52b22bdc06352dca8f6b575c","reviewed":true}
+    }
+  },
+  "ipOff": {
+    "source": "关闭",
+    "context": "后台安全设置中的 IP 属地",
+    "translations": {
+      "en": {"text":"Off","sourceRevision":"f9b2081ac847cf504157a837c62dcd04ef3af941705722819d2857e9e29b5963","reviewed":true},
+      "ja": {"text":"オフ","sourceRevision":"f9b2081ac847cf504157a837c62dcd04ef3af941705722819d2857e9e29b5963","reviewed":true},
+      "it": {"text":"Disattivato","sourceRevision":"f9b2081ac847cf504157a837c62dcd04ef3af941705722819d2857e9e29b5963","reviewed":true},
+      "ru": {"text":"Отключено","sourceRevision":"f9b2081ac847cf504157a837c62dcd04ef3af941705722819d2857e9e29b5963","reviewed":true},
+      "ko": {"text":"사용 안 함","sourceRevision":"f9b2081ac847cf504157a837c62dcd04ef3af941705722819d2857e9e29b5963","reviewed":true},
+      "fr": {"text":"Désactivé","sourceRevision":"f9b2081ac847cf504157a837c62dcd04ef3af941705722819d2857e9e29b5963","reviewed":true}
+    }
+  },
+  "ipOptional": {
+    "source": "可选",
+    "context": "后台安全设置中的 IP 属地",
+    "translations": {
+      "en": {"text":"Optional","sourceRevision":"5df4c79324122c51ee611888973e5391c8425ecb347ae404831f844ed579f314","reviewed":true},
+      "ja": {"text":"任意","sourceRevision":"5df4c79324122c51ee611888973e5391c8425ecb347ae404831f844ed579f314","reviewed":true},
+      "it": {"text":"Facoltativo","sourceRevision":"5df4c79324122c51ee611888973e5391c8425ecb347ae404831f844ed579f314","reviewed":true},
+      "ru": {"text":"Необязательно","sourceRevision":"5df4c79324122c51ee611888973e5391c8425ecb347ae404831f844ed579f314","reviewed":true},
+      "ko": {"text":"선택","sourceRevision":"5df4c79324122c51ee611888973e5391c8425ecb347ae404831f844ed579f314","reviewed":true},
+      "fr": {"text":"Facultatif","sourceRevision":"5df4c79324122c51ee611888973e5391c8425ecb347ae404831f844ed579f314","reviewed":true}
+    }
+  },
+  "ipProvider": {
+    "source": "数据源",
+    "context": "后台安全设置中的 IP 属地",
+    "translations": {
+      "en": {"text":"Data source","sourceRevision":"9d56ce79463bd34544741febe27e9d1041e1a2b96578720ab4217083269fb3fe","reviewed":true},
+      "ja": {"text":"データソース","sourceRevision":"9d56ce79463bd34544741febe27e9d1041e1a2b96578720ab4217083269fb3fe","reviewed":true},
+      "it": {"text":"Fonte dati","sourceRevision":"9d56ce79463bd34544741febe27e9d1041e1a2b96578720ab4217083269fb3fe","reviewed":true},
+      "ru": {"text":"Источник данных","sourceRevision":"9d56ce79463bd34544741febe27e9d1041e1a2b96578720ab4217083269fb3fe","reviewed":true},
+      "ko": {"text":"데이터 원본","sourceRevision":"9d56ce79463bd34544741febe27e9d1041e1a2b96578720ab4217083269fb3fe","reviewed":true},
+      "fr": {"text":"Source des données","sourceRevision":"9d56ce79463bd34544741febe27e9d1041e1a2b96578720ab4217083269fb3fe","reviewed":true}
+    }
+  },
+  "ipReady": {
+    "source": "已就绪",
+    "context": "后台安全设置中的 IP 属地",
+    "translations": {
+      "en": {"text":"Ready","sourceRevision":"1492c8160d0fe89ac98cf7ecbdf75b369150f42495098c45ee46601a51e44fa4","reviewed":true},
+      "ja": {"text":"利用可能","sourceRevision":"1492c8160d0fe89ac98cf7ecbdf75b369150f42495098c45ee46601a51e44fa4","reviewed":true},
+      "it": {"text":"Pronto","sourceRevision":"1492c8160d0fe89ac98cf7ecbdf75b369150f42495098c45ee46601a51e44fa4","reviewed":true},
+      "ru": {"text":"Готово","sourceRevision":"1492c8160d0fe89ac98cf7ecbdf75b369150f42495098c45ee46601a51e44fa4","reviewed":true},
+      "ko": {"text":"준비됨","sourceRevision":"1492c8160d0fe89ac98cf7ecbdf75b369150f42495098c45ee46601a51e44fa4","reviewed":true},
+      "fr": {"text":"Prêt","sourceRevision":"1492c8160d0fe89ac98cf7ecbdf75b369150f42495098c45ee46601a51e44fa4","reviewed":true}
+    }
+  },
+  "ipTest": {
+    "source": "查询测试",
+    "context": "后台安全设置中的 IP 属地",
+    "translations": {
+      "en": {"text":"Test lookup","sourceRevision":"3617f5367073ebd5079ac3be7571273bfb187206008f5c37e0ed80be26773e73","reviewed":true},
+      "ja": {"text":"検索テスト","sourceRevision":"3617f5367073ebd5079ac3be7571273bfb187206008f5c37e0ed80be26773e73","reviewed":true},
+      "it": {"text":"Verifica IP","sourceRevision":"3617f5367073ebd5079ac3be7571273bfb187206008f5c37e0ed80be26773e73","reviewed":true},
+      "ru": {"text":"Проверить IP","sourceRevision":"3617f5367073ebd5079ac3be7571273bfb187206008f5c37e0ed80be26773e73","reviewed":true},
+      "ko": {"text":"조회 테스트","sourceRevision":"3617f5367073ebd5079ac3be7571273bfb187206008f5c37e0ed80be26773e73","reviewed":true},
+      "fr": {"text":"Tester la recherche","sourceRevision":"3617f5367073ebd5079ac3be7571273bfb187206008f5c37e0ed80be26773e73","reviewed":true}
+    }
+  },
+  "ipUnknown": {
+    "source": "未查询到属地",
+    "context": "后台安全设置中的 IP 属地",
+    "translations": {
+      "en": {"text":"No location found","sourceRevision":"6224c7ecbfffcbd7eee27b5bb3101d41813da8afada80aa410c3bef9da834e17","reviewed":true},
+      "ja": {"text":"所在地が見つかりません","sourceRevision":"6224c7ecbfffcbd7eee27b5bb3101d41813da8afada80aa410c3bef9da834e17","reviewed":true},
+      "it": {"text":"Località non trovata","sourceRevision":"6224c7ecbfffcbd7eee27b5bb3101d41813da8afada80aa410c3bef9da834e17","reviewed":true},
+      "ru": {"text":"Местоположение не найдено","sourceRevision":"6224c7ecbfffcbd7eee27b5bb3101d41813da8afada80aa410c3bef9da834e17","reviewed":true},
+      "ko": {"text":"위치 정보 없음","sourceRevision":"6224c7ecbfffcbd7eee27b5bb3101d41813da8afada80aa410c3bef9da834e17","reviewed":true},
+      "fr": {"text":"Aucun résultat","sourceRevision":"6224c7ecbfffcbd7eee27b5bb3101d41813da8afada80aa410c3bef9da834e17","reviewed":true}
+    }
+  },
   "loadFailed": {
     "source": "设置加载失败",
     "translations": {

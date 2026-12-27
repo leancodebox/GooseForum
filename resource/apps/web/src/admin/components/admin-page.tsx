@@ -1,5 +1,14 @@
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@gooseforum/ui/lib/utils'
+
+export function AdminPageHeader({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <header className="flex min-h-8 flex-wrap items-center justify-between gap-2">
+      <h2 className="text-lg font-semibold">{title}</h2>
+      {children}
+    </header>
+  )
+}
 
 export function AdminPage({
   className,

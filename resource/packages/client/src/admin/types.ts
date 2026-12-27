@@ -191,6 +191,17 @@ export interface RegistrationCaptchaSettings {
   difficulty?: "low" | "medium" | "high"
   scoreThreshold?: number
 }
+export type IPProvider = '' | 'maxmind' | 'ip2region'
+export type IPDatabaseKey = 'city' | 'network' | 'v4' | 'v6'
+export interface IPStatus {
+  provider: IPProvider
+  revision: string
+  activeRevision: string
+  state: 'off' | 'loading' | 'ready' | 'error'
+  updatedAt: number
+  files: Partial<Record<IPDatabaseKey, { name: string; digest: string; size: number }>> | null
+}
+
 export interface SecuritySettings { registrationCaptcha?: RegistrationCaptchaSettings;enableSignup:boolean;inviteOnly?:boolean;enableEmailVerification:boolean;allowedDomains:string[];registrationIPLimit?:number;registrationEmailLimit?:number;registrationGlobalLimit?:number }
 export interface OneboxLimits {
   authorPerMinute: number
@@ -635,6 +646,9 @@ export interface GooseAdminApi {
     mail(): Promise<MailSettings>
     saveMail(settings: MailSettings): Promise<unknown>
     testMail(settings: MailSettings, testEmail: string): Promise<unknown>
+    ipLocation(): Promise<IPStatus>
+    saveIPLocation(form: FormData): Promise<IPStatus>
+    testIPLocation(ip: string): Promise<import('../api/types.js').IPLocation | null>
     security(): Promise<SecuritySettings>
     saveSecurity(settings: SecuritySettings): Promise<unknown>
     agent(): Promise<AgentSettings>

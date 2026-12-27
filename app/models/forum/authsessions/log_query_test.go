@@ -167,6 +167,17 @@ func TestLogCursorPaginationIgnoresTimestampOrderAndNewerInserts(t *testing.T) {
 	}
 }
 
+func TestAuditInsertLeavesLocationForAsyncUpdate(t *testing.T) {
+	tx := logQueryDB(t).Session(&gorm.Session{DryRun: true}).Create(&Log{UserId: 7, ClientIP: "8.8.8.8"})
+	if tx.Error != nil {
+		t.Fatal(tx.Error)
+	}
+	sql := tx.Statement.SQL.String()
+	if !strings.Contains(sql, "client_ip") || strings.Contains(sql, "ip_location") {
+		t.Fatalf("unexpected audit insert: %s", sql)
+	}
+}
+
 func TestLogCursorQueryUsesOneProjectedSelectWithoutCountOrOffset(t *testing.T) {
 	db := logQueryDB(t)
 	var queries []string
