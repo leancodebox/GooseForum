@@ -90,7 +90,7 @@ func build(c p.Connection, s Credentials) (Store, error) {
 		if c.Purpose == "attachment" && l.PublicURL != "" {
 			return nil, errors.New("private attachments require an empty public URL")
 		}
-		return NewS3Store(S3Config{Endpoint: l.Endpoint, Bucket: l.Bucket, Region: l.Region, Secure: l.Secure, PathStyle: l.PathStyle, PublicURL: l.PublicURL, AccessKey: s.AccessKey, SecretKey: s.SecretKey, SessionToken: s.SessionToken})
+		return NewS3Store(S3Config{Endpoint: l.Endpoint, Bucket: l.Bucket, Region: l.Region, Secure: l.Secure, PathStyle: l.PathStyle, PublicURL: l.PublicURL, AccessKey: s.AccessKey, SecretKey: s.SecretKey, SessionToken: s.SessionToken, ProxyUpload: l.ProxyUpload})
 	case "openlist":
 		if c.Purpose == "attachment" {
 			return newOpenList(l, s)

@@ -11,14 +11,15 @@ const Database = "database"
 const Legacy = "legacy-s3"
 
 type Location struct {
-	Endpoint  string `json:"endpoint,omitempty"`
-	Bucket    string `json:"bucket,omitempty"`
-	Region    string `json:"region,omitempty"`
-	Secure    bool   `json:"secure"`
-	PathStyle bool   `json:"pathStyle"`
-	PublicURL string `json:"publicUrl,omitempty"`
-	BaseURL   string `json:"baseUrl,omitempty"`
-	Dir       string `json:"dir,omitempty"`
+	Endpoint    string `json:"endpoint,omitempty"`
+	Bucket      string `json:"bucket,omitempty"`
+	Region      string `json:"region,omitempty"`
+	Secure      bool   `json:"secure"`
+	PathStyle   bool   `json:"pathStyle"`
+	PublicURL   string `json:"publicUrl,omitempty"`
+	BaseURL     string `json:"baseUrl,omitempty"`
+	Dir         string `json:"dir,omitempty"`
+	ProxyUpload bool   `json:"proxyUpload,omitempty"`
 }
 
 type Connection struct {

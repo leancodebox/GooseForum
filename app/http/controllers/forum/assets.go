@@ -61,17 +61,31 @@ func manifestEntry(entries map[string]manifestItem, origin, layout, prefix strin
 	}
 
 	var sb strings.Builder
+
+	// 1. CSS：preload 提前加载，onload 切回 stylesheet，避免阻塞渲染
 	for _, css := range collectManifestCSS(entries, origin, map[string]bool{}) {
-		fmt.Fprintf(&sb, `<link rel="stylesheet" href="%s" crossorigin>`, resourceAsset(prefix+css))
+		href := resourceAsset(prefix + css)
+		fmt.Fprintf(&sb, `<link rel="preload" href="%s" as="style" crossorigin onload="this.onload=null;this.rel='stylesheet'">`, href)
+		sb.WriteByte('\n')
+		fmt.Fprintf(&sb, `<noscript><link rel="stylesheet" href="%s" crossorigin></noscript>`, href)
 		sb.WriteByte('\n')
 	}
-	// The server already knows which lazy layout the bootstrap will import.
+
+	// 2. 懒加载 layout chunk 预加载
 	if chunk := entries[layout]; chunk.File != "" {
 		fmt.Fprintf(&sb, `<link rel="modulepreload" href="%s" crossorigin>`, resourceAsset(prefix+chunk.File))
 		sb.WriteByte('\n')
 	}
-	fmt.Fprintf(&sb, `<script type="module" src="%s" crossorigin></script>`, resourceAsset(prefix+item.File))
+
+	// 3. 入口脚本预加载：提前下载，不阻塞解析
+	entryHref := resourceAsset(prefix + item.File)
+	fmt.Fprintf(&sb, `<link rel="modulepreload" href="%s" crossorigin>`, entryHref)
 	sb.WriteByte('\n')
+
+	// 4. 入口脚本：module 默认 defer，加 fetchpriority 提示高优先级
+	fmt.Fprintf(&sb, `<script type="module" src="%s" crossorigin fetchpriority="high"></script>`, entryHref)
+	sb.WriteByte('\n')
+
 	return template.HTML(sb.String())
 }
 
