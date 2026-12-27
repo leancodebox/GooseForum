@@ -9,7 +9,6 @@ import (
 
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/models/forum/authsessions"
-	"github.com/leancodebox/GooseForum/app/service/eventhandlers"
 )
 
 func TestFailureBudgetBoundsAndExpiry(t *testing.T) {
@@ -141,7 +140,7 @@ func TestCursorPagesKeepOwnerIsolationAndHideInternalReasons(t *testing.T) {
 }
 
 func TestClipPreservesUTF8(t *testing.T) {
-	if got := eventhandlers.Clip(strings.Repeat("文", 200), 512); len(got) > 512 || strings.ContainsRune(got, '\uFFFD') {
+	if got := Clip(strings.Repeat("文", 200), 512); len(got) > 512 || strings.ContainsRune(got, '\uFFFD') {
 		t.Fatal("invalid truncated UTF8")
 	}
 }

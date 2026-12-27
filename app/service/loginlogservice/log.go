@@ -1,6 +1,7 @@
 package loginlogservice
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
@@ -8,13 +9,12 @@ import (
 	"strings"
 	"sync"
 	"time"
-	"context"
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/leancodebox/GooseForum/app/bundles/eventbus"
 	"github.com/leancodebox/GooseForum/app/bundles/pageutil"
 	"github.com/leancodebox/GooseForum/app/models/forum/authsessions"
-	"github.com/leancodebox/GooseForum/app/bundles/eventbus"
 )
 
 // UserID is zero until authentication has completed; attempted usernames are never stored.
@@ -34,6 +34,15 @@ type AuthAuditLogRequested struct {
 	ClientIP        string
 	UserAgent       string
 	CreatedAt       time.Time
+}
+
+func Clip(value string, max int) string {
+	value = strings.ToValidUTF8(value, "")
+	if len(value) <= max {
+		return value
+	}
+	value = value[:max]
+	return strings.ToValidUTF8(value, "")
 }
 
 type window struct {

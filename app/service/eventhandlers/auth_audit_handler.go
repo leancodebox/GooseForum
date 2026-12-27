@@ -3,21 +3,11 @@ package eventhandlers
 import (
 	"context"
 	"log/slog"
-	"strings"
 
-	"github.com/leancodebox/GooseForum/app/service/loginlogservice"
-	"github.com/leancodebox/GooseForum/app/service/iplocationservice"
 	"github.com/leancodebox/GooseForum/app/models/forum/authsessions"
+	"github.com/leancodebox/GooseForum/app/service/iplocationservice"
+	"github.com/leancodebox/GooseForum/app/service/loginlogservice"
 )
-
-func Clip(value string, max int) string {
-	value = strings.ToValidUTF8(value, "")
-	if len(value) <= max {
-		return value
-	}
-	value = value[:max]
-	return strings.ToValidUTF8(value, "")
-}
 
 func handleAuthAuditLog(ctx context.Context, events *loginlogservice.AuthAuditLogRequested) error {
 	continent, country, province, city, district, isp := "", "", "", "", "", ""
@@ -28,19 +18,19 @@ func handleAuthAuditLog(ctx context.Context, events *loginlogservice.AuthAuditLo
 	row := authsessions.Log{
 		UserId:          events.UserID,
 		UserAuthTokenId: events.UserAuthTokenID,
-		Action:          Clip(events.Action, 32),
-		AuthMethod:      Clip(events.AuthMethod, 32),
-		OAuthProvider:   Clip(events.OAuthProvider, 64),
-		Result:          Clip(events.Result, 16),
-		Reason:          Clip(events.Reason, 256),
-		ClientIP:        Clip(events.ClientIP, 45),
-		UserAgent:       Clip(events.UserAgent, 512),
-		Continent:       Clip(continent, 64),
-		Country:         Clip(country, 64),
-		Province:        Clip(province, 64),
-		City:            Clip(city, 64),
-		District:        Clip(district, 64),
-		ISP:             Clip(isp, 64),
+		Action:          loginlogservice.Clip(events.Action, 32),
+		AuthMethod:      loginlogservice.Clip(events.AuthMethod, 32),
+		OAuthProvider:   loginlogservice.Clip(events.OAuthProvider, 64),
+		Result:          loginlogservice.Clip(events.Result, 16),
+		Reason:          loginlogservice.Clip(events.Reason, 256),
+		ClientIP:        loginlogservice.Clip(events.ClientIP, 45),
+		UserAgent:       loginlogservice.Clip(events.UserAgent, 512),
+		Continent:       loginlogservice.Clip(continent, 64),
+		Country:         loginlogservice.Clip(country, 64),
+		Province:        loginlogservice.Clip(province, 64),
+		City:            loginlogservice.Clip(city, 64),
+		District:        loginlogservice.Clip(district, 64),
+		ISP:             loginlogservice.Clip(isp, 64),
 		CreatedAt:       events.CreatedAt,
 	}
 	if err := authsessions.CreateSecurityLog(&row); err != nil {
