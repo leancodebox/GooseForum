@@ -14,9 +14,6 @@ const (
 
 // AccountState is read directly for authorization, independently of display caches.
 type AccountState struct {
-	TrustLevel                trustlevel.Level
-	TrustLevelLocked          bool
-	CreatedAt                 time.Time
 	Id                        uint64
 	RoleId                    uint64
 	TokenVersion              uint64
@@ -25,6 +22,9 @@ type AccountState struct {
 	RestrictionStatus         string
 	RestrictionUntil          *time.Time
 	RestrictionReason         string
+	TrustLevel                trustlevel.Level
+	TrustLevelLocked          bool
+	CreatedAt                 time.Time
 }
 
 func effectiveRestriction(status string, until *time.Time, now time.Time) string {

@@ -5,7 +5,6 @@ import (
 )
 
 type ReviewRow struct {
-	CreatedAt         time.Time `json:"createdAt"`
 	Id                uint64    `json:"id"`
 	TopicId           uint64    `json:"topicId"`
 	TopicTitle        string    `json:"topicTitle"`
@@ -16,6 +15,7 @@ type ReviewRow struct {
 	ModerationReason  string    `json:"moderationReason"`
 	ModerationVersion uint64    `json:"moderationVersion"`
 	ProcessStatus     int8      `json:"processStatus"`
+	CreatedAt         time.Time `json:"createdAt"`
 	UpdatedAt         time.Time `json:"updatedAt"`
 }
 

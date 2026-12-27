@@ -72,21 +72,15 @@ type ExternalInformation struct {
 }
 
 type EntityComplete struct {
-	TrustLevel           trustlevel.Level `gorm:"type:smallint;not null;default:0;index" json:"trustLevel"`
-	TrustLevelLocked     bool             `gorm:"not null;default:false" json:"-"`
-	TrustVisitDays       uint32           `gorm:"not null;default:0" json:"-"`
-	TrustLastVisitDay    string           `gorm:"type:varchar(10);not null;default:''" json:"-"`
-	TrustTopicIds        []uint64         `gorm:"type:text;serializer:json" json:"-"`
-	TrustVersion         uint64           `gorm:"not null;default:0" json:"-"`
-	OAuthRegistrationKey *string          `gorm:"column:oauth_registration_key;type:varchar(64);uniqueIndex" json:"-"`
 	// base
 	Id                        uint64     `gorm:"primaryKey;column:id;autoIncrement;not null;" json:"id"` //
 	Username                  string     `gorm:"column:username;type:varchar(64);not null;" json:"username"`
 	UsernameLower             string     `gorm:"column:username_lower;uniqueIndex:ux_users_username_lower;type:varchar(64);not null" json:"-"`
 	Email                     string     `gorm:"column:email;type:varchar(128);not null;default:''" json:"email"`
 	EmailNormalized           string     `gorm:"column:email_normalized;uniqueIndex:ux_users_email_normalized;type:varchar(128);default:null" json:"-"`
-	Password                  string     `gorm:"column:password;type:varchar(128);not null;default:'';" json:"-"`   //
-	TokenVersion              uint64     `gorm:"column:token_version;not null;default:0;" json:"-"`                 // 登录令牌版本，改密后自增
+	Password                  string     `gorm:"column:password;type:varchar(128);not null;default:'';" json:"-"` //
+	TokenVersion              uint64     `gorm:"column:token_version;not null;default:0;" json:"-"`               // 登录令牌版本，改密后自增
+	OAuthRegistrationKey      *string    `gorm:"column:oauth_registration_key;type:varchar(64);uniqueIndex" json:"-"`
 	Locale                    string     `gorm:"column:locale;type:varchar(16);not null;default:'';" json:"locale"` // 用户语言偏好
 	RestrictionStatus         string     `gorm:"column:restriction_status;type:varchar(16);not null;default:normal" json:"restrictionStatus"`
 	RestrictionUntil          *time.Time `gorm:"column:restriction_until" json:"restrictionUntil"`
@@ -94,6 +88,13 @@ type EntityComplete struct {
 	IsActivated               int8       `gorm:"column:is_activated;not null;default:0;" json:"isActivated"` // 是否验证通过: 0未激活 1 已激活
 	RequiresEmailVerification bool       `gorm:"column:requires_email_verification;not null;default:false;" json:"-"`
 	ActivatedAt               *time.Time `gorm:"column:activated_at;" json:"activatedAt"` // 激活时间
+
+	TrustLevel        trustlevel.Level `gorm:"type:smallint;not null;default:0;index" json:"trustLevel"`
+	TrustLevelLocked  bool             `gorm:"not null;default:false" json:"-"`
+	TrustVisitDays    uint32           `gorm:"not null;default:0" json:"-"`
+	TrustLastVisitDay string           `gorm:"type:varchar(10);not null;default:''" json:"-"`
+	TrustTopicIds     []uint64         `gorm:"type:text;serializer:json" json:"-"`
+	TrustVersion      uint64           `gorm:"not null;default:0" json:"-"`
 
 	// info
 	Nickname            string              `gorm:"column:nickname;type:varchar(64);not null;default:'';" json:"nickname"`                                  //
