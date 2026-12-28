@@ -15,17 +15,16 @@ const overview: StorageOverview = {
   connections: [
     {
       id: "s3-1",
-      name: "Qiniu S3",
+      name: "Image storage",
       purpose: "image",
       driver: "s3",
       location: {
-        endpoint: "s3.ap-southeast-1.qiniucs.com",
-        bucket: "emclub-pic",
+        endpoint: "s3.example.com",
+        bucket: "test-images",
         region: "ap-southeast-1",
         secure: true,
         pathStyle: false,
       },
-      proxyUpload: false,
       configured: {
         accessKey: true,
         secretKey: true,
@@ -50,7 +49,7 @@ it("sends proxyUpload when saving an S3 connection", async () => {
 
   render(<StoragePage api={api} text={(key) => key} />);
   fireEvent.click(await screen.findByRole("button", { name: "edit" }));
-  const proxyUpload = await screen.findByRole("switch", { name: "ProxyUpload" });
+  const proxyUpload = await screen.findByRole("switch", { name: "proxyUpload" });
   fireEvent.click(proxyUpload);
   fireEvent.click(screen.getByRole("button", { name: "save" }));
 
@@ -58,7 +57,7 @@ it("sends proxyUpload when saving an S3 connection", async () => {
     expect(save).toHaveBeenCalledWith(
       "s3-1",
       expect.objectContaining({
-        name: "Qiniu S3",
+        name: "Image storage",
         region: "ap-southeast-1",
         proxyUpload: true,
         clearSessionToken: false,
@@ -87,6 +86,6 @@ it("reflects proxyUpload from the storage overview", async () => {
 
   render(<StoragePage api={api} text={(key) => key} />);
   fireEvent.click(await screen.findByRole("button", { name: "edit" }));
-  const proxyUpload = await screen.findByRole("switch", { name: "ProxyUpload" });
+  const proxyUpload = await screen.findByRole("switch", { name: "proxyUpload" });
   expect(proxyUpload.getAttribute("aria-checked")).toBe("true");
 });

@@ -85,6 +85,9 @@ func decrypt(c p.Connection) (s Credentials, err error) {
 
 func build(c p.Connection, s Credentials) (Store, error) {
 	l := c.Location
+	if l.ProxyUpload && (c.Driver != S3Driver || c.Purpose != "image") {
+		return nil, errors.New("proxy upload requires an S3 image connection")
+	}
 	switch c.Driver {
 	case S3Driver:
 		if c.Purpose == "attachment" && l.PublicURL != "" {

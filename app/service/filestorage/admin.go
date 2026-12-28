@@ -51,9 +51,9 @@ type ConnectionInput struct {
 	Purpose           string      `json:"purpose"`
 	Location          *p.Location `json:"location"`
 	Region            *string     `json:"region"`
+	ProxyUpload       *bool       `json:"proxyUpload"`
 	Credentials       Credentials `json:"credentials"`
 	ClearSessionToken bool        `json:"clearSessionToken"`
-	ProxyUpload       *bool       `json:"proxyUpload"`
 }
 
 func changeStorage(ctx context.Context, rev uint64, change func(p.Repository) error) error {
@@ -97,9 +97,9 @@ func SaveConnection(ctx context.Context, id string, in ConnectionInput) (string,
 		if in.Region != nil {
 			c.Location.Region = *in.Region
 		}
-        if in.ProxyUpload != nil {
-            c.Location.ProxyUpload = *in.ProxyUpload
-        }	
+		if in.ProxyUpload != nil {
+			c.Location.ProxyUpload = *in.ProxyUpload
+		}
 		s := in.Credentials
 		if s.AccessKey == "" {
 			s.AccessKey = old.AccessKey

@@ -452,7 +452,6 @@ export interface StorageConnection {
   purpose: StoragePurpose
   driver: StorageDriver
   location: StorageLocation
-  proxyUpload?: boolean
   configured: Record<StorageSecret, boolean>
   archived: boolean
 }

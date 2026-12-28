@@ -2687,6 +2687,30 @@
       "fr": {"text":"Pour les pièces jointes, utilisez un compartiment ou un dossier distinct sans accès anonyme.","sourceRevision":"dc408b231271392b703caa050df77cd64cdf977712095ba656f7d79606f86bb4","reviewed":true}
     }
   },
+  "proxyUpload": {
+    "source": "强制代理上传",
+    "context": "S3 图片存储连接开关",
+    "translations": {
+      "en": {"text":"Force proxy uploads","sourceRevision":"0a4dfe054fb7bd0a0c33ea89d45d751560aba2890e5b555590aa0176b74deefe","reviewed":true},
+      "ja": {"text":"プロキシ経由でのアップロードを強制","sourceRevision":"0a4dfe054fb7bd0a0c33ea89d45d751560aba2890e5b555590aa0176b74deefe","reviewed":true},
+      "it": {"text":"Forza caricamento tramite proxy","sourceRevision":"0a4dfe054fb7bd0a0c33ea89d45d751560aba2890e5b555590aa0176b74deefe","reviewed":true},
+      "ru": {"text":"Загружать через прокси","sourceRevision":"0a4dfe054fb7bd0a0c33ea89d45d751560aba2890e5b555590aa0176b74deefe","reviewed":true},
+      "ko": {"text":"프록시 업로드 강제","sourceRevision":"0a4dfe054fb7bd0a0c33ea89d45d751560aba2890e5b555590aa0176b74deefe","reviewed":true},
+      "fr": {"text":"Forcer l’envoi par proxy","sourceRevision":"0a4dfe054fb7bd0a0c33ea89d45d751560aba2890e5b555590aa0176b74deefe","reviewed":true}
+    }
+  },
+  "proxyUploadHint": {
+    "source": "图片经论坛服务器上传到 S3，无需配置浏览器跨域访问，但会增加服务器带宽用量。",
+    "context": "说明 S3 图片代理上传的用途和成本",
+    "translations": {
+      "en": {"text":"Images go through the forum server to S3. This avoids browser CORS setup but increases server bandwidth usage.","sourceRevision":"587b39fea0848ab9297695f1b4a494bfcaf5ebdb4435a486978024b90c352ca2","reviewed":true},
+      "ja": {"text":"画像はフォーラムサーバー経由で S3 に送信されます。ブラウザー用の CORS 設定は不要ですが、サーバーの通信量が増えます。","sourceRevision":"587b39fea0848ab9297695f1b4a494bfcaf5ebdb4435a486978024b90c352ca2","reviewed":true},
+      "it": {"text":"Le immagini passano dal server del forum prima di arrivare a S3. Non serve configurare CORS per il browser, ma aumenta il consumo di banda del server.","sourceRevision":"587b39fea0848ab9297695f1b4a494bfcaf5ebdb4435a486978024b90c352ca2","reviewed":true},
+      "ru": {"text":"Изображения загружаются в S3 через сервер форума. Настраивать CORS для браузера не нужно, но расход трафика сервера увеличится.","sourceRevision":"587b39fea0848ab9297695f1b4a494bfcaf5ebdb4435a486978024b90c352ca2","reviewed":true},
+      "ko": {"text":"이미지를 포럼 서버를 거쳐 S3에 업로드합니다. 브라우저용 CORS 설정이 필요 없지만 서버 대역폭 사용량이 늘어납니다.","sourceRevision":"587b39fea0848ab9297695f1b4a494bfcaf5ebdb4435a486978024b90c352ca2","reviewed":true},
+      "fr": {"text":"Les images transitent par le serveur du forum avant d’arriver sur S3. Cela évite de configurer CORS pour le navigateur, mais augmente la consommation de bande passante du serveur.","sourceRevision":"587b39fea0848ab9297695f1b4a494bfcaf5ebdb4435a486978024b90c352ca2","reviewed":true}
+    }
+  },
   "questionCategory": {
     "source": "问答",
     "translations": {

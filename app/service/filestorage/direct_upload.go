@@ -41,12 +41,9 @@ type CompleteDirectUploadRequest struct {
 
 // DirectUploadStore is an optional capability implemented by remote stores.
 type DirectUploadStore interface {
+	SupportsDirectUpload() bool
 	PresignUpload(context.Context, DirectUploadRequest) (*DirectUpload, error)
 	VerifyUpload(context.Context, DirectUploadRequest) error
-}
-
-type DirectUploadCapable interface {
-    SupportsDirectUpload() bool
 }
 
 func (service *Service) BeginDirectUpload(ctx context.Context, request DirectUploadRequest) (*DirectUploadSession, error) {
@@ -54,11 +51,8 @@ func (service *Service) BeginDirectUpload(ctx context.Context, request DirectUpl
 	if err != nil {
 		return nil, err
 	}
-    if capable, ok := service.writeStore.(DirectUploadCapable); ok && !capable.SupportsDirectUpload() {
-        return nil, ErrDirectUploadUnsupported
-    }
 	store, ok := service.writeStore.(DirectUploadStore)
-	if !ok {
+	if !ok || !store.SupportsDirectUpload() {
 		return nil, ErrDirectUploadUnsupported
 	}
 	if request.UserId == 0 {
@@ -86,15 +80,12 @@ func (service *Service) BeginDirectUpload(ctx context.Context, request DirectUpl
 }
 
 func (service *Service) SupportsDirectUpload() bool {
-    service, err := service.forWrite(context.Background())
-    if err != nil {
-        return false
-    }
-    if capable, ok := service.writeStore.(DirectUploadCapable); ok {
-        return capable.SupportsDirectUpload()
-    }
-    _, ok := service.writeStore.(DirectUploadStore)
-    return ok
+	service, err := service.forWrite(context.Background())
+	if err != nil {
+		return false
+	}
+	store, ok := service.writeStore.(DirectUploadStore)
+	return ok && store.SupportsDirectUpload()
 }
 
 func (service *Service) CompleteDirectUpload(ctx context.Context, request CompleteDirectUploadRequest) (*Metadata, error) {

@@ -32,6 +32,46 @@ func setupProfiles(t *testing.T) {
 	}
 	setStoragePreference(t, "app.secretKey", base64.RawURLEncoding.EncodeToString(make([]byte, 32)))
 }
+
+func TestS3ImageProxyUpload(t *testing.T) {
+	setupProfiles(t)
+	for k, v := range map[string]any{"driver": "s3", "s3.endpoint": "https://s3.example.com", "s3.bucket": "test-images", "s3.region": "us-east-1", "s3.accessKey": "test-access", "s3.secretKey": "test-secret"} {
+		setStoragePreference(t, "storage."+k, v)
+	}
+	ctx := context.Background()
+	if err := Initialize(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if !SupportsDirectUpload() {
+		t.Fatal("expected direct uploads by default")
+	}
+	req := DirectUploadRequest{Name: "proxy.png", ContentType: "image/png", Size: 3, UserId: 1}
+	for _, proxy := range []bool{true, false} {
+		o, err := StorageOverview(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := SaveConnection(ctx, p.Legacy, ConnectionInput{Revision: o.Revision, ProxyUpload: &proxy}); err != nil {
+			t.Fatal(err)
+		}
+		saved, err := StorageOverview(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(saved.Connections) != 1 || saved.Connections[0].Location.ProxyUpload != proxy || SupportsDirectUpload() == proxy {
+			t.Fatalf("proxyUpload=%v not reflected in settings and writer", proxy)
+		}
+		session, err := BeginDirectUpload(ctx, req)
+		if proxy {
+			if session != nil || !errors.Is(err, ErrDirectUploadUnsupported) {
+				t.Fatalf("proxy mode returned %v, %v", session, err)
+			}
+		} else if err != nil || session == nil || session.Upload.URL == "" {
+			t.Fatalf("direct upload not restored: %v", err)
+		}
+	}
+}
+
 func TestImportedS3RemainsReadableAfterSwitch(t *testing.T) {
 	setupProfiles(t)
 	// Serve only the old bucket. Requests sent to the new bucket must fail.

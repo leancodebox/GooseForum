@@ -463,7 +463,7 @@ function ConnectionForm({
       ...(!existing && { driver, purpose }),
       ...(mutable && { location }),
       ...(s3 && { region: val('region') }),
-      ...(s3 && { proxyUpload: data.has('proxyUpload') }),
+      ...(s3 && purpose === 'image' && { proxyUpload: data.has('proxyUpload') }),
       credentials: Object.fromEntries(keys.map((k) => [k, val(k)])),
       clearSessionToken: data.has('clearSessionToken'),
     })
@@ -535,7 +535,7 @@ function ConnectionForm({
         )}
       </div>
       {s3 && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3">
           {(['secure', 'pathStyle'] as const).map((k) => (
             <Field orientation="horizontal" key={k}>
               <Switch
@@ -547,16 +547,20 @@ function ConnectionForm({
               <FieldLabel htmlFor={k}>{k === 'secure' ? 'HTTPS' : 'Path-style'}</FieldLabel>
             </Field>
           ))}
-          <Field orientation="horizontal">
-            <Switch
-              id="proxyUpload"
-              name="proxyUpload"
-              defaultChecked={
-                existing?.location.proxyUpload ?? existing?.proxyUpload ?? false
-              }
-            />
-            <FieldLabel htmlFor="proxyUpload">ProxyUpload</FieldLabel>
-          </Field>
+          {purpose === 'image' && (
+            <Field className="col-span-2">
+              <div className="flex items-center gap-2">
+                <Switch
+                  id="proxyUpload"
+                  name="proxyUpload"
+                  aria-describedby="proxyUploadHint"
+                  defaultChecked={existing?.location.proxyUpload ?? false}
+                />
+                <FieldLabel htmlFor="proxyUpload">{text('proxyUpload')}</FieldLabel>
+              </div>
+              <FieldDescription id="proxyUploadHint">{text('proxyUploadHint')}</FieldDescription>
+            </Field>
+          )}
         </div>
       )}
       <FieldSet className="min-w-0 gap-2">
