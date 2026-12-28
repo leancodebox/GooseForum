@@ -89,5 +89,26 @@ func RegisterStorage(g *gin.RouterGroup) {
 	}
 	g.POST("connections/:id/archive", setArchived(true))
 	g.POST("connections/:id/restore", setArchived(false))
-	g.POST("connections/:id/test", func(c *gin.Context) { storageReply(c, true, f.TestConnection(c.Request.Context(), c.Param("id"))) })
+	g.POST("connections/:id/test", func(c *gin.Context) {
+		var adminID uint64
+		if c.Query("browser") == "true" {
+			adminID = c.GetUint64("userId")
+		}
+		session, err := f.TestStorageUpload(c.Request.Context(), c.Param("id"), adminID)
+		if session == nil {
+			storageReply(c, true, err)
+			return
+		}
+		storageReply(c, gin.H{"name": session.Metadata.Name, "upload": session.Upload}, nil)
+	})
+	g.POST("connections/:id/test/finish", func(c *gin.Context) {
+		var input struct {
+			Name     string `json:"name"`
+			Uploaded bool   `json:"uploaded"`
+		}
+		if !storageBody(c, &input) {
+			return
+		}
+		storageReply(c, true, f.FinishStorageProbe(c.Request.Context(), c.Param("id"), input.Name, c.GetUint64("userId"), input.Uploaded))
+	})
 }

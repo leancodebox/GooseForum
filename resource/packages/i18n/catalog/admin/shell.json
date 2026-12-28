@@ -1588,6 +1588,54 @@
       "fr": {"text":"Description","sourceRevision":"a8dd206ed65fd978fa4192ee8a0cc450af19e2fc6af6270b5be614fb8981d15a","reviewed":true}
     }
   },
+  "directProbeFailed": {
+    "source": "浏览器直传测试失败，请检查 S3 地址、网络和存储桶的 CORS 设置。",
+    "context": "后台 S3 图片连接的上传方式与连接测试",
+    "translations": {
+      "en": {"text":"Direct browser upload failed. Check the S3 endpoint, network and bucket CORS settings.","sourceRevision":"eb94cd1930a5e0717e00c081dab48d31bf7ce3745c84f3089f0ee4de556d405f","reviewed":true},
+      "ja": {"text":"ブラウザーからの直接送信テストに失敗しました。S3 エンドポイント、ネットワーク、バケットの CORS 設定を確認してください。","sourceRevision":"eb94cd1930a5e0717e00c081dab48d31bf7ce3745c84f3089f0ee4de556d405f","reviewed":true},
+      "it": {"text":"Test di caricamento diretto non riuscito. Verifica endpoint S3, rete e impostazioni CORS del bucket.","sourceRevision":"eb94cd1930a5e0717e00c081dab48d31bf7ce3745c84f3089f0ee4de556d405f","reviewed":true},
+      "ru": {"text":"Прямая загрузка из браузера не удалась. Проверьте адрес S3, сеть и настройки CORS бакета.","sourceRevision":"eb94cd1930a5e0717e00c081dab48d31bf7ce3745c84f3089f0ee4de556d405f","reviewed":true},
+      "ko": {"text":"브라우저 직접 업로드 테스트에 실패했습니다. S3 엔드포인트, 네트워크 및 버킷 CORS 설정을 확인하세요.","sourceRevision":"eb94cd1930a5e0717e00c081dab48d31bf7ce3745c84f3089f0ee4de556d405f","reviewed":true},
+      "fr": {"text":"Échec du test d’envoi direct. Vérifiez le point de terminaison S3, le réseau et les paramètres CORS du compartiment.","sourceRevision":"eb94cd1930a5e0717e00c081dab48d31bf7ce3745c84f3089f0ee4de556d405f","reviewed":true}
+    }
+  },
+  "directProbePassed": {
+    "source": "服务器读写、删除和浏览器直传测试均已通过。",
+    "context": "后台 S3 图片连接的上传方式与连接测试",
+    "translations": {
+      "en": {"text":"Server read, write, delete and direct browser upload tests passed.","sourceRevision":"4cd47beb2912522bb4bed322a9347692b67272af9d69f7715e12d79367540df0","reviewed":true},
+      "ja": {"text":"サーバーの読み書き、削除とブラウザーからの直接送信を確認しました。","sourceRevision":"4cd47beb2912522bb4bed322a9347692b67272af9d69f7715e12d79367540df0","reviewed":true},
+      "it": {"text":"Test di lettura, scrittura, eliminazione e caricamento diretto dal browser superati.","sourceRevision":"4cd47beb2912522bb4bed322a9347692b67272af9d69f7715e12d79367540df0","reviewed":true},
+      "ru": {"text":"Чтение, запись, удаление на сервере и прямая загрузка из браузера проверены.","sourceRevision":"4cd47beb2912522bb4bed322a9347692b67272af9d69f7715e12d79367540df0","reviewed":true},
+      "ko": {"text":"서버 읽기, 쓰기, 삭제 및 브라우저 직접 업로드 테스트를 통과했습니다.","sourceRevision":"4cd47beb2912522bb4bed322a9347692b67272af9d69f7715e12d79367540df0","reviewed":true},
+      "fr": {"text":"Tests de lecture, d’écriture, de suppression et d’envoi direct depuis le navigateur réussis.","sourceRevision":"4cd47beb2912522bb4bed322a9347692b67272af9d69f7715e12d79367540df0","reviewed":true}
+    }
+  },
+  "directUpload": {
+    "source": "浏览器直传",
+    "context": "后台 S3 图片连接的上传方式与连接测试",
+    "translations": {
+      "en": {"text":"Direct browser upload","sourceRevision":"cde315b50a83499b5e409ebd2502f47f1714fbb7676eea344771898546c0e4e8","reviewed":true},
+      "ja": {"text":"ブラウザーから直接送信","sourceRevision":"cde315b50a83499b5e409ebd2502f47f1714fbb7676eea344771898546c0e4e8","reviewed":true},
+      "it": {"text":"Direttamente dal browser","sourceRevision":"cde315b50a83499b5e409ebd2502f47f1714fbb7676eea344771898546c0e4e8","reviewed":true},
+      "ru": {"text":"Напрямую из браузера","sourceRevision":"cde315b50a83499b5e409ebd2502f47f1714fbb7676eea344771898546c0e4e8","reviewed":true},
+      "ko": {"text":"브라우저에서 직접 업로드","sourceRevision":"cde315b50a83499b5e409ebd2502f47f1714fbb7676eea344771898546c0e4e8","reviewed":true},
+      "fr": {"text":"Directement depuis le navigateur","sourceRevision":"cde315b50a83499b5e409ebd2502f47f1714fbb7676eea344771898546c0e4e8","reviewed":true}
+    }
+  },
+  "directUploadHint": {
+    "source": "浏览器直接上传到 S3。请配置存储桶的 CORS，保存后点击「测试连接」验证直传。",
+    "context": "后台 S3 图片连接的上传方式与连接测试",
+    "translations": {
+      "en": {"text":"The browser uploads directly to S3. Configure bucket CORS, save, then test the connection to verify direct uploads.","sourceRevision":"824f6391d91f59e8ad6b72028ca1877863357a4b75840f6fbc4f37c2f7764556","reviewed":true},
+      "ja": {"text":"ブラウザーから S3 に直接送信します。バケットの CORS を設定し、保存後に接続テストで動作を確認してください。","sourceRevision":"824f6391d91f59e8ad6b72028ca1877863357a4b75840f6fbc4f37c2f7764556","reviewed":true},
+      "it": {"text":"Il browser carica i file direttamente su S3. Configura CORS sul bucket, salva e prova la connessione.","sourceRevision":"824f6391d91f59e8ad6b72028ca1877863357a4b75840f6fbc4f37c2f7764556","reviewed":true},
+      "ru": {"text":"Браузер загружает файлы прямо в S3. Настройте CORS для бакета, сохраните настройки и проверьте подключение.","sourceRevision":"824f6391d91f59e8ad6b72028ca1877863357a4b75840f6fbc4f37c2f7764556","reviewed":true},
+      "ko": {"text":"브라우저에서 S3로 직접 업로드합니다. 버킷 CORS를 설정하고 저장한 후 연결을 테스트하세요.","sourceRevision":"824f6391d91f59e8ad6b72028ca1877863357a4b75840f6fbc4f37c2f7764556","reviewed":true},
+      "fr": {"text":"Le navigateur envoie les fichiers directement à S3. Configurez CORS sur le compartiment, enregistrez puis testez la connexion.","sourceRevision":"824f6391d91f59e8ad6b72028ca1877863357a4b75840f6fbc4f37c2f7764556","reviewed":true}
+    }
+  },
   "disabled": {
     "source": "停用",
     "translations": {
@@ -2688,15 +2736,15 @@
     }
   },
   "proxyUpload": {
-    "source": "强制代理上传",
-    "context": "S3 图片存储连接开关",
+    "source": "经服务器上传（推荐）",
+    "context": "后台 S3 图片连接的上传方式与连接测试",
     "translations": {
-      "en": {"text":"Force proxy uploads","sourceRevision":"0a4dfe054fb7bd0a0c33ea89d45d751560aba2890e5b555590aa0176b74deefe","reviewed":true},
-      "ja": {"text":"プロキシ経由でのアップロードを強制","sourceRevision":"0a4dfe054fb7bd0a0c33ea89d45d751560aba2890e5b555590aa0176b74deefe","reviewed":true},
-      "it": {"text":"Forza caricamento tramite proxy","sourceRevision":"0a4dfe054fb7bd0a0c33ea89d45d751560aba2890e5b555590aa0176b74deefe","reviewed":true},
-      "ru": {"text":"Загружать через прокси","sourceRevision":"0a4dfe054fb7bd0a0c33ea89d45d751560aba2890e5b555590aa0176b74deefe","reviewed":true},
-      "ko": {"text":"프록시 업로드 강제","sourceRevision":"0a4dfe054fb7bd0a0c33ea89d45d751560aba2890e5b555590aa0176b74deefe","reviewed":true},
-      "fr": {"text":"Forcer l’envoi par proxy","sourceRevision":"0a4dfe054fb7bd0a0c33ea89d45d751560aba2890e5b555590aa0176b74deefe","reviewed":true}
+      "en": {"text":"Via server (recommended)","sourceRevision":"b73a388993a9f3bc772da4bf94701bf2a47ccb11688bbcf2c35d453e10a720f3","reviewed":true},
+      "ja": {"text":"サーバー経由（推奨）","sourceRevision":"b73a388993a9f3bc772da4bf94701bf2a47ccb11688bbcf2c35d453e10a720f3","reviewed":true},
+      "it": {"text":"Tramite server (consigliato)","sourceRevision":"b73a388993a9f3bc772da4bf94701bf2a47ccb11688bbcf2c35d453e10a720f3","reviewed":true},
+      "ru": {"text":"Через сервер (рекомендуется)","sourceRevision":"b73a388993a9f3bc772da4bf94701bf2a47ccb11688bbcf2c35d453e10a720f3","reviewed":true},
+      "ko": {"text":"서버 경유 (권장)","sourceRevision":"b73a388993a9f3bc772da4bf94701bf2a47ccb11688bbcf2c35d453e10a720f3","reviewed":true},
+      "fr": {"text":"Via le serveur (recommandé)","sourceRevision":"b73a388993a9f3bc772da4bf94701bf2a47ccb11688bbcf2c35d453e10a720f3","reviewed":true}
     }
   },
   "proxyUploadHint": {
@@ -3825,6 +3873,18 @@
       "ru": {"text":"Публичный","sourceRevision":"a42dd3c83fad5625e60e50f4666567fd63bd6b6b18dfb523c664c7b2e1b62c54","reviewed":true},
       "ko": {"text":"공개","sourceRevision":"a42dd3c83fad5625e60e50f4666567fd63bd6b6b18dfb523c664c7b2e1b62c54","reviewed":true},
       "fr": {"text":"Public","sourceRevision":"a42dd3c83fad5625e60e50f4666567fd63bd6b6b18dfb523c664c7b2e1b62c54","reviewed":true}
+    }
+  },
+  "uploadMode": {
+    "source": "上传方式",
+    "context": "后台 S3 图片连接的上传方式与连接测试",
+    "translations": {
+      "en": {"text":"Upload method","sourceRevision":"6b4ee70bfa65c79d0bfee85af7abdbc711f71a8ad79e1212b7feb5c41f6ee407","reviewed":true},
+      "ja": {"text":"アップロード方法","sourceRevision":"6b4ee70bfa65c79d0bfee85af7abdbc711f71a8ad79e1212b7feb5c41f6ee407","reviewed":true},
+      "it": {"text":"Metodo di caricamento","sourceRevision":"6b4ee70bfa65c79d0bfee85af7abdbc711f71a8ad79e1212b7feb5c41f6ee407","reviewed":true},
+      "ru": {"text":"Способ загрузки","sourceRevision":"6b4ee70bfa65c79d0bfee85af7abdbc711f71a8ad79e1212b7feb5c41f6ee407","reviewed":true},
+      "ko": {"text":"업로드 방식","sourceRevision":"6b4ee70bfa65c79d0bfee85af7abdbc711f71a8ad79e1212b7feb5c41f6ee407","reviewed":true},
+      "fr": {"text":"Mode d’envoi","sourceRevision":"6b4ee70bfa65c79d0bfee85af7abdbc711f71a8ad79e1212b7feb5c41f6ee407","reviewed":true}
     }
   },
   "userId": {

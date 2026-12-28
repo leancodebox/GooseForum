@@ -116,7 +116,7 @@ func TestImportedS3RemainsReadableAfterSwitch(t *testing.T) {
 	loc := overview.Connections[0].Location
 	loc.Bucket = "new-bucket"
 	loc.PublicURL = "https://cdn.example/new"
-	id, err := SaveConnection(ctx, "", ConnectionInput{Revision: 1, Name: "second", Driver: "s3", Purpose: "image", Location: &loc, Credentials: Credentials{AccessKey: "new-access", SecretKey: "new-secret"}})
+	id, err := SaveConnection(ctx, "", ConnectionInput{Revision: 1, Name: "second", UploadMode: new(p.UploadDirect), Driver: "s3", Purpose: "image", Location: &loc, Credentials: Credentials{AccessKey: "new-access", SecretKey: "new-secret"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -318,5 +318,123 @@ func TestPrivateBucketRejectsEquivalentImageEndpoint(t *testing.T) {
 	loc.Bucket = "private-bucket"
 	if _, err := SaveConnection(t.Context(), "", in); err != nil {
 		t.Fatalf("separate bucket rejected: %v", err)
+	}
+}
+
+func TestNewImageConnectionDefaultsToServerUpload(t *testing.T) {
+	setupProfiles(t)
+	ctx := t.Context()
+	setStoragePreference(t, "storage.driver", "database")
+	if err := Initialize(ctx); err != nil {
+		t.Fatal(err)
+	}
+	in := ConnectionInput{Revision: 1, Name: "Images", Driver: "s3", Purpose: "image", Location: &p.Location{Endpoint: "https://s3.example.com", Bucket: "test-images", Region: "us-east-1"}, Credentials: Credentials{AccessKey: "test", SecretKey: "test-secret"}}
+	id, err := SaveConnection(ctx, "", in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := SelectConnections(ctx, p.Settings{Revision: 2, ImageConnectionID: id, AttachmentConnectionID: p.Database}); err != nil {
+		t.Fatal(err)
+	}
+	if ImageUploadMode() != p.UploadProxy {
+		t.Fatal("new S3 connection enabled direct uploads")
+	}
+	if _, err := BeginDirectUpload(ctx, DirectUploadRequest{UserId: 1, Name: "new.png", ContentType: "image/png", Size: 1}); !errors.Is(err, ErrDirectUploadUnsupported) {
+		t.Fatalf("unexpected direct upload: %v", err)
+	}
+	if _, err := SaveConnection(ctx, id, ConnectionInput{Revision: 3, UploadMode: new(p.UploadMode("invalid"))}); err == nil {
+		t.Fatal("invalid mode accepted")
+	}
+	if _, err := SaveConnection(ctx, id, ConnectionInput{Revision: 3, UploadMode: new(p.UploadDirect)}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := SaveConnection(ctx, id, ConnectionInput{Revision: 4, Name: "Renamed"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := Initialize(ctx); err != nil || ImageUploadMode() != p.UploadDirect {
+		t.Fatalf("direct mode lost after restart: %v", err)
+	}
+	if _, err := SaveConnection(ctx, id, ConnectionInput{Revision: 5, UploadMode: new(p.UploadProxy)}); err != nil || ImageUploadMode() != p.UploadProxy {
+		t.Fatalf("server mode not applied: %v", err)
+	}
+	in.Revision = 6
+	in.ProxyUpload = new(false)
+	legacyID, err := SaveConnection(ctx, "", in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacy, err := p.WithContext(ctx).Connection(legacyID)
+	if err != nil || legacy.UploadMode != p.UploadDirect {
+		t.Fatalf("legacy client requested direct upload, got %q: %v", legacy.UploadMode, err)
+	}
+	in.Revision = 7
+	in.ProxyUpload = nil
+	in.Purpose = "attachment"
+	in.Location.Bucket = "private-files"
+	in.UploadMode = new(p.UploadDirect)
+	if _, err := SaveConnection(ctx, "", in); err == nil {
+		t.Fatal("direct private attachment upload accepted")
+	}
+}
+
+type probeS3Client struct{ fakeS3Client }
+
+func (client *probeS3Client) OpenObject(_ context.Context, name string) (io.ReadCloser, error) {
+	if name != client.putName {
+		return nil, errors.New("unexpected probe key")
+	}
+	return io.NopCloser(strings.NewReader(string(client.putData))), nil
+}
+
+func TestBrowserProbeChecksOwnerContentAndCleanup(t *testing.T) {
+	setupProfiles(t)
+	ctx := t.Context()
+	setStoragePreference(t, "storage.driver", "database")
+	if err := Initialize(ctx); err != nil {
+		t.Fatal(err)
+	}
+	// Test the saved connection before selecting it as the site's image destination.
+	c := p.Connection{ID: "probe", Name: "Probe", Driver: S3Driver, Purpose: "image", UploadMode: p.UploadDirect}
+	if err := p.WithContext(ctx).Save(&c); err != nil {
+		t.Fatal(err)
+	}
+	row, err := p.WithContext(ctx).Connection(c.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := &probeS3Client{}
+	clientCache.Lock()
+	clientCache.entries[c.ID] = cachedClient{row, newS3Store(client)}
+	clientCache.Unlock()
+	t.Cleanup(func() { clientCache.Lock(); defer clientCache.Unlock(); delete(clientCache.entries, c.ID) })
+	for _, outcome := range []string{"ok", "mismatch", "blocked"} {
+		session, err := TestStorageUpload(ctx, c.ID, 42)
+		if err != nil || session == nil {
+			t.Fatalf("begin: %v", err)
+		}
+		name := session.Metadata.Name
+		if client.presignName != name || client.presignExpiry != time.Minute {
+			t.Fatal("missing browser PUT")
+		}
+		if err := FinishStorageProbe(ctx, c.ID, name, 43, true); !errors.Is(err, ErrDirectUploadOwnerMismatch) {
+			t.Fatalf("other admin: %v", err)
+		}
+		if err := FinishStorageProbe(ctx, "other", name, 42, true); !errors.Is(err, ErrDirectUploadOwnerMismatch) {
+			t.Fatalf("other connection: %v", err)
+		}
+		client.putName = name
+		if outcome == "ok" {
+			client.putData = []byte(name)
+		}
+		err = FinishStorageProbe(ctx, c.ID, name, 42, outcome != "blocked")
+		if (err != nil) != (outcome == "mismatch") {
+			t.Fatalf("%s: %v", outcome, err)
+		}
+		if client.removed != name {
+			t.Fatal("probe not deleted")
+		}
+		if _, err := filedata.GetPendingFileMetadataByNameContext(ctx, name); err == nil {
+			t.Fatal("pending probe not removed")
+		}
 	}
 }

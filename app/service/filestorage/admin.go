@@ -39,21 +39,23 @@ func StorageOverview(ctx context.Context) (o Overview, err error) {
 		if err != nil {
 			return o, err
 		}
+		c.UploadMode = c.EffectiveUploadMode()
 		o.Connections = append(o.Connections, ConnectionView{c, map[string]bool{"accessKey": s.AccessKey != "", "secretKey": s.SecretKey != "", "sessionToken": s.SessionToken != "", "username": s.Username != "", "password": s.Password != ""}})
 	}
 	return o, nil
 }
 
 type ConnectionInput struct {
-	Revision          uint64      `json:"revision"`
-	Name              string      `json:"name"`
-	Driver            string      `json:"driver"`
-	Purpose           string      `json:"purpose"`
-	Location          *p.Location `json:"location"`
-	Region            *string     `json:"region"`
-	ProxyUpload       *bool       `json:"proxyUpload"`
-	Credentials       Credentials `json:"credentials"`
-	ClearSessionToken bool        `json:"clearSessionToken"`
+	Revision          uint64        `json:"revision"`
+	Name              string        `json:"name"`
+	Driver            string        `json:"driver"`
+	Purpose           string        `json:"purpose"`
+	Location          *p.Location   `json:"location"`
+	Region            *string       `json:"region"`
+	UploadMode        *p.UploadMode `json:"uploadMode"`
+	ProxyUpload       *bool         `json:"proxyUpload"`
+	Credentials       Credentials   `json:"credentials"`
+	ClearSessionToken bool          `json:"clearSessionToken"`
 }
 
 func changeStorage(ctx context.Context, rev uint64, change func(p.Repository) error) error {
@@ -69,7 +71,7 @@ func SaveConnection(ctx context.Context, id string, in ConnectionInput) (string,
 		id = uuid.NewString()
 	}
 	err := changeStorage(ctx, in.Revision, func(tx p.Repository) error {
-		c := p.Connection{ID: id, Driver: in.Driver, Purpose: in.Purpose}
+		c := p.Connection{ID: id, Driver: in.Driver, Purpose: in.Purpose, UploadMode: p.UploadProxy}
 		var old Credentials
 		if !create {
 			var err error
@@ -91,15 +93,29 @@ func SaveConnection(ctx context.Context, id string, in ConnectionInput) (string,
 		if c.Name == "" || len(c.Name) > 128 || (c.Purpose != "image" && c.Purpose != "attachment") {
 			return errors.New("invalid connection name or purpose")
 		}
+		mode := c.EffectiveUploadMode()
 		if in.Location != nil {
 			c.Location = *in.Location
 		}
 		if in.Region != nil {
 			c.Location.Region = *in.Region
 		}
-		if in.ProxyUpload != nil {
-			c.Location.ProxyUpload = *in.ProxyUpload
+		imageS3 := c.Driver == S3Driver && c.Purpose == "image"
+		if in.UploadMode != nil {
+			mode = *in.UploadMode
+		} else if imageS3 && in.ProxyUpload != nil {
+			// Older clients send an explicit boolean instead of uploadMode.
+			mode = p.UploadDirect
+			if *in.ProxyUpload {
+				mode = p.UploadProxy
+			}
 		}
+		if mode != p.UploadProxy && (mode != p.UploadDirect || !imageS3) {
+			return errors.New("invalid upload mode for connection")
+		}
+		c.UploadMode = mode
+		// Older nodes still use this flag during a rolling upgrade.
+		c.Location.ProxyUpload = imageS3 && mode == p.UploadProxy
 		s := in.Credentials
 		if s.AccessKey == "" {
 			s.AccessKey = old.AccessKey
@@ -206,31 +222,96 @@ func (e *ProbeError) Error() string {
 }
 
 func TestConnection(ctx context.Context, id string) error {
-	store, err := loadStore(ctx, id, "", "")
+	_, err := TestStorageUpload(ctx, id, 0)
+	return err
+}
+
+// TestStorageUpload also starts a browser PUT when the caller requests it with an admin ID.
+func TestStorageUpload(ctx context.Context, id string, adminID uint64) (*DirectUploadSession, error) {
+	if id == p.Database {
+		return nil, errors.New("select an external connection")
+	}
+	c, err := p.WithContext(ctx).Connection(id)
+	if err != nil {
+		return nil, err
+	}
+	store, err := clientFor(c)
+	if err != nil {
+		return nil, err
+	}
+	testCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	if err := testServerUpload(testCtx, store); err != nil {
+		return nil, err
+	}
+	mode := c.EffectiveUploadMode()
+	if adminID == 0 || mode != p.UploadDirect {
+		return nil, nil
+	}
+	// Keep probes pending so the existing expiry job cleans up interrupted tests.
+	service := &Service{connectionID: c.ID, writeStore: store, uploadMode: mode, repository: databaseMetadataRepository{}}
+	name := browserProbePrefix + uuid.NewString()
+	return service.BeginDirectUpload(testCtx, DirectUploadRequest{
+		Name: name, ContentType: "application/octet-stream", Size: int64(len(name)),
+		UserId: adminID, ExpiresIn: time.Minute,
+	})
+}
+
+const browserProbePrefix = "gooseforum-browser-probe-"
+
+func FinishStorageProbe(ctx context.Context, id, name string, adminID uint64, uploaded bool) error {
+	if adminID == 0 || !strings.HasPrefix(name, browserProbePrefix) {
+		return ErrDirectUploadOwnerMismatch
+	}
+	service := current()
+	meta, err := service.repository.GetPending(ctx, name)
 	if err != nil {
 		return err
 	}
-	if id == p.Database {
-		return errors.New("select an external connection")
+	if meta.UserId != adminID || meta.StorageConnectionID != id {
+		return ErrDirectUploadOwnerMismatch
 	}
+	store, err := objectStore(ctx, *meta)
+	if err != nil {
+		return err
+	}
+	if uploaded {
+		readCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		defer cancel()
+		if readProbe(readCtx, store, name, []byte(name)) != nil {
+			err = &ProbeError{Stage: "browser read"}
+		}
+	}
+	if service.rollbackStore(ctx, store, name, nil) != nil {
+		return &ProbeError{"cleanup", name}
+	}
+	return err
+}
+
+func readProbe(ctx context.Context, store Store, name string, data []byte) error {
+	o, err := store.Open(ctx, name)
+	if err != nil {
+		return err
+	}
+	defer o.Body.Close()
+	result, err := io.ReadAll(io.LimitReader(o.Body, int64(len(data)+1)))
+	if err != nil {
+		return err
+	}
+	if !bytes.Equal(result, data) {
+		return errors.New("content differs")
+	}
+	return nil
+}
+
+func testServerUpload(ctx context.Context, store Store) error {
 	name := "gooseforum-probe-" + uuid.NewString()
 	data := []byte(uuid.NewString())
-	testCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
-	defer cancel()
-	err = store.Put(testCtx, WriteRequest{Name: name, Size: int64(len(data)), ContentType: "application/octet-stream", Body: bytes.NewReader(data), Data: data})
+	err := store.Put(ctx, WriteRequest{Name: name, Size: int64(len(data)), ContentType: "application/octet-stream", Body: bytes.NewReader(data), Data: data})
 	stage := "write"
 	if err == nil {
 		stage = "read"
-		var o *StoredObject
-		o, err = store.Open(testCtx, name)
-		if err == nil {
-			var result []byte
-			result, err = io.ReadAll(io.LimitReader(o.Body, int64(len(data)+1)))
-			o.Body.Close()
-			if !bytes.Equal(result, data) {
-				err = errors.New("content differs")
-			}
-		}
+		err = readProbe(ctx, store, name, data)
 	}
 	cleanup, stop := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer stop()

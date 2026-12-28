@@ -1,6 +1,11 @@
 import { GooseClientError } from '../http/error.js'
 import type { GooseHttpClient } from '../http/client.js'
+import type { ImageUploadMode } from '../contracts/payload.js'
 import type { ImageUploadInitResult } from './types.js'
+
+export interface ImageUploadPolicy {
+  mode?: ImageUploadMode
+}
 
 export interface ImageUploadResult {
   url: string
@@ -16,12 +21,13 @@ export interface ImageUploadRoutes {
   proxy: string
 }
 
-export async function uploadImage(http: GooseHttpClient, file: File, routes: ImageUploadRoutes): Promise<ImageUploadResult> {
+export async function uploadImage(http: GooseHttpClient, file: File, routes: ImageUploadRoutes, policy: ImageUploadPolicy = {}): Promise<ImageUploadResult> {
+  if (policy.mode === 'proxy') return uploadThroughServer(http, file, routes.proxy, policy)
   const init = await http.request<ImageUploadInitResult>(routes.init, {
     method: 'POST',
     json: { filename: file.name, contentType: file.type, size: file.size },
   })
-  if (init.mode === 'proxy') return uploadThroughServer(http, file, routes.proxy)
+  if (init.mode === 'proxy') return uploadThroughServer(http, file, routes.proxy, policy)
   if (init.mode !== 'direct' || !init.name || !init.upload?.url || init.upload.method !== 'PUT') {
     if (init.name) await abortUpload(http, routes.abort, init.name)
     throw new GooseClientError('GooseForum image upload initialization returned incomplete data')
@@ -55,11 +61,13 @@ export async function uploadImage(http: GooseHttpClient, file: File, routes: Ima
   }
 }
 
-async function uploadThroughServer(http: GooseHttpClient, file: File, path: string): Promise<ImageUploadResult> {
+async function uploadThroughServer(http: GooseHttpClient, file: File, path: string, policy: ImageUploadPolicy): Promise<ImageUploadResult> {
   const formData = new FormData()
   formData.append('file', file)
-  const result = await http.request<ImageUploadResult>(path, { method: 'POST', body: formData })
+  const result = await http.request<ImageUploadResult & { imageUploadMode?: ImageUploadMode }>(path, { method: 'POST', body: formData })
   if (!result.url) throw new GooseClientError('GooseForum image upload returned no URL')
+  // Older servers omit this hint. Negotiate again on the next upload.
+  policy.mode = result.imageUploadMode
   return result
 }
 

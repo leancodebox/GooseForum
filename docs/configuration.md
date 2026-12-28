@@ -151,7 +151,14 @@ either PostgreSQL keyword/value format (shown above) or a `postgres://` URL.
 
 ### File storage
 
-Use **Settings → File storage** in the admin console to select separate destinations for new images and attachments. Database storage works out of the box. S3 images can use a public bucket domain or CDN prefix. Leave the public URL empty to serve images through the forum. Browser uploads require a bucket CORS policy allowing the site origin, PUT and the Content-Type header. If browsers cannot reach S3 or you cannot configure CORS, enable **Force proxy uploads** on the image connection. This routes images through the forum server and increases its bandwidth usage. For attachments, configure a separate private S3 bucket or OpenList directory. Downloads go through the forum's access checks.
+Use **Settings → File storage** in the admin console to select separate destinations for new images and attachments. Database storage works out of the box. S3 images can use a public bucket domain or CDN prefix. Leave the public URL empty to serve images through the forum. For attachments, configure a separate private S3 bucket or OpenList directory. Downloads go through the forum's access checks.
+
+New S3 image connections default to **Via server**. Upgrades preserve each existing connection’s upload method, including direct uploads for connections imported from TOML.
+
+- **Via server** routes images through the forum server and uses its bandwidth. Browsers need no direct access to S3 or upload CORS configuration.
+- **Direct browser upload** requires browser access to S3 and a bucket CORS policy allowing the site origin, `PUT` and the `Content-Type` header. Failed uploads do not automatically switch to server uploads.
+
+Save the connection and click **Test connection** before switching the image destination. The server writes, reads and deletes a temporary object. In direct mode, the current browser also uploads a test object using a presigned URL, and the server checks and deletes it.
 
 On upgrade, keep the existing `[storage]` and `[storage.s3]` sections until the first startup completes. The file database imports the connection as `legacy-s3` for existing S3 objects. Manage connections and new upload destinations in the admin console thereafter. Upgrade all instances before switching destinations. Back up the deployment secret and remote objects alongside the file database.
 

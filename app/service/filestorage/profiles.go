@@ -85,15 +85,12 @@ func decrypt(c p.Connection) (s Credentials, err error) {
 
 func build(c p.Connection, s Credentials) (Store, error) {
 	l := c.Location
-	if l.ProxyUpload && (c.Driver != S3Driver || c.Purpose != "image") {
-		return nil, errors.New("proxy upload requires an S3 image connection")
-	}
 	switch c.Driver {
 	case S3Driver:
 		if c.Purpose == "attachment" && l.PublicURL != "" {
 			return nil, errors.New("private attachments require an empty public URL")
 		}
-		return NewS3Store(S3Config{Endpoint: l.Endpoint, Bucket: l.Bucket, Region: l.Region, Secure: l.Secure, PathStyle: l.PathStyle, PublicURL: l.PublicURL, AccessKey: s.AccessKey, SecretKey: s.SecretKey, SessionToken: s.SessionToken, ProxyUpload: l.ProxyUpload})
+		return NewS3Store(S3Config{Endpoint: l.Endpoint, Bucket: l.Bucket, Region: l.Region, Secure: l.Secure, PathStyle: l.PathStyle, PublicURL: l.PublicURL, AccessKey: s.AccessKey, SecretKey: s.SecretKey, SessionToken: s.SessionToken})
 	case "openlist":
 		if c.Purpose == "attachment" {
 			return newOpenList(l, s)
@@ -163,13 +160,14 @@ func (service *Service) forWrite(ctx context.Context) (*Service, error) {
 		return nil, errors.New("unknown storage purpose")
 	}
 	s := *service
-	s.connectionID, s.writeStore = target.id, target.store
+	s.connectionID, s.writeStore, s.uploadMode = target.id, target.store, target.mode
 	return &s, nil
 }
 
 type writeTarget struct {
 	id    string
 	store Store
+	mode  p.UploadMode
 }
 type targetSnapshot struct{ byPurpose map[string]writeTarget }
 
@@ -189,7 +187,7 @@ func reloadWriteTargets(ctx context.Context) error {
 	}
 	for _, row := range rows {
 		if row.Target == p.Database {
-			snapshot.byPurpose[row.Use] = writeTarget{p.Database, NewDatabaseStore()}
+			snapshot.byPurpose[row.Use] = writeTarget{p.Database, NewDatabaseStore(), p.UploadProxy}
 			continue
 		}
 		if row.Target == "" || row.Target != row.ID || row.Purpose != row.Use || row.Archived {
@@ -199,7 +197,7 @@ func reloadWriteTargets(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		snapshot.byPurpose[row.Use] = writeTarget{row.ID, store}
+		snapshot.byPurpose[row.Use] = writeTarget{row.ID, store, row.EffectiveUploadMode()}
 	}
 	currentTargets.Store(&snapshot)
 	return nil

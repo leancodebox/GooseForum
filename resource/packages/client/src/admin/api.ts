@@ -1,11 +1,12 @@
 import type { GooseHttpClient } from '../http/client.js'
-import { uploadImage } from '../api/image-upload.js'
+import type { ImageUploadInitResult } from '../api/types.js'
+import { uploadImage, type ImageUploadPolicy } from '../api/image-upload.js'
 import type { GooseAdminApi } from './types.js'
 
 const post = <T>(http: GooseHttpClient, path: string, json: unknown = {}) =>
   http.request<T>(path, { method: 'POST', json })
 
-export function createAdminApi(http: GooseHttpClient): GooseAdminApi {
+export function createAdminApi(http: GooseHttpClient, uploads: ImageUploadPolicy = {}): GooseAdminApi {
   const storagePath = '/api/admin/storage'
   const connections = storagePath + '/connections'
   return {
@@ -47,7 +48,25 @@ export function createAdminApi(http: GooseHttpClient): GooseAdminApi {
       select: (json) => http.request(storagePath + '/settings', { method: 'PUT', json }),
       archive: (id, revision) => post(http, connections + '/' + encodeURIComponent(id) + '/archive', { revision }),
       restore: (id, revision) => post(http, connections + '/' + encodeURIComponent(id) + '/restore', { revision }),
-      test: (id) => post(http, connections + '/' + encodeURIComponent(id) + '/test'),
+      async test(id, browser = false) {
+        const path = connections + '/' + encodeURIComponent(id) + '/test'
+        if (!browser) return post<boolean>(http, path)
+        const probe = await post<true | Required<Pick<ImageUploadInitResult, 'name' | 'upload'>>>(http, path + '?browser=true')
+        if (probe === true) return false
+        const { name, upload } = probe
+        let uploaded = false
+        try {
+          const response = await http.fetch(upload.url, {
+            method: 'PUT', headers: upload.headers, body: name,
+            credentials: 'omit', signal: AbortSignal.timeout(20000),
+          })
+          uploaded = response.ok
+        } catch {
+          // A blocked CORS response can still mean the object was written.
+        }
+        await post(http, path + '/finish', { name, uploaded })
+        return uploaded
+      },
     },
 	trust: {
 		settings: () => http.request('/api/admin/get-trust-settings'),
@@ -151,7 +170,7 @@ export function createAdminApi(http: GooseHttpClient): GooseAdminApi {
         complete: '/api/admin/img-upload/complete',
         abort: '/api/admin/img-upload/abort',
         proxy: '/api/admin/img-upload',
-      }),
+      }, uploads),
     },
     topics: {
       list: (input) => post(http, '/api/admin/topics/list', input),

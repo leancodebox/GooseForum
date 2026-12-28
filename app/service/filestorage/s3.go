@@ -33,13 +33,11 @@ type S3Config struct {
 	Region       string
 	Secure       bool
 	PathStyle    bool
-	ProxyUpload  bool
 }
 
 type S3Store struct {
-	client      s3Client
-	now         func() time.Time
-	proxyUpload bool
+	client s3Client
+	now    func() time.Time
 }
 
 type s3ObjectInfo struct {
@@ -86,9 +84,7 @@ func NewS3Store(config S3Config) (*S3Store, error) {
 	if err != nil {
 		return nil, fmt.Errorf("create s3 client: %w", err)
 	}
-	store := newS3Store(&minioS3Client{client: client, bucket: bucket})
-	store.proxyUpload = config.ProxyUpload
-	return store, nil
+	return newS3Store(&minioS3Client{client: client, bucket: bucket}), nil
 }
 
 func validateS3PublicURL(raw string) error {
@@ -132,12 +128,6 @@ func normalizeS3Endpoint(raw string, secure bool) (string, bool, error) {
 }
 
 func (*S3Store) Driver() string { return S3Driver }
-
-// SupportsDirectUpload 返回当前连接是否允许前端直传。
-// ProxyUpload 为 true 时强制走后台代理上传。
-func (store *S3Store) SupportsDirectUpload() bool {
-	return !store.proxyUpload
-}
 
 func (store *S3Store) Put(ctx context.Context, request WriteRequest) error {
 	if err := validateObjectWrite(request.Name, request.ContentType, request.Size); err != nil {

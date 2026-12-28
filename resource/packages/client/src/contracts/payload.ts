@@ -227,6 +227,8 @@ export interface UnreadStatusPayload {
   moderationReports?: boolean
 }
 
+export type ImageUploadMode = 'proxy' | 'direct'
+
 export interface SitePayload {
   defaultLocale?: string
   name: string
@@ -238,6 +240,7 @@ export interface SitePayload {
   brandType: string
   brandText: string
   brandImage: string
+  imageUploadMode?: ImageUploadMode
 }
 
 export interface ViewerPayload {

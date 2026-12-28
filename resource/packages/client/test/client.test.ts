@@ -396,6 +396,60 @@ describe('API client', () => {
     expect(new Headers(fetchMock.mock.calls[3]?.[1]?.headers).has('Content-Type')).toBe(false)
   })
 
+  it('continues negotiating uploads when an older server omits mode hints', async () => {
+    const calls: string[] = []
+    const client = createGooseClient({ fetch: async (input) => {
+      const path = String(input)
+      calls.push(path)
+      return jsonResponse({ code: 0, result: path.endsWith('/init') ? { mode: 'proxy' } : { url: '/file/test.png' } })
+    } })
+    const file = new File(['image'], 'test.png', { type: 'image/png' })
+    await client.api.uploads.image(file)
+    await client.api.uploads.image(file)
+    expect(calls).toEqual(['/file/img-upload/init', '/file/img-upload', '/file/img-upload/init', '/file/img-upload'])
+  })
+
+  it('uses page upload hints across the site and admin, and refreshes stale modes', async () => {
+    const calls: string[] = []
+    const client = createGooseClient({ fetch: async (input, init) => {
+      const path = String(input)
+      calls.push(path)
+      if (path.endsWith('/init')) return jsonResponse({ code: 0, result: { mode: 'proxy' } })
+      expect(init?.body).toBeInstanceOf(FormData)
+      return jsonResponse({ code: 0, result: { url: '/file/test.png', imageUploadMode: calls.length === 2 ? 'direct' : 'proxy' } })
+    } })
+    const file = new File(['image'], 'test.png', { type: 'image/png' })
+    client.pages.parse(pagePayload({ layout: { site: { imageUploadMode: 'proxy' } } }))
+    await client.api.uploads.image(file)
+    await client.admin.pages.uploadImage(file)
+    await client.api.uploads.image(file)
+    await client.api.uploads.image(file)
+    expect(calls).toEqual(['/file/img-upload', '/api/admin/img-upload', '/file/img-upload/init', '/file/img-upload', '/file/img-upload'])
+  })
+
+  it.each(['success', 'cors', 'http'])('finishes a browser probe after %s', async (outcome) => {
+    const path = '/api/admin/storage/connections/test-id/test'
+    const calls: string[] = []
+    const client = createGooseClient({ fetch: async (input, init) => {
+      const url = String(input)
+      calls.push(url)
+      if (url === path + '?browser=true') return jsonResponse({ code: 0, result: {
+        name: 'probe', upload: { url: 'https://bucket.example/probe', method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' } },
+      } })
+      if (url === 'https://bucket.example/probe') {
+        if (outcome === 'cors') throw new TypeError('blocked')
+        expect(init?.method).toBe('PUT')
+        expect(init?.body).toBe('probe')
+        expect(init?.credentials).toBe('omit')
+        return new Response(null, { status: outcome === 'success' ? 204 : 403 })
+      }
+      expect(JSON.parse(String(init?.body))).toEqual({ name: 'probe', uploaded: outcome === 'success' })
+      return jsonResponse({ code: 0, result: true })
+    } })
+    await expect(client.admin.storage.test('test-id', true)).resolves.toBe(outcome === 'success')
+    expect(calls).toEqual([path + '?browser=true', 'https://bucket.example/probe', path + '/finish'])
+  })
+
   it('uploads images through a presigned PUT request', async () => {
     const fetchMock = vi.fn(async (input: string | URL) => {
       const url = input.toString()

@@ -37,55 +37,46 @@ const overview: StorageOverview = {
   ],
 };
 
-it("sends proxyUpload when saving an S3 connection", async () => {
+function setup(connection = overview.connections[0]) {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  const save = vi.fn().mockResolvedValue({ id: "s3-1", revision: 14 });
-  const api = {
-    storage: {
-      overview: vi.fn().mockResolvedValue(overview),
-      save,
-    },
-  } as unknown as GooseAdminApi;
+  const storage = {
+    overview: vi.fn().mockResolvedValue({ ...overview, connections: [connection] }),
+    save: vi.fn().mockResolvedValue({ id: connection.id, revision: 14 }),
+    test: vi.fn().mockResolvedValue(true),
+  };
+  render(<StoragePage api={{ storage } as unknown as GooseAdminApi} text={(key) => key} />);
+  return storage;
+}
 
-  render(<StoragePage api={api} text={(key) => key} />);
-  fireEvent.click(await screen.findByRole("button", { name: "edit" }));
-  const proxyUpload = await screen.findByRole("switch", { name: "proxyUpload" });
-  fireEvent.click(proxyUpload);
-  fireEvent.click(screen.getByRole("button", { name: "save" }));
-
-  await waitFor(() =>
-    expect(save).toHaveBeenCalledWith(
-      "s3-1",
-      expect.objectContaining({
-        name: "Image storage",
-        region: "ap-southeast-1",
-        proxyUpload: true,
-        clearSessionToken: false,
-        revision: 13,
-      }),
-    ),
-  );
+it("defaults new image connections to server uploads", async () => {
+  setup();
+  fireEvent.click(await screen.findByRole("button", { name: "addConnection" }));
+  const choice = await screen.findByRole("combobox", { name: /uploadMode/ });
+  expect(choice.textContent).toContain("proxyUpload");
 });
 
-it("reflects proxyUpload from the storage overview", async () => {
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  const api = {
-    storage: {
-      overview: vi.fn().mockResolvedValue({
-        ...overview,
-        connections: [
-          {
-            ...overview.connections[0],
-            location: { ...overview.connections[0].location, proxyUpload: true },
-          },
-        ],
-      }),
-      save: vi.fn(),
-    },
-  } as unknown as GooseAdminApi;
-
-  render(<StoragePage api={api} text={(key) => key} />);
+it.each(["proxy", "direct"] as const)("preserves %s when editing and saving a connection", async (uploadMode) => {
+  const { save } = setup({ ...overview.connections[0], uploadMode });
   fireEvent.click(await screen.findByRole("button", { name: "edit" }));
-  const proxyUpload = await screen.findByRole("switch", { name: "proxyUpload" });
-  expect(proxyUpload.getAttribute("aria-checked")).toBe("true");
+  const choice = await screen.findByRole("combobox", { name: /uploadMode/ });
+  expect(choice.textContent).toContain(uploadMode === "proxy" ? "proxyUpload" : "directUpload");
+  fireEvent.click(screen.getByRole("button", { name: "save" }));
+  await waitFor(() => expect(save).toHaveBeenCalledWith("s3-1", expect.objectContaining({
+    uploadMode, revision: 13, name: "Image storage", region: "ap-southeast-1",
+  })));
+});
+
+it("hides the image upload method for private attachments", async () => {
+  setup({ ...overview.connections[0], purpose: "attachment" });
+  fireEvent.click(await screen.findByRole("button", { name: "edit" }));
+  await screen.findByText("privateLocation");
+  expect(screen.queryByText("uploadMode")).toBeNull();
+});
+
+it("requests a browser test for legacy direct connections and explains failures", async () => {
+  const { test } = setup();
+  test.mockResolvedValue(false);
+  fireEvent.click(await screen.findByRole("button", { name: "testConnection" }));
+  await screen.findByText("directProbeFailed");
+  expect(test).toHaveBeenCalledWith("s3-1", true);
 });

@@ -1,4 +1,4 @@
-import type { UserSearchHit } from "../contracts/payload.js"
+import type { ImageUploadMode, UserSearchHit } from "../contracts/payload.js"
 
 export interface PageResult<T> {
   list: T[]
@@ -451,6 +451,7 @@ export interface StorageConnection {
   name: string
   purpose: StoragePurpose
   driver: StorageDriver
+  uploadMode?: ImageUploadMode
   location: StorageLocation
   configured: Record<StorageSecret, boolean>
   archived: boolean
@@ -470,6 +471,8 @@ export interface StorageChange {
   purpose?: StoragePurpose
   location?: StorageLocation
   region?: string
+  uploadMode?: ImageUploadMode
+  /** @deprecated Use uploadMode instead. */
   proxyUpload?: boolean
   credentials: Partial<Record<StorageSecret, string>>
   clearSessionToken: boolean
@@ -595,7 +598,7 @@ export interface GooseAdminApi {
     select(input: StorageSelection): Promise<{revision: number}>
     archive(id: string, revision: number): Promise<{revision: number}>
     restore(id: string, revision: number): Promise<{revision: number}>
-    test(id: string): Promise<boolean>
+    test(id: string, browser?: boolean): Promise<boolean>
   }
 	trust: {
 		settings(): Promise<import('../trust.js').TrustConfig>

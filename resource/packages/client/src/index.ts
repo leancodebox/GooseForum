@@ -1,6 +1,7 @@
 import { readInitialPayload as readBrowserPayload } from './browser.js'
 import { createHttpClient, type GooseClientOptions, type GooseRequestInit } from './http/client.js'
 import { createPageClient, type PageClientOptions } from './pages.js'
+import type { ImageUploadPolicy } from './api/image-upload.js'
 import { createSiteApi } from './api/site.js'
 import { createAdminApi } from './admin/api.js'
 import type { AnyPagePayload } from './contracts/page-components.js'
@@ -25,9 +26,16 @@ export interface CreateGooseClientOptions extends GooseClientOptions {
 
 export function createGooseClient<TPage extends PagePayload = AnyPagePayload>(options: CreateGooseClientOptions = {}) {
   const http = createHttpClient(options)
-  const pages = createPageClient<TPage>(http, options.pages)
-  const api = createSiteApi(http)
-  const admin = createAdminApi(http)
+  const uploads: ImageUploadPolicy = {}
+  const pages = createPageClient<TPage>(http, {
+    ...options.pages,
+    validate(page) {
+      options.pages?.validate?.(page)
+      uploads.mode = page.layout.site?.imageUploadMode
+    },
+  })
+  const api = createSiteApi(http, uploads)
+  const admin = createAdminApi(http, uploads)
   return {
     pages,
     api,

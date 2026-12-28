@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import type {
   GooseAdminApi,
+  ImageUploadMode,
   StorageConnection,
   StorageDriver,
   StorageLocation,
@@ -57,6 +58,10 @@ import { useAdminPageReady } from '../page-ready'
 type Text = (k: AdminTextKey) => string
 const purposes = ['image', 'attachment'] as const
 const title = (p: StoragePurpose) => (p === 'image' ? 'imageTarget' : 'attachmentTarget')
+function imageUploadMode(connection: StorageConnection): ImageUploadMode {
+  return connection.uploadMode ?? (connection.location.proxyUpload ? 'proxy' : 'direct')
+}
+
 function driverName(driver: StorageDriver) {
   return driver === 's3' ? 'S3' : 'OpenList'
 }
@@ -141,7 +146,7 @@ export function StoragePage({ api, text }: { api: GooseAdminApi; text: Text }) {
       live = false
     }
   }, [api])
-  async function run(action: () => Promise<unknown>) {
+  async function run(action: () => Promise<unknown>, success: AdminTextKey = 'storageSuccess') {
     setBusy(true)
     setError('')
 
@@ -149,7 +154,7 @@ export function StoragePage({ api, text }: { api: GooseAdminApi; text: Text }) {
       await action()
       setData(await api.storage.overview())
       setEditing(undefined)
-      toast.success(text('storageSuccess'))
+      toast.success(text(success))
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
       const saved = e && typeof e === 'object' && 'messageCode' in e &&
@@ -165,6 +170,13 @@ export function StoragePage({ api, text }: { api: GooseAdminApi; text: Text }) {
     } finally {
       setBusy(false)
     }
+  }
+  function testConnection(connection: StorageConnection) {
+    const direct = connection.driver === 's3' && connection.purpose === 'image' && imageUploadMode(connection) === 'direct'
+    return run(async () => {
+      const passed = await api.storage.test(connection.id, direct)
+      if (!passed) throw new Error(text('directProbeFailed'))
+    }, direct ? 'directProbePassed' : 'storageSuccess')
   }
   const open = (id: string) => {
     setError('')
@@ -250,6 +262,7 @@ export function StoragePage({ api, text }: { api: GooseAdminApi; text: Text }) {
                           {[
                             driverName(c.driver),
                             text(title(c.purpose)),
+                            c.purpose === 'image' && c.driver === 's3' && text(imageUploadMode(c) === 'direct' ? 'directUpload' : 'proxyUpload'),
                             c.location.endpoint || c.location.baseUrl,
                             c.location.bucket || c.location.dir,
                           ]
@@ -265,7 +278,7 @@ export function StoragePage({ api, text }: { api: GooseAdminApi; text: Text }) {
                           size="sm"
                           variant="outline"
                           disabled={busy}
-                          onClick={() => void run(() => api.storage.test(c.id))}
+                          onClick={() => void testConnection(c)}
                         >
                           {text('testConnection')}
                         </Button>
@@ -439,6 +452,7 @@ function ConnectionForm({
 }) {
   const [driver, setDriver] = useState<StorageDriver>(existing?.driver || 's3')
   const [purpose, setPurpose] = useState<StoragePurpose>(existing?.purpose || 'image')
+  const [uploadMode, setUploadMode] = useState<ImageUploadMode>(existing ? imageUploadMode(existing) : 'proxy')
   const mutable = !existing || (existing.id === 'legacy-s3' && !existing.configured.accessKey)
   const s3 = driver === 's3'
   const keys: StorageSecret[] = s3 ? ['accessKey', 'secretKey', 'sessionToken'] : ['username', 'password']
@@ -463,7 +477,7 @@ function ConnectionForm({
       ...(!existing && { driver, purpose }),
       ...(mutable && { location }),
       ...(s3 && { region: val('region') }),
-      ...(s3 && purpose === 'image' && { proxyUpload: data.has('proxyUpload') }),
+      ...(s3 && purpose === 'image' && { uploadMode }),
       credentials: Object.fromEntries(keys.map((k) => [k, val(k)])),
       clearSessionToken: data.has('clearSessionToken'),
     })
@@ -548,18 +562,18 @@ function ConnectionForm({
             </Field>
           ))}
           {purpose === 'image' && (
-            <Field className="col-span-2">
-              <div className="flex items-center gap-2">
-                <Switch
-                  id="proxyUpload"
-                  name="proxyUpload"
-                  aria-describedby="proxyUploadHint"
-                  defaultChecked={existing?.location.proxyUpload ?? false}
-                />
-                <FieldLabel htmlFor="proxyUpload">{text('proxyUpload')}</FieldLabel>
-              </div>
-              <FieldDescription id="proxyUploadHint">{text('proxyUploadHint')}</FieldDescription>
-            </Field>
+            <div className="col-span-2 grid gap-1.5">
+              <Choice
+                label={text('uploadMode')}
+                value={uploadMode}
+                options={[
+                  { id: 'proxy', label: text('proxyUpload') },
+                  { id: 'direct', label: text('directUpload') },
+                ]}
+                onChange={(value) => setUploadMode(value as ImageUploadMode)}
+              />
+              <FieldDescription>{text(uploadMode === 'proxy' ? 'proxyUploadHint' : 'directUploadHint')}</FieldDescription>
+            </div>
           )}
         </div>
       )}

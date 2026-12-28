@@ -12,6 +12,7 @@ import (
 
 	"gorm.io/gorm"
 
+	p "github.com/leancodebox/GooseForum/app/models/filemodel/storageprofile"
 	"github.com/leancodebox/GooseForum/app/service/urlconfig"
 )
 
@@ -81,6 +82,7 @@ type Service struct {
 	purpose      string
 	connectionID string
 	writeStore   Store
+	uploadMode   p.UploadMode
 	stores       map[string]Store
 	repository   metadataRepository
 }
@@ -106,7 +108,7 @@ func newService(writeStore Store, repository metadataRepository, readStores ...S
 		}
 		stores[store.Driver()] = store
 	}
-	return &Service{writeStore: writeStore, stores: stores, repository: repository}, nil
+	return &Service{writeStore: writeStore, uploadMode: p.UploadDirect, stores: stores, repository: repository}, nil
 }
 
 func isNil(value any) bool {

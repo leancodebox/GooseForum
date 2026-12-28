@@ -39,6 +39,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/accesscontrol"
 	"github.com/leancodebox/GooseForum/app/service/badgeservice"
 	"github.com/leancodebox/GooseForum/app/service/chatservice"
+	"github.com/leancodebox/GooseForum/app/service/filestorage"
 	"github.com/leancodebox/GooseForum/app/service/mentionservice"
 	"github.com/leancodebox/GooseForum/app/service/moderationservice"
 	"github.com/leancodebox/GooseForum/app/service/notificationservice"
@@ -175,16 +176,17 @@ type UnreadStatusPayload struct {
 }
 
 type SitePayload struct {
-	DefaultLocale string `json:"defaultLocale"`
-	Name          string `json:"name"`
-	Description   string `json:"description"`
-	Logo          string `json:"logo"`
-	TouchIcon     string `json:"touchIcon,omitempty"`
-	Favicon       string `json:"favicon"`
-	ExternalLinks string `json:"externalLinks,omitempty"`
-	BrandType     string `json:"brandType"`
-	BrandText     string `json:"brandText"`
-	BrandImage    string `json:"brandImage"`
+	DefaultLocale   string `json:"defaultLocale"`
+	Name            string `json:"name"`
+	Description     string `json:"description"`
+	Logo            string `json:"logo"`
+	TouchIcon       string `json:"touchIcon,omitempty"`
+	Favicon         string `json:"favicon"`
+	ExternalLinks   string `json:"externalLinks,omitempty"`
+	ImageUploadMode string `json:"imageUploadMode"`
+	BrandType       string `json:"brandType"`
+	BrandText       string `json:"brandText"`
+	BrandImage      string `json:"brandImage"`
 }
 
 type ViewerPayload struct {
@@ -744,16 +746,17 @@ func buildLayout(c *gin.Context, activeKey string) LayoutPayload {
 	}
 	return LayoutPayload{
 		Site: SitePayload{
-			DefaultLocale: i18n.Normalize(siteConfig.DefaultLocale),
-			Name:          siteConfig.SiteName,
-			Description:   siteConfig.SiteDescription,
-			Logo:          siteConfig.SiteLogo,
-			Favicon:       favicon,
-			TouchIcon:     touchIcon,
-			ExternalLinks: siteConfig.ExternalLinks,
-			BrandType:     brandType,
-			BrandText:     brandText,
-			BrandImage:    brandImage,
+			DefaultLocale:   i18n.Normalize(siteConfig.DefaultLocale),
+			Name:            siteConfig.SiteName,
+			Description:     siteConfig.SiteDescription,
+			Logo:            siteConfig.SiteLogo,
+			Favicon:         favicon,
+			TouchIcon:       touchIcon,
+			ExternalLinks:   siteConfig.ExternalLinks,
+			ImageUploadMode: string(filestorage.ImageUploadMode()),
+			BrandType:       brandType,
+			BrandText:       brandText,
+			BrandImage:      brandImage,
 		},
 		Viewer:  viewer,
 		Header:  buildHeaderNavItems(chrome.Header),

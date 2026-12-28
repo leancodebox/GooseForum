@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io"
 	"time"
+
+	p "github.com/leancodebox/GooseForum/app/models/filemodel/storageprofile"
 )
 
 var ErrDirectUploadUnsupported = errors.New("file storage does not support direct uploads")
@@ -41,7 +43,6 @@ type CompleteDirectUploadRequest struct {
 
 // DirectUploadStore is an optional capability implemented by remote stores.
 type DirectUploadStore interface {
-	SupportsDirectUpload() bool
 	PresignUpload(context.Context, DirectUploadRequest) (*DirectUpload, error)
 	VerifyUpload(context.Context, DirectUploadRequest) error
 }
@@ -51,8 +52,8 @@ func (service *Service) BeginDirectUpload(ctx context.Context, request DirectUpl
 	if err != nil {
 		return nil, err
 	}
-	store, ok := service.writeStore.(DirectUploadStore)
-	if !ok || !store.SupportsDirectUpload() {
+	store, ok := service.directUploader()
+	if !ok {
 		return nil, ErrDirectUploadUnsupported
 	}
 	if request.UserId == 0 {
@@ -79,13 +80,25 @@ func (service *Service) BeginDirectUpload(ctx context.Context, request DirectUpl
 	return &DirectUploadSession{Metadata: *metadata, Upload: *upload}, nil
 }
 
+func (service *Service) directUploader() (DirectUploadStore, bool) {
+	store, ok := service.writeStore.(DirectUploadStore)
+	return store, ok && service.uploadMode == p.UploadDirect
+}
+
+func ImageUploadMode() p.UploadMode {
+	if SupportsDirectUpload() {
+		return p.UploadDirect
+	}
+	return p.UploadProxy
+}
+
 func (service *Service) SupportsDirectUpload() bool {
 	service, err := service.forWrite(context.Background())
 	if err != nil {
 		return false
 	}
-	store, ok := service.writeStore.(DirectUploadStore)
-	return ok && store.SupportsDirectUpload()
+	_, ok := service.directUploader()
+	return ok
 }
 
 func (service *Service) CompleteDirectUpload(ctx context.Context, request CompleteDirectUploadRequest) (*Metadata, error) {

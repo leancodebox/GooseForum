@@ -5428,8 +5428,19 @@ test('image gallery moves a selected image out and shares the post preview contr
 })
 
 test('dragging an existing editor image with a browser file payload does not upload it', async ({ page }) => {
+  await page.route('**/__goose_page/publish**', route => route.fulfill({
+    json: { ...publishPage, layout: { ...publishPage.layout, site: { ...publishPage.layout.site, imageUploadMode: 'proxy' } } },
+  }))
   let uploads = 0
-  await page.route('**/file/img-upload/init', route => { uploads++; return route.fulfill({ json: { code: 0, result: { mode: 'proxy' } } }) })
+  let initializations = 0
+  await page.route('**/file/img-upload/init', route => {
+    initializations++
+    return route.fulfill({ json: { code: 0, result: { mode: 'proxy' } } })
+  })
+  await page.route('**/file/img-upload', route => {
+    uploads++
+    return route.fulfill({ json: { code: 0, result: { url: '/static/pic/icons/icon-192.png?external', imageUploadMode: 'proxy' } } })
+  })
   await page.goto('/publish?lang=en')
   await page.getByRole('radio', { name: 'Markdown', exact: true }).click()
   await page.getByPlaceholder('Enter body text, Markdown supported; paste or drag images here').fill('![Existing](/static/pic/icons/icon-192.png)')
@@ -5448,7 +5459,6 @@ test('dragging an existing editor image with a browser file payload does not upl
   await page.getByRole('radio', { name: 'Markdown', exact: true }).click()
   await expect(page.getByText(/download:/)).toHaveCount(0)
   expect(uploads).toBe(0)
-  await page.route('**/file/img-upload', route => route.fulfill({ json: { code: 0, result: { url: '/static/pic/icons/icon-192.png?external' } } }))
   const external = await page.evaluateHandle(async () => {
     const response = await fetch('/static/pic/icons/icon-192.png')
     const data = new DataTransfer()
@@ -5458,6 +5468,7 @@ test('dragging an existing editor image with a browser file payload does not upl
   await page.getByPlaceholder('Enter body text, Markdown supported; paste or drag images here').dispatchEvent('drop', { dataTransfer: external })
   await expect(page.getByPlaceholder('Enter body text, Markdown supported; paste or drag images here')).toHaveValue(/external/)
   expect(uploads).toBe(1)
+  expect(initializations).toBe(0)
 })
 
 test('image gallery splits inline drop images and hides the carousel scrollbar', async ({ page }) => {

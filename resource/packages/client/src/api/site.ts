@@ -1,7 +1,7 @@
 import { GooseClientError, GooseProtocolError } from '../http/error.js'
 import { appendQuery, type GooseHttpClient } from '../http/client.js'
 import type { GooseSiteApi, OIDCConsentDetails, OIDCConsentResult } from './types.js'
-import { uploadImage } from './image-upload.js'
+import { uploadImage, type ImageUploadPolicy } from './image-upload.js'
 import { siteApiRoutes } from './routes.js'
 import { protocolRoutes } from './protocol-routes.js'
 
@@ -14,7 +14,7 @@ const post = <T>(http: GooseHttpClient, path: string, json?: unknown, init: Requ
 const postWithMeta = <T>(http: GooseHttpClient, path: string, json?: unknown) =>
   http.requestWithMeta<T>(path, { method: 'POST', json })
 
-export function createSiteApi(http: GooseHttpClient): GooseSiteApi {
+export function createSiteApi(http: GooseHttpClient, uploads: ImageUploadPolicy = {}): GooseSiteApi {
   return {
     async events(notifications, signal, known) {
       const url = appendQuery(route('siteEvents'), { notifications, ...known })
@@ -170,7 +170,7 @@ export function createSiteApi(http: GooseHttpClient): GooseSiteApi {
         complete: route('imageUploadComplete'),
         abort: route('imageUploadAbort'),
         proxy: route('imageUpload'),
-      })).url,
+      }, uploads)).url,
       avatar: (avatar) => uploadAvatar(http, avatar),
     },
   }

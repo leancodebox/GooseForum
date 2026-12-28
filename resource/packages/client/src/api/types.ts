@@ -1,4 +1,4 @@
-import type { AttachmentInfo, AttachmentPolicy, UserSearchHit } from "../contracts/payload.js"
+import type { AttachmentInfo, AttachmentPolicy, ImageUploadMode, UserSearchHit } from "../contracts/payload.js"
 import type {
   ModerationLogListResponse,
   ModerationReportListResponse,
@@ -211,7 +211,7 @@ export interface RegisterInput {
 }
 
 export interface ImageUploadInitResult {
-  mode: 'proxy' | 'direct'
+  mode: ImageUploadMode
   name?: string
   upload?: {
     url: string
