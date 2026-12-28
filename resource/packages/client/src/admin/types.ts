@@ -443,6 +443,7 @@ export interface StorageLocation {
   publicUrl?: string
   baseUrl?: string
   dir?: string
+  proxyUpload?: boolean
 }
 export type StorageSecret = 'accessKey' | 'secretKey' | 'sessionToken' | 'username' | 'password'
 export interface StorageConnection {
@@ -451,6 +452,7 @@ export interface StorageConnection {
   purpose: StoragePurpose
   driver: StorageDriver
   location: StorageLocation
+  proxyUpload?: boolean
   configured: Record<StorageSecret, boolean>
   archived: boolean
 }
@@ -469,6 +471,7 @@ export interface StorageChange {
   purpose?: StoragePurpose
   location?: StorageLocation
   region?: string
+  proxyUpload?: boolean
   credentials: Partial<Record<StorageSecret, string>>
   clearSessionToken: boolean
 }
