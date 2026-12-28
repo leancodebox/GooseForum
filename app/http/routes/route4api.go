@@ -104,6 +104,7 @@ func siteInfoRoute(ginApp *gin.Engine) {
 func apiRoute(ginApp *gin.Engine, stopEventPolls <-chan struct{}) {
 	baseApi := ginApp.Group("api")
 
+	baseApi.POST("avatar-frames/display", UpButterReq(api.FrameDisplays))
 	baseApi.POST("login", api.Login)
 	baseApi.POST("mfa/login", api.MFALogin)
 	baseApi.GET("login-public-key", api.LoginPublicKey)
@@ -135,6 +136,8 @@ func apiRoute(ginApp *gin.Engine, stopEventPolls <-chan struct{}) {
 	loginApi.POST("resend-activation-email", UpButterReq(api.ResendActivationEmail))
 	loginApi.POST("set-user-name", middleware.CheckWritableAccount, UpButterReq(api.EditUsername))
 	loginApi.POST("set-preset-avatar", middleware.CheckWritableAccount, UpButterReq(api.SetPresetAvatar))
+	loginApi.GET("avatar-frames", UpButterReq(api.MyFrames))
+	loginApi.POST("avatar-frames/wear", middleware.CheckWritableAccount, UpButterReq(api.WearFrame))
 	loginApi.POST("wear-badge", middleware.CheckWritableAccount, UpButterReq(api.WearBadge))
 	loginApi.POST("upload-avatar", middleware.CheckWritableAccount, api.UploadAvatar)
 	loginApi.POST("change-password", UpButterReq(api.ChangePassword))
@@ -345,6 +348,10 @@ func apiRoute(ginApp *gin.Engine, stopEventPolls <-chan struct{}) {
 		POST("test-indexnow", UpFormReq(api.TestIndexNow)).
 		GET("http-notify-settings", UpButterReq(api.GetHttpNotifySettings)).
 		POST("save-http-notify-settings", UpFormReq(api.SaveHttpNotifySettings)).
+		GET("frames", UpButterReq(api.FrameList)).
+		POST("frame-save", UpButterReq(api.FrameSave)).
+		POST("frame-history", middleware.CheckPermission(permission.UserManager), UpButterReq(api.FrameHistory)).
+		POST("frame-grant", middleware.CheckPermission(permission.UserManager), UpButterReq(api.FrameGrant)).
 		GET("badges", UpButterReq(api.BadgeList)).
 		POST("badge-save", UpButterReq(api.SaveBadge)).
 		POST("badge-delete", UpButterReq(api.DeleteBadge)).

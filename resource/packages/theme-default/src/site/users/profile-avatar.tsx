@@ -6,6 +6,7 @@ import {
   AvatarImage,
 } from "@gooseforum/ui/components/avatar";
 import { cn } from "@gooseforum/ui/lib/utils";
+import { AvatarFrameImage } from "@gooseforum/ui/components/avatar-frame";
 import { ForumBadge } from "@gooseforum/ui/components/forum-badge";
 
 export function ProfileAvatar({
@@ -13,6 +14,7 @@ export function ProfileAvatar({
   userId,
   name,
   badge,
+  previewFrameUrl,
   className,
   framed = true,
   compactBadge = false,
@@ -25,6 +27,7 @@ export function ProfileAvatar({
   userId: number;
   name: string;
   badge?: UserBadgePayload | null;
+  previewFrameUrl?: string;
   className?: string;
   framed?: boolean;
   compactBadge?: boolean;
@@ -45,6 +48,7 @@ export function ProfileAvatar({
         )}
       >
         <AvatarImage src={src} alt={name} className="object-cover" />
+        {previewFrameUrl && <AvatarFrameImage url={previewFrameUrl} />}
         <AvatarFallback userId={userId} className="text-[length:50cqi] leading-none font-semibold">
           {avatarInitial(name)}
         </AvatarFallback>

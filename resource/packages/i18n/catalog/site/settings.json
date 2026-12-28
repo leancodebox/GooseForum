@@ -1188,6 +1188,18 @@
       "fr": {"text":"Enregistrer le badge","sourceRevision":"a0edb831f6cf5f9afa88b9a4fa47b3c57cce870712b2748cf58b15d36f2e4617","reviewed":true}
     }
   },
+  "avatar.aurora": {
+    "source": "极光",
+    "context": "头像框",
+    "translations": {
+      "en": {"text":"Aurora","sourceRevision":"b46318e4250f7c9a767352e91c85753c67035899333f04436dfade1cb4787676","reviewed":true},
+      "ja": {"text":"オーロラ","sourceRevision":"b46318e4250f7c9a767352e91c85753c67035899333f04436dfade1cb4787676","reviewed":true},
+      "it": {"text":"Aurora","sourceRevision":"b46318e4250f7c9a767352e91c85753c67035899333f04436dfade1cb4787676","reviewed":true},
+      "ru": {"text":"Сияние","sourceRevision":"b46318e4250f7c9a767352e91c85753c67035899333f04436dfade1cb4787676","reviewed":true},
+      "ko": {"text":"오로라","sourceRevision":"b46318e4250f7c9a767352e91c85753c67035899333f04436dfade1cb4787676","reviewed":true},
+      "fr": {"text":"Aurore","sourceRevision":"b46318e4250f7c9a767352e91c85753c67035899333f04436dfade1cb4787676","reviewed":true}
+    }
+  },
   "avatar.badgeNotWearable": {
     "source": "不可佩戴",
     "translations": {
@@ -1197,6 +1209,18 @@
       "ru": {"text":"Нельзя носить","sourceRevision":"d403ac469864bc268b3e61786ed5b65064d4573e3758d5cb341aae2a9d60bd46","reviewed":true},
       "ko": {"text":"착용할 수 없습니다","sourceRevision":"d403ac469864bc268b3e61786ed5b65064d4573e3758d5cb341aae2a9d60bd46","reviewed":true},
       "fr": {"text":"Ne peut pas être porté","sourceRevision":"d403ac469864bc268b3e61786ed5b65064d4573e3758d5cb341aae2a9d60bd46","reviewed":true}
+    }
+  },
+  "avatar.badges": {
+    "source": "徽章",
+    "context": "个人装扮",
+    "translations": {
+      "en": {"text":"Badges","sourceRevision":"1f6f52c98f652e1ecdc98b9f3e39ff1415dab5d68def6721fc07e9054024c2a6","reviewed":true},
+      "ja": {"text":"バッジ","sourceRevision":"1f6f52c98f652e1ecdc98b9f3e39ff1415dab5d68def6721fc07e9054024c2a6","reviewed":true},
+      "it": {"text":"Distintivi","sourceRevision":"1f6f52c98f652e1ecdc98b9f3e39ff1415dab5d68def6721fc07e9054024c2a6","reviewed":true},
+      "ru": {"text":"Значки","sourceRevision":"1f6f52c98f652e1ecdc98b9f3e39ff1415dab5d68def6721fc07e9054024c2a6","reviewed":true},
+      "ko": {"text":"배지","sourceRevision":"1f6f52c98f652e1ecdc98b9f3e39ff1415dab5d68def6721fc07e9054024c2a6","reviewed":true},
+      "fr": {"text":"Badges","sourceRevision":"1f6f52c98f652e1ecdc98b9f3e39ff1415dab5d68def6721fc07e9054024c2a6","reviewed":true}
     }
   },
   "avatar.change": {
@@ -1266,6 +1290,150 @@
       "fr": {"text":"Avatar de culture","sourceRevision":"1b23597c833b8d333ef3ea3607b5f3e31e12e7408cfc7d561ee9e6b90aea4ebb","reviewed":true}
     }
   },
+  "avatar.crown": {
+    "source": "加冕",
+    "context": "头像框",
+    "translations": {
+      "en": {"text":"Coronation","sourceRevision":"c8334fc6037ca64c975104078fdd513f5544f26a1355c5f11031ef6218cece78","reviewed":true},
+      "ja": {"text":"戴冠","sourceRevision":"c8334fc6037ca64c975104078fdd513f5544f26a1355c5f11031ef6218cece78","reviewed":true},
+      "it": {"text":"Incoronazione","sourceRevision":"c8334fc6037ca64c975104078fdd513f5544f26a1355c5f11031ef6218cece78","reviewed":true},
+      "ru": {"text":"Коронация","sourceRevision":"c8334fc6037ca64c975104078fdd513f5544f26a1355c5f11031ef6218cece78","reviewed":true},
+      "ko": {"text":"대관식","sourceRevision":"c8334fc6037ca64c975104078fdd513f5544f26a1355c5f11031ef6218cece78","reviewed":true},
+      "fr": {"text":"Couronnement","sourceRevision":"c8334fc6037ca64c975104078fdd513f5544f26a1355c5f11031ef6218cece78","reviewed":true}
+    }
+  },
+  "avatar.festival": {
+    "source": "周年庆",
+    "context": "头像框",
+    "translations": {
+      "en": {"text":"Anniversary","sourceRevision":"3caba307623ca64cf888e4401f291e284d5662f7f8ba5d1def9cf2526b160ab0","reviewed":true},
+      "ja": {"text":"周年祭","sourceRevision":"3caba307623ca64cf888e4401f291e284d5662f7f8ba5d1def9cf2526b160ab0","reviewed":true},
+      "it": {"text":"Anniversario","sourceRevision":"3caba307623ca64cf888e4401f291e284d5662f7f8ba5d1def9cf2526b160ab0","reviewed":true},
+      "ru": {"text":"Годовщина","sourceRevision":"3caba307623ca64cf888e4401f291e284d5662f7f8ba5d1def9cf2526b160ab0","reviewed":true},
+      "ko": {"text":"기념일","sourceRevision":"3caba307623ca64cf888e4401f291e284d5662f7f8ba5d1def9cf2526b160ab0","reviewed":true},
+      "fr": {"text":"Anniversaire","sourceRevision":"3caba307623ca64cf888e4401f291e284d5662f7f8ba5d1def9cf2526b160ab0","reviewed":true}
+    }
+  },
+  "avatar.forever": {
+    "source": "永久",
+    "context": "头像框",
+    "translations": {
+      "en": {"text":"Permanent","sourceRevision":"b998e194f0f63510f2f17af82cd9aac767cfd938f571ce6e5b35de3cd497504b","reviewed":true},
+      "ja": {"text":"無期限","sourceRevision":"b998e194f0f63510f2f17af82cd9aac767cfd938f571ce6e5b35de3cd497504b","reviewed":true},
+      "it": {"text":"Permanente","sourceRevision":"b998e194f0f63510f2f17af82cd9aac767cfd938f571ce6e5b35de3cd497504b","reviewed":true},
+      "ru": {"text":"Бессрочно","sourceRevision":"b998e194f0f63510f2f17af82cd9aac767cfd938f571ce6e5b35de3cd497504b","reviewed":true},
+      "ko": {"text":"영구","sourceRevision":"b998e194f0f63510f2f17af82cd9aac767cfd938f571ce6e5b35de3cd497504b","reviewed":true},
+      "fr": {"text":"Permanent","sourceRevision":"b998e194f0f63510f2f17af82cd9aac767cfd938f571ce6e5b35de3cd497504b","reviewed":true}
+    }
+  },
+  "avatar.frameError": {
+    "source": "头像框加载或保存失败",
+    "context": "头像框",
+    "translations": {
+      "en": {"text":"Could not load or save frames","sourceRevision":"14c45b19c89dedf958288a8d2dff1dbf847a8b20dd40f0a724577025efb0e6c8","reviewed":true},
+      "ja": {"text":"読み込みまたは保存に失敗しました","sourceRevision":"14c45b19c89dedf958288a8d2dff1dbf847a8b20dd40f0a724577025efb0e6c8","reviewed":true},
+      "it": {"text":"Caricamento o salvataggio non riuscito","sourceRevision":"14c45b19c89dedf958288a8d2dff1dbf847a8b20dd40f0a724577025efb0e6c8","reviewed":true},
+      "ru": {"text":"Ошибка загрузки или сохранения","sourceRevision":"14c45b19c89dedf958288a8d2dff1dbf847a8b20dd40f0a724577025efb0e6c8","reviewed":true},
+      "ko": {"text":"불러오기 또는 저장 실패","sourceRevision":"14c45b19c89dedf958288a8d2dff1dbf847a8b20dd40f0a724577025efb0e6c8","reviewed":true},
+      "fr": {"text":"Échec du chargement ou de l’enregistrement","sourceRevision":"14c45b19c89dedf958288a8d2dff1dbf847a8b20dd40f0a724577025efb0e6c8","reviewed":true}
+    }
+  },
+  "avatar.frameLocked": {
+    "source": "未获得",
+    "context": "头像框",
+    "translations": {
+      "en": {"text":"Not owned","sourceRevision":"9b94c4c8d0191b35ab19e5f1cf23cce60b6e8a3b149104c2ffb1bc4bffbf8647","reviewed":true},
+      "ja": {"text":"未取得","sourceRevision":"9b94c4c8d0191b35ab19e5f1cf23cce60b6e8a3b149104c2ffb1bc4bffbf8647","reviewed":true},
+      "it": {"text":"Non ottenuta","sourceRevision":"9b94c4c8d0191b35ab19e5f1cf23cce60b6e8a3b149104c2ffb1bc4bffbf8647","reviewed":true},
+      "ru": {"text":"Не получено","sourceRevision":"9b94c4c8d0191b35ab19e5f1cf23cce60b6e8a3b149104c2ffb1bc4bffbf8647","reviewed":true},
+      "ko": {"text":"미보유","sourceRevision":"9b94c4c8d0191b35ab19e5f1cf23cce60b6e8a3b149104c2ffb1bc4bffbf8647","reviewed":true},
+      "fr": {"text":"Non obtenu","sourceRevision":"9b94c4c8d0191b35ab19e5f1cf23cce60b6e8a3b149104c2ffb1bc4bffbf8647","reviewed":true}
+    }
+  },
+  "avatar.frameNone": {
+    "source": "不佩戴",
+    "context": "头像框",
+    "translations": {
+      "en": {"text":"No frame","sourceRevision":"3fe40b42284e29da4cfcd1678419d04e4fa08943b56d0564d74eaff431b33a58","reviewed":true},
+      "ja": {"text":"なし","sourceRevision":"3fe40b42284e29da4cfcd1678419d04e4fa08943b56d0564d74eaff431b33a58","reviewed":true},
+      "it": {"text":"Nessuna cornice","sourceRevision":"3fe40b42284e29da4cfcd1678419d04e4fa08943b56d0564d74eaff431b33a58","reviewed":true},
+      "ru": {"text":"Без рамки","sourceRevision":"3fe40b42284e29da4cfcd1678419d04e4fa08943b56d0564d74eaff431b33a58","reviewed":true},
+      "ko": {"text":"미착용","sourceRevision":"3fe40b42284e29da4cfcd1678419d04e4fa08943b56d0564d74eaff431b33a58","reviewed":true},
+      "fr": {"text":"Sans cadre","sourceRevision":"3fe40b42284e29da4cfcd1678419d04e4fa08943b56d0564d74eaff431b33a58","reviewed":true}
+    }
+  },
+  "avatar.frameSave": {
+    "source": "保存装扮",
+    "context": "头像框",
+    "translations": {
+      "en": {"text":"Save look","sourceRevision":"cf35011facb7c2d7799ae744fd4d7cfe7ef2267b30bb9806d2640a77a6dfdbc1","reviewed":true},
+      "ja": {"text":"変更を保存","sourceRevision":"cf35011facb7c2d7799ae744fd4d7cfe7ef2267b30bb9806d2640a77a6dfdbc1","reviewed":true},
+      "it": {"text":"Salva aspetto","sourceRevision":"cf35011facb7c2d7799ae744fd4d7cfe7ef2267b30bb9806d2640a77a6dfdbc1","reviewed":true},
+      "ru": {"text":"Сохранить вид","sourceRevision":"cf35011facb7c2d7799ae744fd4d7cfe7ef2267b30bb9806d2640a77a6dfdbc1","reviewed":true},
+      "ko": {"text":"꾸미기 저장","sourceRevision":"cf35011facb7c2d7799ae744fd4d7cfe7ef2267b30bb9806d2640a77a6dfdbc1","reviewed":true},
+      "fr": {"text":"Enregistrer","sourceRevision":"cf35011facb7c2d7799ae744fd4d7cfe7ef2267b30bb9806d2640a77a6dfdbc1","reviewed":true}
+    }
+  },
+  "avatar.frames": {
+    "source": "头像框",
+    "context": "头像框",
+    "translations": {
+      "en": {"text":"Avatar frames","sourceRevision":"432cc64afa410039bf2f2396374defb14294c2ecd5c270b06ac375b22f0baa1c","reviewed":true},
+      "ja": {"text":"アバターフレーム","sourceRevision":"432cc64afa410039bf2f2396374defb14294c2ecd5c270b06ac375b22f0baa1c","reviewed":true},
+      "it": {"text":"Cornici avatar","sourceRevision":"432cc64afa410039bf2f2396374defb14294c2ecd5c270b06ac375b22f0baa1c","reviewed":true},
+      "ru": {"text":"Рамки аватара","sourceRevision":"432cc64afa410039bf2f2396374defb14294c2ecd5c270b06ac375b22f0baa1c","reviewed":true},
+      "ko": {"text":"아바타 프레임","sourceRevision":"432cc64afa410039bf2f2396374defb14294c2ecd5c270b06ac375b22f0baa1c","reviewed":true},
+      "fr": {"text":"Cadres d’avatar","sourceRevision":"432cc64afa410039bf2f2396374defb14294c2ecd5c270b06ac375b22f0baa1c","reviewed":true}
+    }
+  },
+  "avatar.galaxy": {
+    "source": "星河",
+    "context": "头像框",
+    "translations": {
+      "en": {"text":"Galaxy","sourceRevision":"ee8a93591f5a82ab72299059cc0f17ad09b87e90078f3a23e132ecfee9432330","reviewed":true},
+      "ja": {"text":"銀河","sourceRevision":"ee8a93591f5a82ab72299059cc0f17ad09b87e90078f3a23e132ecfee9432330","reviewed":true},
+      "it": {"text":"Galassia","sourceRevision":"ee8a93591f5a82ab72299059cc0f17ad09b87e90078f3a23e132ecfee9432330","reviewed":true},
+      "ru": {"text":"Галактика","sourceRevision":"ee8a93591f5a82ab72299059cc0f17ad09b87e90078f3a23e132ecfee9432330","reviewed":true},
+      "ko": {"text":"은하","sourceRevision":"ee8a93591f5a82ab72299059cc0f17ad09b87e90078f3a23e132ecfee9432330","reviewed":true},
+      "fr": {"text":"Galaxie","sourceRevision":"ee8a93591f5a82ab72299059cc0f17ad09b87e90078f3a23e132ecfee9432330","reviewed":true}
+    }
+  },
+  "avatar.goose": {
+    "source": "鹅鹅出没",
+    "context": "头像框",
+    "translations": {
+      "en": {"text":"Goose sighting","sourceRevision":"5b662a4e4beb69bd2122d6ce6cd539f2b8073ea09ac6c2d137a3c0ef62160a62","reviewed":true},
+      "ja": {"text":"ガチョウ登場","sourceRevision":"5b662a4e4beb69bd2122d6ce6cd539f2b8073ea09ac6c2d137a3c0ef62160a62","reviewed":true},
+      "it": {"text":"Oca in vista","sourceRevision":"5b662a4e4beb69bd2122d6ce6cd539f2b8073ea09ac6c2d137a3c0ef62160a62","reviewed":true},
+      "ru": {"text":"Гусь на горизонте","sourceRevision":"5b662a4e4beb69bd2122d6ce6cd539f2b8073ea09ac6c2d137a3c0ef62160a62","reviewed":true},
+      "ko": {"text":"거위 등장","sourceRevision":"5b662a4e4beb69bd2122d6ce6cd539f2b8073ea09ac6c2d137a3c0ef62160a62","reviewed":true},
+      "fr": {"text":"Oie en vue","sourceRevision":"5b662a4e4beb69bd2122d6ce6cd539f2b8073ea09ac6c2d137a3c0ef62160a62","reviewed":true}
+    }
+  },
+  "avatar.laurel": {
+    "source": "月桂",
+    "context": "头像框",
+    "translations": {
+      "en": {"text":"Laurel","sourceRevision":"11cf076ec99e3ec656409ed46e33574a2c63fe82426b30c5e71d053c8f2b8733","reviewed":true},
+      "ja": {"text":"月桂樹","sourceRevision":"11cf076ec99e3ec656409ed46e33574a2c63fe82426b30c5e71d053c8f2b8733","reviewed":true},
+      "it": {"text":"Alloro","sourceRevision":"11cf076ec99e3ec656409ed46e33574a2c63fe82426b30c5e71d053c8f2b8733","reviewed":true},
+      "ru": {"text":"Лавр","sourceRevision":"11cf076ec99e3ec656409ed46e33574a2c63fe82426b30c5e71d053c8f2b8733","reviewed":true},
+      "ko": {"text":"월계수","sourceRevision":"11cf076ec99e3ec656409ed46e33574a2c63fe82426b30c5e71d053c8f2b8733","reviewed":true},
+      "fr": {"text":"Laurier","sourceRevision":"11cf076ec99e3ec656409ed46e33574a2c63fe82426b30c5e71d053c8f2b8733","reviewed":true}
+    }
+  },
+  "avatar.lookSaved": {
+    "source": "装扮已保存",
+    "context": "个人装扮",
+    "translations": {
+      "en": {"text":"Look saved.","sourceRevision":"af2d768c3692a1fdc7cd9e107bcffd9e8396181ed1a9ac928c40cceb84c4cd0f","reviewed":true},
+      "ja": {"text":"変更を保存しました","sourceRevision":"af2d768c3692a1fdc7cd9e107bcffd9e8396181ed1a9ac928c40cceb84c4cd0f","reviewed":true},
+      "it": {"text":"Aspetto salvato.","sourceRevision":"af2d768c3692a1fdc7cd9e107bcffd9e8396181ed1a9ac928c40cceb84c4cd0f","reviewed":true},
+      "ru": {"text":"Оформление сохранено.","sourceRevision":"af2d768c3692a1fdc7cd9e107bcffd9e8396181ed1a9ac928c40cceb84c4cd0f","reviewed":true},
+      "ko": {"text":"꾸미기를 저장했습니다.","sourceRevision":"af2d768c3692a1fdc7cd9e107bcffd9e8396181ed1a9ac928c40cceb84c4cd0f","reviewed":true},
+      "fr": {"text":"Apparence enregistrée.","sourceRevision":"af2d768c3692a1fdc7cd9e107bcffd9e8396181ed1a9ac928c40cceb84c4cd0f","reviewed":true}
+    }
+  },
   "avatar.noWornBadge": {
     "source": "不佩戴",
     "translations": {
@@ -1332,6 +1500,30 @@
       "fr": {"text":"Sélectionner l’avatar prédéfini","sourceRevision":"03e1b8bfb0b89b597732159e8fd8c822ec6d930eb7de49e5947a87fc6184d497","reviewed":true}
     }
   },
+  "avatar.sprout": {
+    "source": "初见",
+    "context": "头像框",
+    "translations": {
+      "en": {"text":"First bloom","sourceRevision":"8a2412d6808e096d67184b492feef1125c27a8b5aa4010d961c8ada247e7d4b5","reviewed":true},
+      "ja": {"text":"芽吹き","sourceRevision":"8a2412d6808e096d67184b492feef1125c27a8b5aa4010d961c8ada247e7d4b5","reviewed":true},
+      "it": {"text":"Germoglio","sourceRevision":"8a2412d6808e096d67184b492feef1125c27a8b5aa4010d961c8ada247e7d4b5","reviewed":true},
+      "ru": {"text":"Росток","sourceRevision":"8a2412d6808e096d67184b492feef1125c27a8b5aa4010d961c8ada247e7d4b5","reviewed":true},
+      "ko": {"text":"새싹","sourceRevision":"8a2412d6808e096d67184b492feef1125c27a8b5aa4010d961c8ada247e7d4b5","reviewed":true},
+      "fr": {"text":"Première pousse","sourceRevision":"8a2412d6808e096d67184b492feef1125c27a8b5aa4010d961c8ada247e7d4b5","reviewed":true}
+    }
+  },
+  "avatar.until": {
+    "source": "有效期至",
+    "context": "头像框",
+    "translations": {
+      "en": {"text":"Expires","sourceRevision":"1a99a921ccf195ab930a215927a9a5272fb74c6ebed5e6203c4130d92b5b862f","reviewed":true},
+      "ja": {"text":"有効期限","sourceRevision":"1a99a921ccf195ab930a215927a9a5272fb74c6ebed5e6203c4130d92b5b862f","reviewed":true},
+      "it": {"text":"Scadenza","sourceRevision":"1a99a921ccf195ab930a215927a9a5272fb74c6ebed5e6203c4130d92b5b862f","reviewed":true},
+      "ru": {"text":"Действует до","sourceRevision":"1a99a921ccf195ab930a215927a9a5272fb74c6ebed5e6203c4130d92b5b862f","reviewed":true},
+      "ko": {"text":"만료일","sourceRevision":"1a99a921ccf195ab930a215927a9a5272fb74c6ebed5e6203c4130d92b5b862f","reviewed":true},
+      "fr": {"text":"Expiration","sourceRevision":"1a99a921ccf195ab930a215927a9a5272fb74c6ebed5e6203c4130d92b5b862f","reviewed":true}
+    }
+  },
   "avatar.uploadCustom": {
     "source": "上传自定义",
     "translations": {
@@ -1352,6 +1544,18 @@
       "ru": {"text":"Загрузка…","sourceRevision":"bfb093648f7203f776f37c7e4af13a807ed840196756183471063c832061dba5","reviewed":true},
       "ko": {"text":"...에 대한","sourceRevision":"bfb093648f7203f776f37c7e4af13a807ed840196756183471063c832061dba5","reviewed":true},
       "fr": {"text":"Chargement...","sourceRevision":"bfb093648f7203f776f37c7e4af13a807ed840196756183471063c832061dba5","reviewed":true}
+    }
+  },
+  "avatar.winter": {
+    "source": "冬日来信",
+    "context": "头像框",
+    "translations": {
+      "en": {"text":"Winter letter","sourceRevision":"83422e93d749dbf89851bbf808b2cb8db949fad243632aea486afbf72f20cf3b","reviewed":true},
+      "ja": {"text":"冬の便り","sourceRevision":"83422e93d749dbf89851bbf808b2cb8db949fad243632aea486afbf72f20cf3b","reviewed":true},
+      "it": {"text":"Lettera invernale","sourceRevision":"83422e93d749dbf89851bbf808b2cb8db949fad243632aea486afbf72f20cf3b","reviewed":true},
+      "ru": {"text":"Зимнее письмо","sourceRevision":"83422e93d749dbf89851bbf808b2cb8db949fad243632aea486afbf72f20cf3b","reviewed":true},
+      "ko": {"text":"겨울 편지","sourceRevision":"83422e93d749dbf89851bbf808b2cb8db949fad243632aea486afbf72f20cf3b","reviewed":true},
+      "fr": {"text":"Lettre d’hiver","sourceRevision":"83422e93d749dbf89851bbf808b2cb8db949fad243632aea486afbf72f20cf3b","reviewed":true}
     }
   },
   "avatar.wornBadgeDescription": {
@@ -2584,6 +2788,18 @@
       "ru": {"text":"Учётная запись","sourceRevision":"1a2055b19bd42553616e145a22590b3df17e808f60214788bbfb6abed62437cb","reviewed":true},
       "ko": {"text":"계정","sourceRevision":"1a2055b19bd42553616e145a22590b3df17e808f60214788bbfb6abed62437cb","reviewed":true},
       "fr": {"text":"Compte","sourceRevision":"1a2055b19bd42553616e145a22590b3df17e808f60214788bbfb6abed62437cb","reviewed":true}
+    }
+  },
+  "tabs.appearance": {
+    "source": "装扮",
+    "context": "个人装扮",
+    "translations": {
+      "en": {"text":"Appearance","sourceRevision":"494057a98db9fbe3f63b5bafbedb5bc1d1e504dc38d78a1e84281f16df44917f","reviewed":true},
+      "ja": {"text":"着せ替え","sourceRevision":"494057a98db9fbe3f63b5bafbedb5bc1d1e504dc38d78a1e84281f16df44917f","reviewed":true},
+      "it": {"text":"Aspetto","sourceRevision":"494057a98db9fbe3f63b5bafbedb5bc1d1e504dc38d78a1e84281f16df44917f","reviewed":true},
+      "ru": {"text":"Оформление","sourceRevision":"494057a98db9fbe3f63b5bafbedb5bc1d1e504dc38d78a1e84281f16df44917f","reviewed":true},
+      "ko": {"text":"꾸미기","sourceRevision":"494057a98db9fbe3f63b5bafbedb5bc1d1e504dc38d78a1e84281f16df44917f","reviewed":true},
+      "fr": {"text":"Apparence","sourceRevision":"494057a98db9fbe3f63b5bafbedb5bc1d1e504dc38d78a1e84281f16df44917f","reviewed":true}
     }
   },
   "tabs.applications": {

@@ -44,6 +44,27 @@ async function prepareBadges(page: Page, permissions = [0]) {
   return { saves, updates }
 }
 
+test('grants a time-limited avatar frame', async ({page}) => {
+  await page.route('**/api/admin/frames', route=>route.fulfill({json:{code:0,result:[{code:'goose',name:'goose',url:'/static/frames/goose.webp',enabled:true}]}}))
+  await page.route('**/api/admin/frame-history',route=>route.fulfill({json:{code:0,result:[]}}))
+  const grants: unknown[]=[]
+  await page.route('**/api/admin/frame-grant',route=>{
+    grants.push(route.request().postDataJSON())
+    return route.fulfill({json:{code:0,result:true}})
+  })
+  await prepareBadges(page)
+  await page.getByRole('button',{name:'Avatar frames'}).click()
+  await page.locator('article').getByRole('button').click()
+  const dialog=page.getByRole('dialog')
+  await dialog.getByRole('textbox').first().fill('bob')
+  await dialog.getByRole('textbox').first().press('Enter')
+  await dialog.getByRole('button',{name:/bob/}).click()
+  await dialog.getByRole('combobox').selectOption('frameDays')
+  await dialog.getByRole('spinbutton').fill('7')
+  await dialog.getByRole('button',{name:'Grant',exact:true}).click()
+  await expect.poll(()=>grants).toEqual([expect.objectContaining({code:'goose',userId:10,expiresAt:expect.any(String)})])
+})
+
 test('creates a visual badge with generated code and responsive previews', async ({ page }, info) => {
   const { saves } = await prepareBadges(page)
   await page.getByRole('button', { name: 'New badge', exact: true }).click()

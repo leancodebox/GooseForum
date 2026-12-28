@@ -2225,7 +2225,7 @@ test('keeps the avatar edit overlay below the worn badge', async ({ page }, test
         likeReceivedCount: 0, likeGivenCount: 0, collectionCount: 0,
         createdAt: '2026-01-01T00:00:00Z',
       },
-      tabs: [],
+      tabs: [{key:'profile'},{key:'appearance'}],
     },
     layout: {
       ...homePage.layout,
@@ -2241,6 +2241,17 @@ test('keeps the avatar edit overlay below the worn badge', async ({ page }, test
     expect(route.request().postDataJSON()).toEqual({ avatarUrl: '2026/goose.webp' })
     return route.fulfill({ json: { code: 0, result: { avatarUrl: '/file/img/2026/goose.webp' } } })
   })
+  const frames = ["goose","sprout","galaxy","laurel","crown","aurora","winter","festival"].map(code => ({
+    code, name: code, url: '/static/frames/' + code + '.webp', enabled: true,
+  }))
+  await page.route('**/api/avatar-frames', route => route.fulfill({ json: {code:0, result:{
+    frames, grants:[{id:42,code:'goose',userId:7,grantedAt:'2026-01-01T00:00:00Z',reason:'Test'}],
+  }}}))
+  await page.route('**/api/avatar-frames/display', route => route.fulfill({json:{code:0,result:[]}}))
+  await page.route('**/api/avatar-frames/wear', route => {
+    expect(route.request().postDataJSON()).toEqual({id:42})
+    return route.fulfill({json:{code:0,result:true}})
+  })
   await page.route('**/api/wear-badge', route => {
     const { badgeCode } = route.request().postDataJSON()
     if (badgeCode === '') return route.fulfill({ json: { code: 1, message: 'Badge update failed.' } })
@@ -2249,12 +2260,44 @@ test('keeps the avatar edit overlay below the worn badge', async ({ page }, test
   })
   await page.goto('/settings?lang=en')
   await expect(page).toHaveTitle(/Avatar settings/)
+  await page.getByRole('tab',{name:'Appearance',exact:true}).click()
+  const picker = page.getByRole('heading',{name:'Appearance'}).locator('../..')
+  const preview = picker.locator('[data-slot="look-preview"] > span').first()
+  const position = () => preview.evaluate(el => {
+    const rect = el.getBoundingClientRect()
+    const parent = el.closest('section')!.getBoundingClientRect()
+    return [rect.x-parent.x,rect.y-parent.y,rect.width,rect.height]
+  })
+  const before = await position()
+  await picker.getByRole('button',{name:/Galaxy/}).click()
+  await expect(picker.getByRole('button',{name:'Save look'})).toBeDisabled()
+  await picker.getByRole('button',{name:/Goose sighting/}).click()
+  expect(await position()).toEqual(before)
+  await picker.locator('[data-slot="look-preview"]').scrollIntoViewIfNeeded()
+  const badgeOnTop = await picker.locator('[data-slot="look-preview"] > span').evaluateAll(items =>
+    items.map(item => {
+      const badge = item.querySelector<HTMLElement>('img[alt="Early member"]')!.parentElement!
+      const frame = item.querySelector<HTMLElement>('img[src*="frames/goose"]')!
+      const rect = badge.getBoundingClientRect()
+      badge.style.pointerEvents = frame.style.pointerEvents = 'auto'
+      try {
+        const layers = document.elementsFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
+        return layers.indexOf(badge) >= 0 && layers.indexOf(badge) < layers.indexOf(frame)
+      } finally {
+        badge.style.pointerEvents = frame.style.pointerEvents = ''
+      }
+    }))
+  expect(badgeOnTop).toEqual([true, true])
+  await picker.getByRole('button',{name:'Save look'}).click()
   const button = page.getByRole('button', { name: 'Change avatar', exact: true })
+  await expect(button.locator('img[src*="frames/goose"]')).toBeVisible()
+  await picker.screenshot({path:'/tmp/gf-frames-'+testInfo.project.name+'.png'})
   await expect(button).toBeVisible()
   await expect(button.locator('[data-slot="avatar-image"]')).toBeVisible()
   const badgeImage = button.getByRole('img', { name: badge.name, exact: true })
   await expect(badgeImage).toBeVisible()
   await expect.poll(() => badgeImage.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
+  await picker.getByRole('tab',{name:'Badges',exact:true}).click()
   const wornChoice = page.getByRole('button', { name: badge.name, exact: true })
   const availableChoice = page.getByRole('button', { name: contributor.name, exact: true })
   const unavailableChoice = page.getByRole('button', { name: firstPost.name, exact: true })
@@ -2286,10 +2329,9 @@ test('keeps the avatar edit overlay below the worn badge', async ({ page }, test
   await availableChoice.click()
   await expect(availableChoice.locator('svg.lucide-check')).toBeVisible()
   await expect(wornChoice).toHaveAttribute('aria-pressed', 'false')
-  const saveBadge = page.getByRole('button', { name: 'Save badge', exact: true })
+  const saveBadge = page.getByRole('button', { name: 'Save look', exact: true })
   await saveBadge.click()
-  await expect(page.locator('[data-sonner-toast][data-type="success"]')).toHaveText('Display badge updated.')
-  await expect(page.getByRole('main').getByText('Display badge updated.')).toHaveCount(0)
+  await expect(saveBadge).toBeDisabled()
   await noBadgeChoice.click()
   await expect(noBadgeChoice).toHaveAttribute('aria-pressed', 'true')
   await expect(noBadgeChoice.locator('svg.lucide-check')).toBeVisible()
@@ -2316,7 +2358,7 @@ test('keeps the avatar edit overlay below the worn badge', async ({ page }, test
   await expect(overlay.locator('svg')).toHaveCSS('opacity', supportsHover ? '1' : '0')
   const order = await button.evaluate(element => {
     const overlay = element.lastElementChild as HTMLElement
-    const image = element.querySelector('img[alt="Early member"]') as HTMLImageElement
+    const image = element.querySelector('img[alt="Contributor"]') as HTMLImageElement
     const badge = image.parentElement as HTMLElement
     const avatar = element.querySelector('[data-slot="avatar"]') as HTMLElement
     const rect = badge.getBoundingClientRect()

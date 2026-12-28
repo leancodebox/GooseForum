@@ -98,7 +98,7 @@ func TestBadgeRecipientRoutesRequireSiteAndUserManagement(t *testing.T) {
 					t.Fatalf("unexpected lookup %s", found.Body.String())
 				}
 			}
-			for _, path := range []string{"/api/admin/badge-recipients", "/api/admin/badge-recipient-update"} {
+			for _, path := range []string{"/api/admin/badge-recipients", "/api/admin/badge-recipient-update", "/api/admin/frame-grant", "/api/admin/frame-history"} {
 				// An invalid mutation body reaches validation only when both ACLs permit it.
 				body := `{"code":"first_post","action":"invalid","reason":"test"}`
 				req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))

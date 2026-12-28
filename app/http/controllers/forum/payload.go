@@ -2472,6 +2472,7 @@ func buildSettingsPageProps(user users.EntityComplete) SettingsPageProps {
 		},
 		Tabs: []TabPayload{
 			{Key: "profile", URL: "/settings", Active: true},
+			{Key: "appearance", URL: "/settings?tab=appearance"},
 			{Key: "account", URL: "/settings?tab=account"},
 			{Key: "sessions", URL: "/settings?tab=sessions"},
 			{Key: "mfa", URL: "/settings?tab=mfa"},

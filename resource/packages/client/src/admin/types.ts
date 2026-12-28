@@ -707,6 +707,10 @@ export interface GooseAdminApi {
     records(input: { page?: number; pageSize?: number; optUserId?: number; optType?: number; targetType?: number; targetId?: number }): Promise<PageResult<AdminOptRecord>>
   }
   assets: {
+    frames(): Promise<import('../frames.js').AvatarFrame[]>
+    saveFrame(input: Partial<import('../frames.js').AvatarFrame>): Promise<void>
+    frameHistory(input: {code: string; before?: number}): Promise<import('../frames.js').FrameGrant[]>
+    frameGrant(input: {revokeId: number} | {code: string; userId: number; reason: string; expiresAt?: string}): Promise<void>
     badges(): Promise<AdminBadge[]>
     saveBadge(badge: AdminBadge): Promise<unknown>
     deleteBadge(code: string): Promise<unknown>

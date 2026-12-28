@@ -19,6 +19,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/agenttokens"
 	"github.com/leancodebox/GooseForum/app/models/forum/attachments"
 	"github.com/leancodebox/GooseForum/app/models/forum/authsessions"
+	"github.com/leancodebox/GooseForum/app/models/forum/avatarframes"
 	"github.com/leancodebox/GooseForum/app/models/forum/badgeStats"
 	"github.com/leancodebox/GooseForum/app/models/forum/badges"
 	"github.com/leancodebox/GooseForum/app/models/forum/category"
@@ -85,6 +86,9 @@ func migrateSchema() error {
 		slog.Info("dbconnect migration end")
 	}
 
+	if err := avatarframes.Seed(db); err != nil {
+		return fmt.Errorf("seed avatar frames: %w", err)
+	}
 	db4file := db4fileconnect.Connect()
 	if err = db4file.AutoMigrate(
 		&filedata.Entity{}, &storageprofile.Connection{}, &storageprofile.Settings{},
@@ -111,6 +115,7 @@ func defaultSchemaModels() []any {
 		&invitations.Entity{},
 		&accessGroupMembers.Entity{},
 		&categoryGroupPermissions.Entity{},
+		&avatarframes.Frame{}, &avatarframes.Grant{},
 		&badges.Entity{},
 		&badgeStats.Entity{},
 		&eventNotification.Entity{},

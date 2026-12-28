@@ -12,6 +12,7 @@ import { Spinner } from '@gooseforum/ui/components/spinner'
 import { toast } from '@gooseforum/ui/components/sonner'
 import { Edit3, Plus, RefreshCw, Search, Trash2, Users } from 'lucide-react'
 import { AdminPage } from '../components/admin-page'
+import { FrameManager } from '../components/frame-manager'
 import { BadgeEditor } from '../components/badge-editor'
 import { BadgeRecipients } from '../components/badge-recipients'
 import { badgeLevelLabel, newBadge, type BadgeText } from '../components/badge-options'
@@ -46,7 +47,14 @@ export function BadgesManagementPage({ api, text, canManageRecipients = false }:
   }), [items, search, status, type])
   const systemCount = items.filter(item => item.type === 'system').length
 
+  const [frames, setFrames] = useState(false)
+  const tabs = <div className="flex gap-2 border-b pb-2">
+    <Button size="sm" variant={frames?'ghost':'secondary'} aria-pressed={!frames} onClick={()=>setFrames(false)}>{text('badges')}</Button>
+    <Button size="sm" variant={frames?'secondary':'ghost'} aria-pressed={frames} onClick={()=>setFrames(true)}>{text('frames')}</Button>
+  </div>
+  if(frames) return <AdminPage>{tabs}<FrameManager api={api} text={text} canManage={canManageRecipients}/></AdminPage>
   return <AdminPage>
+    {tabs}
     <header className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-semibold">{text('badges')}</h2><p className="text-xs text-muted-foreground">{text('badgesHint')}</p></div><Button size="sm" onClick={() => setEditing({ ...newBadge })}><Plus data-icon="inline-start" />{text('newBadge')}</Button></header>
     <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex gap-2"><Badge variant="secondary">{text('system')} {systemCount}</Badge><Badge variant="outline">{text('custom')} {items.length - systemCount}</Badge></div><Button variant="outline" size="sm" disabled={loading} onClick={() => { setLoading(true); void load() }}><RefreshCw data-icon="inline-start" className={loading ? 'animate-spin' : undefined} />{text('refresh')}</Button></div>
     <section className="overflow-hidden rounded-lg border bg-background" aria-label={text('badges')}>

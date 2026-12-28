@@ -108,6 +108,7 @@ type EntityComplete struct {
 	Website             string              `gorm:"column:website;type:varchar(255);not null;default:'';" json:"website"`                                   // 个人网站
 	ExternalInformation ExternalInformation `gorm:"column:external_information;type:varchar(2048);default:'{}';serializer:json" json:"externalInformation"` // 外部信息
 	WornBadgeCode       string              `gorm:"column:worn_badge_code;type:varchar(64);not null;default:'';" json:"wornBadgeCode"`                      // 当前佩戴的徽章
+	WornFrameGrantID    uint64              `gorm:"column:worn_frame_grant_id;not null;default:0" json:"-"`
 
 	HideActivity  bool `gorm:"column:hide_activity;not null;default:false" json:"-"`
 	HideTopics    bool `gorm:"column:hide_topics;not null;default:false" json:"-"`

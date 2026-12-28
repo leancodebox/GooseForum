@@ -7,6 +7,7 @@ import { createAdminApi } from './admin/api.js'
 import type { AnyPagePayload } from './contracts/page-components.js'
 import type { PagePayload } from './contracts/payload.js'
 
+export * from './frames.js'
 export * from './contracts/index.js'
 export * from './http/client.js'
 export * from './http/error.js'

@@ -33,6 +33,8 @@ import type { LayoutPayload, NavItemPayload } from "@gooseforum/client";
 import { useTranslation } from "react-i18next";
 import { HeaderSlot } from "@gooseforum/ui/components/header-host";
 import { ShellGrid, ShellMenuTrigger, useShellSidebar } from "@gooseforum/ui/components/shell-layout";
+import { AvatarDecoration } from "@gooseforum/ui/components/avatar";
+import { WornFrame } from "../users/worn-frame";
 import { SiteHeader } from "@gooseforum/ui/components/site-header";
 import { searchUrl } from "@gooseforum/runtime/search-url";
 import { Button } from "@gooseforum/ui/components/button";
@@ -191,6 +193,7 @@ export function AppShell({
 
   return (
     <ShellHeaderContext.Provider value={setShellHeader}>
+      <AvatarDecoration.Provider value={WornFrame}>
       <div className={cn(standalone ? "min-h-svh" : "min-h-[calc(100svh-4rem)]", "bg-muted text-foreground")}>
         <HeaderSlot>
           <GooseNavigationProvider value={runtime.navigate}>
@@ -243,6 +246,7 @@ export function AppShell({
           {children}
         </ShellGrid>
       </div>
+      </AvatarDecoration.Provider>
     </ShellHeaderContext.Provider>
   );
 }

@@ -1,6 +1,6 @@
 import { runtimeText } from "@gooseforum/i18n";
 import type { TFunction } from "i18next";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   LayoutPayload,
   PrivacySettingsPayload,
@@ -8,8 +8,6 @@ import type {
   SettingsPageProps,
 } from "@gooseforum/client";
 import {
-  BadgeMinus,
-  Ban,
   CalendarDays,
   Camera,
   Check,
@@ -31,7 +29,6 @@ import {
 import { ProfileAvatar } from "../users/profile-avatar";
 import { invalidateUserCard } from "../users/user-card-cache";
 import { SitePanel } from "../layout/site-panel";
-import { ProfileBadge } from "../users/profile-badge";
 import { ProfileIdentity } from "../users/profile-identity";
 import { SessionSettings } from "./settings-sessions";
 import { AccountSettings } from "./settings-account";
@@ -43,6 +40,7 @@ import { PrivacySettings } from "./settings-privacy";
 import { SettingsSectionHeader } from "./settings-section-header";
 import { readMode, saveMode } from "../topics/topic-list-mode";
 import { ProfileSettings } from "./settings-profile";
+import { FramePicker } from "./frame-picker";
 import { AvatarCropDialog } from "./avatar-crop-dialog";
 import { useAvatarCrop } from "./use-avatar-crop";
 import { NavigationProgress } from "../../app/navigation-progress";
@@ -52,10 +50,10 @@ import { useGooseRuntime,useLatestRequest } from "@gooseforum/runtime";
 import { useServerErrorMessage } from "@gooseforum/runtime/i18n/server-error";
 import { cn } from "@gooseforum/ui/lib/utils";
 
-const badgeChoiceClass = "flex h-16 w-15 shrink-0 flex-col items-center justify-center gap-1 rounded-md focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 const tabKeys = [
   "profile",
+  "appearance",
   "account",
   "mfa",
   "sessions",
@@ -120,8 +118,6 @@ export function SettingsPageView({
   const draft = presets.find(preset => preset.file === draftFile);
   const [savingPreset, setSavingPreset] = useState(false);
   const [wornCode, setWornCode] = useState(page.user.wornBadgeCode || "");
-  const [savingBadge, setSavingBadge] = useState(false);
-  const badgeNotWearableId = useId();
   useEffect(() => {
     if (!status) return;
     const timer = window.setTimeout(() => setStatus(""), 3000);
@@ -184,7 +180,7 @@ export function SettingsPageView({
       const tasks: Promise<unknown>[] = [];
       // Only this tab displays the remaining recovery codes, which may have changed.
       if (tab === "mfa" && mfa.status?.enabled) mfa.invalidate();
-      if (tab !== "notifications" && tab !== "privacy" && tab !== "applications" && tab !== "sessions" && !mfa.status) {
+      if (tab !== "appearance" && tab !== "notifications" && tab !== "privacy" && tab !== "applications" && tab !== "sessions" && !mfa.status) {
         tasks.push(load(mfa.load(), t("mfa.statusFailed")));
       }
       switch (tab) {
@@ -262,18 +258,6 @@ export function SettingsPageView({
       showError(serverError(reason, t("errors.avatar")));
     } finally {
       setSavingPreset(false);
-    }
-  }
-
-  async function applyBadge() {
-    setSavingBadge(true);
-    try {
-      await runtime.api.users.wearBadge(wornCode);
-      toast.success(t("status.badgeSaved"));
-    } catch (reason) {
-      toast.error(serverError(reason, t("errors.badge")));
-    } finally {
-      setSavingBadge(false);
     }
   }
 
@@ -424,88 +408,6 @@ export function SettingsPageView({
               </div>
             </section>
           )}
-          {page.user.badges.length ? (
-            <section className="mt-4 border-t pt-3">
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-sm font-semibold">
-                    {t("avatar.wornBadgeTitle")}
-                  </h2>
-                  <p className="text-xs text-muted-foreground">
-                    {t("avatar.wornBadgeDescription")}
-                  </p>
-                </div>
-                <Button
-                  size="sm"
-                  disabled={savingBadge}
-                  onClick={() => void applyBadge()}
-                >
-                  <Check data-icon="inline-start" />
-                  {t("avatar.applyWornBadge")}
-                </Button>
-              </div>
-              <span id={badgeNotWearableId} className="sr-only">
-                {t("avatar.badgeNotWearable")}
-              </span>
-              <div className="-mx-1 flex gap-1 overflow-x-auto p-1">
-                <button
-                  type="button"
-                  disabled={savingBadge}
-                  aria-pressed={wornCode === ""}
-                  className={cn(badgeChoiceClass, "enabled:cursor-pointer enabled:hover:text-primary")}
-                  onClick={() => setWornCode("")}
-                >
-                  <span aria-hidden="true" className="relative grid size-10 place-items-center">
-                    <BadgeMinus className="size-6 text-muted-foreground" strokeWidth={1.75} />
-                    {wornCode === "" ? (
-                      <span className="absolute -right-1 -bottom-0.5 grid size-4 place-items-center rounded-full bg-primary text-primary-foreground ring-2 ring-background">
-                        <Check className="size-3" />
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="max-w-full truncate px-1 text-[10px]">
-                    {t("avatar.noWornBadge")}
-                  </span>
-                </button>
-                {page.user.badges.map((badge) => {
-                  const selected = badge.isWearable && wornCode === badge.code;
-                  return (
-                    <button
-                      key={badge.code}
-                      type="button"
-                      disabled={savingBadge}
-                      aria-label={badge.name}
-                      aria-pressed={selected}
-                      aria-disabled={!badge.isWearable || undefined}
-                      aria-describedby={badge.isWearable ? undefined : badgeNotWearableId}
-                      title={badge.isWearable ? badge.description : t("avatar.badgeNotWearable")}
-                      className={cn(
-                        badgeChoiceClass,
-                        badge.isWearable ? "enabled:cursor-pointer enabled:hover:text-primary" : "cursor-not-allowed",
-                      )}
-                      onClick={() => badge.isWearable && setWornCode(badge.code)}
-                    >
-                      <span className="relative flex">
-                        <ProfileBadge badge={badge} compact />
-                        {selected ? (
-                          <span aria-hidden="true" className="absolute -right-1 -bottom-0.5 grid size-4 place-items-center rounded-full bg-primary text-primary-foreground ring-2 ring-background">
-                            <Check className="size-3" />
-                          </span>
-                        ) : !badge.isWearable ? (
-                          <span aria-hidden="true" className="absolute -right-1 -bottom-0.5 grid size-4 place-items-center rounded-full bg-background text-muted-foreground ring-1 ring-border">
-                            <Ban className="size-3" />
-                          </span>
-                        ) : null}
-                      </span>
-                      <span className="max-w-full truncate px-1 text-[10px]">
-                        {badge.name}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-          ) : null}
         </div>
 
         {pendingTab && <NavigationProgress/>}
@@ -543,6 +445,9 @@ export function SettingsPageView({
                 <AlertDescription>{error || status}</AlertDescription>
               </Alert>
             ) : null}
+            <TabsContent value="appearance">
+              <FramePicker user={page.user} src={crop.avatarUrl} name={displayName} savedBadge={wornCode} onSaved={setWornCode} />
+            </TabsContent>
             <TabsContent value="profile">
               <ProfileSettings
                 page={page}

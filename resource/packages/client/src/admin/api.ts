@@ -153,6 +153,10 @@ export function createAdminApi(http: GooseHttpClient, uploads: ImageUploadPolicy
       records: (input) => post(http, '/api/admin/opt-record-page', input),
     },
     assets: {
+      frames: () => http.request('/api/admin/frames'),
+      saveFrame: (input) => post(http, '/api/admin/frame-save', input),
+      frameHistory: (input) => post(http, '/api/admin/frame-history', input),
+      frameGrant: (input) => post(http, '/api/admin/frame-grant', input),
       badges: () => http.request('/api/admin/badges'),
       saveBadge: (badge) => post(http, '/api/admin/badge-save', badge),
       deleteBadge: (code) => post(http, '/api/admin/badge-delete', { code }),

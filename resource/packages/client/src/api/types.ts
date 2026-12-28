@@ -295,6 +295,9 @@ export interface GooseSiteApi {
     saveInfo(input: SaveUserInfoInput): Promise<void>
     saveCover(profileCoverUrl: string): Promise<void>
     savePresetAvatar(avatarUrl: string): Promise<{ avatarUrl?: string }>
+    frames(): Promise<import('../frames.js').Wardrobe>
+    frameDisplays(ids: number[]): Promise<import('../frames.js').FrameDisplay[]>
+    wearFrame(id: number): Promise<void>
     wearBadge(badgeCode: string): Promise<void>
     saveEmail(email: string, mfaCode?: string): Promise<void>
     resendActivationEmail(): Promise<GooseApiResult<void>>
