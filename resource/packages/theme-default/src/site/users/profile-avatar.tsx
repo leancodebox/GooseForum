@@ -15,6 +15,7 @@ export function ProfileAvatar({
   name,
   badge,
   previewFrameUrl,
+  animateFrame,
   className,
   framed = true,
   compactBadge = false,
@@ -28,6 +29,7 @@ export function ProfileAvatar({
   name: string;
   badge?: UserBadgePayload | null;
   previewFrameUrl?: string;
+  animateFrame?: boolean;
   className?: string;
   framed?: boolean;
   compactBadge?: boolean;
@@ -48,8 +50,8 @@ export function ProfileAvatar({
         )}
       >
         <AvatarImage src={src} alt={name} className="object-cover" />
-        {previewFrameUrl && <AvatarFrameImage url={previewFrameUrl} />}
-        <AvatarFallback userId={userId} className="text-[length:50cqi] leading-none font-semibold">
+        {previewFrameUrl && <AvatarFrameImage url={previewFrameUrl} animate />}
+        <AvatarFallback userId={userId} animateFrame={animateFrame} className="text-[length:50cqi] leading-none font-semibold">
           {avatarInitial(name)}
         </AvatarFallback>
       </Avatar>

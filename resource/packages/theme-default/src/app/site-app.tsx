@@ -12,7 +12,7 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
-import { NavigationProgress } from "./navigation-progress";
+import { NavigationProgress } from "../site/layout/navigation-progress";
 import type { AnyPagePayload } from "@gooseforum/client";
 import type { Locale } from "@gooseforum/client/i18n/locale";
 import type { Resource } from "i18next";

@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" id="play">
+  <style>
+    .head {transform:translateY(8px)}
+    @media (prefers-reduced-motion:no-preference) {
+      :target .head {transform-origin:80px 23px;animation:peek 6s ease-in-out infinite}
+      :target .face {animation:look 6s ease-in-out infinite}
+      :target .eyes {transform-origin:80px 18px;animation:blink 6s infinite}
+      :target .wing {transform-origin:95px 29px;animation:wave 6s ease-in-out infinite}
+      :target .drops {transform-origin:109px 26px;animation:splash 6s ease-out infinite}
+      :target .boat {transform-origin:80px 131px;animation:bob 3s ease-in-out infinite}
+      :target .spark {animation:twinkle 1.5s ease-in-out infinite alternate}
+    }
+    @keyframes peek {
+      0%,6%,93%,100% {transform:translateY(8px)}
+      16%,35% {transform:translateY(0)}
+      43%,61% {transform:translate(-1px,1px) rotate(-11deg)}
+      70%,81% {transform:rotate(4deg)}
+    }
+    @keyframes look {
+      0%,11%,39%,100% {transform:translateX(0)}
+      16%,22% {transform:translateX(-2.4px)}
+      28%,34% {transform:translateX(2.4px)}
+    }
+    @keyframes blink {
+      0%,9%,13%,39%,43%,73%,77%,81%,85%,100% {transform:scaleY(1)}
+      11%,41%,75%,83% {transform:scaleY(.07)}
+    }
+    @keyframes wave {
+      0%,44%,66%,100% {transform:rotate(0)}
+      49%,59% {transform:rotate(-92deg)}
+      54% {transform:rotate(-52deg)}
+    }
+    @keyframes splash {
+      0%,45%,67%,100% {opacity:0;transform:scale(.5)}
+      49%,59% {opacity:1;transform:scale(1)}
+      56% {opacity:.5;transform:scale(.85)}
+      66% {opacity:0;transform:scale(1.2)}
+    }
+    @keyframes bob {0%,100% {transform:rotate(-5deg)}50% {transform:translateY(-1.5px) rotate(5deg)}}
+    @keyframes twinkle {from{opacity:.38}to{opacity:1}}
+  </style>
+  <defs>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="#bafaff"/><stop offset=".53" stop-color="#5dd6ff"/><stop offset="1" stop-color="#4f87ff"/>
+    </linearGradient>
+    <linearGradient id="down" x2="0" y2="1">
+      <stop offset=".54" stop-color="#fff"/><stop offset="1" stop-color="#b5deff"/>
+    </linearGradient>
+    <clipPath id="rim"><path d="M0 0H160V45.3H116A50 50 0 0 0 44 45.3H0Z"/></clipPath>
+    <g id="eye">
+      <ellipse rx="2.45" ry="3.25" fill="#14274c"/>
+      <circle cx="-.65" cy="-1.15" r=".95" fill="white"/>
+    </g>
+    <g id="feathers">
+      <path d="M66 31C66 25 60 24 56 28Q53 32 48 34Q48 39 56 38Q58 41 63 37Q66 35 66 31Z" fill="url(#down)"/>
+      <path d="M56 38Q59 37 60 34" stroke-width="1.45" fill="none"/>
+    </g>
+    <path id="star" d="M0-7Q1-1 6 0Q1 1 0 7Q-1 1-6 0Q-1-1 0-7Z" fill="#ffe876" stroke="#ba6d0b" stroke-width="1.3"/>
+    <path id="foam" d="M29 72C20 82 27 98 36 101Q31 105 37 111Q48 123 68 130L69 125Q46 117 39 99Q30 98 29 72Z" fill="white" stroke="#1c66bc" stroke-width="1.5"/>
+  </defs>
+  <g stroke="#18458f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="80" cy="80" r="50" fill="none" stroke-width="6"/>
+    <circle cx="80" cy="80" r="50" fill="none" stroke="url(#water)" stroke-width="3.5"/>
+    <use href="#foam"/><use href="#foam" transform="translate(160 0) scale(-1 1)"/>
+    <path fill="none" stroke="#5cd7ff" d="M31 94Q36 100 43 105M129 94Q124 100 117 105M44 113Q52 121 62 124M116 113Q108 121 98 124"/>
+    <g clip-path="url(#rim)">
+      <g class="head" stroke="#193f79" stroke-width="2">
+        <path fill="url(#down)" d="M60 23C60 19 62 18 63 15C65 10 69 7 75 6Q73 3 70 3Q76 0 81 5Q85 3 88 5L85 6C92 8 96 11 97 16C98 19 100 20 100 23C100 31 91 34 80 34C69 34 60 31 60 23Z"/>
+        <g class="face">
+          <g stroke="none">
+            <g fill="#ffadb1"><ellipse cx="67.5" cy="23" rx="3.7" ry="2.25"/><ellipse cx="92.5" cy="23" rx="3.7" ry="2.25"/></g>
+            <g class="eyes"><use href="#eye" x="71" y="18"/><use href="#eye" x="89" y="18"/></g>
+          </g>
+          <path d="M73 24C73 31 87 31 87 24Z" fill="#ff8e21" stroke="#984913" stroke-width="1.4"/>
+          <path d="M72 23C76 23 76 20 80 20C84 20 84 23 88 23C91 26 69 26 72 23Z" fill="#ffc23b" stroke="#984913" stroke-width="1.4"/>
+          <path d="M78 22L80 21.6" stroke="#fff39b" stroke-width="1.1"/>
+        </g>
+      </g>
+    </g>
+    <path d="M60 34.17A50 50 0 0 1 100 34.17" fill="none" stroke-width="1.5"/>
+    <use href="#feathers"/>
+    <g class="wing"><use href="#feathers" transform="translate(160 0) scale(-1 1)"/></g>
+    <g class="drops" fill="#5bdaff" stroke-width="1.4">
+      <path d="M111 18Q114 9 118 12Q121 15 111 18ZM116 23Q126 19 125 24Q124 28 116 23Z"/>
+    </g>
+    <g class="spark"><use href="#star" x="35" y="58"/><use href="#star" x="127" y="64"/></g>
+    <g class="boat" stroke-width="1.8">
+      <path d="M63 126L80 131L97 126L89 138H71Z" fill="#ffb125"/>
+      <path d="M71 128L80 119L89 128L80 131Z" fill="#fff4ab"/>
+      <path d="M80 120V130L89 128Z" fill="#ffcc44" stroke="none"/>
+      <path d="M64 126L81 131L72 137Z" fill="#ffdf54" stroke="none"/>
+    </g>
+    <path d="M65 138Q70 142 75 138Q80 142 85 138Q90 142 95 138" stroke="#2672cc" fill="none"/>
+  </g>
+</svg>

@@ -1,20 +1,17 @@
 // Center and diameter of the circular opening in each 1280-unit illustration.
 const geometry: Record<string, [number, number, number]> = {
   goose: [608, 686, 932],
-  sprout: [615, 682, 934],
-  galaxy: [619, 635, 927],
   crown: [621, 695, 876],
-  laurel: [616, 610, 970],
-  aurora: [618, 631, 926],
-  winter: [620, 618, 908],
-  festival: [607, 627, 920],
 };
 
-export function AvatarFrameImage({ url }: { url?: string }) {
+export function AvatarFrameImage({ url, animate = false }: { url?: string; animate?: boolean }) {
   if (!url) return null;
   const code = /^\/static\/frames\/(\w+)\.webp$/.exec(url)?.[1];
-  const [x, y, d] = (code && geometry[code]) || [640, 640, 1024];
-  return (
+  const motion = url.startsWith("/static/frames/motion/");
+  // Motion artwork has a centered 100-unit opening. The goose needs extra headroom.
+  const size = motion ? (url.endsWith("/peek.svg") ? 160 : 128) : 1280;
+  const [x, y, d] = (code && geometry[code]) || [size / 2, size / 2, motion ? 100 : 1024];
+  const image = (
     <img
       key={url}
       src={url}
@@ -26,11 +23,19 @@ export function AvatarFrameImage({ url }: { url?: string }) {
       }}
       className="pointer-events-none absolute z-[1] max-w-none select-none"
       style={{
-        width: 128000 / d + "%",
-        height: 128000 / d + "%",
+        width: (size * 100) / d + "%",
+        height: (size * 100) / d + "%",
         left: 50 - (x * 100) / d + "%",
         top: 50 - (y * 100) / d + "%",
       }}
     />
+  );
+  // The server keeps uploaded SVGs still by default. Built-ins animate via :target.
+  if (!animate || !(motion || url.startsWith("/api/avatar-frames/svg/"))) return image;
+  return (
+    <picture className="contents">
+      <source media="(prefers-reduced-motion: no-preference)" srcSet={url + "?motion#play"} />
+      {image}
+    </picture>
   );
 }

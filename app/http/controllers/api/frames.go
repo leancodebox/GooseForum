@@ -1,6 +1,9 @@
 package api
 
 import (
+	"net/http"
+
+	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/forum/avatarframes"
 	"github.com/leancodebox/GooseForum/app/service/frameservice"
@@ -40,8 +43,12 @@ func WearFrame(req component.BetterRequest[FrameSelection]) component.Response {
 func FrameList(req component.BetterRequest[component.Null]) component.Response {
 	return frameResponse(avatarframes.List())
 }
-func FrameSave(req component.BetterRequest[avatarframes.Frame]) component.Response {
-	return frameResponse(nil, frameservice.Save(req.Params))
+func FrameSave(req component.BetterRequest[frameservice.SaveInput]) component.Response {
+	err := frameservice.Save(req.Params)
+	if err == frameservice.ErrSVG {
+		return component.FailResponseCode(component.MessageUploadInvalidImage, nil)
+	}
+	return frameResponse(nil, err)
 }
 func FrameGrant(req component.BetterRequest[frameservice.Change]) component.Response {
 	return frameResponse(nil, frameservice.Apply(req.UserId, req.Params))
@@ -54,4 +61,25 @@ type FramePage struct {
 
 func FrameHistory(req component.BetterRequest[FramePage]) component.Response {
 	return frameResponse(avatarframes.History(req.Params.Code, req.Params.Before))
+}
+
+func FrameRecipients(req component.BetterRequest[avatarframes.RecipientQuery]) component.Response {
+	return frameResponse(avatarframes.Recipients(req.Params))
+}
+
+// FrameSVG is an image-only endpoint for site-managed decorations. Never serve the
+// XML as an ordinary upload or allow it to run as an active same-origin document.
+func FrameSVG(c *gin.Context) {
+	data, err := avatarframes.SVG(c.Param("code"))
+	if err != nil {
+		c.Status(http.StatusNotFound)
+		return
+	}
+	c.Header("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'")
+	c.Header("X-Content-Type-Options", "nosniff")
+	c.Header("Cache-Control", "public, max-age=86400")
+	if !c.Request.URL.Query().Has("motion") {
+		data = frameservice.StillSVG(data)
+	}
+	c.Data(http.StatusOK, "image/svg+xml; charset=utf-8", data)
 }

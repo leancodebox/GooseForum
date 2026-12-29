@@ -841,6 +841,34 @@ test('uses the compact topic information hierarchy only on mobile', async ({ pag
   expect(errors).toEqual([])
 })
 
+test('keeps participant frames behind the next avatar until hovered', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Participant stacks are desktop only')
+  const participants = [responsiveTopic.author, { id: 13, username: 'bob', avatarUrl: '' }]
+  await page.route('**/__goose_page/*stack-test*', route => route.fulfill({ json: {
+    ...homePage,
+    props: { ...homePage.props, topics: [{ ...responsiveTopic, participants }] },
+  } }))
+  await page.route('**/api/avatar-frames/display', route => route.fulfill({
+    json: { code: 0, result: [{ userId: 12, url: '/test-frame.svg' }] },
+  }))
+  await page.route('**/test-frame.svg', route => route.fulfill({
+    contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><circle cx="20" cy="20" r="16" fill="none" stroke="red"/></svg>',
+  }))
+  await page.goto('/?stack-test=1&lang=en')
+  const stack = page.locator('[data-slot="avatar-stack"]').first()
+  const frame = stack.locator('img[src="/test-frame.svg"]')
+  await expect(frame).toBeVisible()
+  // Include the decorative frame in hit testing to inspect paint order in the overlap.
+  await frame.evaluate(img => { img.style.pointerEvents = 'auto' })
+  const topUser = () => stack.evaluate(el => {
+    const { right, top, height } = el.querySelector('a')!.getBoundingClientRect()
+    return document.elementFromPoint(right - 1, top + height / 2)?.closest('a')?.getAttribute('href')
+  })
+  await expect.poll(topUser).toBe('/u/13')
+  await stack.locator('a').first().hover()
+  await expect.poll(topUser).toBe('/u/12')
+})
+
 test('shows topic category icons and link feedback after waterfall loading', async ({ page, isMobile }) => {
   const nextUrl = '/?topic-category-icons=1&page=2'
   const longName = 'A category name that needs to truncate on mobile'
@@ -2241,9 +2269,11 @@ test('keeps the avatar edit overlay below the worn badge', async ({ page }, test
     expect(route.request().postDataJSON()).toEqual({ avatarUrl: '2026/goose.webp' })
     return route.fulfill({ json: { code: 0, result: { avatarUrl: '/file/img/2026/goose.webp' } } })
   })
-  const frames = ["goose","sprout","galaxy","laurel","crown","aurora","winter","festival"].map(code => ({
+  const frames = ['goose', 'crown'].map(code => ({
     code, name: code, url: '/static/frames/' + code + '.webp', enabled: true,
   }))
+  const motionCodes = ['peek', 'comet']
+  frames.push(...motionCodes.map(code => ({ code, name: code, url: '/static/frames/motion/' + code + '.svg', enabled: true })))
   await page.route('**/api/avatar-frames', route => route.fulfill({ json: {code:0, result:{
     frames, grants:[{id:42,code:'goose',userId:7,grantedAt:'2026-01-01T00:00:00Z',reason:'Test'}],
   }}}))
@@ -2262,16 +2292,34 @@ test('keeps the avatar edit overlay below the worn badge', async ({ page }, test
   await expect(page).toHaveTitle(/Avatar settings/)
   await page.getByRole('tab',{name:'Appearance',exact:true}).click()
   const picker = page.getByRole('heading',{name:'Appearance'}).locator('../..')
+  await expect(picker.getByRole('tab').first()).toHaveText('Badges')
+  await expect(picker.getByRole('tab', { name: 'Badges' })).toHaveAttribute('aria-selected', 'true')
+  await picker.getByRole('tab', { name: 'Avatar frames' }).click()
   const preview = picker.locator('[data-slot="look-preview"] > span').first()
   const position = () => preview.evaluate(el => {
     const rect = el.getBoundingClientRect()
     const parent = el.closest('section')!.getBoundingClientRect()
     return [rect.x-parent.x,rect.y-parent.y,rect.width,rect.height]
   })
+  const animations = picker.locator('img[src*="/frames/motion/"]')
+  const loaded = (motion: boolean) => animations.evaluateAll((items, play) =>
+    items.filter(item => item instanceof HTMLImageElement && item.naturalWidth > 0 && item.currentSrc.endsWith('#play') === play).length, motion)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await expect.poll(() => loaded(true)).toBe(motionCodes.length)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect.poll(() => loaded(false)).toBe(motionCodes.length)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
   const before = await position()
-  await picker.getByRole('button',{name:/Galaxy/}).click()
+  await picker.getByRole('button', { name: /Peekaboo goose/ }).click()
+  await expect(picker.locator('[data-slot="look-preview"] img[src$="/peek.svg"]')).toHaveCount(2)
+  await expect(picker.getByRole('button', { name: 'Save look' })).toBeDisabled()
+  const goose = picker.getByRole('button', { name: /Goose sighting/ })
+  await expect(goose).toHaveCSS('border-top-width', '0px')
+  await picker.getByRole('button',{name:/Coronation/}).click()
   await expect(picker.getByRole('button',{name:'Save look'})).toBeDisabled()
-  await picker.getByRole('button',{name:/Goose sighting/}).click()
+  await goose.click()
+  await expect(goose).toHaveCSS('border-top-width', '0px')
+  await expect(goose.locator('svg.lucide-check')).toBeVisible()
   expect(await position()).toEqual(before)
   await picker.locator('[data-slot="look-preview"]').scrollIntoViewIfNeeded()
   const badgeOnTop = await picker.locator('[data-slot="look-preview"] > span').evaluateAll(items =>

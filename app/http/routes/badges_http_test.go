@@ -14,6 +14,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/models/forum/authsessions"
+	"github.com/leancodebox/GooseForum/app/models/forum/avatarframes"
 	"github.com/leancodebox/GooseForum/app/models/forum/badgeStats"
 	"github.com/leancodebox/GooseForum/app/models/forum/badges"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
@@ -29,7 +30,7 @@ import (
 func TestBadgeRecipientRoutesRequireSiteAndUserManagement(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	db := dbconnect.Connect()
-	if err := db.AutoMigrate(&badgeStats.Entity{}, &users.EntityComplete{}, &authsessions.Token{}, &authsessions.Log{}, &role.Entity{}, &rolePermissionRs.Entity{}, &pageConfig.Entity{}, &badges.Entity{}, &userBadges.Entity{}); err != nil {
+	if err := db.AutoMigrate(&avatarframes.Frame{}, &badgeStats.Entity{}, &users.EntityComplete{}, &authsessions.Token{}, &authsessions.Log{}, &role.Entity{}, &rolePermissionRs.Entity{}, &pageConfig.Entity{}, &badges.Entity{}, &userBadges.Entity{}); err != nil {
 		t.Fatal(err)
 	}
 	for _, code := range badgeservice.SystemCodes() {
@@ -81,6 +82,34 @@ func TestBadgeRecipientRoutesRequireSiteAndUserManagement(t *testing.T) {
 				permission.InvalidateRole(roleEntity.Id)
 				userservice.InvalidateUserCaches(user.Id)
 			})
+			if test.name == "site only" || test.name == "users only" {
+				name := roleEntity.RoleName
+				svg := `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100"><animate attributeName="opacity" values="1;0;1" dur="2s"/></rect></svg>`
+				payload, _ := json.Marshal(map[string]any{"name": name, "enabled": true, "svg": svg})
+				save := httptest.NewRequest(http.MethodPost, "/api/admin/frame-save", strings.NewReader(string(payload)))
+				save.Header.Set("Content-Type", "application/json")
+				save.Header.Set("Authorization", "Bearer "+token)
+				response := httptest.NewRecorder()
+				router.ServeHTTP(response, save)
+				if test.name == "users only" {
+					if response.Code != http.StatusForbidden {
+						t.Fatalf("SVG upload status=%d", response.Code)
+					}
+				} else {
+					t.Cleanup(func() { db.Where("name = ?", name).Delete(&avatarframes.Frame{}) })
+					var frame avatarframes.Frame
+					if err := db.Where("name = ?", name).First(&frame).Error; err != nil || string(frame.SVGData) != svg {
+						t.Fatalf("save: %s (%v)", response.Body.String(), err)
+					}
+					for _, suffix := range []string{"", "?motion"} {
+						img := httptest.NewRecorder()
+						router.ServeHTTP(img, httptest.NewRequest(http.MethodGet, frame.URL+suffix, nil))
+						if img.Code != http.StatusOK || !strings.Contains(img.Header().Get("Content-Security-Policy"), "sandbox") || !strings.HasPrefix(img.Header().Get("Content-Type"), "image/svg+xml") || !strings.Contains(img.Body.String(), "<rect") || strings.Contains(img.Body.String(), "<animate") != (suffix != "") {
+							t.Fatalf("svg %q: %s", suffix, img.Body.String())
+						}
+					}
+				}
+			}
 			lookup := httptest.NewRequest(http.MethodPost, "/api/admin/user-lookup", strings.NewReader(fmt.Sprintf(`{"query":"%d","byId":true}`, user.Id)))
 			lookup.Header.Set("Content-Type", "application/json")
 			lookup.Header.Set("Authorization", "Bearer "+token)
@@ -98,7 +127,7 @@ func TestBadgeRecipientRoutesRequireSiteAndUserManagement(t *testing.T) {
 					t.Fatalf("unexpected lookup %s", found.Body.String())
 				}
 			}
-			for _, path := range []string{"/api/admin/badge-recipients", "/api/admin/badge-recipient-update", "/api/admin/frame-grant", "/api/admin/frame-history"} {
+			for _, path := range []string{"/api/admin/badge-recipients", "/api/admin/badge-recipient-update", "/api/admin/frame-grant", "/api/admin/frame-history", "/api/admin/frame-recipients"} {
 				// An invalid mutation body reaches validation only when both ACLs permit it.
 				body := `{"code":"first_post","action":"invalid","reason":"test"}`
 				req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))

@@ -43,7 +43,7 @@ import { ProfileSettings } from "./settings-profile";
 import { FramePicker } from "./frame-picker";
 import { AvatarCropDialog } from "./avatar-crop-dialog";
 import { useAvatarCrop } from "./use-avatar-crop";
-import { NavigationProgress } from "../../app/navigation-progress";
+import { NavigationProgress } from "../layout/navigation-progress";
 import { PageMFAContext,usePageMFA } from "./use-mfa-enabled";
 import type {GooseSiteApi} from "@gooseforum/client";
 import { useGooseRuntime,useLatestRequest } from "@gooseforum/runtime";
@@ -173,7 +173,7 @@ export function SettingsPageView({
       try {
         return await request;
       } catch (reason) {
-        throw new Error(serverError(reason, fallback));
+        throw new Error(serverError(reason, fallback), { cause: reason });
       }
     };
     try {
@@ -306,6 +306,7 @@ export function SettingsPageView({
                 onClick={crop.choose}
               >
                 <ProfileAvatar
+                  animateFrame
                   userId={page.user.id}
                   src={draft && draft.file !== currentPreset ? draft.url : crop.avatarUrl}
                   name={displayName}

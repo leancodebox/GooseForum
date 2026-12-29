@@ -415,7 +415,7 @@ function AvatarStack({
             href={`/u/${user.id}`}
             title={userDisplayName(user)}
             style={{ left: `calc(${index} * var(--avatar-step))` }}
-            className="absolute inset-y-0 size-[var(--avatar-size)] rounded-full ring-2 ring-background transition-transform duration-150 hover:z-10 hover:scale-110 data-[state=open]:z-10 data-[state=open]:scale-110"
+            className="absolute inset-y-0 isolate size-[var(--avatar-size)] rounded-full ring-2 ring-background transition-transform duration-150 hover:z-10 hover:scale-110 data-[state=open]:z-10 data-[state=open]:scale-110"
           >
             <Avatar className="size-full after:hidden">
               <AvatarImage src={user.avatarUrl} alt={userDisplayName(user)} />

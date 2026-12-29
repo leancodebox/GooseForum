@@ -122,6 +122,20 @@ export interface AdminBadge {
   }
 }
 
+export type AdminFrameRecipient = import('../frames.js').FrameGrant & {
+  username: string
+  avatarUrl: string
+  grantedByName: string
+  revokeReason?: string
+}
+
+export interface AdminFrameRecipientPage {
+  list: AdminFrameRecipient[]
+  total: number
+  size: number
+  asOf: string
+}
+
 export interface AdminBadgeRecipient {
   userId: number
   username: string
@@ -708,9 +722,10 @@ export interface GooseAdminApi {
   }
   assets: {
     frames(): Promise<import('../frames.js').AvatarFrame[]>
-    saveFrame(input: Partial<import('../frames.js').AvatarFrame>): Promise<void>
+    saveFrame(input: Partial<import('../frames.js').AvatarFrame> & { svg?: string }): Promise<void>
     frameHistory(input: {code: string; before?: number}): Promise<import('../frames.js').FrameGrant[]>
-    frameGrant(input: {revokeId: number} | {code: string; userId: number; reason: string; expiresAt?: string}): Promise<void>
+    frameRecipients(input: { code: string; history: boolean; duration: string; search: string; page: number }): Promise<AdminFrameRecipientPage>
+    frameGrant(input: {revokeId: number; reason?: string} | {code: string; userId: number; reason: string; expiresAt?: string}): Promise<void>
     badges(): Promise<AdminBadge[]>
     saveBadge(badge: AdminBadge): Promise<unknown>
     deleteBadge(code: string): Promise<unknown>

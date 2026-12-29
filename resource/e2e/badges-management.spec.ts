@@ -44,25 +44,128 @@ async function prepareBadges(page: Page, permissions = [0]) {
   return { saves, updates }
 }
 
+test('previews and saves square frames with opaque centers', async ({ page }) => {
+  await prepareBadges(page)
+  const saves: unknown[] = []
+  await page.route('**/api/admin/frames', route => route.fulfill({ json: { code: 0, result: [] } }))
+  await page.route('**/api/admin/frame-save', route => {
+    saves.push(route.request().postDataJSON())
+    return route.fulfill({ json: { code: 0, result: true } })
+  })
+  await page.getByRole('tab', { name: 'Avatar frames' }).click()
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" fill="blue"/></svg>'
+  for (const type of ['svg+xml', 'png', 'webp']) {
+    await page.getByRole('button', { name: 'Upload image' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('Frame name').fill('Blue')
+    const mimeType = 'image/' + type
+    const buffer = type === 'svg+xml' ? Buffer.from(svg) : Buffer.from(await page.evaluate(mime => {
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 64
+      canvas.getContext('2d')!.fillRect(0, 0, 64, 64)
+      return canvas.toDataURL(mime).split(',')[1]
+    }, mimeType), 'base64')
+    await dialog.locator('input[type=file]').setInputFiles({ name: 'blue.' + type.split('+')[0], mimeType, buffer })
+    await expect(dialog.locator('img')).toHaveCount(4)
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(dialog).not.toBeVisible()
+  }
+  const raster = { name: 'Blue', enabled: true, url: '/static/badges/sponsor.svg' }
+  expect(saves).toEqual([{ name: 'Blue', enabled: true, svg }, raster, raster])
+})
+
 test('grants a time-limited avatar frame', async ({page}) => {
   await page.route('**/api/admin/frames', route=>route.fulfill({json:{code:0,result:[{code:'goose',name:'goose',url:'/static/frames/goose.webp',enabled:true}]}}))
-  await page.route('**/api/admin/frame-history',route=>route.fulfill({json:{code:0,result:[]}}))
+  await page.route('**/api/admin/frame-recipients', route => route.fulfill({ json: { code: 0, result: { list: [], size: 20, total: 0, asOf: new Date().toISOString() } } }))
   const grants: unknown[]=[]
   await page.route('**/api/admin/frame-grant',route=>{
     grants.push(route.request().postDataJSON())
     return route.fulfill({json:{code:0,result:true}})
   })
   await prepareBadges(page)
-  await page.getByRole('button',{name:'Avatar frames'}).click()
-  await page.locator('article').getByRole('button').click()
-  const dialog=page.getByRole('dialog')
+  await page.getByRole('tab',{name:'Avatar frames'}).click()
+  await page.getByRole('button', { name: 'Recipients' }).click()
+  await page.getByRole('button', { name: 'Grant', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Grant', exact: true })
   await dialog.getByRole('textbox').first().fill('bob')
   await dialog.getByRole('textbox').first().press('Enter')
   await dialog.getByRole('button',{name:/bob/}).click()
-  await dialog.getByRole('combobox').selectOption('frameDays')
+  await dialog.getByRole('combobox').click()
+  await page.getByRole('option', { name: 'Days valid' }).click()
   await dialog.getByRole('spinbutton').fill('7')
   await dialog.getByRole('button',{name:'Grant',exact:true}).click()
   await expect.poll(()=>grants).toEqual([expect.objectContaining({code:'goose',userId:10,expiresAt:expect.any(String)})])
+})
+
+test('refreshes expiring frame grants using server time', async ({ page }) => {
+  await prepareBadges(page)
+  await page.route('**/api/admin/frames', route => route.fulfill({ json: { code: 0, result: [
+    { code: 'goose', name: 'goose', url: '/static/frames/goose.webp', enabled: true },
+  ] } }))
+  let expired = false
+  await page.route('**/api/admin/frame-recipients', route => {
+    const asOf = expired ? '2020-01-01T00:00:02Z' : '2020-01-01T00:00:00Z'
+    const list = expired && !route.request().postDataJSON().history ? [] : [{
+      id: 42, userId: 7, username: 'alice', avatarUrl: '', grantedBy: 1, grantedAt: asOf, expiresAt: '2020-01-01T00:00:02Z',
+    }]
+    return route.fulfill({ json: { code: 0, result: { list, total: list.length, size: 20, asOf } } })
+  })
+  await page.getByRole('tab', { name: 'Avatar frames' }).click()
+  await page.getByRole('button', { name: 'Recipients' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('button', { name: 'Revoke' })).toBeVisible()
+  expired = true
+  await expect(dialog.getByRole('article')).toHaveCount(0)
+  await dialog.getByRole('tab', { name: 'Grant history' }).click()
+  await expect(dialog.getByText('Expired', { exact: true })).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Revoke' })).toHaveCount(0)
+})
+
+test('filters and pages frame holders and records a confirmed revocation', async ({ page }) => {
+  await prepareBadges(page)
+  await page.route('**/api/admin/frames', route => route.fulfill({ json: { code: 0, result: [
+    { code: 'goose', name: 'goose', url: '/static/frames/goose.webp', enabled: true },
+  ] } }))
+  const records = Array.from({ length: 21 }, (_, i) => ({
+    id: i + 1, userId: i + 1, username: 'member' + (i + 1), avatarUrl: '', grantedBy: 1, grantedByName: 'admin',
+    grantedAt: '2026-01-01T00:00:00Z', reason: 'event', expiresAt: i === 20 ? '2099-01-01T00:00:00Z' : undefined,
+  }))
+  let revoked: { revokeId: number; reason: string } | undefined
+  await page.route('**/api/admin/frame-recipients', route => {
+    const { page, history, search, duration } = route.request().postDataJSON()
+    const rows = records.filter(r => (history || r.id !== revoked?.revokeId) &&
+      (!search || r.username === search || String(r.userId) === search) &&
+      (duration === 'all' || (duration === 'limited') === !!r.expiresAt))
+      .map(r => r.id === revoked?.revokeId ? { ...r, revokedAt: '2026-02-01T00:00:00Z', revokedBy: 1, revokeReason: revoked.reason } : r)
+    return route.fulfill({ json: { code: 0, result: { list: rows.slice((page - 1) * 20, page * 20), size: 20, total: rows.length, asOf: new Date().toISOString() } } })
+  })
+  await page.route('**/api/admin/frame-grant', route => {
+    revoked = route.request().postDataJSON()
+    return route.fulfill({ json: { code: 0, result: true } })
+  })
+  await page.getByRole('tab', { name: 'Avatar frames' }).click()
+  await page.getByRole('button', { name: 'Recipients' }).click()
+  const list = page.getByRole('dialog', { name: /Recipients/ })
+  await expect(list.getByRole('article')).toHaveCount(20)
+  expect(await list.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight + 1)).toBeTruthy()
+  await list.getByRole('button', { name: 'Next' }).click()
+  await expect(list.getByText('member21')).toBeVisible()
+  await list.getByRole('searchbox').fill('21')
+  await list.getByRole('searchbox').press('Enter')
+  await expect(list.getByRole('button', { name: 'Previous' })).toBeDisabled()
+  await list.getByRole('combobox').click()
+  await page.getByRole('option', { name: 'Time-limited' }).click()
+  await list.getByRole('button', { name: 'Revoke' }).click()
+  const confirm = page.getByRole('dialog', { name: 'Revoke', exact: true })
+  await confirm.getByRole('textbox').fill('duplicate')
+  expect(revoked).toBeUndefined()
+  await confirm.getByRole('button', { name: 'Revoke' }).click()
+  await expect(list.getByRole('article')).toHaveCount(0)
+  expect(revoked).toEqual({ revokeId: 21, reason: 'duplicate' })
+  await list.getByRole('tab', { name: 'Grant history' }).click()
+  await expect(list.getByText('Revoked', { exact: true })).toBeVisible()
+  await expect(list.getByText(/duplicate/)).toBeVisible()
+  await expect(list.getByRole('button', { name: 'Revoke' })).toHaveCount(0)
 })
 
 test('creates a visual badge with generated code and responsive previews', async ({ page }, info) => {

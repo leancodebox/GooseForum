@@ -104,6 +104,7 @@ func siteInfoRoute(ginApp *gin.Engine) {
 func apiRoute(ginApp *gin.Engine, stopEventPolls <-chan struct{}) {
 	baseApi := ginApp.Group("api")
 
+	baseApi.GET("avatar-frames/svg/:code", api.FrameSVG)
 	baseApi.POST("avatar-frames/display", UpButterReq(api.FrameDisplays))
 	baseApi.POST("login", api.Login)
 	baseApi.POST("mfa/login", api.MFALogin)
@@ -349,7 +350,10 @@ func apiRoute(ginApp *gin.Engine, stopEventPolls <-chan struct{}) {
 		GET("http-notify-settings", UpButterReq(api.GetHttpNotifySettings)).
 		POST("save-http-notify-settings", UpFormReq(api.SaveHttpNotifySettings)).
 		GET("frames", UpButterReq(api.FrameList)).
-		POST("frame-save", UpButterReq(api.FrameSave)).
+		POST("frame-save", func(c *gin.Context) {
+			c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1<<20)
+		}, UpJsonReq(api.FrameSave)).
+		POST("frame-recipients", middleware.CheckPermission(permission.UserManager), UpButterReq(api.FrameRecipients)).
 		POST("frame-history", middleware.CheckPermission(permission.UserManager), UpButterReq(api.FrameHistory)).
 		POST("frame-grant", middleware.CheckPermission(permission.UserManager), UpButterReq(api.FrameGrant)).
 		GET("badges", UpButterReq(api.BadgeList)).

@@ -71,13 +71,9 @@ export function FramePicker({
   if (!data) return null;
   const labels: Record<string, string> = {
     goose: t("avatar.goose"),
-    sprout: t("avatar.sprout"),
-    galaxy: t("avatar.galaxy"),
-    laurel: t("avatar.laurel"),
     crown: t("avatar.crown"),
-    aurora: t("avatar.aurora"),
-    winter: t("avatar.winter"),
-    festival: t("avatar.festival"),
+    peek: t("avatar.peek"),
+    comet: t("avatar.comet"),
   };
   const selected = data.frames.find((f) => f.code === choice);
   const owned = new Map(data.grants.map((g) => [g.code, g]));
@@ -121,8 +117,38 @@ export function FramePicker({
   return (
     <AvatarDecoration.Provider value={null}>
       <section className="p-4 lg:p-5">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold">{t("tabs.appearance")}</h2>
+        <div className="mb-3 grid grid-cols-[1fr_auto] items-center gap-x-5 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+          <h2 className="sr-only">{t("tabs.appearance")}</h2>
+          <div
+            data-slot="look-preview"
+            className="flex items-center gap-6 py-3 pl-2"
+          >
+            {preview(selected?.url, "size-16", true)}
+            {preview(selected?.url, "size-9", true)}
+          </div>
+          <div className="col-span-2 row-start-2 text-sm wrap-anywhere sm:col-span-1 sm:col-start-2 sm:row-start-1">
+            <strong>
+              {selected
+                ? labels[selected.code] || selected.name
+                : t("avatar.frameNone")}
+              {badge ? " · " + badge.name : null}
+            </strong>
+            <div className="mt-1 text-xs text-muted-foreground empty:hidden">
+              {locked ? (
+                t("avatar.frameLocked")
+              ) : grant ? (
+                <>
+                  {new Date(grant.grantedAt).toLocaleDateString()} ·{" "}
+                  {grant.expiresAt
+                    ? t("avatar.until") +
+                      " " +
+                      new Date(grant.expiresAt).toLocaleString()
+                    : t("avatar.forever")}
+                  {grant.reason && <p>{grant.reason}</p>}
+                </>
+              ) : null}
+            </div>
+          </div>
           <Button
             type="button"
             size="sm"
@@ -134,45 +160,13 @@ export function FramePicker({
             {t("avatar.frameSave")}
           </Button>
         </div>
-        <div className="my-3 text-center rounded-lg bg-muted/50 px-4 pb-5 pt-8">
-          <div
-            data-slot="look-preview"
-            className="flex justify-center items-center gap-8 mb-4"
-          >
-            {preview(selected?.url, "size-20", true)}
-            {preview(selected?.url, "size-9", true)}
-          </div>
-          <div className="h-14 overflow-auto text-sm break-words">
-            <strong>
-              {selected
-                ? labels[selected.code] || selected.name
-                : t("avatar.frameNone")}
-              {badge ? " · " + badge.name : null}
-            </strong>
-            <div className="text-xs text-muted-foreground">
-              {locked ? (
-                t("avatar.frameLocked")
-              ) : grant ? (
-                <>
-                  {new Date(grant.grantedAt).toLocaleDateString()} ·{" "}
-                  {grant.expiresAt
-                    ? t("avatar.until") +
-                      " " +
-                      new Date(grant.expiresAt).toLocaleString()
-                    : t("avatar.forever")}
-                  <p>{grant.reason}</p>
-                </>
-              ) : null}
-            </div>
-          </div>
-        </div>
-        <Tabs defaultValue="frames">
+        <Tabs defaultValue="badges">
           <TabsList>
-            <TabsTrigger value="frames">{t("avatar.frames")}</TabsTrigger>
             <TabsTrigger value="badges">{t("avatar.badges")}</TabsTrigger>
+            <TabsTrigger value="frames">{t("avatar.frames")}</TabsTrigger>
           </TabsList>
           <TabsContent value="frames">
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(86px,1fr))] gap-2">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(76px,1fr))] gap-1">
               {[
                 { code: "", name: t("avatar.frameNone"), url: "" },
                 ...data.frames,
@@ -183,7 +177,7 @@ export function FramePicker({
                   disabled={saving}
                   aria-pressed={choice === f.code}
                   onClick={() => setChoice(f.code)}
-                  className="relative flex min-w-0 flex-col items-center gap-3 rounded-lg border px-1 pt-6 pb-2 text-xs break-words hover:bg-muted aria-pressed:border-primary aria-pressed:bg-primary/5"
+                  className="relative flex min-w-0 flex-col items-center gap-2 rounded-lg px-1 pt-4 pb-2 text-xs wrap-anywhere transition-colors enabled:cursor-pointer hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-primary/5 aria-pressed:text-primary"
                 >
                   {preview(f.url, "size-11")}
                   <span className="max-w-full">{labels[f.code] || f.name}</span>
@@ -192,7 +186,7 @@ export function FramePicker({
                       className="absolute top-1.5 right-1.5 size-3 text-muted-foreground"
                       aria-label={t("avatar.frameLocked")}
                     />
-                  ) : saved === f.code ? (
+                  ) : choice === f.code ? (
                     <Check className="absolute top-1.5 right-1.5 size-4 text-primary" />
                   ) : null}
                 </button>

@@ -41,7 +41,7 @@ function enqueue(id: number, load: Load) {
   pending.add(id);
 }
 
-export function WornFrame({ userId }: { userId: number }) {
+export function WornFrame({ userId, animate }: { userId: number; animate?: boolean }) {
   const load = useGooseRuntime().api.users?.frameDisplays;
   const [item, setItem] = useState<FrameDisplay>();
   useEffect(() => {
@@ -73,5 +73,5 @@ export function WornFrame({ userId }: { userId: number }) {
     tick();
     return () => window.clearTimeout(timer);
   }, [item]);
-  return item?.userId === userId ? <AvatarFrameImage url={item.url} /> : null;
+  return item?.userId === userId ? <AvatarFrameImage url={item.url} animate={animate} /> : null;
 }

@@ -22,30 +22,50 @@ type Change struct {
 var invalid = errors.New("invalid avatar frame")
 
 func Apply(actor uint64, c Change) error {
-	if c.RevokeID != 0 {
-		return avatarframes.Revoke(c.RevokeID, actor)
-	}
 	c.Reason = strings.TrimSpace(c.Reason)
+	if utf8.RuneCountInString(c.Reason) > 255 {
+		return invalid
+	}
+	if c.RevokeID != 0 {
+		return avatarframes.Revoke(c.RevokeID, actor, c.Reason)
+	}
 	now := time.Now()
-	if c.UserID == 0 || c.Code == "" || utf8.RuneCountInString(c.Reason) > 255 || (c.ExpiresAt != nil && !c.ExpiresAt.After(now)) {
+	if c.UserID == 0 || c.Code == "" || (c.ExpiresAt != nil && !c.ExpiresAt.After(now)) {
 		return invalid
 	}
 	return avatarframes.Give(avatarframes.Grant{UserID: c.UserID, Code: c.Code, Reason: c.Reason, GrantedBy: actor, GrantedAt: now, ExpiresAt: c.ExpiresAt})
 }
 
-func Save(f avatarframes.Frame) error {
+type SaveInput struct {
+	avatarframes.Frame
+	SVG string `json:"svg"`
+}
+
+func Save(input SaveInput) error {
+	f := input.Frame
 	if f.Code != "" {
 		return avatarframes.Toggle(f.Code, f.Enabled)
 	}
 	f.Name = strings.TrimSpace(f.Name)
-	u, err := url.Parse(f.URL)
-	if err != nil || len(f.URL) > 1024 || strings.Contains(f.URL, "\\") || f.Name == "" || utf8.RuneCountInString(f.Name) > 80 {
-		return invalid
-	}
-	if !((u.Scheme == "https" || u.Scheme == "http") && u.Host != "" || strings.HasPrefix(f.URL, "/file/img/")) {
+	if f.Name == "" || utf8.RuneCountInString(f.Name) > 80 {
 		return invalid
 	}
 	f.Code = "custom-" + rand.Text()
+	if input.SVG != "" {
+		if f.URL != "" || !validSVG(input.SVG) {
+			return ErrSVG
+		}
+		f.SVGData = []byte(input.SVG)
+		f.URL = "/api/avatar-frames/svg/" + f.Code
+	} else {
+		u, err := url.Parse(f.URL)
+		if err != nil || len(f.URL) > 1024 || strings.Contains(f.URL, "\\") {
+			return invalid
+		}
+		if !((u.Scheme == "https" || u.Scheme == "http") && u.Host != "" || strings.HasPrefix(f.URL, "/file/img/")) {
+			return invalid
+		}
+	}
 	return avatarframes.Create(f)
 }
 

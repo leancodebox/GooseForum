@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" id="play">
+  <style>
+    @media (prefers-reduced-motion:no-preference) {
+      :target .orbit {transform-origin:64px 64px;animation:spin 8s linear infinite}
+      :target .shine {animation:pulse 2.7s ease-in-out infinite alternate}
+    }
+    @keyframes spin {to{transform:rotate(360deg)}}
+    @keyframes pulse {to{opacity:.35}}
+  </style>
+  <defs>
+    <linearGradient id="space" x2=".7" y2="1"><stop stop-color="#202676"/><stop offset=".55" stop-color="#6331a6"/><stop offset="1" stop-color="#1c418c"/></linearGradient>
+    <linearGradient id="trail"><stop stop-color="#77a5ff" stop-opacity="0"/><stop offset="1" stop-color="#9ffaff"/></linearGradient>
+    <path id="star" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10" fill="#fff2ac" stroke="#e89035" stroke-width="1.5"/>
+  </defs>
+  <g fill="none">
+    <circle cx="64" cy="64" r="50" stroke="#fdb855" stroke-width="9"/>
+    <circle cx="64" cy="64" r="50" stroke="url(#space)" stroke-width="6.5"/>
+    <circle cx="64" cy="64" r="50" stroke="#e8e3ff" stroke-dasharray=".3 11 .6 24" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M13 72C-13 110 62 119 112 62" stroke="#b792ff" stroke-width="2" transform="rotate(-16 64 64)" stroke-dasharray="36 160"/>
+  </g>
+  <path d="M37 10A13 13 0 1 0 53 28Q32 31 37 10Z" fill="#ffe57b" stroke="#bf6420" stroke-width="1.7"/>
+  <g class="shine"><use href="#star" x="91" y="21"/><use href="#star" x="28" y="99"/><use href="#star" transform="translate(109 84) scale(.6)"/></g>
+  <g class="orbit">
+    <path d="M18 37Q34 8 65 10L65 17Q38 15 18 37" fill="url(#trail)"/>
+    <circle cx="65" cy="14" r="7" fill="#85ddff" opacity=".45"/>
+    <circle cx="65" cy="14" r="3.7" fill="white"/>
+  </g>
+</svg>

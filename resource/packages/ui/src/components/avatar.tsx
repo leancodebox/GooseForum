@@ -66,19 +66,20 @@ function AvatarImage({
   )
 }
 
-export const AvatarDecoration = React.createContext<React.ComponentType<{userId:number}> | null>(null)
+export const AvatarDecoration = React.createContext<React.ComponentType<{ userId: number; animate?: boolean }> | null>(null)
 
 function AvatarFallback({
   className,
   userId,
+  animateFrame,
   ...props
-}: React.ComponentProps<typeof AvatarPrimitive.Fallback> & { userId?: number }) {
+}: React.ComponentProps<typeof AvatarPrimitive.Fallback> & { userId?: number; animateFrame?: boolean }) {
   const loading = React.useContext(AvatarLoadingContext)?.loading
   const Decoration = React.useContext(AvatarDecoration)
 
   return (
     <>
-    {Decoration && !!userId && <Decoration userId={userId} />}
+    {Decoration && !!userId && <Decoration userId={userId} animate={animateFrame} />}
     {!loading && <AvatarPrimitive.Fallback
       data-slot="avatar-fallback"
       data-avatar-tone={userId && userId > 0 ? userId % 8 : undefined}

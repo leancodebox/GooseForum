@@ -1188,18 +1188,6 @@
       "fr": {"text":"Enregistrer le badge","sourceRevision":"a0edb831f6cf5f9afa88b9a4fa47b3c57cce870712b2748cf58b15d36f2e4617","reviewed":true}
     }
   },
-  "avatar.aurora": {
-    "source": "极光",
-    "context": "头像框",
-    "translations": {
-      "en": {"text":"Aurora","sourceRevision":"b46318e4250f7c9a767352e91c85753c67035899333f04436dfade1cb4787676","reviewed":true},
-      "ja": {"text":"オーロラ","sourceRevision":"b46318e4250f7c9a767352e91c85753c67035899333f04436dfade1cb4787676","reviewed":true},
-      "it": {"text":"Aurora","sourceRevision":"b46318e4250f7c9a767352e91c85753c67035899333f04436dfade1cb4787676","reviewed":true},
-      "ru": {"text":"Сияние","sourceRevision":"b46318e4250f7c9a767352e91c85753c67035899333f04436dfade1cb4787676","reviewed":true},
-      "ko": {"text":"오로라","sourceRevision":"b46318e4250f7c9a767352e91c85753c67035899333f04436dfade1cb4787676","reviewed":true},
-      "fr": {"text":"Aurore","sourceRevision":"b46318e4250f7c9a767352e91c85753c67035899333f04436dfade1cb4787676","reviewed":true}
-    }
-  },
   "avatar.badgeNotWearable": {
     "source": "不可佩戴",
     "translations": {
@@ -1232,6 +1220,18 @@
       "ru": {"text":"Сменить аватар","sourceRevision":"f4b8a8d73d8ab3cf799f4c40b1f3d0db4b47bc0bd9be1936ae572700276ee427","reviewed":true},
       "ko": {"text":"변경 프로필 사진","sourceRevision":"f4b8a8d73d8ab3cf799f4c40b1f3d0db4b47bc0bd9be1936ae572700276ee427","reviewed":true},
       "fr": {"text":"Changer d’avatar","sourceRevision":"f4b8a8d73d8ab3cf799f4c40b1f3d0db4b47bc0bd9be1936ae572700276ee427","reviewed":true}
+    }
+  },
+  "avatar.comet": {
+    "source": "星河流转",
+    "context": "动态头像框名称",
+    "translations": {
+      "en": {"text":"Comet trail","sourceRevision":"ba16c33b44f887f93efacde27348710a7593f3035d7b42eb60492262a05b0c94","reviewed":true},
+      "ja": {"text":"星の軌跡","sourceRevision":"ba16c33b44f887f93efacde27348710a7593f3035d7b42eb60492262a05b0c94","reviewed":true},
+      "it": {"text":"Scia di cometa","sourceRevision":"ba16c33b44f887f93efacde27348710a7593f3035d7b42eb60492262a05b0c94","reviewed":true},
+      "ru": {"text":"Звёздный след","sourceRevision":"ba16c33b44f887f93efacde27348710a7593f3035d7b42eb60492262a05b0c94","reviewed":true},
+      "ko": {"text":"별빛 궤적","sourceRevision":"ba16c33b44f887f93efacde27348710a7593f3035d7b42eb60492262a05b0c94","reviewed":true},
+      "fr": {"text":"Sillage de comète","sourceRevision":"ba16c33b44f887f93efacde27348710a7593f3035d7b42eb60492262a05b0c94","reviewed":true}
     }
   },
   "avatar.confirmUpload": {
@@ -1300,18 +1300,6 @@
       "ru": {"text":"Коронация","sourceRevision":"c8334fc6037ca64c975104078fdd513f5544f26a1355c5f11031ef6218cece78","reviewed":true},
       "ko": {"text":"대관식","sourceRevision":"c8334fc6037ca64c975104078fdd513f5544f26a1355c5f11031ef6218cece78","reviewed":true},
       "fr": {"text":"Couronnement","sourceRevision":"c8334fc6037ca64c975104078fdd513f5544f26a1355c5f11031ef6218cece78","reviewed":true}
-    }
-  },
-  "avatar.festival": {
-    "source": "周年庆",
-    "context": "头像框",
-    "translations": {
-      "en": {"text":"Anniversary","sourceRevision":"3caba307623ca64cf888e4401f291e284d5662f7f8ba5d1def9cf2526b160ab0","reviewed":true},
-      "ja": {"text":"周年祭","sourceRevision":"3caba307623ca64cf888e4401f291e284d5662f7f8ba5d1def9cf2526b160ab0","reviewed":true},
-      "it": {"text":"Anniversario","sourceRevision":"3caba307623ca64cf888e4401f291e284d5662f7f8ba5d1def9cf2526b160ab0","reviewed":true},
-      "ru": {"text":"Годовщина","sourceRevision":"3caba307623ca64cf888e4401f291e284d5662f7f8ba5d1def9cf2526b160ab0","reviewed":true},
-      "ko": {"text":"기념일","sourceRevision":"3caba307623ca64cf888e4401f291e284d5662f7f8ba5d1def9cf2526b160ab0","reviewed":true},
-      "fr": {"text":"Anniversaire","sourceRevision":"3caba307623ca64cf888e4401f291e284d5662f7f8ba5d1def9cf2526b160ab0","reviewed":true}
     }
   },
   "avatar.forever": {
@@ -1386,18 +1374,6 @@
       "fr": {"text":"Cadres d’avatar","sourceRevision":"432cc64afa410039bf2f2396374defb14294c2ecd5c270b06ac375b22f0baa1c","reviewed":true}
     }
   },
-  "avatar.galaxy": {
-    "source": "星河",
-    "context": "头像框",
-    "translations": {
-      "en": {"text":"Galaxy","sourceRevision":"ee8a93591f5a82ab72299059cc0f17ad09b87e90078f3a23e132ecfee9432330","reviewed":true},
-      "ja": {"text":"銀河","sourceRevision":"ee8a93591f5a82ab72299059cc0f17ad09b87e90078f3a23e132ecfee9432330","reviewed":true},
-      "it": {"text":"Galassia","sourceRevision":"ee8a93591f5a82ab72299059cc0f17ad09b87e90078f3a23e132ecfee9432330","reviewed":true},
-      "ru": {"text":"Галактика","sourceRevision":"ee8a93591f5a82ab72299059cc0f17ad09b87e90078f3a23e132ecfee9432330","reviewed":true},
-      "ko": {"text":"은하","sourceRevision":"ee8a93591f5a82ab72299059cc0f17ad09b87e90078f3a23e132ecfee9432330","reviewed":true},
-      "fr": {"text":"Galaxie","sourceRevision":"ee8a93591f5a82ab72299059cc0f17ad09b87e90078f3a23e132ecfee9432330","reviewed":true}
-    }
-  },
   "avatar.goose": {
     "source": "鹅鹅出没",
     "context": "头像框",
@@ -1408,18 +1384,6 @@
       "ru": {"text":"Гусь на горизонте","sourceRevision":"5b662a4e4beb69bd2122d6ce6cd539f2b8073ea09ac6c2d137a3c0ef62160a62","reviewed":true},
       "ko": {"text":"거위 등장","sourceRevision":"5b662a4e4beb69bd2122d6ce6cd539f2b8073ea09ac6c2d137a3c0ef62160a62","reviewed":true},
       "fr": {"text":"Oie en vue","sourceRevision":"5b662a4e4beb69bd2122d6ce6cd539f2b8073ea09ac6c2d137a3c0ef62160a62","reviewed":true}
-    }
-  },
-  "avatar.laurel": {
-    "source": "月桂",
-    "context": "头像框",
-    "translations": {
-      "en": {"text":"Laurel","sourceRevision":"11cf076ec99e3ec656409ed46e33574a2c63fe82426b30c5e71d053c8f2b8733","reviewed":true},
-      "ja": {"text":"月桂樹","sourceRevision":"11cf076ec99e3ec656409ed46e33574a2c63fe82426b30c5e71d053c8f2b8733","reviewed":true},
-      "it": {"text":"Alloro","sourceRevision":"11cf076ec99e3ec656409ed46e33574a2c63fe82426b30c5e71d053c8f2b8733","reviewed":true},
-      "ru": {"text":"Лавр","sourceRevision":"11cf076ec99e3ec656409ed46e33574a2c63fe82426b30c5e71d053c8f2b8733","reviewed":true},
-      "ko": {"text":"월계수","sourceRevision":"11cf076ec99e3ec656409ed46e33574a2c63fe82426b30c5e71d053c8f2b8733","reviewed":true},
-      "fr": {"text":"Laurier","sourceRevision":"11cf076ec99e3ec656409ed46e33574a2c63fe82426b30c5e71d053c8f2b8733","reviewed":true}
     }
   },
   "avatar.lookSaved": {
@@ -1443,6 +1407,18 @@
       "ru": {"text":"Без значка","sourceRevision":"e17df17b2e46ab62efb3d5dabcf21925d8c621308209f2a0feee694db42c46c4","reviewed":true},
       "ko": {"text":"배지 없음","sourceRevision":"e17df17b2e46ab62efb3d5dabcf21925d8c621308209f2a0feee694db42c46c4","reviewed":true},
       "fr": {"text":"Pas de badge","sourceRevision":"e17df17b2e46ab62efb3d5dabcf21925d8c621308209f2a0feee694db42c46c4","reviewed":true}
+    }
+  },
+  "avatar.peek": {
+    "source": "鹅鹅探头",
+    "context": "动态头像框名称",
+    "translations": {
+      "en": {"text":"Peekaboo goose","sourceRevision":"ef77eb5e67b2414dd16b15452781b8567f7b5436c426ad3703a7398c326dc1ac","reviewed":true},
+      "ja": {"text":"ひょっこりガチョウ","sourceRevision":"ef77eb5e67b2414dd16b15452781b8567f7b5436c426ad3703a7398c326dc1ac","reviewed":true},
+      "it": {"text":"Oca curiosa","sourceRevision":"ef77eb5e67b2414dd16b15452781b8567f7b5436c426ad3703a7398c326dc1ac","reviewed":true},
+      "ru": {"text":"Любопытный гусь","sourceRevision":"ef77eb5e67b2414dd16b15452781b8567f7b5436c426ad3703a7398c326dc1ac","reviewed":true},
+      "ko": {"text":"빼꼼 거위","sourceRevision":"ef77eb5e67b2414dd16b15452781b8567f7b5436c426ad3703a7398c326dc1ac","reviewed":true},
+      "fr": {"text":"Oie curieuse","sourceRevision":"ef77eb5e67b2414dd16b15452781b8567f7b5436c426ad3703a7398c326dc1ac","reviewed":true}
     }
   },
   "avatar.presetsDescription": {
@@ -1500,18 +1476,6 @@
       "fr": {"text":"Sélectionner l’avatar prédéfini","sourceRevision":"03e1b8bfb0b89b597732159e8fd8c822ec6d930eb7de49e5947a87fc6184d497","reviewed":true}
     }
   },
-  "avatar.sprout": {
-    "source": "初见",
-    "context": "头像框",
-    "translations": {
-      "en": {"text":"First bloom","sourceRevision":"8a2412d6808e096d67184b492feef1125c27a8b5aa4010d961c8ada247e7d4b5","reviewed":true},
-      "ja": {"text":"芽吹き","sourceRevision":"8a2412d6808e096d67184b492feef1125c27a8b5aa4010d961c8ada247e7d4b5","reviewed":true},
-      "it": {"text":"Germoglio","sourceRevision":"8a2412d6808e096d67184b492feef1125c27a8b5aa4010d961c8ada247e7d4b5","reviewed":true},
-      "ru": {"text":"Росток","sourceRevision":"8a2412d6808e096d67184b492feef1125c27a8b5aa4010d961c8ada247e7d4b5","reviewed":true},
-      "ko": {"text":"새싹","sourceRevision":"8a2412d6808e096d67184b492feef1125c27a8b5aa4010d961c8ada247e7d4b5","reviewed":true},
-      "fr": {"text":"Première pousse","sourceRevision":"8a2412d6808e096d67184b492feef1125c27a8b5aa4010d961c8ada247e7d4b5","reviewed":true}
-    }
-  },
   "avatar.until": {
     "source": "有效期至",
     "context": "头像框",
@@ -1544,18 +1508,6 @@
       "ru": {"text":"Загрузка…","sourceRevision":"bfb093648f7203f776f37c7e4af13a807ed840196756183471063c832061dba5","reviewed":true},
       "ko": {"text":"...에 대한","sourceRevision":"bfb093648f7203f776f37c7e4af13a807ed840196756183471063c832061dba5","reviewed":true},
       "fr": {"text":"Chargement...","sourceRevision":"bfb093648f7203f776f37c7e4af13a807ed840196756183471063c832061dba5","reviewed":true}
-    }
-  },
-  "avatar.winter": {
-    "source": "冬日来信",
-    "context": "头像框",
-    "translations": {
-      "en": {"text":"Winter letter","sourceRevision":"83422e93d749dbf89851bbf808b2cb8db949fad243632aea486afbf72f20cf3b","reviewed":true},
-      "ja": {"text":"冬の便り","sourceRevision":"83422e93d749dbf89851bbf808b2cb8db949fad243632aea486afbf72f20cf3b","reviewed":true},
-      "it": {"text":"Lettera invernale","sourceRevision":"83422e93d749dbf89851bbf808b2cb8db949fad243632aea486afbf72f20cf3b","reviewed":true},
-      "ru": {"text":"Зимнее письмо","sourceRevision":"83422e93d749dbf89851bbf808b2cb8db949fad243632aea486afbf72f20cf3b","reviewed":true},
-      "ko": {"text":"겨울 편지","sourceRevision":"83422e93d749dbf89851bbf808b2cb8db949fad243632aea486afbf72f20cf3b","reviewed":true},
-      "fr": {"text":"Lettre d’hiver","sourceRevision":"83422e93d749dbf89851bbf808b2cb8db949fad243632aea486afbf72f20cf3b","reviewed":true}
     }
   },
   "avatar.wornBadgeDescription": {

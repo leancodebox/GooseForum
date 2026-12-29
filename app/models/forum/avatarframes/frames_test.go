@@ -1,11 +1,13 @@
 package avatarframes
 
 import (
+	"strconv"
+	"testing"
+	"time"
+
 	db "github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"gorm.io/gorm"
-	"testing"
-	"time"
 )
 
 func TestFrameLifetime(t *testing.T) {
@@ -85,16 +87,92 @@ func TestFrameLifetime(t *testing.T) {
 	must(Wear(uid, 0))
 	check("")
 	must(Wear(uid, goose.ID))
-	must(Revoke(goose.ID, uid))
+	must(Revoke(goose.ID, uid, ""))
 	check("")
 	if Wear(uid, goose.ID) == nil {
 		t.Fatal("revoked")
 	}
 	give("goose")
+	for _, code := range []string{"peek", "comet"} {
+		g := give(code)
+		must(Wear(uid, g.ID))
+		rows, err := Displays([]uint64{uid})
+		must(err)
+		if len(rows) != 1 || rows[0].URL != "/static/frames/motion/"+code+".svg" {
+			t.Fatalf("motion frame %s: %+v", code, rows)
+		}
+	}
 	if db.IsSqlite() {
 		sql := conn.ToSQL(func(tx *gorm.DB) *gorm.DB { return displayQuery(tx, []uint64{1, 2, 3}).Find(&[]Display{}) })
 		var plan []struct{ Detail string }
 		must(conn.Raw("EXPLAIN QUERY PLAN " + sql).Scan(&plan).Error)
 		t.Logf("frame display: %v", plan)
+	}
+}
+
+func TestFrameRecipients(t *testing.T) {
+	conn := db.Connect()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	must(conn.AutoMigrate(&Grant{}, &users.EntityComplete{}))
+	user := users.EntityComplete{Username: "Frame_Reader", UsernameLower: "frame_reader"}
+	must(conn.Create(&user).Error)
+	code := "test-recipients-" + strconv.FormatUint(user.Id, 10)
+	t.Cleanup(func() {
+		conn.Where("code = ? AND user_id = ?", code, user.Id).Delete(&Grant{})
+		conn.Unscoped().Delete(&user)
+	})
+	now := time.Now()
+	past, future := now.Add(-time.Hour), now.Add(time.Hour)
+	add := func(expiry *time.Time) Grant {
+		g := Grant{UserID: user.Id, Code: code, Reason: "event", GrantedAt: now.Add(-2 * time.Hour), GrantedBy: user.Id, ExpiresAt: expiry}
+		must(conn.Create(&g).Error)
+		return g
+	}
+	for i := 0; i < 20; i++ {
+		add(&past)
+	}
+	revoked := add(nil)
+	must(Revoke(revoked.ID, user.Id, "duplicate"))
+	if Revoke(revoked.ID, user.Id, "again") == nil {
+		t.Fatal("double revoke")
+	}
+	current := add(&future)
+	q := RecipientQuery{Code: code, Page: 1, Search: "FRAME_"}
+	check := func(total int64, n int) []Recipient {
+		t.Helper()
+		result, err := Recipients(q)
+		must(err)
+		if result.Total != total || len(result.List) != n {
+			t.Fatalf("%+v: got %d/%d", q, len(result.List), result.Total)
+		}
+		return result.List
+	}
+	r := check(1, 1)[0]
+	if r.ID != current.ID || r.Username != user.Username || r.GrantedByName != user.Username {
+		t.Fatalf("identity: %+v", r)
+	}
+	q.Search = "%"
+	check(0, 0)
+	q.Search = strconv.FormatUint(user.Id, 10)
+	q.Duration = "forever"
+	check(0, 0)
+	q.History = true
+	r = check(1, 1)[0]
+	if r.RevokeReason != "duplicate" || r.Reason != "event" {
+		t.Fatalf("reasons: %+v", r)
+	}
+	q.Duration = "limited"
+	check(21, 20)
+	q.Search = ""
+	q.Duration = "all"
+	first := check(22, 20)
+	q.Page = 2
+	if last := check(22, 2); last[0].ID >= first[19].ID {
+		t.Fatal("overlapping pages")
 	}
 }

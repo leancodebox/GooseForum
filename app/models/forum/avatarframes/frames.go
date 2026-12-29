@@ -15,45 +15,60 @@ type Frame struct {
 	Name    string `gorm:"size:80;not null" json:"name"`
 	URL     string `gorm:"size:1024;not null" json:"url"`
 	Enabled bool   `gorm:"not null" json:"enabled"`
+	SVGData []byte `json:"-"`
 }
 
 func (Frame) TableName() string { return "avatar_frames" }
 
 type Grant struct {
-	ID        uint64     `json:"id"`
-	UserID    uint64     `gorm:"not null;index:idx_frame_owner,priority:1" json:"userId"`
-	Code      string     `gorm:"size:64;not null;index:idx_frame_owner,priority:2;index" json:"code"`
-	Wearer    *uint64    `gorm:"->;-:migration" json:"wearer,omitempty"`
-	Reason    string     `gorm:"size:255" json:"reason"`
-	GrantedBy uint64     `json:"grantedBy"`
-	GrantedAt time.Time  `json:"grantedAt"`
-	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
-	RevokedBy uint64     `json:"revokedBy,omitempty"`
-	RevokedAt *time.Time `json:"revokedAt,omitempty"`
+	ID           uint64     `gorm:"index:idx_frame_history,priority:2" json:"id"`
+	UserID       uint64     `gorm:"not null;index:idx_frame_owner,priority:1" json:"userId"`
+	Code         string     `gorm:"size:64;not null;index:idx_frame_owner,priority:2;index:idx_frame_history,priority:1" json:"code"`
+	Wearer       *uint64    `gorm:"->;-:migration" json:"wearer,omitempty"`
+	Reason       string     `gorm:"size:255" json:"reason"`
+	GrantedBy    uint64     `json:"grantedBy"`
+	GrantedAt    time.Time  `json:"grantedAt"`
+	ExpiresAt    *time.Time `json:"expiresAt,omitempty"`
+	RevokedBy    uint64     `json:"revokedBy,omitempty"`
+	RevokedAt    *time.Time `json:"revokedAt,omitempty"`
+	RevokeReason string     `gorm:"size:255" json:"revokeReason,omitempty"`
 }
 
 func (Grant) TableName() string { return "user_avatar_frames" }
 
 func Seed(conn *gorm.DB) error {
 	frames := []Frame{}
-	for _, code := range []string{"sprout", "galaxy", "laurel", "crown", "aurora", "goose", "winter", "festival"} {
+	for _, code := range []string{"goose", "crown"} {
 		frames = append(frames, Frame{Code: code, Name: code, URL: "/static/frames/" + code + ".webp", Enabled: true})
+	}
+	for _, code := range []string{"peek", "comet"} {
+		frames = append(frames, Frame{Code: code, Name: code, URL: "/static/frames/motion/" + code + ".svg", Enabled: true})
 	}
 	return conn.Clauses(clause.OnConflict{DoNothing: true}).Create(&frames).Error
 }
 
 func List() ([]Frame, error) {
 	frames := []Frame{}
-	err := db.Connect().Order("code").Find(&frames).Error
+	err := db.Connect().Omit("SVGData").Order("CASE code WHEN 'goose' THEN 1 WHEN 'peek' THEN 2 WHEN 'crown' THEN 3 WHEN 'comet' THEN 4 ELSE 5 END, code").Find(&frames).Error
 	return frames, err
 }
 func Create(f Frame) error { return db.Connect().Create(&f).Error }
+func SVG(code string) ([]byte, error) {
+	var frame Frame
+	err := db.Connect().Select("svg_data").Where("code = ? AND svg_data IS NOT NULL", code).First(&frame).Error
+	return frame.SVGData, err
+}
+
 func Toggle(code string, enabled bool) error {
 	return db.Connect().Model(&Frame{}).Where("code = ?", code).Update("enabled", enabled).Error
 }
 
 func active(q *gorm.DB) *gorm.DB {
-	return q.Where("revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?)", time.Now())
+	return activeAt(q, time.Now())
+}
+
+func activeAt(q *gorm.DB, now time.Time) *gorm.DB {
+	return q.Where("revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?)", now)
 }
 
 func Owned(uid uint64) ([]Grant, error) {
@@ -101,7 +116,7 @@ func Give(g Grant) error {
 		if err := lockUser(tx, g.UserID); err != nil {
 			return err
 		}
-		if err := tx.Where("code = ? AND enabled = ?", g.Code, true).First(&Frame{}).Error; err != nil {
+		if err := tx.Select("code").Where("code = ? AND enabled = ?", g.Code, true).First(&Frame{}).Error; err != nil {
 			return err
 		}
 		var count int64
@@ -114,8 +129,8 @@ func Give(g Grant) error {
 		return tx.Create(&g).Error
 	})
 }
-func Revoke(id, actor uint64) error {
-	r := db.Connect().Model(&Grant{}).Where("id = ? AND revoked_at IS NULL", id).Updates(map[string]any{"revoked_at": time.Now(), "revoked_by": actor})
+func Revoke(id, actor uint64, reason string) error {
+	r := active(db.Connect().Model(&Grant{})).Where("id = ?", id).Updates(map[string]any{"revoked_at": time.Now(), "revoked_by": actor, "revoke_reason": reason})
 	if r.Error == nil && r.RowsAffected == 0 {
 		return gorm.ErrRecordNotFound
 	}
