@@ -280,7 +280,7 @@ const TopicRow = memo(function TopicRow({
                 src={topic.author.avatarUrl}
                 alt={userDisplayName(topic.author)}
               />
-              <AvatarFallback userId={topic.author.id}>
+              <AvatarFallback userId={topic.author.id} animateFrame>
                 {avatarInitial(topic.author.nickname, topic.author.username)}
               </AvatarFallback>
             </Avatar>
@@ -419,7 +419,9 @@ function AvatarStack({
           >
             <Avatar className="size-full after:hidden">
               <AvatarImage src={user.avatarUrl} alt={userDisplayName(user)} />
-              <AvatarFallback userId={user.id}>{avatarInitial(user.nickname, user.username)}</AvatarFallback>
+              <AvatarFallback userId={user.id} animateFrame>
+                {avatarInitial(user.nickname, user.username)}
+              </AvatarFallback>
             </Avatar>
           </GooseLink>
         </UserCardPopover>
