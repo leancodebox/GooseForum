@@ -2,6 +2,8 @@ package hotdataserve
 
 import (
 	"context"
+	"errors"
+	"gorm.io/gorm"
 	"testing"
 	"time"
 
@@ -50,9 +52,30 @@ func TestTopicListCacheReadsTopics(t *testing.T) {
 	})
 	conn.Create(&topicCategoryIndex.Entity{TopicId: 10, CategoryId: 3, Effective: 1})
 
+	const callback = "test:topics_unavailable"
+	unavailable := errors.New("topics unavailable")
+	if err := conn.Callback().Query().Before("gorm:query").Register(callback, func(tx *gorm.DB) {
+		if tx.Statement.Table == "topics" {
+			tx.AddError(unavailable)
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	_, homeErr := GetLatestTopicsSimpleVoPaginatedForAudience(1, "latest", "public", []uint64{3}, true, true, "all")
+	_, catErr := GetTopicsByCategorySimpleVo(3, "latest", 1, "public", []uint64{3}, true, true, "all")
+	if err := conn.Callback().Query().Remove(callback); err != nil {
+		t.Fatal(err)
+	}
+	if !errors.Is(homeErr, unavailable) || !errors.Is(catErr, unavailable) {
+		t.Fatalf("home=%v category=%v", homeErr, catErr)
+	}
 	var page TopicSimpleVoPage
 	if total, qa := measureReads(t, "ordinary home cold", func() {
-		page = GetLatestTopicsSimpleVoPaginatedForAudience(1, "latest", "public", []uint64{3}, true, true, "all")
+		var err error
+		page, err = GetLatestTopicsSimpleVoPaginatedForAudience(1, "latest", "public", []uint64{3}, true, true, "all")
+		if err != nil {
+			t.Fatal(err)
+		}
 	}); total > 3 || qa != 0 {
 		t.Fatalf("ordinary home cold: got %d SELECTs (%d on Q&A tables)", total, qa)
 	}
@@ -71,7 +94,11 @@ func TestTopicListCacheReadsTopics(t *testing.T) {
 
 	var categoryPage TopicSimpleVoPage
 	if total, qa := measureReads(t, "ordinary category", func() {
-		categoryPage = GetTopicsByCategorySimpleVo(3, "latest", 1, "public", []uint64{3}, true, false, "all")
+		var err error
+		categoryPage, err = GetTopicsByCategorySimpleVo(3, "latest", 1, "public", []uint64{3}, true, true, "all")
+		if err != nil {
+			t.Fatal(err)
+		}
 	}); total > 3 || qa != 0 {
 		t.Fatalf("ordinary category: got %d SELECTs (%d on Q&A tables)", total, qa)
 	}
@@ -80,7 +107,10 @@ func TestTopicListCacheReadsTopics(t *testing.T) {
 	}
 	// Category 3 is browsed as an auxiliary tag by a viewer who cannot read the
 	// topic's main category: the listing must stay empty.
-	hiddenPage := GetTopicsByCategorySimpleVo(3, "latest", 1, "other", []uint64{4}, true, false, "")
+	hiddenPage, err := GetTopicsByCategorySimpleVo(3, "latest", 1, "other", []uint64{4}, true, false, "")
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(hiddenPage.Topics) != 0 {
 		t.Fatalf("auxiliary listing leaked topics: %#v", hiddenPage.Topics)
 	}
@@ -104,7 +134,11 @@ func TestTopicListCacheReadsTopics(t *testing.T) {
 	}
 	ClearTopicListCache()
 	load := func(filter string) TopicSimpleVoPage {
-		return GetLatestTopicsSimpleVoPaginatedForAudience(1, "latest", "public", []uint64{3, 4}, true, true, filter)
+		p, err := GetLatestTopicsSimpleVoPaginatedForAudience(1, "latest", "public", []uint64{3, 4}, true, true, filter)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
 	}
 	if _, n := measureReads(t, "mixed home cold", func() { page = load("all") }); n != 1 {
 		t.Fatalf("mixed page used %d Q&A queries", n)
@@ -118,7 +152,11 @@ func TestTopicListCacheReadsTopics(t *testing.T) {
 		t.Fatal("list without solution status read Q&A tables")
 	}
 	for filter, id := range map[string]uint64{"discussion": 10, "solved": 11, "unsolved": 12} {
-		for _, filtered := range []TopicSimpleVoPage{load(filter), GetTopicsByCategorySimpleVo(3, "latest", 1, "public", []uint64{3, 4}, true, false, filter)} {
+		p, err := GetTopicsByCategorySimpleVo(3, "latest", 1, "public", []uint64{3, 4}, true, false, filter)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, filtered := range []TopicSimpleVoPage{load(filter), p} {
 			if len(filtered.Topics) != 1 || filtered.Topics[0].Id != id {
 				t.Fatalf("wrong results for %s: %+v", filter, filtered)
 			}

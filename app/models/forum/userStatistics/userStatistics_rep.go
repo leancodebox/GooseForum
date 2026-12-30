@@ -67,30 +67,6 @@ func CancelGivenLike(userId uint64) int64 {
 	return result.RowsAffected
 }
 
-// Following 增加关注
-func Following(userId uint64) int64 {
-	result := builder().Exec("UPDATE user_statistics SET following_count = following_count+1 where user_id = ?", userId)
-	return result.RowsAffected
-}
-
-// CancelFollowing 取消关注
-func CancelFollowing(userId uint64) int64 {
-	result := builder().Exec("UPDATE user_statistics SET following_count = following_count-1 where user_id = ?", userId)
-	return result.RowsAffected
-}
-
-// Follower 增加粉丝数
-func Follower(userId uint64) int64 {
-	result := builder().Exec("UPDATE user_statistics SET follower_count = follower_count+1 where user_id = ?", userId)
-	return result.RowsAffected
-}
-
-// CancelFollower 取消粉丝数量
-func CancelFollower(userId uint64) int64 {
-	result := builder().Exec("UPDATE user_statistics SET follower_count = follower_count-1 where user_id = ?", userId)
-	return result.RowsAffected
-}
-
 // Collection 增加收藏数
 func Collection(userId uint64) int64 {
 	result := builder().Exec("UPDATE user_statistics SET collection_count = collection_count+1 where user_id = ?", userId)
@@ -113,18 +89,3 @@ func GetByUserIds(userIds []uint64) (entities []*Entity) {
 	builder().Where(queryopt.In(pid, userIds)).Find(&entities)
 	return
 }
-
-//func saveAll(entities []*Entity) int64 {
-//	result := builder().Save(entities)
-//	return result.RowsAffected
-//}
-
-//func deleteEntity(entity *Entity) int64 {
-//	result := builder().Delete(entity)
-//	return result.RowsAffected
-//}
-
-//func all() (entities []*Entity) {
-//	builder().Find(&entities)
-//	return
-//}

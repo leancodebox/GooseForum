@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/leancodebox/GooseForum/app/http/controllers/markdown2html"
+	"github.com/leancodebox/GooseForum/app/bundles/markdown2html"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 )
 

@@ -8,16 +8,14 @@ import (
 
 // handlePointTopicPublished 发帖获得积分
 func handlePointTopicPublished(ctx context.Context, event *TopicPublishedEvent) error {
-	_, userID, _ := event.Subject()
+	topicID, userID, _ := event.Subject()
 	if userID == 0 {
 		return nil
 	}
-	pointservice.RewardPoints(userID, 10, pointservice.PointsActionTopicPublished)
-	return nil
+	return pointservice.RewardPoints(userID, topicID, 10, pointservice.PointsActionTopicPublished)
 }
 
 // handlePointCommentCreated 评论获得积分
 func handlePointCommentCreated(ctx context.Context, event *CommentCreatedEvent) error {
-	pointservice.RewardPoints(event.UserId, 2, pointservice.PointsActionPostCreated)
-	return nil
+	return pointservice.RewardPoints(event.UserId, event.PostId, 2, pointservice.PointsActionPostCreated)
 }

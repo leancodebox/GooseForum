@@ -127,7 +127,7 @@ export default function AIPage({
   api: GooseAdminApi;
   text: Text;
 }) {
-  const { data, loading, busy, save: persist } = useAISettings(api, t);
+  const { data, fallback, busy, save: persist } = useAISettings(api.settings.ai, api.settings.saveAI, t);
   const [editing, setEditing] = useState<AIProvider>();
   const [remove, setRemove] = useState<AIProvider>();
   const [probe, setProbe] = useState<AIProvider>();
@@ -137,7 +137,7 @@ export default function AIPage({
       setRemove(undefined);
     }
   }
-  if (!data) return loading ? <Spinner /> : <p>{t("loadFailed")}</p>;
+  if (!data) return fallback;
   const options = modelOptions(data, t);
   const ref = data.defaultModel;
   const current = ref ? ref.providerId + "|" + ref.modelId : "-";

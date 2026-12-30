@@ -65,7 +65,7 @@ func HasOpenInCategories(ctx context.Context, ids []uint64) (bool, error) {
 	return one != 0, result.Error
 }
 
-func CursorPage(q CursorPageQuery) []Entity {
+func CursorPage(q CursorPageQuery) ([]Entity, error) {
 	var list []Entity
 	q.PageSize = pageutil.DefaultPageSize(q.PageSize, uint64(20))
 	b := builder()
@@ -83,8 +83,8 @@ func CursorPage(q CursorPageQuery) []Entity {
 	if q.Cursor > 0 {
 		b = b.Where(queryopt.Lt("id", q.Cursor))
 	}
-	b.Limit(int(q.PageSize)).Order(queryopt.Desc("id")).Find(&list)
-	return list
+	err := b.Limit(int(q.PageSize)).Order(queryopt.Desc("id")).Find(&list).Error
+	return list, err
 }
 
 func UpdateStatus(id uint64, status string, resolution string, handlerId uint64) error {

@@ -346,7 +346,7 @@ export function ConnectionsSettings({
                       {provider.displayName}
                     </h3>
                     {provider.bound && (
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-success-ink">
                         <CircleCheck className="size-3.5" />
                         {t("binding.connected")}
                       </span>

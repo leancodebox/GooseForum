@@ -274,7 +274,10 @@ func ModerationReportList(req component.BetterRequest[ModerationReportListReq]) 
 	if status == "" {
 		status = reports.StatusOpen
 	}
-	items, nextCursor, hasNext := moderationReportPage(req.UserId, status, req.Params.Category, req.Params.Cursor, pageSize)
+	items, nextCursor, hasNext, err := moderationReportPage(req.UserId, status, req.Params.Category, req.Params.Cursor, pageSize)
+	if err != nil {
+		return component.FailResponseCode(component.MessageOperationFailed, nil)
+	}
 	return component.SuccessResponse(ModerationReportListResponse{
 		Items:      items,
 		NextCursor: nextCursor,
@@ -313,7 +316,10 @@ func ModerationLogList(req component.BetterRequest[ModerationLogListReq]) compon
 		return component.FailResponseCode(component.MessagePermissionDenied, nil)
 	}
 	pageSize := pageutil.BoundPageSizeWithRange(req.Params.PageSize, 10, 50)
-	items, nextCursor, hasNext := moderationLogPage(global, categoryIDs, req.Params.Cursor, pageSize)
+	items, nextCursor, hasNext, err := moderationLogPage(global, categoryIDs, req.Params.Cursor, pageSize)
+	if err != nil {
+		return component.FailResponseCode(component.MessageOperationFailed, nil)
+	}
 	return component.SuccessResponse(ModerationLogListResponse{
 		Items:      items,
 		NextCursor: nextCursor,
@@ -558,7 +564,7 @@ func buildModerationLogItems(records []moderationLog.Entity, topicMap map[uint64
 	return items
 }
 
-func moderationLogPage(global bool, categoryIDs []uint64, cursor uint64, pageSize int) ([]ModerationLogItem, uint64, bool) {
+func moderationLogPage(global bool, categoryIDs []uint64, cursor uint64, pageSize int) ([]ModerationLogItem, uint64, bool, error) {
 	const scanBatchSize = 100
 	wanted := pageSize + 1
 	items := make([]ModerationLogItem, 0, wanted)
@@ -567,7 +573,10 @@ func moderationLogPage(global bool, categoryIDs []uint64, cursor uint64, pageSiz
 		allowed[categoryID] = struct{}{}
 	}
 	for len(items) < wanted {
-		pageRecords := moderationLog.CursorPage(moderationLog.CursorPageQuery{Cursor: cursor, PageSize: scanBatchSize})
+		pageRecords, err := moderationLog.CursorPage(moderationLog.CursorPageQuery{Cursor: cursor, PageSize: scanBatchSize})
+		if err != nil {
+			return nil, 0, false, err
+		}
 		if len(pageRecords) == 0 {
 			break
 		}
@@ -590,7 +599,7 @@ func moderationLogPage(global bool, categoryIDs []uint64, cursor uint64, pageSiz
 	items, nextCursor, hasNext := pageutil.TrimCursorPage(items, pageSize, func(item ModerationLogItem) uint64 {
 		return item.ID
 	})
-	return items, nextCursor, hasNext
+	return items, nextCursor, hasNext, nil
 }
 
 func moderationLogTopicMap(records []moderationLog.Entity) map[uint64]*topics.Entity {
@@ -730,10 +739,10 @@ func uint64FromParam(value any) uint64 {
 	}
 }
 
-func moderationReportPage(userID uint64, status string, categoryID uint64, cursor uint64, pageSize int) ([]ModerationReportItem, uint64, bool) {
+func moderationReportPage(userID uint64, status string, categoryID uint64, cursor uint64, pageSize int) ([]ModerationReportItem, uint64, bool, error) {
 	scopeCategoryIDs, ok := reportScopeCategoryIDs(userID, categoryID)
 	if !ok {
-		return []ModerationReportItem{}, 0, false
+		return []ModerationReportItem{}, 0, false, nil
 	}
 	query := reports.CursorPageQuery{
 		Cursor:           cursor,
@@ -745,7 +754,10 @@ func moderationReportPage(userID uint64, status string, categoryID uint64, curso
 	} else {
 		query.Status = status
 	}
-	records := reports.CursorPage(query)
+	records, err := reports.CursorPage(query)
+	if err != nil {
+		return nil, 0, false, err
+	}
 	pageRecords, nextCursor, hasNext := pageutil.TrimCursorPage(records, pageSize, func(record reports.Entity) uint64 {
 		return record.Id
 	})
@@ -757,7 +769,7 @@ func moderationReportPage(userID uint64, status string, categoryID uint64, curso
 			items = append(items, item)
 		}
 	}
-	return items, nextCursor, hasNext
+	return items, nextCursor, hasNext, nil
 }
 
 func reportScopeCategoryIDs(userID uint64, categoryID uint64) ([]uint64, bool) {

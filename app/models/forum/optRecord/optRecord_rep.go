@@ -10,21 +10,6 @@ func Create(entity *Entity) int64 {
 	return result.RowsAffected
 }
 
-//func saveAll(entities []*Entity) int64 {
-//	result := builder().Save(entities)
-//	return result.RowsAffected
-//}
-
-//func deleteEntity(entity *Entity) int64 {
-//	result := builder().Delete(entity)
-//	return result.RowsAffected
-//}
-
-//func all() (entities []*Entity) {
-//	builder().Find(&entities)
-//	return
-//}
-
 type PageQuery struct {
 	Page, PageSize int
 	OptUserId      uint64
@@ -33,18 +18,15 @@ type PageQuery struct {
 	TargetId       int
 }
 
-func Page(q PageQuery) struct {
+type PageResult struct {
 	Page     int
 	PageSize int
 	Total    int64
 	Data     []Entity
-} {
-	var list []Entity
-	if q.Page > 0 {
-		q.Page -= 1
-	} else {
-		q.Page = 0
-	}
+}
+
+func Page(q PageQuery) (PageResult, error) {
+	q.Page = max(q.Page-1, 0)
 	q.PageSize = pageutil.DefaultPageSize(q.PageSize, 10)
 	b := builder()
 	if q.OptUserId != 0 {
@@ -60,13 +42,10 @@ func Page(q PageQuery) struct {
 	if q.TargetId != 0 {
 		b.Where(queryopt.Eq(fieldTargetId, q.TargetId))
 	}
-	var total int64
-	b.Count(&total)
-	b.Limit(q.PageSize).Offset(q.PageSize * q.Page).Order("id desc").Find(&list)
-	return struct {
-		Page     int
-		PageSize int
-		Total    int64
-		Data     []Entity
-	}{Page: q.Page, PageSize: q.PageSize, Data: list, Total: total}
+	page := PageResult{Page: q.Page, PageSize: q.PageSize}
+	if err := b.Count(&page.Total).Error; err != nil {
+		return PageResult{}, err
+	}
+	err := b.Limit(q.PageSize).Offset(q.PageSize * q.Page).Order("id desc").Find(&page.Data).Error
+	return page, err
 }

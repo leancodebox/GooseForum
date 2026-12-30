@@ -21,7 +21,7 @@ type markdownCompatCase struct {
 
 func TestSharedMentionFixtures(t *testing.T) {
 	_, file, _, _ := runtime.Caller(0)
-	data, err := os.ReadFile(filepath.Join(filepath.Dir(file), "..", "..", "..", "..", "testdata", "markdown-extensions", "mentions.json"))
+	data, err := os.ReadFile(filepath.Join(filepath.Dir(file), "..", "..", "..", "testdata", "markdown-extensions", "mentions.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -311,7 +311,7 @@ func loadMarkdownCompatFixtures(t *testing.T) []markdownCompatCase {
 	if !ok {
 		t.Fatal("failed to locate markdown test file")
 	}
-	root := filepath.Join(filepath.Dir(file), "..", "..", "..", "..", "testdata", "markdown-compat")
+	root := filepath.Join(filepath.Dir(file), "..", "..", "..", "testdata", "markdown-compat")
 	entries, err := os.ReadDir(root)
 	if err != nil {
 		t.Fatal(err)

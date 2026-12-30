@@ -75,11 +75,14 @@ func TestListAndDetailAgreeOnMainCategory(t *testing.T) {
 
 	var listed topics.TopicPage
 	measureReads(t, "ordinary list", func() {
-		listed = topics.Page(topics.PageQuery{
+		listed, err = topics.Page(topics.PageQuery{
 			Page: 1, PageSize: 100, FilterStatus: true,
 			FilterAudience: true, ReadableCategoryIds: readable, Sort: "new",
 		})
 	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	inList := map[uint64]bool{}
 	for _, item := range listed.Data {
 		inList[item.Id] = true
@@ -109,7 +112,10 @@ func TestListAndDetailAgreeOnMainCategory(t *testing.T) {
 	// The one rule the model still needs: the public category is an auxiliary
 	// tag on the restricted-main topic, so browsing it must not surface that
 	// topic even though the tag itself is readable.
-	categoryPage := hotdataserve.GetTopicsByCategorySimpleVo(publicCategoryID, "new", 1, "public", readable, true, false, "")
+	categoryPage, err := hotdataserve.GetTopicsByCategorySimpleVo(publicCategoryID, "new", 1, "public", readable, true, false, "")
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, item := range categoryPage.Topics {
 		if item != nil && item.Id == restrictedMainTopicID {
 			t.Fatal("auxiliary category listing leaked a topic whose main category is restricted")

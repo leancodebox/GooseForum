@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { GooseAdminApi } from "@gooseforum/client";
 import AIPage from "./ai-page";
 import TopicSummaryPage from "./topic-summary-page";
+import { useAISettings } from "./ai-settings";
 
 afterEach(cleanup);
 vi.stubGlobal(
@@ -14,6 +15,27 @@ vi.stubGlobal(
     disconnect() {}
   },
 );
+
+it("retries only the read after a committed save and uses the refreshed revision", async () => {
+  const read = vi.fn().mockResolvedValueOnce({ revision: 7 })
+    .mockRejectedValueOnce(new Error("offline")).mockResolvedValue({ revision: 8 });
+  const write = vi.fn().mockResolvedValue(undefined);
+  const text = (key: string) => key;
+  function Form() {
+    const { data, fallback, save } = useAISettings<{ revision: number }>(read, write, text);
+    if (!data) return fallback;
+    return <button onClick={() => save(data)}>save {data.revision}</button>;
+  }
+  const user = userEvent.setup();
+  render(<Form />);
+  await user.click(await screen.findByText("save 7"));
+  expect((await screen.findByRole("alert")).textContent).toContain("themeApplied");
+  expect(screen.queryByText("save 7")).toBeNull();
+  await user.click(screen.getByRole("button", { name: "refreshSettings" }));
+  await screen.findByText("save 8");
+  expect(write).toHaveBeenCalledTimes(1);
+  expect(read).toHaveBeenCalledTimes(3);
+});
 
 it("tests an unsaved model directly without saving or enabling the service", async () => {
   Object.defineProperty(HTMLElement.prototype, "hasPointerCapture", {

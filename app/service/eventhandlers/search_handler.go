@@ -2,6 +2,7 @@ package eventhandlers
 
 import (
 	"context"
+	"github.com/leancodebox/GooseForum/app/bundles/connect/meiliconnect"
 
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
@@ -16,17 +17,21 @@ func handlePostUpdated(_ context.Context, event *PostUpdatedEvent) error {
 	if event == nil {
 		return nil
 	}
-	return updateReplySearchDocument(event.TopicID)
+	return refreshTopicSearch(event.TopicID)
 }
 
 func handleCommentSearch(_ context.Context, event *CommentCreatedEvent) error {
 	if event == nil {
 		return nil
 	}
-	return updateReplySearchDocument(event.TopicId)
+	return refreshTopicSearch(event.TopicId)
 }
 
-func updateReplySearchDocument(topicID uint64) error {
+func refreshTopicSearch(topicID uint64) error {
+	if !meiliconnect.IsConfigured() {
+		return nil
+	}
+	// Late events must index the current content, not their snapshots.
 	topic := topics.Get(topicID)
 	if topic.Id == 0 {
 		return nil
@@ -57,18 +62,10 @@ func handleTopicPublished(ctx context.Context, event *TopicPublishedEvent) error
 	if event == nil {
 		return nil
 	}
-	if event.Topic != nil {
-		// Publication and review events may arrive after a newer edit. Index the
-		// current state, not the snapshot that originally queued the event.
-		topic := topics.Get(event.Topic.Id)
-		if topic.Id == 0 {
-			return nil
-		}
-		post := posts.Get(topic.FirstPostId)
-		_, err := searchservice.BuildSingleTopicSearchDocument(&topic, &post)
-		return err
+	if event.Topic == nil {
+		return nil
 	}
-	return nil
+	return refreshTopicSearch(event.Topic.Id)
 }
 
 // TopicUpdatedEvent 主题更新事件
@@ -82,16 +79,8 @@ func handleTopicUpdated(ctx context.Context, event *TopicUpdatedEvent) error {
 	if event == nil {
 		return nil
 	}
-	if event.Topic != nil {
-		// Publication and review events may arrive after a newer edit. Index the
-		// current state, not the snapshot that originally queued the event.
-		topic := topics.Get(event.Topic.Id)
-		if topic.Id == 0 {
-			return nil
-		}
-		post := posts.Get(topic.FirstPostId)
-		_, err := searchservice.BuildSingleTopicSearchDocument(&topic, &post)
-		return err
+	if event.Topic == nil {
+		return nil
 	}
-	return nil
+	return refreshTopicSearch(event.Topic.Id)
 }

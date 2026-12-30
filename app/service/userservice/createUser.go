@@ -65,7 +65,9 @@ func InitializeCreatedUser(userEntity *users.EntityComplete) error {
 		return fmt.Errorf("user is required")
 	}
 	usersearchservice.Sync(userEntity.Id)
-	pointservice.InitUserPoints(userEntity.Id, 100)
+	if err := pointservice.InitUserPoints(userEntity.Id, 100); err != nil {
+		return err
+	}
 	if err := userStatistics.EnsureInitialized(userEntity.Id); err != nil {
 		return err
 	}

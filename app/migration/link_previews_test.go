@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/glebarez/sqlite"
-	"github.com/leancodebox/GooseForum/app/http/controllers/markdown2html"
+	"github.com/leancodebox/GooseForum/app/bundles/markdown2html"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
 	"github.com/leancodebox/GooseForum/app/service/oneboxservice"
 	"gorm.io/gorm"

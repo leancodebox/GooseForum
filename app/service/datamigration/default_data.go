@@ -1,27 +1,22 @@
 package datamigration
 
 import (
-	"log/slog"
-
+	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/jsonopt"
 	"github.com/leancodebox/GooseForum/app/models/defaultconfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/category"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
+	"gorm.io/gorm/clause"
 )
 
-func EnsureDefaultData() {
-	defaultCategory := category.Get(1)
-	if defaultCategory.Id == 0 {
-		defaultCategory.Name = "GooseForum"
-		defaultCategory.Desc = "🦢 大鹅栖息地 | 自由漫谈的江湖茶馆"
-		category.SaveOrCreateById(&defaultCategory)
-		slog.Info("created default category")
+func EnsureDefaultData() error {
+	db := dbconnect.Connect()
+	seed := category.Entity{Name: "GooseForum", Desc: "🦢 大鹅栖息地 | 自由漫谈的江湖茶馆"}
+	if err := db.Where("id = ?", 1).Attrs(seed).FirstOrCreate(&category.Entity{}).Error; err != nil {
+		return err
 	}
-
-	configEntity := pageConfig.GetByPageType(pageConfig.FriendShipLinks)
-	if configEntity.Id == 0 {
-		configEntity.PageType = pageConfig.FriendShipLinks
-		configEntity.Config = jsonopt.Encode(defaultconfig.GetDefaultFriendLinksConfig())
-		pageConfig.CreateOrSave(&configEntity)
-	}
+	return db.Clauses(clause.OnConflict{DoNothing: true}).Create(&pageConfig.Entity{
+		PageType: pageConfig.FriendShipLinks,
+		Config:   jsonopt.Encode(defaultconfig.GetDefaultFriendLinksConfig()),
+	}).Error
 }

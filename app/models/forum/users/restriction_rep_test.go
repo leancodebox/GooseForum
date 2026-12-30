@@ -22,14 +22,14 @@ func TestNormalAdministratorExistsMatchesRestrictionSemantics(t *testing.T) {
 		if err = db.Create(&account).Error; err != nil {
 			t.Fatal(err)
 		}
-		got, err := hasNormalAdministrator(db, []uint64{account.RoleId}, 0, 0, now, false)
+		got, err := HasNormalAdministratorIn(db, []uint64{account.RoleId}, 0, 0, now, false)
 		want := account.EffectiveRestriction(now) == RestrictionNormal
 		if err != nil || got != want {
 			t.Fatalf("account=%+v exists=%v want=%v err=%v", account, got, want, err)
 		}
 	}
 	for _, exclude := range [][2]uint64{{1, 0}, {0, 1}} {
-		if found, err := hasNormalAdministrator(db, []uint64{1}, exclude[0], exclude[1], now, false); err != nil || found {
+		if found, err := HasNormalAdministratorIn(db, []uint64{1}, exclude[0], exclude[1], now, false); err != nil || found {
 			t.Fatalf("administrator exclusion=%v found=%v err=%v", exclude, found, err)
 		}
 	}
@@ -38,13 +38,13 @@ func TestNormalAdministratorExistsMatchesRestrictionSemantics(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, enabled := range []bool{false, true} {
-			found, err := hasNormalAdministrator(db, []uint64{account.RoleId}, 0, 0, now, enabled)
+			found, err := HasNormalAdministratorIn(db, []uint64{account.RoleId}, 0, 0, now, enabled)
 			if err != nil || found != (account.IsActivated == ActivationSuccess) {
 				t.Fatalf("verification enabled=%v account=%+v found=%v err=%v", enabled, account, found, err)
 			}
 		}
 	}
-	if found, err := hasNormalAdministrator(db, []uint64{1}, 0, 0, now, true); err != nil || found {
+	if found, err := HasNormalAdministratorIn(db, []uint64{1}, 0, 0, now, true); err != nil || found {
 		t.Fatalf("legacy pending administrator with mandatory verification: found=%v err=%v", found, err)
 	}
 }

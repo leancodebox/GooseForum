@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -130,9 +131,14 @@ func TestShutdownSignalsPollsBeforeDrainingHTTP(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("request did not enter handler")
 	}
-	rt.requestShutdown()
+	rt.quit <- os.Interrupt
 	drained := make(chan struct{})
-	go func() { rt.wait(); close(drained) }()
+	go func() {
+		if err := rt.wait(); err != nil {
+			t.Error(err)
+		}
+		close(drained)
+	}()
 	select {
 	case <-drained:
 	case <-time.After(2 * time.Second):
@@ -163,7 +169,10 @@ func TestShadowAfterShutdownDeadline(t *testing.T) {
 }
 
 func TestServeReportsOccupiedPort(t *testing.T) {
-	listener, err := net.Listen("tcp4", "127.0.0.1:0")
+	previousEnv := preferences.GetString("app.env")
+	preferences.Set("app.env", "local")
+	defer preferences.Set("app.env", previousEnv)
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -178,5 +187,19 @@ func TestServeReportsOccupiedPort(t *testing.T) {
 	err = CmdServe.RunE(CmdServe, nil)
 	if err == nil || !strings.Contains(err.Error(), "端口 "+port+" 已被占用") {
 		t.Fatalf("unexpected startup error: %v", err)
+	}
+}
+
+func TestStartupFailureSurvivesShutdown(t *testing.T) {
+	rt, err := newServeRuntime("0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rt.listener.Close()
+	first := errors.New("startup failed")
+	rt.fail(first)
+	rt.fail(errors.New("secondary"))
+	if err := rt.wait(); !errors.Is(err, first) {
+		t.Fatalf("shutdown error = %v", err)
 	}
 }

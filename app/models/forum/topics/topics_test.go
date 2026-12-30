@@ -101,23 +101,38 @@ func TestTopicRepositoryParity(t *testing.T) {
 	}
 	conn.Delete(&Entity{}, 50)
 
-	page := Page(PageQuery{Page: 1, PageSize: 10, FilterStatus: true, CategoryId: 3, Sort: "new"})
+	page, err := Page(PageQuery{Page: 1, PageSize: 10, FilterStatus: true, CategoryId: 3, Sort: "new"})
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(page.Data) != 1 || page.Data[0].Id != 10 {
 		t.Fatalf("Page() filtered ids = %#v, want only topic 10", page.Data)
 	}
-	wildcardPage := Page(PageQuery{Page: 1, PageSize: 10, Search: "%", CategoryId: 3, Sort: "new"})
+	wildcardPage, err := Page(PageQuery{Page: 1, PageSize: 10, Search: "%", CategoryId: 3, Sort: "new"})
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(wildcardPage.Data) != 2 || wildcardPage.Data[0].Id != 40 || wildcardPage.Data[1].Id != 10 {
 		t.Fatalf("Page() sparse LIKE ids = %#v, want topics 40, 10", wildcardPage.Data)
 	}
-	hiddenAuxiliaryPage := Page(PageQuery{Page: 1, PageSize: 10, FilterStatus: true, CategoryId: 3, FilterAudience: true, ReadableCategoryIds: []uint64{4}, Sort: "new"})
+	hiddenAuxiliaryPage, err := Page(PageQuery{Page: 1, PageSize: 10, FilterStatus: true, CategoryId: 3, FilterAudience: true, ReadableCategoryIds: []uint64{4}, Sort: "new"})
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(hiddenAuxiliaryPage.Data) != 0 || hiddenAuxiliaryPage.HasNext {
 		t.Fatalf("Page() hidden auxiliary category = %#v, want empty page", hiddenAuxiliaryPage)
 	}
-	audiencePage := Page(PageQuery{Page: 1, PageSize: 10, FilterStatus: true, FilterAudience: true, ReadableCategoryIds: []uint64{4}, Sort: "new"})
+	audiencePage, err := Page(PageQuery{Page: 1, PageSize: 10, FilterStatus: true, FilterAudience: true, ReadableCategoryIds: []uint64{4}, Sort: "new"})
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(audiencePage.Data) != 1 || audiencePage.Data[0].Id != 20 {
 		t.Fatalf("Page() audience ids = %#v, want only topic 20", audiencePage.Data)
 	}
-	emptyAudiencePage := Page(PageQuery{Page: 1, PageSize: 10, FilterStatus: true, FilterAudience: true})
+	emptyAudiencePage, err := Page(PageQuery{Page: 1, PageSize: 10, FilterStatus: true, FilterAudience: true})
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(emptyAudiencePage.Data) != 0 || emptyAudiencePage.HasNext {
 		t.Fatalf("Page() empty audience = %#v, want empty page", emptyAudiencePage)
 	}

@@ -1,6 +1,9 @@
 package forum
 
 import (
+	"log/slog"
+	"net/http"
+
 	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
@@ -32,7 +35,7 @@ func Category(c *gin.Context) {
 	page := lo.Ternary(cast.ToInt(c.Query("page")) <= 0, 1, cast.ToInt(c.Query("page")))
 	audience, cacheable := snapshot.ListCacheAudience()
 	filter := questionFilter(c)
-	topicPage := hotdataserve.GetTopicsByCategorySimpleVo(
+	topicPage, err := hotdataserve.GetTopicsByCategorySimpleVo(
 		id,
 		sort,
 		page,
@@ -41,6 +44,11 @@ func Category(c *gin.Context) {
 		!snapshot.HasGlobalManage(),
 		cacheable, filter,
 	)
+	if err != nil {
+		slog.Error("load topic list", "err", err)
+		c.AbortWithStatus(http.StatusServiceUnavailable)
+		return
+	}
 
 	props := buildCategoryPageProps(component.LoginUserId(c), category, page, sort, topicPage.Topics, topicPage.HasNext)
 	applyQuestionFilter(filter, props.Tabs, &props.Pagination)

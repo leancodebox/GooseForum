@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --maxWorkers=2",
     "test:coverage": "vitest run --coverage -c ../../vitest.coverage.config.ts"
   },
   "dependencies": {

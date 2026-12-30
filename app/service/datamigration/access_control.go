@@ -122,6 +122,3 @@ func ensureSystemAccessGroups(tx *gorm.DB) (map[string]accessGroups.Entity, erro
 }
 
 //go:fix inline
-func stringPointer(value string) *string {
-	return new(value)
-}

@@ -3,11 +3,10 @@ package userfollowservice
 import (
 	"context"
 	"errors"
+	"gorm.io/gorm"
 
 	"github.com/leancodebox/GooseForum/app/bundles/eventbus"
 	"github.com/leancodebox/GooseForum/app/models/forum/userFollow"
-	"github.com/leancodebox/GooseForum/app/models/forum/userStatistics"
-	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/service/eventhandlers"
 	"github.com/leancodebox/GooseForum/app/service/userservice"
 )
@@ -15,36 +14,17 @@ import (
 var ErrUserNotFound = errors.New("user not found")
 
 func SetFollowed(userID, followedUserID uint64, followed bool) error {
-	target, _ := users.GetIdentity(followedUserID)
-	if target.Id == 0 {
+	name, changed, err := userFollow.SetFollowed(userID, followedUserID, followed)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return ErrUserNotFound
 	}
-	relation := userFollow.GetByUserId(userID, followedUserID)
-	if relation.Id == 0 {
-		relation.UserId = userID
-		relation.FollowUserId = followedUserID
-	}
-	targetStatus := 0
-	if followed {
-		targetStatus = 1
-	}
-	if relation.Status == targetStatus {
-		return nil
-	}
-	relation.Status = targetStatus
-	if userFollow.SaveOrCreateById(&relation) == 0 {
-		return nil
+	if err != nil || !changed {
+		return err
 	}
 	if followed {
-		userStatistics.Following(userID)
-		userStatistics.Follower(followedUserID)
-		follower, _ := users.GetIdentity(userID)
 		eventbus.Publish(context.Background(), &eventhandlers.UserFollowedEvent{
-			UserId: followedUserID, FollowerId: userID, FollowerName: follower.Username,
+			UserId: followedUserID, FollowerId: userID, FollowerName: name,
 		})
-	} else {
-		userStatistics.CancelFollowing(userID)
-		userStatistics.CancelFollower(followedUserID)
 	}
 	userservice.InvalidateUserPublicProfileCache(userID)
 	userservice.InvalidateUserPublicProfileCache(followedUserID)

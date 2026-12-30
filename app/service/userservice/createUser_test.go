@@ -6,8 +6,10 @@ import (
 
 	db "github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
+	"github.com/leancodebox/GooseForum/app/models/forum/pointsRecord"
 	"github.com/leancodebox/GooseForum/app/models/forum/role"
 	"github.com/leancodebox/GooseForum/app/models/forum/rolePermissionRs"
+	"github.com/leancodebox/GooseForum/app/models/forum/userPoints"
 	"github.com/leancodebox/GooseForum/app/models/forum/userStatistics"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
@@ -16,7 +18,7 @@ import (
 func setupCreateUserTestDB(t *testing.T) {
 	t.Helper()
 	conn := db.Connect()
-	if err := conn.AutoMigrate(&users.EntityComplete{}, &userStatistics.Entity{}, &role.Entity{}, &rolePermissionRs.Entity{}); err != nil {
+	if err := conn.AutoMigrate(&userPoints.Entity{}, &pointsRecord.Entity{}, &users.EntityComplete{}, &userStatistics.Entity{}, &role.Entity{}, &rolePermissionRs.Entity{}); err != nil {
 		t.Fatalf("migrate user tables: %v", err)
 	}
 	conn.Where("1 = 1").Delete(&userStatistics.Entity{})

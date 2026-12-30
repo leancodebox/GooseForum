@@ -679,7 +679,7 @@ type OptRecordPageReq struct {
 }
 
 func OptRecordPage(req component.BetterRequest[OptRecordPageReq]) component.Response {
-	pageData := optRecord.Page(optRecord.PageQuery{
+	pageData, err := optRecord.Page(optRecord.PageQuery{
 		Page:       req.Params.Page,
 		PageSize:   pageutil.BoundPageSizeWithRange(req.Params.PageSize, 10, 50),
 		OptUserId:  req.Params.OptUserId,
@@ -687,10 +687,10 @@ func OptRecordPage(req component.BetterRequest[OptRecordPageReq]) component.Resp
 		TargetType: req.Params.TargetType,
 		TargetId:   req.Params.TargetId,
 	})
-	return component.SuccessPage(
-		lo.Map(pageData.Data, func(item optRecord.Entity, _ int) optRecord.Entity {
-			return item
-		}),
+	if err != nil {
+		return component.FailResponseCode(component.MessageOperationFailed, nil)
+	}
+	return component.SuccessPage(pageData.Data,
 		pageData.Page,
 		pageData.PageSize,
 		pageData.Total,

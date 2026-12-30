@@ -107,11 +107,14 @@ func TestCursorPageScopeCategoryIDsIncludesTopicsAndPosts(t *testing.T) {
 			t.Fatal(tc.ids, found, err)
 		}
 	}
-	got := CursorPage(CursorPageQuery{
+	got, err := CursorPage(CursorPageQuery{
 		Status:           StatusOpen,
 		ScopeCategoryIDs: []uint64{3},
 		PageSize:         10,
 	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(got) != 2 {
 		t.Fatalf("CursorPage scoped len=%d, want 2: %#v", len(got), got)
 	}

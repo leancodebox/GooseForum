@@ -18,10 +18,12 @@ import (
 	"github.com/leancodebox/GooseForum/app/bundles/clientbroadcast"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/db4fileconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
+	"github.com/leancodebox/GooseForum/app/bundles/markdown2html"
 	"github.com/leancodebox/GooseForum/app/bundles/markdownext"
 	"github.com/leancodebox/GooseForum/app/bundles/trustlevel"
-	"github.com/leancodebox/GooseForum/app/http/controllers/markdown2html"
+	"github.com/leancodebox/GooseForum/app/models/chat/imConversations"
 	"github.com/leancodebox/GooseForum/app/models/chat/imUserChatConfigs"
+	"github.com/leancodebox/GooseForum/app/models/chat/messages"
 	"github.com/leancodebox/GooseForum/app/models/defaultconfig"
 	"github.com/leancodebox/GooseForum/app/models/filemodel/filedata"
 	"github.com/leancodebox/GooseForum/app/models/forum/accessGroupMembers"
@@ -165,6 +167,13 @@ func TestTrustHTTPContract(t *testing.T) {
 		accesscontrol.InvalidateGroup(g.Id)
 	}
 	router := gin.New()
+	router.Use(func(c *gin.Context) {
+		if strings.HasPrefix(c.Request.URL.Path, "/api/forum/chat/") {
+			if chain := strings.Join(c.HandlerNames(), " "); strings.Count(chain, "middleware.SessionAuthCheck") != 1 {
+				t.Errorf("expected one activity-producing session check: %s", chain)
+			}
+		}
+	})
 	apiRoute(router, nil)
 	fileServer(router)
 	request := func(t *testing.T, method, path, bearer string, body any, status int, message string) map[string]any {
@@ -192,6 +201,29 @@ func TestTrustHTTPContract(t *testing.T) {
 		}
 		return out
 	}
+	t.Run("chat-session", func(t *testing.T) {
+		if err := db.AutoMigrate(&imConversations.Entity{}, &imUserChatConfigs.Entity{}, &messages.Entity{}); err != nil {
+			t.Fatal(err)
+		}
+		const path = "/api/forum/chat/"
+		for _, action := range []string{"send", "messages", "mark-read"} {
+			request(t, "POST", path+action, "", nil, 401, "auth.required")
+		}
+		result := request(t, "POST", path+"send", token, map[string]any{"peerId": member.Id, "content": "hello", "msgType": 1}, 200, "")["result"].(map[string]any)
+		id := uint64(result["convId"].(float64))
+		t.Cleanup(func() {
+			db.Where("conv_id = ?", id).Delete(&messages.Entity{})
+			db.Where("conv_id = ?", id).Delete(&imUserChatConfigs.Entity{})
+			db.Delete(&imConversations.Entity{}, id)
+			imUserChatConfigs.InvalidateConversationAccess(member.Id, id)
+		})
+		body := map[string]any{"convId": id}
+		page := request(t, "POST", path+"messages", memberToken, body, 200, "")["result"].(map[string]any)
+		if len(page["list"].([]any)) != 1 {
+			t.Fatalf("messages = %v", page)
+		}
+		request(t, "POST", path+"mark-read", memberToken, body, 200, "")
+	})
 	t.Run("IP location is admin only", func(t *testing.T) {
 		for _, endpoint := range []struct{ method, path string }{{"GET", "/api/admin/ip-location"}, {"POST", "/api/admin/ip-location"}, {"POST", "/api/admin/ip-location/test"}} {
 			request(t, endpoint.method, endpoint.path, memberToken, nil, 403, "permission.denied")

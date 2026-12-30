@@ -2792,6 +2792,18 @@
       "fr": {"text":"Journal des opérations","sourceRevision":"6b6f7b79988d966ab9681d641d2d8c5f8171256e0c569a46915224bec4361785","reviewed":true}
     }
   },
+  "refreshSettings": {
+    "source": "刷新设置",
+    "context": "已保存设置回读失败后的重试按钮",
+    "translations": {
+      "en": {"text":"Reload settings","sourceRevision":"bb4da91349dc41ef0632e575a2e0fad82d924b4082598e8a03760f7c97294b53","reviewed":true},
+      "ja": {"text":"設定を再読み込み","sourceRevision":"bb4da91349dc41ef0632e575a2e0fad82d924b4082598e8a03760f7c97294b53","reviewed":true},
+      "it": {"text":"Ricarica impostazioni","sourceRevision":"bb4da91349dc41ef0632e575a2e0fad82d924b4082598e8a03760f7c97294b53","reviewed":true},
+      "ru": {"text":"Обновить настройки","sourceRevision":"bb4da91349dc41ef0632e575a2e0fad82d924b4082598e8a03760f7c97294b53","reviewed":true},
+      "ko": {"text":"설정 다시 불러오기","sourceRevision":"bb4da91349dc41ef0632e575a2e0fad82d924b4082598e8a03760f7c97294b53","reviewed":true},
+      "fr": {"text":"Recharger les paramètres","sourceRevision":"bb4da91349dc41ef0632e575a2e0fad82d924b4082598e8a03760f7c97294b53","reviewed":true}
+    }
+  },
   "registrationAgreements": {
     "source": "注册协议",
     "translations": {

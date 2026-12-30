@@ -1805,6 +1805,29 @@ test('loads, responds to a primary control, and meets automated WCAG checks', as
   })
 })
 
+test('retries only the settings read after saving a summary', async ({ page }) => {
+  let writes = 0
+  let readsAfterSave = 0
+  await page.route('**/api/admin/topic-summary/settings', route => {
+    if (route.request().method() === 'POST') {
+      writes++
+      return route.fulfill({ json: { code: 0 } })
+    }
+    if (writes && ++readsAfterSave === 1) return route.fulfill({ status: 503, json: { code: 1 } })
+    return route.fulfill({ json: { code: 0, result: { method: 'local', revision: 1 + writes } } })
+  })
+  await page.goto('/admin/settings/topic-summary?lang=en')
+  const save = page.getByRole('button', { name: 'Save', exact: true })
+  await save.click()
+  const reload = page.getByRole('button', { name: 'Reload settings' })
+  await expect(reload).toBeVisible()
+  await expect(save).toHaveCount(0)
+  await reload.click()
+  await expect(save).toBeEnabled()
+  expect(writes).toBe(1)
+  expect(readsAfterSave).toBe(2)
+})
+
 test('prepares fresh admin lists before switching and restores their query on return', async ({ page, isMobile }, testInfo) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
@@ -1826,7 +1849,10 @@ test('prepares fresh admin lists before switching and restores their query on re
     } } })
   })
   await page.route('**/api/admin/topics/list', route => route.fulfill({ json: { code: 0, result: { list: [], total: 0, page: 1, hasNext: false } } }))
-  await page.route('**/api/admin/category-list', route => route.fulfill({ json: { code: 0, result: [] } }))
+  let categories = 0
+  await page.route('**/api/admin/category-list', route => route.fulfill({
+    json: ++categories === 1 ? { code: 1, message: 'Offline' } : { code: 0, result: [] },
+  }))
   async function selectPage(path: string) {
     if (isMobile) await page.getByRole('button', { name: 'Open menu', exact: true }).click()
     const sidebar = isMobile ? page.getByRole('dialog') : page.locator('#goose-desktop-sidebar')
@@ -1855,6 +1881,11 @@ test('prepares fresh admin lists before switching and restores their query on re
   const returnScroll = await page.evaluate(() => window.scrollY)
   await selectPage('/admin/posts')
   await expect.poll(() => new URL(page.url()).pathname).toBe('/admin/posts')
+  const unavailable = page.getByRole('alert').filter({ hasText: 'Failed to load categories' })
+  await unavailable.getByRole('button').click()
+  await expect(unavailable).toHaveCount(0)
+  await expect(page.getByRole('combobox', { name: /all categories/i })).toBeVisible()
+  expect(categories).toBe(2)
   failUsers = true
   await page.goBack()
   await expect(page.getByRole('alert')).toContainText('User list unavailable')

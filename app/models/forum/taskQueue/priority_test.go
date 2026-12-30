@@ -15,7 +15,10 @@ func TestTransactionMailPrecedesDigest(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { db.Delete(&tasks) })
-	got := GetPendingTasks(2)
+	got, err := GetPendingTasks(2)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(got) != 2 || got[0].Id != tasks[1].Id || got[1].Id != tasks[2].Id {
 		t.Fatalf("wrong order: %+v", got)
 	}

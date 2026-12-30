@@ -42,9 +42,9 @@ func (user RestrictionAccount) EffectiveRestriction(now time.Time) string {
 	return effectiveRestriction(user.RestrictionStatus, user.RestrictionUntil, now)
 }
 
-func GetRestrictionAccount(userID uint64) (RestrictionAccount, error) {
+func GetRestrictionAccount(tx *gorm.DB, userID uint64) (RestrictionAccount, error) {
 	var account RestrictionAccount
-	err := builder().Model(&EntityComplete{}).Where("id = ?", userID).First(&account).Error
+	err := tx.Model(&EntityComplete{}).Where("id = ?", userID).First(&account).Error
 	return account, err
 }
 
@@ -58,10 +58,10 @@ func AccountsInRoles(roleIDs []uint64) ([]AccountState, error) {
 }
 
 func HasNormalAdministrator(roleIDs []uint64, excludeUserID, excludeRoleID uint64, now time.Time, verificationEnabled bool) (bool, error) {
-	return hasNormalAdministrator(builder(), roleIDs, excludeUserID, excludeRoleID, now, verificationEnabled)
+	return HasNormalAdministratorIn(builder(), roleIDs, excludeUserID, excludeRoleID, now, verificationEnabled)
 }
 
-func hasNormalAdministrator(db *gorm.DB, roleIDs []uint64, excludeUserID, excludeRoleID uint64, now time.Time, verificationEnabled bool) (bool, error) {
+func HasNormalAdministratorIn(db *gorm.DB, roleIDs []uint64, excludeUserID, excludeRoleID uint64, now time.Time, verificationEnabled bool) (bool, error) {
 	if len(roleIDs) == 0 {
 		return false, nil
 	}
@@ -92,30 +92,10 @@ type RestrictionUpdate struct {
 	RevokeSessions bool
 }
 
-func UpdateRestriction(userID uint64, change RestrictionUpdate) error {
+func UpdateRestriction(tx *gorm.DB, userID uint64, change RestrictionUpdate) error {
 	fields := map[string]any{"role_id": change.RoleId, "is_activated": change.Activation, "restriction_status": change.Status, "restriction_until": change.Until, "restriction_reason": change.Reason}
 	if change.RevokeSessions {
 		fields["token_version"] = gorm.Expr("token_version + 1")
 	}
-	return builder().Model(&EntityComplete{}).Where("id = ?", userID).Updates(fields).Error
-}
-
-func RoleMemberIDs(roleID uint64) ([]uint64, error) {
-	var members []struct{ Id uint64 }
-	if err := builder().Model(&EntityComplete{}).Where("role_id = ?", roleID).Find(&members).Error; err != nil {
-		return nil, err
-	}
-	ids := make([]uint64, 0, len(members))
-	for _, member := range members {
-		ids = append(ids, member.Id)
-	}
-	return ids, nil
-}
-
-func RevokeRoleMembers(roleID uint64, removeRole bool) error {
-	fields := map[string]any{"token_version": gorm.Expr("token_version + 1")}
-	if removeRole {
-		fields["role_id"] = 0
-	}
-	return builder().Model(&EntityComplete{}).Where("role_id = ?", roleID).Updates(fields).Error
+	return tx.Model(&EntityComplete{}).Where("id = ?", userID).Updates(fields).Error
 }

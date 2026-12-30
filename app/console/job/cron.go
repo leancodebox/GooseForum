@@ -50,7 +50,8 @@ func Run() {
 		db4fileconnect.BackupSQLiteHandle()
 	}))
 	slog.Info("reg cron", "entryID", entryID, "spec", backupSpec, "err", err)
-	entryID, err = scheduler.AddFunc("3 3 * * *", upCmd(func() {
+	const statsSpec = "3 3 * * *"
+	entryID, err = scheduler.AddFunc(statsSpec, upCmd(func() {
 		// 实现未来7天的创建。检查除了今天以外6天的是否创建，如果没有创建则进行创建
 		now := time.Now()
 		keys := []dailyStats.StatType{
@@ -65,7 +66,7 @@ func Run() {
 			}
 		}
 	}))
-	slog.Info("reg cron", "entryID", entryID, "spec", backupSpec, "err", err)
+	slog.Info("reg cron", "entryID", entryID, "spec", statsSpec, "err", err)
 	entryID, err = scheduler.AddFunc("17 * * * *", upCmd(func() {
 		if err := attachmentservice.Cleanup(context.Background()); err != nil {
 			slog.Warn("attachment cleanup failed", "error", err)

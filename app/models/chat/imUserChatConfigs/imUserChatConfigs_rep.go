@@ -8,39 +8,11 @@ import (
 
 	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 	"github.com/leancodebox/GooseForum/app/cacheconfig"
-	"gorm.io/gorm"
 )
 
 const conversationAccessTTL = 2 * time.Minute
 
 var conversationAccessCache = sharedcache.NewFenced[bool]("conversation-access", cacheconfig.Current().ConversationAccess)
-
-func create(entity *Entity) int64 {
-	result := builder().Create(entity)
-	return result.RowsAffected
-}
-
-func save(entity *Entity) int64 {
-	result := builder().Save(entity)
-	return result.RowsAffected
-}
-
-func SaveOrCreateById(entity *Entity) int64 {
-	if entity.Id == 0 {
-		return create(entity)
-	} else {
-		return save(entity)
-	}
-}
-
-func GetConfig(userId, peerId uint64) *Entity {
-	var entity Entity
-	err := builder().Where("user_id = ? AND peer_id = ?", userId, peerId).First(&entity).Error
-	if err != nil {
-		return nil
-	}
-	return &entity
-}
 
 func CanAccessConversation(userId, convId uint64) bool {
 	if userId == 0 || convId == 0 {
@@ -83,19 +55,4 @@ func HasUnread(userId uint64) (bool, error) {
 		Where("user_id = ? AND is_deleted = 0 AND unread_count > 0", userId).
 		Limit(1).Scan(&one)
 	return one != 0, result.Error
-}
-
-func IncrUnread(convId, userId uint64) {
-	builder().Where("conv_id = ? AND user_id = ?", convId, userId).Updates(map[string]any{
-		"unread_count": gorm.Expr("unread_count + ?", 1),
-		"updated_at":   time.Now(),
-	})
-}
-
-func Touch(convId, userId uint64) {
-	builder().Where("conv_id = ? AND user_id = ?", convId, userId).Update("updated_at", time.Now())
-}
-
-func ClearUnread(convId, userId uint64) {
-	builder().Where("conv_id = ? AND user_id = ?", convId, userId).Update("unread_count", 0)
 }

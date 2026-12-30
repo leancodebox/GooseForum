@@ -520,6 +520,7 @@ func ensureForumTestAccessCategory(t *testing.T, categoryID uint64) {
 	t.Helper()
 	conn := dbconnect.Connect()
 	if err := conn.AutoMigrate(
+		&topics.Entity{},
 		&accessGroups.Entity{},
 		&accessGroupMembers.Entity{},
 		&categoryGroupPermissions.Entity{},

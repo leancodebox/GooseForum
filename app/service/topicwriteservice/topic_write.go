@@ -8,10 +8,11 @@ import (
 	"time"
 
 	"github.com/leancodebox/GooseForum/app/bundles/eventbus"
-	"github.com/leancodebox/GooseForum/app/http/controllers/markdown2html"
+	"github.com/leancodebox/GooseForum/app/bundles/markdown2html"
 	"github.com/leancodebox/GooseForum/app/models/forum/category"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
+	"github.com/leancodebox/GooseForum/app/models/forum/topicwrite"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/accesscontrol"
 	"github.com/leancodebox/GooseForum/app/service/attachmentservice"
@@ -19,7 +20,6 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/eventhandlers"
 	"github.com/leancodebox/GooseForum/app/service/fileusageservice"
 	"github.com/leancodebox/GooseForum/app/service/mentionservice"
-	"github.com/leancodebox/GooseForum/app/service/topicservice"
 	"github.com/leancodebox/GooseForum/app/service/topicunseenservice"
 	"github.com/leancodebox/GooseForum/app/service/trustlevelservice"
 	"github.com/leancodebox/GooseForum/app/service/userservice"
@@ -197,13 +197,13 @@ func prepareWrite(state *writeState, input WriteInput) ([]uint64, error) {
 }
 
 func persistWrite(state *writeState, categoryIDs []uint64) error {
-	write := topicservice.FirstPostWrite{
+	write := topicwrite.FirstPostWrite{
 		Topic: &state.topic, FirstPost: &state.firstPost, CategoryIDs: categoryIDs, Create: state.isNew,
 	}
 	if !state.isNew {
 		write.ExpectedVersion = &state.expectedVersion
 	}
-	return topicservice.SaveTopicAndFirstPost(write)
+	return topicwrite.SaveTopicAndFirstPost(write)
 }
 
 func runWriteSideEffects(state *writeState, userID uint64) {
@@ -265,7 +265,7 @@ func UpdateStatus(userID, topicID uint64, nextStatus int8) error {
 	expectedVersion := topic.ModerationVersion
 	topic.Status = nextStatus
 	contentmoderationservice.PrepareTopicWithAnalysis(&topic, &firstPost, analysis)
-	if err := topicservice.SaveTopicAndFirstPost(topicservice.FirstPostWrite{
+	if err := topicwrite.SaveTopicAndFirstPost(topicwrite.FirstPostWrite{
 		Topic: &topic, FirstPost: &firstPost, CategoryIDs: topic.CategoryIds, ExpectedVersion: &expectedVersion,
 	}); err != nil {
 		return err

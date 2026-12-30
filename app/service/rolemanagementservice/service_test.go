@@ -67,40 +67,60 @@ func TestLastAdministratorRoleAndRollback(t *testing.T) {
 			t.Fatalf("last administrator removed: %v", err)
 		}
 	}
+	failGrant := true
 	db.Callback().Create().Before("gorm:create").Register("test:role-grant-failure", func(tx *gorm.DB) {
-		if tx.Statement.Table == "role_permission_rs" {
+		if failGrant && tx.Statement.Table == "role_permission_rs" {
 			tx.AddError(errors.New("grant failure"))
 		}
 	})
+	t.Cleanup(func() { db.Callback().Create().Remove("test:role-grant-failure") })
 	if _, _, err := apply(1, Change{Id: 3, Name: "changed", Permissions: []uint64{permission.SiteManager.Id()}}, time.Now()); err == nil {
 		t.Fatal("failed grant accepted")
 	}
 	var entity role.Entity
 	db.First(&entity, 3)
-	if entity.RoleName != "changed" {
-		t.Fatal("successful name update was not retained")
+	if entity.RoleName != "role-manager" {
+		t.Fatal("failed grant changed role name")
 	}
 	var grants []rolePermissionRs.Entity
 	db.Where("role_id = ?", 3).Find(&grants)
-	if len(grants) != 0 {
-		t.Fatal("failed grant creation left unexpected permissions")
+	if len(grants) != 1 || grants[0].PermissionId != permission.RoleManager.Id() {
+		t.Fatal("failed grant creation lost original permissions")
 	}
-	db.Callback().Create().Remove("test:role-grant-failure")
+	if state, err := users.GetAccountState(3); err != nil || state.TokenVersion != 4 {
+		t.Fatalf("grant failure changed membership: %+v %v", state, err)
+	}
+	failGrant = false
 	if _, _, err := apply(1, Change{Id: 3, Name: "changed", Permissions: []uint64{permission.SiteManager.Id()}}, time.Now()); err != nil {
 		t.Fatalf("retry failed: %v", err)
 	}
 }
 
 func TestSequentialAdministratorRoleDeletesPreserveOneAdministrator(t *testing.T) {
+	testAdministratorRoleDeletes(t, false)
+}
+
+func TestConcurrentAdministratorRoleDeletesPreserveOneAdministrator(t *testing.T) {
+	testAdministratorRoleDeletes(t, true)
+}
+
+func testAdministratorRoleDeletes(t *testing.T, concurrent bool) {
 	db := testDB(t)
-	var results []error
+	results := make(chan error, 2)
 	for _, id := range []uint64{1, 2} {
-		_, _, err := apply(id, Change{Id: id, Delete: true}, time.Now())
-		results = append(results, err)
+		remove := func() {
+			_, _, err := apply(id, Change{Id: id, Delete: true}, time.Now())
+			results <- err
+		}
+		if concurrent {
+			go remove()
+		} else {
+			remove()
+		}
 	}
 	success := 0
-	for _, err := range results {
-		if err == nil {
+	for range 2 {
+		if <-results == nil {
 			success++
 		}
 	}
@@ -123,5 +143,43 @@ func TestPendingVerificationDoesNotProtectAdministratorRoleRemoval(t *testing.T)
 		if _, _, err := apply(1, change, time.Now()); !errors.Is(err, ErrProtected) {
 			t.Fatalf("only pending administrator remained: %+v err=%v", change, err)
 		}
+	}
+}
+
+func TestRoleMemberUpdateFailureRollsBackDelete(t *testing.T) {
+	db := testDB(t)
+	db.Callback().Update().Before("gorm:update").Register("test:member-failure", func(tx *gorm.DB) {
+		if tx.Statement.Table == "users" {
+			tx.AddError(errors.New("member failure"))
+		}
+	})
+	defer db.Callback().Update().Remove("test:member-failure")
+	if err := Delete(1, 3); err == nil {
+		t.Fatal("failed membership update accepted")
+	}
+	var r role.Entity
+	if err := db.First(&r, 3).Error; err != nil {
+		t.Fatal(err)
+	}
+	grants, err := rolePermissionRs.PolicyGrants([]uint64{3})
+	if err != nil || len(grants) != 1 || grants[0].PermissionId != permission.RoleManager.Id() {
+		t.Fatalf("lost original grants: %+v %v", grants, err)
+	}
+	state, err := users.GetAccountState(3)
+	if err != nil || state.RoleId != 3 || state.TokenVersion != 4 {
+		t.Fatalf("changed membership: %+v %v", state, err)
+	}
+}
+
+func TestRoleChangeRejectsEmptyGrantsAndIneffectiveFallback(t *testing.T) {
+	db := testDB(t)
+	if err := Save(1, 1, "empty", nil); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("empty permissions: %v", err)
+	}
+	if err := db.Model(&role.Entity{}).Where("id = ?", 2).Update("effective", 0).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := Delete(1, 1); !errors.Is(err, ErrProtected) {
+		t.Fatalf("inactive administrator role counted: %v", err)
 	}
 }

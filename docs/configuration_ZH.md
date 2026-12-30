@@ -46,7 +46,7 @@ idleTimeoutSeconds = 120        # Keep-Alive 空闲超时
 
 **配置说明：**
 - `url`: 影响 RSS、Sitemap 等功能返回的 URL 地址
-- `port`: 服务监听端口，默认 5234
+- `port`: 模板设置为 5234；已有配置未指定该键时沿用 8080
 - 四个超时项单位均为秒，设为 `0` 表示不限制；慢速上传至少需要在 `readTimeoutSeconds` 内完成
 
 ### [authsession] 登录会话配置
@@ -99,7 +99,7 @@ spec = "0 3 * * *"                         # 备份时间（Cron 表达式）
 ```
 
 **配置说明：**
-- `migration`: 数据库迁移开关，首次启动或版本升级时建议开启
+- `migration`: 设为 `off` 时 `serve` 跳过自动迁移，显式 `migrate` 报错退出。升级前备份主库和文件库，仅用一个开启迁移的进程执行升级，确认退出码后其他节点以 `off` 启动，检查 HTTP 就绪状态。迁移记录损坏或异常缺失时请停止升级并对照备份核实，不要手填最新版本
 - `backupSqlite`: 是否启用 SQLite 自动备份
 - `backupDir`: 备份文件存储目录
 - `keep`: 保留的备份文件数量

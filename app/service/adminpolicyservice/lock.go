@@ -12,7 +12,7 @@ type Snapshot struct {
 	EmailVerificationEnabled bool
 }
 
-// ReadSnapshot provides best-effort administrator checks without serializing management operations.
+// ReadSnapshot is for read-only checks. Policy writes check again inside adminwrite.
 func ReadSnapshot() (Snapshot, error) {
 	adminRoles, err := rolePermissionRs.RolesWithPermission(permission.Admin.Id())
 	if err != nil {
@@ -23,19 +23,4 @@ func ReadSnapshot() (Snapshot, error) {
 		return Snapshot{}, err
 	}
 	return Snapshot{AdminRoleIDs: adminRoles, EmailVerificationEnabled: settings.EnableEmailVerification}, nil
-}
-
-func Permissions(roleIDs ...uint64) (map[uint64]map[uint64]bool, error) {
-	grants, err := rolePermissionRs.PolicyGrants(roleIDs)
-	if err != nil {
-		return nil, err
-	}
-	permissions := map[uint64]map[uint64]bool{}
-	for _, grant := range grants {
-		if permissions[grant.RoleId] == nil {
-			permissions[grant.RoleId] = map[uint64]bool{}
-		}
-		permissions[grant.RoleId][grant.PermissionId] = true
-	}
-	return permissions, nil
 }

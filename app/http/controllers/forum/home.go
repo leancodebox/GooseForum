@@ -1,6 +1,9 @@
 package forum
 
 import (
+	"log/slog"
+	"net/http"
+
 	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
@@ -24,7 +27,7 @@ func Home(c *gin.Context) {
 	}
 	audience, cacheable := snapshot.ListCacheAudience()
 	filter := questionFilter(c)
-	topicPage := hotdataserve.GetLatestTopicsSimpleVoPaginatedForAudience(
+	topicPage, err := hotdataserve.GetLatestTopicsSimpleVoPaginatedForAudience(
 		page,
 		sort,
 		audience,
@@ -32,6 +35,11 @@ func Home(c *gin.Context) {
 		!snapshot.HasGlobalManage(),
 		cacheable, filter,
 	)
+	if err != nil {
+		slog.Error("load topic list", "err", err)
+		c.AbortWithStatus(http.StatusServiceUnavailable)
+		return
+	}
 	props := buildHomeProps(component.LoginUserId(c), page, sort, topicPage.Topics, topicPage.HasNext)
 	applyQuestionFilter(filter, props.Tabs, &props.Pagination)
 	props.PublicMaxTopicID = publicMax

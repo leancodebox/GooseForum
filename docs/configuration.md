@@ -44,7 +44,7 @@ idleTimeoutSeconds = 120        # Keep-Alive idle timeout
 ```
 
 - `url`: Used to generate URLs for features such as RSS and sitemaps.
-- `port`: The listening port; defaults to 5234.
+- `port`: The template sets 5234. An existing file without this key retains the 8080 fallback.
 - All timeout values are in seconds; `0` disables a timeout. Slow uploads must finish within `readTimeoutSeconds`.
 
 ### [authsession] Login Sessions
@@ -98,7 +98,7 @@ keep = 7                                 # Number of backups to retain
 spec = "0 3 * * *"                       # Backup schedule (cron expression)
 ```
 
-- `migration`: Enables database migrations. Keep it enabled for initial setup and version upgrades.
+- `migration`: Enables database migrations. With `off`, `serve` skips automatic migration and the explicit `migrate` command exits with an error. Back up both databases. Run one upgrade process with `on` before starting other nodes with `off`; check its exit status and HTTP readiness. If migration history is missing or invalid, stop and check against the backup. Do not manually set the latest version.
 - `backupSqlite`: Enables automatic SQLite backups.
 - `backupDir`: Directory for backup files.
 - `keep`: Number of backup files to retain.

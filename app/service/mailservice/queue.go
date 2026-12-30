@@ -3,7 +3,6 @@ package mailservice
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/leancodebox/GooseForum/app/service/mailwake"
 	"log/slog"
 	"sync"
 	"time"
@@ -11,12 +10,12 @@ import (
 	"github.com/leancodebox/GooseForum/app/bundles/closer"
 	paniclog "github.com/leancodebox/GooseForum/app/bundles/recovery"
 	"github.com/leancodebox/GooseForum/app/models/forum/taskQueue"
+	"github.com/leancodebox/GooseForum/app/service/mailwake"
 )
 
 const (
-	MaxRetries    = 3
-	RetryInterval = time.Second * 5
-	BatchSize     = 10
+	MaxRetries = 3
+	BatchSize  = 10
 
 	EmailTypeActivation             = "activation"
 	EmailTypePasswordReset          = "reset_password"
@@ -116,7 +115,11 @@ func processPendingEmailTasks(stopCh <-chan struct{}) bool {
 		default:
 		}
 
-		tasks := taskQueue.GetPendingTasks(BatchSize)
+		tasks, err := taskQueue.GetPendingTasks(BatchSize)
+		if err != nil {
+			slog.Error("邮件队列拉取任务失败", "error", err)
+			return true
+		}
 		if len(tasks) == 0 {
 			return true
 		}
@@ -128,10 +131,10 @@ func processPendingEmailTasks(stopCh <-chan struct{}) bool {
 				break
 			}
 			slog.Debug("邮件队列开始处理任务", "id", task.Id, "type", task.Type, "status", task.Status, "retryCount", task.RetryCount)
-			claimed, err := taskQueue.Claim(task.Id)
+			claimed, err := taskQueue.Claim(task)
 			if err != nil {
 				slog.Error("更新任务状态失败", "error", err)
-				continue
+				return true
 			}
 			if !claimed {
 				slog.Debug("邮件任务已被其他 worker 领取", "id", task.Id)
@@ -163,16 +166,8 @@ func processPendingEmailTasks(stopCh <-chan struct{}) bool {
 				)
 
 				if task.Type != interactionType && task.RetryCount < MaxRetries {
-					if updateErr := taskQueue.IncrementRetryCount(task.Id); updateErr != nil {
-						slog.Error("更新任务重试次数失败", "id", task.Id, "error", updateErr)
-					}
 					if updateErr := taskQueue.UpdateStatus(task.Id, taskQueue.StatusRetrying, err); updateErr != nil {
 						slog.Error("更新任务状态失败", "id", task.Id, "error", updateErr)
-					}
-					select {
-					case <-time.After(RetryInterval):
-					case <-stopCh:
-						return false
 					}
 					continue
 				}

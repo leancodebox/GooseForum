@@ -3,11 +3,12 @@ package pageConfig
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/leancodebox/GooseForum/app/bundles/jsonopt"
 	"github.com/leancodebox/GooseForum/app/bundles/queryopt"
-	"github.com/spf13/cast"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -208,36 +209,31 @@ func GetConfigByPageType[T any](pageType string, defaultValue T) T {
 
 const AppMigrationVersion uint32 = 35
 
-func GetMigrationVersion() uint32 {
-	configEntity := GetByPageType(Migration)
-	return cast.ToUint32(configEntity.Config)
-}
-
-func SyncMigrationVersion(version uint32) error {
-	configEntity := GetByPageType(Migration)
-	configEntity.PageType = Migration
-	configEntity.Config = cast.ToString(version)
-	if configEntity.Id == 0 {
-		return builder().Create(&configEntity).Error
-	}
-	return builder().Save(&configEntity).Error
-}
-
 func GetMigrationVersionWithDB(conn *gorm.DB) (uint32, error) {
 	var entity Entity
-	err := conn.Where("page_type = ?", Migration).First(&entity).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return 0, nil
+	if err := conn.Where("page_type = ?", Migration).First(&entity).Error; err != nil {
+		return 0, err
 	}
-	return cast.ToUint32(entity.Config), err
+	version, err := strconv.ParseUint(entity.Config, 10, 32)
+	if err != nil || strconv.FormatUint(version, 10) != entity.Config {
+		return 0, errors.New("invalid database migration version")
+	}
+	return uint32(version), nil
 }
 
 func SyncMigrationVersionWithDB(conn *gorm.DB, version uint32) error {
-	entity := Entity{PageType: Migration, Config: cast.ToString(version)}
-	return conn.Clauses(clause.OnConflict{
-		Columns:   []clause.Column{{Name: "page_type"}},
-		DoUpdates: clause.AssignmentColumns([]string{"config", "updated_at"}),
-	}).Create(&entity).Error
+	if version == 0 {
+		return errors.New("cannot reset migration version")
+	}
+	result := conn.Model(&Entity{}).Where("page_type = ? AND config = ?", Migration, strconv.FormatUint(uint64(version-1), 10)).
+		Update("config", strconv.FormatUint(uint64(version), 10))
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected != 1 {
+		return fmt.Errorf("expected migration version %d; check for concurrent upgrades", version-1)
+	}
+	return nil
 }
 
 func SnapshotRows(ctx context.Context) ([]Entity, error) {

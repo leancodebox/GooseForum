@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
-	"github.com/leancodebox/GooseForum/app/http/controllers/markdown2html"
+	"github.com/leancodebox/GooseForum/app/bundles/markdown2html"
 	en "github.com/leancodebox/GooseForum/app/models/forum/eventNotification"
 	nm "github.com/leancodebox/GooseForum/app/models/forum/notificationmail"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"

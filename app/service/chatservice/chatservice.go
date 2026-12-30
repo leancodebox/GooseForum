@@ -2,10 +2,10 @@ package chatservice
 
 import (
 	"errors"
-	"time"
 
 	"github.com/leancodebox/GooseForum/app/bundles/pageutil"
 	"github.com/leancodebox/GooseForum/app/http/controllers/vo"
+	"github.com/leancodebox/GooseForum/app/models/chat/chatwrite"
 	"github.com/leancodebox/GooseForum/app/models/chat/imConversations"
 	"github.com/leancodebox/GooseForum/app/models/chat/imUserChatConfigs"
 	"github.com/leancodebox/GooseForum/app/models/chat/messages"
@@ -45,65 +45,15 @@ func SendMessage(senderId, peerId uint64, content string, msgType int8) (uint64,
 		return 0, 0, err
 	}
 
-	senderConfig := imUserChatConfigs.GetConfig(senderId, peerId)
-	var convId uint64
-
-	if senderConfig == nil {
-		conv := &imConversations.Entity{
-			Type:           1,
-			LastMsgContent: content,
-			LastMsgTime:    time.Now(),
-		}
-		imConversations.SaveOrCreateById(conv)
-		convId = conv.Id
-
-		imUserChatConfigs.SaveOrCreateById(&imUserChatConfigs.Entity{
-			UserId:    senderId,
-			PeerId:    peerId,
-			ConvId:    convId,
-			UpdatedAt: time.Now(),
-		})
-
-		imUserChatConfigs.SaveOrCreateById(&imUserChatConfigs.Entity{
-			UserId:      peerId,
-			PeerId:      senderId,
-			ConvId:      convId,
-			UnreadCount: 1,
-			UpdatedAt:   time.Now(),
-		})
-	} else {
-		convId = senderConfig.ConvId
-		imConversations.UpdateLastMsg(convId, content)
-		imUserChatConfigs.Touch(convId, senderId)
-
-		peerConfig := imUserChatConfigs.GetConfig(peerId, senderId)
-		if peerConfig == nil {
-			imUserChatConfigs.SaveOrCreateById(&imUserChatConfigs.Entity{
-				UserId:      peerId,
-				PeerId:      senderId,
-				ConvId:      convId,
-				UnreadCount: 1,
-				UpdatedAt:   time.Now(),
-			})
-		} else {
-			imUserChatConfigs.IncrUnread(convId, peerId)
-		}
+	convId, messageId, err := chatwrite.Send(senderId, peerId, content, msgType)
+	if err != nil {
+		return 0, 0, err
 	}
-
-	msg := &messages.Entity{
-		ConvId:    convId,
-		SenderId:  senderId,
-		Content:   content,
-		MsgType:   msgType,
-		IsRead:    0,
-		CreatedAt: time.Now(),
-	}
-	messages.SaveOrCreateById(msg)
 	imUserChatConfigs.InvalidateConversationAccess(senderId, convId)
 	imUserChatConfigs.InvalidateConversationAccess(peerId, convId)
 	unreadservice.InvalidateMessages(peerId)
 
-	return convId, msg.Id, nil
+	return convId, messageId, nil
 }
 
 // GetChatList returns the current user's conversations.
@@ -217,11 +167,9 @@ func reverseMessages(msgs []messages.Entity) {
 
 // MarkRead clears unread state for a conversation.
 func MarkRead(userId, convId uint64) error {
-	if !imUserChatConfigs.CanAccessConversation(userId, convId) {
-		return errors.New("conversation not found")
+	if err := chatwrite.MarkRead(userId, convId); err != nil {
+		return err
 	}
-	imUserChatConfigs.ClearUnread(convId, userId)
-	messages.MarkMessagesRead(convId, userId)
 	unreadservice.InvalidateMessages(userId)
 	return nil
 }

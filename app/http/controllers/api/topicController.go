@@ -332,7 +332,10 @@ type FollowUserReq struct {
 
 func FollowUser(req component.BetterRequest[FollowUserReq]) component.Response {
 	if err := userfollowservice.SetFollowed(req.UserId, req.Params.Id, req.Params.Action == 1); err != nil {
-		return component.FailResponseCode(component.MessageUserNotFound, nil)
+		if errors.Is(err, userfollowservice.ErrUserNotFound) {
+			return component.FailResponseCode(component.MessageUserNotFound, nil)
+		}
+		return component.FailResponseCode(component.MessageOperationFailed, nil)
 	}
 	return component.SuccessResponse(true)
 }

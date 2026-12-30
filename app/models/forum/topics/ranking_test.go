@@ -36,7 +36,10 @@ func TestHotSortReadsPersistedScoreInAllListPaths(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, categoryID := range []uint64{0, 1, 2} {
-		page := PageWithDB(db, PageQuery{Page: 1, PageSize: 10, Sort: "hot", CategoryId: categoryID, FilterStatus: true})
+		page, err := PageWithDB(db, PageQuery{Page: 1, PageSize: 10, Sort: "hot", CategoryId: categoryID, FilterStatus: true})
+		if err != nil {
+			t.Fatal(err)
+		}
 		wantLen, wantNext := 10, true
 		if categoryID == 2 {
 			wantLen, wantNext = 3, false

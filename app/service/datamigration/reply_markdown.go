@@ -4,7 +4,7 @@ import (
 	"log/slog"
 
 	db "github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
-	"github.com/leancodebox/GooseForum/app/http/controllers/markdown2html"
+	"github.com/leancodebox/GooseForum/app/bundles/markdown2html"
 )
 
 type ReplyMarkdownResult struct {

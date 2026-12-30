@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
-import type { AISettings, GooseAdminApi } from "@gooseforum/client";
+import type { AISettings } from "@gooseforum/client";
+import { Button } from "@gooseforum/ui/components/button";
+import { Spinner } from "@gooseforum/ui/components/spinner";
+import { RefreshCw } from "lucide-react";
 import { toast } from "@gooseforum/ui/components/sonner";
 import type { AdminTextKey } from "../i18n";
 import { useAdminPageLoadError } from "../page-ready";
@@ -69,41 +72,60 @@ export function modelOptions(data: AISettings, t: Text) {
               : m.name || m.id);
   return options;
 }
-export function useAISettings(api: GooseAdminApi, t: Text) {
-  const [data, setData] = useState<AISettings>();
+export function useAISettings<T>(
+  read: () => Promise<T>,
+  write: (settings: T) => Promise<unknown>,
+  t: Text,
+) {
+  const [data, setData] = useState<T>();
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [refreshFailed, setRefreshFailed] = useState(false);
   const report = useAdminPageLoadError(loading, toast.error);
   useEffect(() => {
     let live = true;
-    api.settings
-      .ai()
-      .then((v) => {
-        if (live) setData(v);
-      })
-      .catch(() => {
-        if (live) report(t("loadFailed"));
-      })
-      .finally(() => {
-        if (live) setLoading(false);
-      });
-    return () => {
-      live = false;
-    };
-  }, [api, t, report]);
-  async function save(next: AISettings) {
+    read()
+      .then((v) => { if (live) setData(v); })
+      .catch(() => { if (live) report(t("loadFailed")); })
+      .finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
+  }, [read, t, report]);
+
+  async function refresh() {
     setBusy(true);
     try {
-      await api.settings.saveAI(next);
-      setData(await api.settings.ai());
-      toast.success(t("themeApplied"));
-      return true;
-    } catch (e) {
-      toast.error(failure(e, t));
-      return false;
+      setData(await read());
+      setRefreshFailed(false);
+    } catch {
+      // Once committed, the previous revision cannot be submitted again.
+      setData(undefined);
+      setRefreshFailed(true);
     } finally {
       setBusy(false);
     }
   }
-  return { data, setData, loading, busy, save };
+
+  async function save(next: T) {
+    setBusy(true);
+    try {
+      await write(next);
+    } catch (e) {
+      setBusy(false);
+      toast.error(failure(e, t));
+      return false;
+    }
+    toast.success(t("themeApplied"));
+    await refresh();
+    return true;
+  }
+
+  const fallback = loading ? <Spinner /> : refreshFailed ? (
+    <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
+      {t("themeApplied")} · {t("loadFailed")}
+      <Button variant="outline" disabled={busy} onClick={refresh}>
+        {busy ? <Spinner /> : <RefreshCw />}{t("refreshSettings")}
+      </Button>
+    </div>
+  ) : <p>{t("loadFailed")}</p>;
+  return { data, fallback, busy, save };
 }

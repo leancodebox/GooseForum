@@ -55,13 +55,13 @@ func TestVersion28StartupMigratesAttachmentPermissions(t *testing.T) {
 	if err := pageConfig.SaveConfig(pageConfig.PostingSettings, `{"attachments":{"minTrustLevel":1000}}`); err != nil {
 		t.Fatal(err)
 	}
-	if err := pageConfig.SyncMigrationVersion(28); err != nil {
+	if err := pageConfig.SaveConfig(pageConfig.Migration, "28"); err != nil {
 		t.Fatal(err)
 	}
 	if err := runVersionedDataMigrations(); err != nil {
 		t.Fatal(err)
 	}
-	if version := pageConfig.GetMigrationVersion(); version < 29 || version != pageConfig.AppMigrationVersion {
+	if version, err := pageConfig.GetMigrationVersionWithDB(db); err != nil || version != pageConfig.AppMigrationVersion {
 		t.Fatalf("startup skipped attachment migration: version=%d target=%d", version, pageConfig.AppMigrationVersion)
 	}
 	config, err := pageConfig.GetTrustSettings()

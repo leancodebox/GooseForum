@@ -141,24 +141,40 @@ func BackfillTopicPostModelWithDB(conn *gorm.DB) TopicPostMigrationResult {
 		return result
 	}
 
-	migrateCategories(conn, &result)
-	migrateTopicsAndFirstPosts(conn, &result)
-	migrateReplyPosts(conn, &result)
-	linkReplyParents(conn, &result)
-	syncTopicPostPointers(conn, &result)
-	migrateTopicCategoryIndexes(conn, &result)
-	migrateTopicUserActions(conn, &result)
-	migrateTopicUserStats(conn, &result)
-	enrichNotifications(conn, &result)
-	migrateReports(conn, &result)
+	for _, step := range []func(*gorm.DB, *TopicPostMigrationResult){
+		migrateCategories, migrateTopicsAndFirstPosts, migrateReplyPosts, linkReplyParents,
+		syncTopicPostPointers, migrateTopicCategoryIndexes, migrateTopicUserActions,
+		migrateTopicUserStats, enrichNotifications, migrateReports,
+	} {
+		step(conn, &result)
+		if result.Failed > 0 {
+			break
+		}
+	}
 	return result
+}
+
+const legacyBatchSize = 128
+
+// FindInBatches closes each result set before writes, including on single-connection SQLite.
+func migrateByID[T any](query *gorm.DB, result *TopicPostMigrationResult, step string, visit func(T)) {
+	var rows []T
+	err := query.FindInBatches(&rows, legacyBatchSize, func(_ *gorm.DB, _ int) error {
+		for _, row := range rows {
+			visit(row)
+		}
+		return nil
+	}).Error
+	if err != nil {
+		failMigration(result, step, err)
+	}
 }
 
 func migrateCategories(conn *gorm.DB, result *TopicPostMigrationResult) {
 	if !conn.Migrator().HasTable("article_category") {
 		return
 	}
-	var rows []struct {
+	type legacyRow struct {
 		Id        uint64
 		Category  string
 		Desc      string
@@ -169,11 +185,7 @@ func migrateCategories(conn *gorm.DB, result *TopicPostMigrationResult) {
 		CreatedAt time.Time
 		UpdatedAt time.Time
 	}
-	if err := conn.Table("article_category").Find(&rows).Error; err != nil {
-		failMigration(result, "category_scan", err)
-		return
-	}
-	for _, row := range rows {
+	migrateByID(conn.Table("article_category"), result, "category_scan", func(row legacyRow) {
 		entity := category.Entity{
 			Id:        row.Id,
 			Name:      row.Category,
@@ -187,23 +199,18 @@ func migrateCategories(conn *gorm.DB, result *TopicPostMigrationResult) {
 		}
 		if err := upsert(conn, &entity, []string{"id"}); err != nil {
 			failMigration(result, "category", err)
-			continue
+			return
 		}
 		result.Categories++
 		saveMapping(conn, result, "category", row.Id, "category", row.Id)
-	}
+	})
 }
 
 func migrateTopicsAndFirstPosts(conn *gorm.DB, result *TopicPostMigrationResult) {
 	if !conn.Migrator().HasTable("articles") {
 		return
 	}
-	var rows []legacyArticleRow
-	if err := conn.Table("articles").Where("deleted_at IS NULL").Order("id asc").Find(&rows).Error; err != nil {
-		failMigration(result, "article_scan", err)
-		return
-	}
-	for _, row := range rows {
+	migrateByID(conn.Table("articles").Where("deleted_at IS NULL"), result, "article_scan", func(row legacyArticleRow) {
 		topic := topics.Entity{
 			Id:            row.Id,
 			Title:         row.Title,
@@ -224,7 +231,7 @@ func migrateTopicsAndFirstPosts(conn *gorm.DB, result *TopicPostMigrationResult)
 		}
 		if err := upsert(conn, &topic, []string{"id"}); err != nil {
 			failMigration(result, "topic", err)
-			continue
+			return
 		}
 		result.Topics++
 		saveMapping(conn, result, "article", row.Id, "topic", row.Id)
@@ -242,25 +249,51 @@ func migrateTopicsAndFirstPosts(conn *gorm.DB, result *TopicPostMigrationResult)
 		}
 		if err := upsert(conn, &post, []string{"topic_id", "post_no"}); err != nil {
 			failMigration(result, "first_post", err)
-			continue
+			return
 		}
 		if post.Id == 0 {
 			conn.Where("topic_id = ? AND post_no = ?", row.Id, 1).First(&post)
 		}
 		result.Posts++
 		saveMapping(conn, result, "article_first_post", row.Id, "post", post.Id)
-	}
+	})
 }
 
 func migrateReplyPosts(conn *gorm.DB, result *TopicPostMigrationResult) {
 	if !conn.Migrator().HasTable("reply") {
 		return
 	}
-	var rows []legacyReplyRow
-	if err := conn.Table("reply").Where("deleted_at IS NULL").Order("article_id asc, reply_no asc, id asc").Find(&rows).Error; err != nil {
+	// Legacy replies are indexed in article/reply order, not ID order.
+	// Use the full tie-break key so a page can end inside a discussion.
+	// Older installations may predate NOT NULL keys. Preserve their native
+	// null ordering with offset pagination over the unchanged source table.
+	var nullable []uint64
+	if err := conn.Table("reply").Where("deleted_at IS NULL AND (article_id IS NULL OR reply_no IS NULL)").Limit(1).Pluck("id", &nullable).Error; err != nil {
 		failMigration(result, "reply_scan", err)
 		return
 	}
+	var cursor legacyReplyRow
+	for offset := 0; ; offset += legacyBatchSize {
+		query := conn.Table("reply").Where("deleted_at IS NULL").Order("article_id asc, reply_no asc, id asc")
+		if len(nullable) > 0 {
+			query = query.Offset(offset)
+		} else if offset > 0 {
+			query = query.Where("(article_id, reply_no, id) > (?, ?, ?)", cursor.ArticleId, cursor.ReplyNo, cursor.Id)
+		}
+		var rows []legacyReplyRow
+		if err := query.Limit(legacyBatchSize).Find(&rows).Error; err != nil {
+			failMigration(result, "reply_scan", err)
+			return
+		}
+		migrateReplyBatch(conn, result, rows)
+		if result.Failed > 0 || len(rows) < legacyBatchSize {
+			return
+		}
+		cursor = rows[len(rows)-1]
+	}
+}
+
+func migrateReplyBatch(conn *gorm.DB, result *TopicPostMigrationResult, rows []legacyReplyRow) {
 	for _, row := range rows {
 		if row.ArticleId == 0 {
 			result.Skipped++
@@ -297,39 +330,40 @@ func linkReplyParents(conn *gorm.DB, result *TopicPostMigrationResult) {
 	if !conn.Migrator().HasTable("reply") {
 		return
 	}
-	var rows []legacyReplyRow
-	if err := conn.Table("reply").Where("reply_id > 0").Find(&rows).Error; err != nil {
-		failMigration(result, "reply_parent_scan", err)
-		return
-	}
-	for _, row := range rows {
+	type legacyRow struct{ Id, ReplyId uint64 }
+	migrateByID(conn.Table("reply").Where("reply_id > 0").Select("id", "reply_id"), result, "reply_parent_scan", func(row legacyRow) {
 		child := loadMapping(conn, "reply", row.Id)
 		parent := loadMapping(conn, "reply", row.ReplyId)
 		if child.TargetId == 0 || parent.TargetId == 0 {
 			result.Skipped++
-			continue
+			return
 		}
 		if err := conn.Model(&posts.Entity{}).Where("id = ?", child.TargetId).UpdateColumn("reply_to_post_id", parent.TargetId).Error; err != nil {
 			failMigration(result, "reply_parent_link", err)
 		}
-	}
+	})
 }
 
 func syncTopicPostPointers(conn *gorm.DB, result *TopicPostMigrationResult) {
-	var topicIDs []uint64
-	if err := conn.Model(&topics.Entity{}).Pluck("id", &topicIDs).Error; err != nil {
-		failMigration(result, "topic_pointer_scan", err)
-		return
-	}
-	for _, topicID := range topicIDs {
+	migrateByID(conn.Model(&topics.Entity{}).Select("id"), result, "topic_pointer_scan", func(topic struct{ Id uint64 }) {
+		topicID := topic.Id
 		var first posts.Entity
 		var last posts.Entity
 		var count int64
-		conn.Where("topic_id = ?", topicID).Order("post_no asc, id asc").First(&first)
-		conn.Where("topic_id = ?", topicID).Order("post_no desc, id desc").First(&last)
-		conn.Model(&posts.Entity{}).Where("topic_id = ?", topicID).Count(&count)
+		if err := conn.Select("id").Where("topic_id = ?", topicID).Order("post_no asc, id asc").Limit(1).Find(&first).Error; err != nil {
+			failMigration(result, "topic_first_post", err)
+			return
+		}
 		if first.Id == 0 {
-			continue
+			return
+		}
+		if err := conn.Select("id", "post_no", "created_at").Where("topic_id = ?", topicID).Order("post_no desc, id desc").First(&last).Error; err != nil {
+			failMigration(result, "topic_last_post", err)
+			return
+		}
+		if err := conn.Model(&posts.Entity{}).Where("topic_id = ?", topicID).Count(&count).Error; err != nil {
+			failMigration(result, "topic_post_count", err)
+			return
 		}
 		updates := map[string]any{
 			"first_post_id":  first.Id,
@@ -342,14 +376,14 @@ func syncTopicPostPointers(conn *gorm.DB, result *TopicPostMigrationResult) {
 		if err := conn.Model(&topics.Entity{}).Where("id = ?", topicID).UpdateColumns(updates).Error; err != nil {
 			failMigration(result, "topic_pointer_update", err)
 		}
-	}
+	})
 }
 
 func migrateTopicCategoryIndexes(conn *gorm.DB, result *TopicPostMigrationResult) {
 	if !conn.Migrator().HasTable("article_category_rs") {
 		return
 	}
-	var rows []struct {
+	type legacyRow struct {
 		Id                uint64
 		ArticleId         uint64
 		ArticleCategoryId uint64
@@ -357,11 +391,7 @@ func migrateTopicCategoryIndexes(conn *gorm.DB, result *TopicPostMigrationResult
 		CreatedAt         time.Time
 		UpdatedAt         time.Time
 	}
-	if err := conn.Table("article_category_rs").Find(&rows).Error; err != nil {
-		failMigration(result, "topic_category_index_scan", err)
-		return
-	}
-	for _, row := range rows {
+	migrateByID(conn.Table("article_category_rs"), result, "topic_category_index_scan", func(row legacyRow) {
 		entity := topicCategoryIndex.Entity{
 			TopicId:    row.ArticleId,
 			CategoryId: row.ArticleCategoryId,
@@ -371,21 +401,21 @@ func migrateTopicCategoryIndexes(conn *gorm.DB, result *TopicPostMigrationResult
 		}
 		if err := upsert(conn, &entity, []string{"topic_id", "category_id"}); err != nil {
 			failMigration(result, "topic_category_index", err)
-			continue
+			return
 		}
 		if entity.Id == 0 {
 			conn.Where("topic_id = ? AND category_id = ?", row.ArticleId, row.ArticleCategoryId).First(&entity)
 		}
 		result.TopicCategoryIndexes++
 		saveMapping(conn, result, "article_category_rs", row.Id, "topic_category_index", entity.Id)
-	}
+	})
 }
 
 func migrateTopicUserActions(conn *gorm.DB, result *TopicPostMigrationResult) {
 	if !conn.Migrator().HasTable("article_user_action") {
 		return
 	}
-	var rows []struct {
+	type legacyRow struct {
 		Id           uint64
 		UserId       uint64
 		ArticleId    uint64
@@ -395,11 +425,7 @@ func migrateTopicUserActions(conn *gorm.DB, result *TopicPostMigrationResult) {
 		CreatedAt    time.Time
 		UpdatedAt    time.Time
 	}
-	if err := conn.Table("article_user_action").Find(&rows).Error; err != nil {
-		failMigration(result, "topic_user_action_scan", err)
-		return
-	}
-	for _, row := range rows {
+	migrateByID(conn.Table("article_user_action"), result, "topic_user_action_scan", func(row legacyRow) {
 		entity := topicUserAction.Entity{
 			UserId:       row.UserId,
 			TopicId:      row.ArticleId,
@@ -411,21 +437,21 @@ func migrateTopicUserActions(conn *gorm.DB, result *TopicPostMigrationResult) {
 		}
 		if err := upsert(conn, &entity, []string{"user_id", "topic_id"}); err != nil {
 			failMigration(result, "topic_user_action", err)
-			continue
+			return
 		}
 		if entity.Id == 0 {
 			conn.Where("user_id = ? AND topic_id = ?", row.UserId, row.ArticleId).First(&entity)
 		}
 		result.TopicUserActions++
 		saveMapping(conn, result, "article_user_action", row.Id, "topic_user_action", entity.Id)
-	}
+	})
 }
 
 func migrateTopicUserStats(conn *gorm.DB, result *TopicPostMigrationResult) {
 	if !conn.Migrator().HasTable("articles_user_stat") {
 		return
 	}
-	var rows []struct {
+	type legacyRow struct {
 		Id          uint64
 		ArticleId   uint64
 		UserId      uint64
@@ -434,11 +460,7 @@ func migrateTopicUserStats(conn *gorm.DB, result *TopicPostMigrationResult) {
 		CreatedAt   time.Time
 		UpdatedAt   time.Time
 	}
-	if err := conn.Table("articles_user_stat").Find(&rows).Error; err != nil {
-		failMigration(result, "topic_user_stat_scan", err)
-		return
-	}
-	for _, row := range rows {
+	migrateByID(conn.Table("articles_user_stat"), result, "topic_user_stat_scan", func(row legacyRow) {
 		entity := topicUserStat.Entity{
 			TopicId:     row.ArticleId,
 			UserId:      row.UserId,
@@ -449,36 +471,32 @@ func migrateTopicUserStats(conn *gorm.DB, result *TopicPostMigrationResult) {
 		}
 		if err := upsert(conn, &entity, []string{"topic_id", "user_id"}); err != nil {
 			failMigration(result, "topic_user_stat", err)
-			continue
+			return
 		}
 		if entity.Id == 0 {
 			conn.Where("topic_id = ? AND user_id = ?", row.ArticleId, row.UserId).First(&entity)
 		}
 		result.TopicUserStats++
 		saveMapping(conn, result, "articles_user_stat", row.Id, "topic_user_stat", entity.Id)
-	}
+	})
 }
 
 func enrichNotifications(conn *gorm.DB, result *TopicPostMigrationResult) {
 	if !conn.Migrator().HasTable("event_notification") {
 		return
 	}
-	var rows []struct {
+	type legacyRow struct {
 		Id      uint64
 		Payload string
 	}
-	if err := conn.Table("event_notification").Select("id", "payload").Find(&rows).Error; err != nil {
-		failMigration(result, "notification_scan", err)
-		return
-	}
-	for _, row := range rows {
+	migrateByID(conn.Table("event_notification").Select("id", "payload"), result, "notification_scan", func(row legacyRow) {
 		var payload map[string]any
 		if row.Payload == "" {
-			continue
+			return
 		}
 		if err := json.Unmarshal([]byte(row.Payload), &payload); err != nil {
 			failMigration(result, "notification_unmarshal", err)
-			continue
+			return
 		}
 		articleID := uint64FromJSONNumber(payload["articleId"])
 		commentID := uint64FromJSONNumber(payload["commentId"])
@@ -497,31 +515,26 @@ func enrichNotifications(conn *gorm.DB, result *TopicPostMigrationResult) {
 			}
 		}
 		if !changed {
-			continue
+			return
 		}
 		payloadBytes, err := json.Marshal(payload)
 		if err != nil {
 			failMigration(result, "notification_remarshal", err)
-			continue
+			return
 		}
 		if err := conn.Table("event_notification").Where("id = ?", row.Id).Update("payload", string(payloadBytes)).Error; err != nil {
 			failMigration(result, "notification_update", err)
-			continue
+			return
 		}
 		result.Notifications++
-	}
+	})
 }
 
 func migrateReports(conn *gorm.DB, result *TopicPostMigrationResult) {
 	if !conn.Migrator().HasTable("reports") {
 		return
 	}
-	var rows []legacyReportRow
-	if err := conn.Table("reports").Find(&rows).Error; err != nil {
-		failMigration(result, "report_scan", err)
-		return
-	}
-	for _, row := range rows {
+	migrateByID(conn.Table("reports"), result, "report_scan", func(row legacyReportRow) {
 		result.ReportsChecked++
 		switch row.TargetType {
 		case legacyReportTargetArticle:
@@ -534,7 +547,7 @@ func migrateReports(conn *gorm.DB, result *TopicPostMigrationResult) {
 			}
 			if topicID == 0 {
 				result.ReportsMissing++
-				continue
+				return
 			}
 			if err := conn.Model(&reports.Entity{}).Where("id = ?", row.Id).UpdateColumns(map[string]any{
 				"target_type": reports.TargetTopic,
@@ -547,7 +560,7 @@ func migrateReports(conn *gorm.DB, result *TopicPostMigrationResult) {
 			mapped := loadMapping(conn, "reply", row.TargetId)
 			if mapped.TargetId == 0 {
 				result.ReportsMissing++
-				continue
+				return
 			}
 			topicID := row.TopicId
 			if topicID == 0 {
@@ -560,7 +573,7 @@ func migrateReports(conn *gorm.DB, result *TopicPostMigrationResult) {
 			}
 			if topicID == 0 {
 				result.ReportsMissing++
-				continue
+				return
 			}
 			if err := conn.Model(&reports.Entity{}).Where("id = ?", row.Id).UpdateColumns(map[string]any{
 				"target_type": reports.TargetPost,
@@ -570,19 +583,14 @@ func migrateReports(conn *gorm.DB, result *TopicPostMigrationResult) {
 				failMigration(result, "report_post_update", err)
 			}
 		}
-	}
+	})
 }
 
 func migrateModerationLogs(conn *gorm.DB, result *TopicPostMigrationResult) {
 	if !conn.Migrator().HasTable("moderation_logs") {
 		return
 	}
-	var rows []moderationLog.Entity
-	if err := conn.Find(&rows).Error; err != nil {
-		failMigration(result, "moderation_log_scan", err)
-		return
-	}
-	for _, row := range rows {
+	migrateByID(conn, result, "moderation_log_scan", func(row moderationLog.Entity) {
 		changed := false
 		subjectType := row.SubjectType
 		subjectID := row.SubjectId
@@ -600,7 +608,7 @@ func migrateModerationLogs(conn *gorm.DB, result *TopicPostMigrationResult) {
 			mapped := loadMapping(conn, "reply", row.SubjectId)
 			if mapped.TargetId == 0 {
 				result.ModerationLogsMissing++
-				continue
+				return
 			}
 			subjectType = moderationLog.SubjectPost
 			subjectID = mapped.TargetId
@@ -634,13 +642,13 @@ func migrateModerationLogs(conn *gorm.DB, result *TopicPostMigrationResult) {
 			changed = true
 		}
 		if !changed {
-			continue
+			return
 		}
 		row.Payload.Params = params
 		payloadBytes, err := json.Marshal(row.Payload)
 		if err != nil {
 			failMigration(result, "moderation_log_remarshal", err)
-			continue
+			return
 		}
 		if err := conn.Model(&moderationLog.Entity{}).Where("id = ?", row.Id).Updates(map[string]any{
 			"action":       action,
@@ -649,10 +657,10 @@ func migrateModerationLogs(conn *gorm.DB, result *TopicPostMigrationResult) {
 			"payload":      string(payloadBytes),
 		}).Error; err != nil {
 			failMigration(result, "moderation_log_update", err)
-			continue
+			return
 		}
 		result.ModerationLogs++
-	}
+	})
 }
 
 func migrateModerationLogParams(conn *gorm.DB, params map[string]any, result *TopicPostMigrationResult) bool {
@@ -694,14 +702,8 @@ func migrateFileUsages(conn *gorm.DB, result *TopicPostMigrationResult) {
 	if !conn.Migrator().HasTable((&fileUsage.Entity{}).TableName()) {
 		return
 	}
-	var rows []fileUsage.Entity
-	if err := conn.
-		Where("target_type IN ?", []string{legacyFileUsageTargetArticle, legacyFileUsageTargetReply}).
-		Find(&rows).Error; err != nil {
-		failMigration(result, "file_usage_scan", err)
-		return
-	}
-	for _, row := range rows {
+	query := conn.Where("target_type IN ?", []string{legacyFileUsageTargetArticle, legacyFileUsageTargetReply})
+	migrateByID(query, result, "file_usage_scan", func(row fileUsage.Entity) {
 		targetType := ""
 		targetID := uint64(0)
 		switch row.TargetType {
@@ -712,16 +714,16 @@ func migrateFileUsages(conn *gorm.DB, result *TopicPostMigrationResult) {
 			mapped := loadMapping(conn, "reply", row.TargetId)
 			if mapped.TargetId == 0 {
 				result.FileUsagesMissing++
-				continue
+				return
 			}
 			targetType = fileUsage.TargetPost
 			targetID = mapped.TargetId
 		default:
-			continue
+			return
 		}
 		if targetID == 0 {
 			result.FileUsagesMissing++
-			continue
+			return
 		}
 		next := row
 		next.Id = 0
@@ -737,14 +739,14 @@ func migrateFileUsages(conn *gorm.DB, result *TopicPostMigrationResult) {
 			DoNothing: true,
 		}).Create(&next).Error; err != nil {
 			failMigration(result, "file_usage_create", err)
-			continue
+			return
 		}
 		if err := conn.Delete(&fileUsage.Entity{}, row.Id).Error; err != nil {
 			failMigration(result, "file_usage_delete", err)
-			continue
+			return
 		}
 		result.FileUsages++
-	}
+	})
 }
 
 func saveMapping(conn *gorm.DB, result *TopicPostMigrationResult, sourceType string, sourceID uint64, targetType string, targetID uint64) {

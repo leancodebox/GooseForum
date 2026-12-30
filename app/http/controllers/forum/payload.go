@@ -16,10 +16,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
+	"github.com/leancodebox/GooseForum/app/bundles/markdown2html"
 	"github.com/leancodebox/GooseForum/app/bundles/pageutil"
 	"github.com/leancodebox/GooseForum/app/bundles/redirectopt"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
-	"github.com/leancodebox/GooseForum/app/http/controllers/markdown2html"
 	"github.com/leancodebox/GooseForum/app/http/controllers/transform"
 	"github.com/leancodebox/GooseForum/app/http/controllers/vo"
 	"github.com/leancodebox/GooseForum/app/models/defaultconfig"
@@ -1437,7 +1437,7 @@ func buildReplyTargetPayload(topicID, postID uint64, postMap map[uint64]*posts.E
 func buildTopicHotTopics(c *gin.Context, currentTopicID uint64) []TopicPayload {
 	snapshot := cachedAccessSnapshot(c)
 	audience, cacheable := snapshot.ListCacheAudience()
-	topicPage := hotdataserve.GetLatestTopicsSimpleVoPaginatedForAudience(
+	topicPage, err := hotdataserve.GetLatestTopicsSimpleVoPaginatedForAudience(
 		1,
 		"hot",
 		audience,
@@ -1445,6 +1445,10 @@ func buildTopicHotTopics(c *gin.Context, currentTopicID uint64) []TopicPayload {
 		!snapshot.HasGlobalManage(),
 		cacheable, "all",
 	)
+	if err != nil {
+		slog.Error("load topic list", "err", err)
+		return nil
+	}
 	filtered := make([]*vo.TopicsSimpleVo, 0, 6)
 	for _, topic := range topicPage.Topics {
 		if topic == nil || topic.Id == currentTopicID {

@@ -220,6 +220,18 @@
       "fr": {"text":"Un sujet peut avoir au plus trois catégories","sourceRevision":"5b216d2aaae47a21a5eb4c87cd65bbf9275f4918e991587100bd8b1835793c0a","reviewed":true}
     }
   },
+  "categoryLoadFailed": {
+    "source": "分类加载失败",
+    "context": "内容管理列表，分类筛选及编辑不可用",
+    "translations": {
+      "en": {"text":"Failed to load categories","sourceRevision":"8711340eea89a280139d97cf5a22fed2e64bd8e44929ee6f68b1966a234042d3","reviewed":true},
+      "ja": {"text":"カテゴリの読み込みに失敗しました","sourceRevision":"8711340eea89a280139d97cf5a22fed2e64bd8e44929ee6f68b1966a234042d3","reviewed":true},
+      "it": {"text":"Impossibile caricare le categorie","sourceRevision":"8711340eea89a280139d97cf5a22fed2e64bd8e44929ee6f68b1966a234042d3","reviewed":true},
+      "ru": {"text":"Не удалось загрузить категории","sourceRevision":"8711340eea89a280139d97cf5a22fed2e64bd8e44929ee6f68b1966a234042d3","reviewed":true},
+      "ko": {"text":"카테고리를 불러오지 못했습니다","sourceRevision":"8711340eea89a280139d97cf5a22fed2e64bd8e44929ee6f68b1966a234042d3","reviewed":true},
+      "fr": {"text":"Impossible de charger les catégories","sourceRevision":"8711340eea89a280139d97cf5a22fed2e64bd8e44929ee6f68b1966a234042d3","reviewed":true}
+    }
+  },
   "categoryRequired": {
     "source": "请至少选择一个有效分类",
     "translations": {

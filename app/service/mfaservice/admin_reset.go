@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/leancodebox/GooseForum/app/models/forum/authsessions"
+	"github.com/leancodebox/GooseForum/app/models/forum/rolePermissionRs"
 	"github.com/leancodebox/GooseForum/app/models/forum/usermfa"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/service/adminpolicyservice"
@@ -37,7 +38,7 @@ func adminReset(actorID, userID uint64, reason string) error {
 		if err != nil {
 			return err
 		}
-		grants, err := adminpolicyservice.Permissions(actor.RoleId)
+		grants, err := rolePermissionRs.Permissions(actor.RoleId)
 		if err != nil {
 			return err
 		}

@@ -2,7 +2,11 @@ package migration
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"github.com/leancodebox/GooseForum/app/models/forum/accessGroups"
+	"github.com/leancodebox/GooseForum/app/models/forum/topics"
+	"gorm.io/gorm"
 	"log/slog"
 
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
@@ -19,14 +23,19 @@ import (
 // Unreleased steps may be consolidated only after confirming none were deployed.
 // Once deployed, preserve their numbers and behavior; append new migrations instead.
 func runVersionedDataMigrations() error {
-	currentVersion := pageConfig.GetMigrationVersion()
+	currentVersion, err := migrationCursor(dbconnect.Connect())
+	if err != nil {
+		return fmt.Errorf("read migration cursor: %w", err)
+	}
 	if currentVersion >= pageConfig.AppMigrationVersion {
 		return nil
 	}
 
 	slog.Info("app migration start", "currentVersion", currentVersion, "targetVersion", pageConfig.AppMigrationVersion)
 	if currentVersion < 1 {
-		datamigration.EnsureDefaultData()
+		if err := datamigration.EnsureDefaultData(); err != nil {
+			return fmt.Errorf("seed default data: %w", err)
+		}
 		result := datamigration.RebuildReplyMarkdown()
 		slog.Info("app migration rebuild reply markdown done", "processed", result.Processed, "skipped", result.Skipped, "failed", result.Failed)
 		if result.Failed > 0 {
@@ -432,8 +441,31 @@ func logTopicMainCategorySearchIndex(stage string) {
 }
 
 func syncMigrationVersion(version uint32) error {
-	if err := pageConfig.SyncMigrationVersion(version); err != nil {
+	if err := pageConfig.SyncMigrationVersionWithDB(dbconnect.Connect(), version); err != nil {
 		return fmt.Errorf("persist app migration version %d: %w", version, err)
 	}
 	return nil
+}
+
+// Pre-version installations can contain articles, but not migrated topics or access groups.
+func migrationCursor(db *gorm.DB) (uint32, error) {
+	version, err := pageConfig.GetMigrationVersionWithDB(db)
+	missing := errors.Is(err, gorm.ErrRecordNotFound)
+	if !missing && (err != nil || version != 0) {
+		return version, err
+	}
+	for _, model := range []any{&topics.Entity{}, &accessGroups.Entity{}} {
+		var found int
+		result := db.Unscoped().Model(model).Select("1").Limit(1).Scan(&found)
+		if result.Error != nil {
+			return 0, result.Error
+		}
+		if found != 0 {
+			return 0, errors.New("missing migration history in populated database; verify backup before upgrading")
+		}
+	}
+	if missing {
+		return 0, db.Create(&pageConfig.Entity{PageType: pageConfig.Migration, Config: "0"}).Error
+	}
+	return 0, nil
 }

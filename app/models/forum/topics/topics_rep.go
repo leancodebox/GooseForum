@@ -271,17 +271,20 @@ type TopicPage struct {
 	Data     []Entity
 }
 
-func Page(q PageQuery) TopicPage {
+func Page(q PageQuery) (TopicPage, error) {
 	return PageWithDB(dbconnect.Connect(), q)
 }
 
-func PageWithDB(conn *gorm.DB, q PageQuery) TopicPage {
+func PageWithDB(conn *gorm.DB, q PageQuery) (TopicPage, error) {
 	var list []Entity
 	q.Page = max(q.Page-1, 0)
 	q.PageSize = pageutil.BoundPageSize(q.PageSize)
 	queryLimit := q.PageSize + 1
-	if conn == nil || q.FilterAudience && len(q.ReadableCategoryIds) == 0 {
-		return TopicPage{Page: q.Page + 1, PageSize: q.PageSize, Data: []Entity{}}
+	if conn == nil {
+		return TopicPage{}, gorm.ErrInvalidDB
+	}
+	if q.FilterAudience && len(q.ReadableCategoryIds) == 0 {
+		return TopicPage{Page: q.Page + 1, PageSize: q.PageSize, Data: []Entity{}}, nil
 	}
 	b := conn.Table(tableName)
 	const questionCategories = "(SELECT id FROM category WHERE category_type = ?)"
@@ -313,9 +316,11 @@ func PageWithDB(conn *gorm.DB, q PageQuery) TopicPage {
 		b = applyAudienceFilter(b, q.ReadableCategoryIds, true)
 	}
 	b = applyPageSort(b, q.Sort)
-	b.Limit(queryLimit).Offset(q.PageSize * q.Page).Find(&list)
+	if err := b.Limit(queryLimit).Offset(q.PageSize * q.Page).Find(&list).Error; err != nil {
+		return TopicPage{}, err
+	}
 	list, hasNext := pageutil.TrimPage(list, q.PageSize)
-	return TopicPage{Page: q.Page + 1, PageSize: q.PageSize, Data: list, HasNext: hasNext}
+	return TopicPage{Page: q.Page + 1, PageSize: q.PageSize, Data: list, HasNext: hasNext}, nil
 }
 
 func applyTopicPageFilters(query *gorm.DB, q PageQuery) *gorm.DB {
@@ -332,9 +337,9 @@ func applyTopicPageFilters(query *gorm.DB, q PageQuery) *gorm.DB {
 	return query
 }
 
-func pageSparseCategoryTopics(query *gorm.DB, q PageQuery, topicIDs []uint64) TopicPage {
+func pageSparseCategoryTopics(query *gorm.DB, q PageQuery, topicIDs []uint64) (TopicPage, error) {
 	if len(topicIDs) == 0 {
-		return TopicPage{Page: q.Page + 1, PageSize: q.PageSize, Data: []Entity{}}
+		return TopicPage{Page: q.Page + 1, PageSize: q.PageSize, Data: []Entity{}}, nil
 	}
 	query = query.Where("topics.id IN ?", topicIDs)
 	if q.Search != "" {
@@ -344,7 +349,9 @@ func pageSparseCategoryTopics(query *gorm.DB, q PageQuery, topicIDs []uint64) To
 		query = query.Where(queryopt.Like("topics.title", q.Search))
 	}
 	var list []Entity
-	query.Find(&list)
+	if err := query.Find(&list).Error; err != nil {
+		return TopicPage{}, err
+	}
 	list = slices.DeleteFunc(list, func(topic Entity) bool {
 		if q.FilterStatus && (topic.Status != 1 || topic.ProcessStatus != 0) {
 			return true
@@ -369,7 +376,7 @@ func pageSparseCategoryTopics(query *gorm.DB, q PageQuery, topicIDs []uint64) To
 	end := min(start+q.PageSize+1, len(list))
 	list = list[start:end]
 	list, hasNext := pageutil.TrimPage(list, q.PageSize)
-	return TopicPage{Page: q.Page + 1, PageSize: q.PageSize, Data: list, HasNext: hasNext}
+	return TopicPage{Page: q.Page + 1, PageSize: q.PageSize, Data: list, HasNext: hasNext}, nil
 }
 
 func sortTopicPageEntities(list []Entity, sortKey string) {

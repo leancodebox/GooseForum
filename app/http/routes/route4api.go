@@ -194,7 +194,7 @@ func apiRoute(ginApp *gin.Engine, stopEventPolls <-chan struct{}) {
 	forumLoginApi.POST("moderation/report-status", middleware.CheckWritableAccount, UpButterReq(forum.UpdateModerationReportStatus))
 	forumLoginApi.POST("moderation/logs", middleware.NoUpdateUserActivity, UpButterReq(forum.ModerationLogList))
 
-	chatApi := forumApi.Group("chat", middleware.SessionAuthCheck)
+	chatApi := forumApi.Group("chat")
 	chatApi.POST("send", middleware.CheckWritableAccount, UpButterReq(api.SendMessage))
 	chatApi.POST("messages", UpButterReq(api.GetMessages))
 	chatApi.POST("mark-read", middleware.CheckWritableAccount, UpButterReq(api.MarkChatRead))

@@ -239,11 +239,6 @@ func ExistEmail(email string) bool {
 	return builder().Select("1").Where("email_normalized = ?", identityKey(email)).Limit(1).Scan(&id).RowsAffected > 0
 }
 
-func IncrementPrestige(addNumber int64, userId uint64) int64 {
-	result := builder().Exec("UPDATE users SET prestige = prestige+? where id = ?", addNumber, userId)
-	return result.RowsAffected
-}
-
 // UpdatePrivacy changes only privacy fields, without overwriting profile edits.
 func UpdatePrivacy(userID uint64, hideTopics, hideFollowing, hideActivity bool) error {
 	return builder().Where("id = ?", userID).Updates(map[string]any{

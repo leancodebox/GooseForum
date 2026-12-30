@@ -3,7 +3,7 @@ package taskQueue
 import (
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/queryopt"
+	"gorm.io/gorm"
 )
 
 func Create(entity *Entity) error {
@@ -12,21 +12,26 @@ func Create(entity *Entity) error {
 
 const InteractionDigest = "interaction_digest"
 
-// GetPendingTasks 获取待处理的任务
-func GetPendingTasks(limit int) (tasks []*Entity) {
-	builder().Where(queryopt.In("status", []int{StatusPending, StatusRetrying})).
-		Order("CASE WHEN type = '" + InteractionDigest + "' THEN 1 ELSE 0 END, id ASC").
-		Limit(limit).
-		Find(&tasks)
-	return
+const retryInterval = 5 * time.Second
+
+func available(now time.Time) *gorm.DB {
+	return builder().Where("status = ? OR (status = ? AND (processed_at IS NULL OR processed_at <= ?))", StatusPending, StatusRetrying, now.Add(-retryInterval))
 }
 
-// Claim atomically moves a pending or retrying task to running. The boolean
-// distinguishes a stale task read by another worker from a database error.
-func Claim(id uint64) (bool, error) {
-	result := builder().Where("id = ? AND status IN ?", id, []int{StatusPending, StatusRetrying}).Updates(map[string]any{
+func GetPendingTasks(limit int) ([]*Entity, error) {
+	var tasks []*Entity
+	err := available(time.Now()).
+		Order("CASE WHEN type = '" + InteractionDigest + "' THEN 1 ELSE 0 END, id ASC").
+		Limit(limit).Find(&tasks).Error
+	return tasks, err
+}
+
+// Recheck both eligibility and attempt number: a stale batch may outlive a retry.
+func Claim(task *Entity) (bool, error) {
+	now := time.Now()
+	result := available(now).Where("id = ? AND retry_count = ?", task.Id, task.RetryCount).Updates(map[string]any{
 		"status":       StatusRunning,
-		"processed_at": time.Now(),
+		"processed_at": now,
 	})
 	return result.RowsAffected == 1, result.Error
 }
@@ -40,12 +45,10 @@ func UpdateStatus(id uint64, status uint8, err error) error {
 	if err != nil {
 		updates["last_error"] = err.Error()
 	}
+	if status == StatusRetrying {
+		updates["retry_count"] = gorm.Expr("retry_count + 1")
+	}
 	return builder().Where("id = ?", id).Updates(updates).Error
-}
-
-// IncrementRetryCount 增加重试次数
-func IncrementRetryCount(id uint64) error {
-	return builder().Exec("UPDATE task_queue SET retry_count = retry_count + 1 where id = ?", id).Error
 }
 
 // Retry resets a failed task so an authorized caller can explicitly requeue it.

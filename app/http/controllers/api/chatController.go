@@ -2,6 +2,7 @@ package api
 
 import (
 	"errors"
+	"log/slog"
 
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/service/chatservice"
@@ -16,7 +17,6 @@ type SendMessageReq struct {
 
 // SendMessage 发送私信
 func SendMessage(req component.BetterRequest[SendMessageReq]) component.Response {
-	// Set default msg type to text if not provided or 0 (though validate should handle it if required, let's assume default 1)
 	msgType := req.Params.MsgType
 	if msgType == 0 {
 		msgType = 1
@@ -27,11 +27,8 @@ func SendMessage(req component.BetterRequest[SendMessageReq]) component.Response
 		return component.FailResponseCode(component.MessageUserNotFound, nil)
 	}
 	if err != nil {
-		return component.FailResponseCode(
-			component.MessageChatSendFailed,
-
-			component.MessageParams{"error": err.Error()})
-
+		slog.Error("send private message failed", "err", err)
+		return component.FailResponseCode(component.MessageChatSendFailed, nil)
 	}
 	return component.SuccessResponse(component.DataMap{"convId": convId, "messageId": messageId})
 }

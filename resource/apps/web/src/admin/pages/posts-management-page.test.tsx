@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import type { AdminTopic, GooseAdminApi } from "@gooseforum/client";
 
 import { PostsManagementPage } from "./posts-management-page";
+import { prepareAdminListData } from "../list-data";
 
 const messages = getAdminDictionary("admin.posts", "zh");
 
@@ -34,6 +35,23 @@ function topic(id: number, title: string): AdminTopic {
     createdAt: "2026-11-14T00:00:00Z",
   };
 }
+
+it.each([true, false])("retries only unavailable categories, including a valid empty response (prefetch: %s)", async (prefetch) => {
+  window.history.replaceState({}, "", "/admin/posts");
+  const list = vi.fn().mockResolvedValue({ list: [topic(1, "Review me")], hasNext: false });
+  const categories = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue([]);
+  const api = { topics: { list }, categories: { list: categories } } as unknown as GooseAdminApi;
+  const prepared = prefetch && await prepareAdminListData(api, new URL(window.location.href));
+  const text = (key: keyof typeof messages) => messages[key];
+  render(<PostsManagementPage api={api} text={text} initialData={prepared && prepared.kind === "posts" ? prepared.data : undefined} />);
+  const alert = await screen.findByRole("alert");
+  await screen.findByText("Review me");
+  await userEvent.click(within(alert).getByRole("button"));
+  await screen.findByRole("combobox", { name: messages.allCategories });
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(categories).toHaveBeenCalledTimes(2);
+  expect(list).toHaveBeenCalledTimes(1);
+});
 
 it("reviews selected topics through the batch contract and refreshes the page", async () => {
   window.history.replaceState({}, "", "/admin/posts");

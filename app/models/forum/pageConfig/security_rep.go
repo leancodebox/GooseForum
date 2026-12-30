@@ -8,8 +8,12 @@ import (
 )
 
 func SecuritySettingsForPolicy(defaults SecurityAndRegistration) (SecurityAndRegistration, error) {
+	return SecuritySettingsIn(builder(), defaults)
+}
+
+func SecuritySettingsIn(tx *gorm.DB, defaults SecurityAndRegistration) (SecurityAndRegistration, error) {
 	var row struct{ Config string }
-	err := builder().Model(&Entity{}).Where("page_type = ?", SecuritySettings).Take(&row).Error
+	err := tx.Model(&Entity{}).Where("page_type = ?", SecuritySettings).Take(&row).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return defaults, nil
 	}
@@ -19,14 +23,14 @@ func SecuritySettingsForPolicy(defaults SecurityAndRegistration) (SecurityAndReg
 	return DecodeSecuritySettings(row.Config, defaults)
 }
 
-func SaveSecuritySettingsForPolicy(settings SecurityAndRegistration) error {
+func SaveSecuritySettingsForPolicy(tx *gorm.DB, settings SecurityAndRegistration) error {
 	var row struct{ Id uint64 }
-	err := builder().Model(&Entity{}).Where("page_type = ?", SecuritySettings).Take(&row).Error
+	err := tx.Model(&Entity{}).Where("page_type = ?", SecuritySettings).Take(&row).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return builder().Create(&Entity{PageType: SecuritySettings, Config: jsonopt.Encode(settings)}).Error
+		return tx.Create(&Entity{PageType: SecuritySettings, Config: jsonopt.Encode(settings)}).Error
 	}
 	if err != nil {
 		return err
 	}
-	return builder().Model(&Entity{}).Where("id = ?", row.Id).Update("config", jsonopt.Encode(settings)).Error
+	return tx.Model(&Entity{}).Where("id = ?", row.Id).Update("config", jsonopt.Encode(settings)).Error
 }

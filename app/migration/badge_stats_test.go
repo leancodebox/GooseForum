@@ -2,6 +2,8 @@ package migration
 
 import (
 	"errors"
+	"github.com/leancodebox/GooseForum/app/models/forum/accessGroups"
+	"github.com/leancodebox/GooseForum/app/models/forum/topics"
 	"testing"
 
 	"github.com/glebarez/sqlite"
@@ -25,7 +27,7 @@ func badgeStatsVersionDB(t *testing.T) *gorm.DB {
 	if err := db.AutoMigrate(&badgeStats.Entity{}, &badges.Entity{}, &userBadges.Entity{}, &users.EntityComplete{}, &pageConfig.Entity{}); err != nil {
 		t.Fatal(err)
 	}
-	if err := pageConfig.SyncMigrationVersionWithDB(db, 30); err != nil {
+	if err := db.Create(&pageConfig.Entity{PageType: pageConfig.Migration, Config: "30"}).Error; err != nil {
 		t.Fatal(err)
 	}
 	return db
@@ -64,11 +66,15 @@ func TestBadgeStatsMigrationRollsBackStatsAndVersionTogether(t *testing.T) {
 		t.Run(failureTable, func(t *testing.T) {
 			db := badgeStatsVersionDB(t)
 			const callback = "test:badge_stats_migration_failure"
-			if err := db.Callback().Create().After("gorm:create").Register(callback, func(tx *gorm.DB) {
+			inject := func(tx *gorm.DB) {
 				if tx.Statement.Table == failureTable {
 					tx.AddError(errors.New("migration persistence failed"))
 				}
-			}); err != nil {
+			}
+			if err := db.Callback().Update().After("gorm:update").Register(callback, inject); err != nil {
+				t.Fatal(err)
+			}
+			if err := db.Callback().Create().After("gorm:create").Register(callback, inject); err != nil {
 				t.Fatal(err)
 			}
 			if err := migrateBadgeStatsWithDB(db, []string{"system_badge"}); err == nil {
@@ -81,6 +87,9 @@ func TestBadgeStatsMigrationRollsBackStatsAndVersionTogether(t *testing.T) {
 			if err := db.Find(&rows).Error; err != nil || len(rows) != 0 {
 				t.Fatalf("failed migration retained statistics=%+v err=%v", rows, err)
 			}
+			if err := db.Callback().Update().Remove(callback); err != nil {
+				t.Fatal(err)
+			}
 			if err := db.Callback().Create().Remove(callback); err != nil {
 				t.Fatal(err)
 			}
@@ -88,5 +97,50 @@ func TestBadgeStatsMigrationRollsBackStatsAndVersionTogether(t *testing.T) {
 				t.Fatal(err)
 			}
 		})
+	}
+}
+
+func TestMigrationCursor(t *testing.T) {
+	db := badgeStatsVersionDB(t)
+	if err := pageConfig.SyncMigrationVersionWithDB(db, 29); err == nil {
+		t.Fatal("stale writer changed cursor")
+	}
+	for _, v := range []string{"", "-1", "3x", "4294967296", "01"} {
+		if err := db.Model(&pageConfig.Entity{}).Where("page_type = ?", pageConfig.Migration).Update("config", v).Error; err != nil {
+			t.Fatal(err)
+		}
+		if _, err := migrationCursor(db); err == nil {
+			t.Fatalf("accepted invalid version %q", v)
+		}
+	}
+	if err := db.AutoMigrate(&topics.Entity{}, &accessGroups.Entity{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Delete(&pageConfig.Entity{}, "page_type = ?", pageConfig.Migration).Error; err != nil {
+		t.Fatal(err)
+	}
+	if v, err := migrationCursor(db); err != nil || v != 0 {
+		t.Fatalf("new database %d %v", v, err)
+	}
+	if err := pageConfig.SyncMigrationVersionWithDB(db, 1); err != nil {
+		t.Fatal(err)
+	}
+	if err := pageConfig.SyncMigrationVersionWithDB(db, 1); err == nil {
+		t.Fatal("second writer advanced the same version")
+	}
+	if err := db.Create(&topics.Entity{Title: "existing"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Delete(&pageConfig.Entity{}, "page_type = ?", pageConfig.Migration).Error; err != nil {
+		t.Fatal(err)
+	}
+	if _, err := migrationCursor(db); err == nil {
+		t.Fatal("lost cursor accepted")
+	}
+	if err := db.Migrator().DropTable(&pageConfig.Entity{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := migrationCursor(db); err == nil {
+		t.Fatal("read failure accepted")
 	}
 }

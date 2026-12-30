@@ -13,7 +13,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/leancodebox/GooseForum/app/bundles/endpoint"
-	"github.com/leancodebox/GooseForum/app/http/controllers/markdown2html"
+	"github.com/leancodebox/GooseForum/app/bundles/markdown2html"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/aiservice"

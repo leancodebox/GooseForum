@@ -1,6 +1,7 @@
 package dbconnect
 
 import (
+	"errors"
 	"sync"
 
 	"github.com/leancodebox/GooseForum/app/bundles/closer"
@@ -10,9 +11,16 @@ import (
 	"gorm.io/gorm"
 )
 
-//func init() {
-//	bootstrap.AddDInit(connectDB)
-//}
+// IsDuplicateKey classifies a failed insert without changing error handling on other queries.
+func IsDuplicateKey(db *gorm.DB, err error) bool {
+	if err == nil {
+		return false
+	}
+	if translator, ok := db.Dialector.(gorm.ErrorTranslator); ok {
+		err = translator.Translate(err)
+	}
+	return errors.Is(err, gorm.ErrDuplicatedKey)
+}
 
 var (
 	once = new(sync.Once)

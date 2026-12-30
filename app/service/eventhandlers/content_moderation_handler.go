@@ -8,6 +8,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/bundles/eventbus"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
+	"github.com/leancodebox/GooseForum/app/models/forum/topicwrite"
 	"github.com/leancodebox/GooseForum/app/models/forum/userStatistics"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/contentmoderationservice"
@@ -15,7 +16,6 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/mentionservice"
 	"github.com/leancodebox/GooseForum/app/service/oneboxservice"
 	"github.com/leancodebox/GooseForum/app/service/postservice"
-	"github.com/leancodebox/GooseForum/app/service/topicservice"
 	"github.com/leancodebox/GooseForum/app/service/userservice"
 )
 
@@ -62,7 +62,7 @@ func reviewTopicContent(ctx context.Context, event *ContentReviewRequestedEvent)
 	if err != nil {
 		return err
 	}
-	if err := topicservice.SaveTopicAndFirstPost(topicservice.FirstPostWrite{
+	if err := topicwrite.SaveTopicAndFirstPost(topicwrite.FirstPostWrite{
 		Topic: &topic, FirstPost: &post, CategoryIDs: topic.CategoryIds,
 		ExpectedVersion: &event.Version, ReviewOnly: true,
 	}); err != nil {

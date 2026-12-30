@@ -6,7 +6,9 @@ import (
 
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
+	"github.com/leancodebox/GooseForum/app/models/forum/pointsRecord"
 	"github.com/leancodebox/GooseForum/app/models/forum/userOAuth"
+	"github.com/leancodebox/GooseForum/app/models/forum/userPoints"
 	"github.com/leancodebox/GooseForum/app/models/forum/userStatistics"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
@@ -17,7 +19,7 @@ import (
 func withRegistrationConfig(t *testing.T, raw string) {
 	t.Helper()
 	conn := dbconnect.Connect()
-	if err := conn.AutoMigrate(&users.EntityComplete{}, &userOAuth.Entity{}, &userStatistics.Entity{}, &pageConfig.Entity{}); err != nil {
+	if err := conn.AutoMigrate(&userPoints.Entity{}, &pointsRecord.Entity{}, &users.EntityComplete{}, &userOAuth.Entity{}, &userStatistics.Entity{}, &pageConfig.Entity{}); err != nil {
 		t.Fatal(err)
 	}
 	previous := pageConfig.GetByPageType(pageConfig.SecuritySettings)

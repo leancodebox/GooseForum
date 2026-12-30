@@ -54,11 +54,14 @@ func benchmarkCategoryTopicQuery(b *testing.B, conn *gorm.DB, categoryID uint64,
 	samples := make([]time.Duration, b.N)
 	for i := 0; i < b.N; i++ {
 		started := time.Now()
-		page := PageWithDB(conn, PageQuery{
+		page, err := PageWithDB(conn, PageQuery{
 			Page: 1, PageSize: 20, CategoryId: categoryID,
 			FilterStatus: true, FilterAudience: true,
 			ReadableCategoryIds: readable,
 		})
+		if err != nil {
+			b.Fatal(err)
+		}
 		if categoryID == categoryBenchmarkRareCategoryID {
 			if len(page.Data) != 10 || page.HasNext {
 				b.Fatalf("rare category page returned %d topics, hasNext=%v", len(page.Data), page.HasNext)

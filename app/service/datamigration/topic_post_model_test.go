@@ -2,6 +2,8 @@ package datamigration
 
 import (
 	"encoding/json"
+	"errors"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -314,7 +316,7 @@ func TestBackfillTopicPostModelCopiesOldTablesWithoutOldModels(t *testing.T) {
 	}
 }
 
-func createLegacyTopicPostTables(t *testing.T, conn *gorm.DB) {
+func createLegacyTopicPostTables(t testing.TB, conn *gorm.DB) {
 	t.Helper()
 	statements := []string{
 		`CREATE TABLE articles (
@@ -396,6 +398,99 @@ func createLegacyTopicPostTables(t *testing.T, conn *gorm.DB) {
 	for _, statement := range statements {
 		if err := conn.Exec(statement).Error; err != nil {
 			t.Fatalf("exec legacy schema %q: %v", statement, err)
+		}
+	}
+}
+
+func BenchmarkLegacyTopicPostBackfill(b *testing.B) {
+	for range b.N {
+		b.StopTimer()
+		conn, err := gorm.Open(sqlite.Open(filepath.Join(b.TempDir(), "legacy.db")+"?_pragma=journal_mode(WAL)&_pragma=synchronous(OFF)"), &gorm.Config{})
+		if err != nil {
+			b.Fatal(err)
+		}
+		pool, err := conn.DB()
+		if err != nil {
+			b.Fatal(err)
+		}
+		pool.SetMaxOpenConns(1)
+		createLegacyTopicPostTables(b, conn)
+		for _, sql := range []string{
+			"INSERT INTO articles(id,title) VALUES (1,'legacy')",
+			"CREATE INDEX idx_reply_article_no ON reply(article_id,reply_no)",
+			"WITH RECURSIVE seq(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM seq WHERE i<2048) INSERT INTO reply(id,article_id,reply_no,reply_id,content,rendered_html) SELECT i,1,i,i-1,hex(zeroblob(4096)),hex(zeroblob(4096)) FROM seq",
+		} {
+			if err := conn.Exec(sql).Error; err != nil {
+				b.Fatal(err)
+			}
+		}
+		b.StartTimer()
+		result := BackfillTopicPostModelWithDB(conn)
+		b.StopTimer()
+		if result.Failed != 0 || result.Posts != 2049 {
+			b.Fatal(result)
+		}
+		if err := pool.Close(); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func TestLegacyReplyBatchResumesInDiscussionOrder(t *testing.T) {
+	conn, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	createLegacyTopicPostTables(t, conn)
+	const n = legacyBatchSize + 3
+	if err := conn.Exec("INSERT INTO articles(id,title) VALUES(1,'first'),(2,'second')").Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := conn.Exec("WITH RECURSIVE seq(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM seq WHERE i<?) INSERT INTO reply(id,article_id,reply_no,reply_id) SELECT ?-i,1,i,CASE WHEN i>1 THEN ?-i+1 ELSE 0 END FROM seq", n, n+1, n+1).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := conn.Exec("INSERT INTO reply(id,article_id,reply_no) VALUES(?,2,1)", n+1).Error; err != nil {
+		t.Fatal(err)
+	}
+	scans := 0
+	const fault = "test:second_reply_batch"
+	if err := conn.Callback().Query().Before("gorm:query").Register(fault, func(tx *gorm.DB) {
+		if _, ok := tx.Statement.Dest.(*[]legacyReplyRow); ok {
+			scans++
+			if scans == 2 {
+				tx.AddError(errors.New("read failed"))
+			}
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	partial := BackfillTopicPostModelWithDB(conn)
+	if partial.Failed != 1 || partial.LastFailed != "reply_scan" || partial.Posts != legacyBatchSize+2 {
+		t.Fatal(partial)
+	}
+	if err := conn.Callback().Query().Remove(fault); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		result := BackfillTopicPostModelWithDB(conn)
+		if result.Failed != 0 || result.Posts != n+3 || result.Skipped != 0 {
+			t.Fatal(result)
+		}
+		var topic topics.Entity
+		if err := conn.First(&topic, 1).Error; err != nil || topic.PostCount != n+1 {
+			t.Fatal(topic, err)
+		}
+		var items []posts.Entity
+		if err := conn.Where("topic_id = ?", 1).Order("post_no").Find(&items).Error; err != nil || len(items) != n+1 {
+			t.Fatal(len(items), err)
+		}
+		if items[0].Id != topic.FirstPostId || items[n].Id != topic.LastPostId {
+			t.Fatal(topic)
+		}
+		for i := 2; i <= n; i++ {
+			if items[i].PostNo != uint64(i+1) || items[i].ReplyToPostId != items[i-1].Id {
+				t.Fatal(i, items[i])
+			}
 		}
 	}
 }

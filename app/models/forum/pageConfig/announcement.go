@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/http/controllers/markdown2html"
+	"github.com/leancodebox/GooseForum/app/bundles/markdown2html"
 )
 
 type AnnouncementItem struct {

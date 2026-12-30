@@ -39,7 +39,7 @@ export function PostsManagementPage({ api, text, initialData, onUrlChange }: { a
   const setPage = (value: number) => { clearSelection(); updateQuery({ page: value }) }
   const setPageSize = (value: number) => { clearSelection(); updateQuery({ pageSize: value }) }
   const setAppliedSearch = (value: string) => { clearSelection(); updateQuery({ search: value }) }
-  const [categories, setCategories] = useState<AdminCategory[]>(initialData?.categories || [])
+  const [categories, setCategories] = useState(initialData?.categories)
   const [search, setSearch] = useState(appliedSearch)
   const [loading, setLoading] = useState(!initialData)
   const preparedQuery = useRef(initialData ? query : undefined)
@@ -56,11 +56,12 @@ export function PostsManagementPage({ api, text, initialData, onUrlChange }: { a
   const beginCategoryRequest = useLatestRequest();
 
   useEffect(() => {
-    const isCurrent = beginCategoryRequest();
-    if (initialData) return
-
-    void api.categories.list().then((items) => { if (isCurrent()) setCategories(items) }).catch(() => undefined)
-  }, [api, initialData, beginCategoryRequest])
+    if (categories !== undefined) return
+    const isCurrent = beginCategoryRequest()
+    void api.categories.list()
+      .then(items => { if (isCurrent()) setCategories(items) })
+      .catch(() => { if (isCurrent()) setCategories(null) })
+  }, [api, categories, beginCategoryRequest])
 
   const load = useCallback(async (retry: ReviewBatchItem[] = []) => {
     const isCurrent = beginPostsRequest()
@@ -127,7 +128,11 @@ export function PostsManagementPage({ api, text, initialData, onUrlChange }: { a
         </div>
         <Button type="submit" variant="outline" size="icon" aria-label={text('searchAction')} title={text('searchAction')}><Search /></Button>
       </form>
-      {kind === 'topic' && <FilterSelect value={categoryId} label={text('allCategories')} onChange={value => { setCategoryId(value); setPage(1) }} options={[['all', text('allCategories')], ...categories.map(category => [String(category.id), category.category] as [string, string])]} />}
+      {kind === 'topic' && (categories === null ?
+        <div role="alert" className="flex items-center gap-2 text-sm text-destructive">
+          {text('categoryLoadFailed')}
+          <Button variant="outline" size="icon-sm" title={text('refresh')} aria-label={text('refresh')} onClick={() => setCategories(undefined)}><RefreshCw /></Button>
+        </div> : categories === undefined ? <Spinner /> : <FilterSelect value={categoryId} label={text('allCategories')} onChange={value => { setCategoryId(value); setPage(1) }} options={[['all', text('allCategories')], ...categories.map(category => [String(category.id), category.category] as [string, string])]} />)}
       <FilterSelect value={moderationStatus} label={text('allReviews')} onChange={value => { setModerationStatus(value); setPage(1) }} options={[['all', text('allReviews')], ['pending', text('pending')], ['approved', text('approved')], ['rejected', text('rejected')], ['none', text('none')]]} />
     </div>
     <section className="min-w-0">
@@ -152,8 +157,8 @@ export function PostsManagementPage({ api, text, initialData, onUrlChange }: { a
       </div>}
       {displayed && !visibleCount && !error && <ContentEmpty icon={<Search />} title={text('empty')} />}
       {displayed && !!visibleCount && <div aria-busy={loading} inert={stale}>
-        <ContentList rows={rows} categories={categories} selectedIds={selectedIds} text={text} onToggleSelected={toggleSelected}
-          onReview={setReviewReply} onSource={setSourceTopic} onCategories={setCategoryTopic} onPin={setPinTopic} onProcess={setProcessTopic} onDelete={setDeleteTopic} />
+        <ContentList rows={rows} categories={categories ?? []} selectedIds={selectedIds} text={text} onToggleSelected={toggleSelected}
+          onReview={setReviewReply} onSource={setSourceTopic} onCategories={categories ? setCategoryTopic : undefined} onPin={setPinTopic} onProcess={setProcessTopic} onDelete={setDeleteTopic} />
       </div>}
       {displayed && <footer className="flex flex-wrap items-center gap-2 border-t py-3 text-xs tabular-nums text-muted-foreground">
         <Select value={String(pageSize)} onValueChange={value => { setPageSize(Number(value)); setPage(1) }}>
@@ -166,7 +171,7 @@ export function PostsManagementPage({ api, text, initialData, onUrlChange }: { a
         <Button size="icon-sm" variant="outline" title={text('next')} aria-label={text('next')} disabled={!hasNext || stale} onClick={() => setPage(page+1)}><ChevronRight /></Button>
       </footer>}
     </section>
-    <CategoryDialog topic={categoryTopic} categories={categories} api={api} text={text} onClose={() => setCategoryTopic(null)} onSaved={load} />
+    <CategoryDialog topic={categoryTopic} categories={categories ?? []} api={api} text={text} onClose={() => setCategoryTopic(null)} onSaved={load} />
     <PinDialog topic={pinTopic} api={api} text={text} onClose={() => setPinTopic(null)} onSaved={load} />
     <SourceDialog topic={sourceTopic} api={api} text={text} onClose={() => setSourceTopic(null)} onSaved={load} />
     <ReviewReplyDialog reply={reviewReply} api={api} text={text} onClose={() => setReviewReply(null)} onSaved={load} />
@@ -176,7 +181,7 @@ export function PostsManagementPage({ api, text, initialData, onUrlChange }: { a
   </AdminPage>
 }
 
-function ContentList({ rows, onReview, categories, selectedIds, text, onToggleSelected, onSource, onCategories, onPin, onProcess, onDelete }: { rows: (AdminTopic | ReviewPost)[]; onReview(reply: ReviewPost): void; categories: AdminCategory[]; selectedIds: Set<number>; text: Text; onToggleSelected(item: ReviewBatchItem): void; onSource(topic: AdminTopic): void; onCategories(topic: AdminTopic): void; onPin(topic: AdminTopic): void; onProcess(topic: AdminTopic): void; onDelete(topic: AdminTopic): void }) {
+function ContentList({ rows, onReview, categories, selectedIds, text, onToggleSelected, onSource, onCategories, onPin, onProcess, onDelete }: { rows: (AdminTopic | ReviewPost)[]; onReview(reply: ReviewPost): void; categories: AdminCategory[]; selectedIds: Set<number>; text: Text; onToggleSelected(item: ReviewBatchItem): void; onSource(topic: AdminTopic): void; onCategories?(topic: AdminTopic): void; onPin(topic: AdminTopic): void; onProcess(topic: AdminTopic): void; onDelete(topic: AdminTopic): void }) {
   const categoryMap = useMemo(() => new Map(categories.map((category) => [category.id, category])), [categories])
   const replies = 'postNo' in rows[0]
   const layout = 'grid items-center gap-x-2 px-2 grid-cols-[1rem_minmax(0,1fr)_auto] @4xl:grid-cols-[1rem_minmax(0,1fr)_8rem_11rem_7rem_5rem_4rem]'
@@ -214,7 +219,7 @@ function ContentList({ rows, onReview, categories, selectedIds, text, onToggleSe
       </div>
       <time className="col-start-3 row-start-2 text-right text-xs text-muted-foreground tabular-nums @4xl:col-start-auto @4xl:row-start-auto @4xl:text-left" title={topic.createdAt}>{datePart(topic.createdAt)}</time>
       <div className="col-start-3 row-start-1 text-right @4xl:col-start-auto @4xl:row-start-auto @4xl:text-center"><StatusBadge topic={topic} text={text} /></div>
-      {'postNo' in topic ? <Button variant="ghost" size="icon-sm" className="ml-auto" title={text('openReview')} onClick={() => onReview(topic)}><FileText /></Button> : <TopicActions topic={topic} text={text} onSource={() => onSource(topic)} onCategories={() => onCategories(topic)} onPin={() => onPin(topic)} onProcess={() => onProcess(topic)} onDelete={() => onDelete(topic)} />}
+      {'postNo' in topic ? <Button variant="ghost" size="icon-sm" className="ml-auto" title={text('openReview')} onClick={() => onReview(topic)}><FileText /></Button> : <TopicActions topic={topic} text={text} onSource={() => onSource(topic)} onCategories={onCategories && (() => onCategories(topic))} onPin={() => onPin(topic)} onProcess={() => onProcess(topic)} onDelete={() => onDelete(topic)} />}
     </article>)}
   </div>
 }
@@ -229,7 +234,7 @@ function StatusBadge({ topic, text }: { topic: AdminTopic | ReviewPost; text: Te
     rejected || pending || 'postNo' in topic ? reviewLabel(topic.moderationStatus, text) : topic.topicStatus === 1 ? text('active') : text('inactive')
   return <Badge title={topic.moderationReason || undefined} variant={deleted || rejected ? 'destructive' : pending ? 'outline' : 'secondary'}>{label}</Badge>
 }
-function TopicActions({ topic, text, onSource, onCategories, onPin, onProcess, onDelete }: { topic: AdminTopic; text: Text; onSource(): void; onCategories(): void; onPin(): void; onProcess(): void; onDelete(): void }) { return <div className="ml-auto flex justify-end"><Button variant="ghost" size="icon-sm" title={text('openReview')} onClick={onSource}><FileText /></Button>{!topic.deleted ? <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" title={text('actions')}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuGroup><DropdownMenuItem onSelect={onCategories}><Tags />{text('editCategories')}</DropdownMenuItem><DropdownMenuItem onSelect={onPin}><Pin />{text('editPin')}</DropdownMenuItem></DropdownMenuGroup><DropdownMenuSeparator /><DropdownMenuGroup><DropdownMenuItem variant={topic.processStatus === 1 ? 'default' : 'destructive'} onSelect={onProcess}>{topic.processStatus === 1 ? <Undo2 /> : <Ban />}{topic.processStatus === 1 ? text('restore') : text('disable')}</DropdownMenuItem><DropdownMenuItem variant="destructive" onSelect={onDelete}><Trash2 />{text('delete')}</DropdownMenuItem></DropdownMenuGroup></DropdownMenuContent></DropdownMenu> : null}</div> }
+function TopicActions({ topic, text, onSource, onCategories, onPin, onProcess, onDelete }: { topic: AdminTopic; text: Text; onSource(): void; onCategories?(): void; onPin(): void; onProcess(): void; onDelete(): void }) { return <div className="ml-auto flex justify-end"><Button variant="ghost" size="icon-sm" title={text('openReview')} onClick={onSource}><FileText /></Button>{!topic.deleted ? <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" title={text('actions')}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuGroup><DropdownMenuItem disabled={!onCategories} onSelect={onCategories}><Tags />{text('editCategories')}</DropdownMenuItem><DropdownMenuItem onSelect={onPin}><Pin />{text('editPin')}</DropdownMenuItem></DropdownMenuGroup><DropdownMenuSeparator /><DropdownMenuGroup><DropdownMenuItem variant={topic.processStatus === 1 ? 'default' : 'destructive'} onSelect={onProcess}>{topic.processStatus === 1 ? <Undo2 /> : <Ban />}{topic.processStatus === 1 ? text('restore') : text('disable')}</DropdownMenuItem><DropdownMenuItem variant="destructive" onSelect={onDelete}><Trash2 />{text('delete')}</DropdownMenuItem></DropdownMenuGroup></DropdownMenuContent></DropdownMenu> : null}</div> }
 
 function BatchReviewDialog({ kind, action, selected, api, text, onClose, onDone }: { kind: 'topic' | 'post'; action: ReviewBatchAction | null; selected: ReviewBatchItem[]; api: GooseAdminApi; text: Text; onClose(): void; onDone(result: ReviewBatchResult): Promise<void> }) {
   const [reason, setReason] = useState('')

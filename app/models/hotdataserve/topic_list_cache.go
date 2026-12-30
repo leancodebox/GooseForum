@@ -34,12 +34,12 @@ func GetLatestTopicsSimpleVoPaginatedForAudience(
 	filterAudience bool,
 	cacheable bool,
 	filter string,
-) TopicSimpleVoPage {
+) (TopicSimpleVoPage, error) {
 	page = normalizeTopicPage(page)
 	sort = normalizeTopicSort(sort)
 	key := "home:GetLatestTopics:" + audience + ":" + sort + ":" + strconv.Itoa(page) + ":qa:" + filter
-	return getCachedTopicPage(cacheable, audience, page, key, func() TopicSimpleVoPage {
-		return loadLatestTopicsSimpleVoPaginated(page, sort, readableCategoryIDs, filterAudience, filter)
+	return getCachedTopicPage(cacheable, audience, page, key, func() (TopicSimpleVoPage, error) {
+		return loadTopicPage(0, sort, page, readableCategoryIDs, filterAudience, filter)
 	})
 }
 
@@ -56,26 +56,22 @@ func GetTopicsByCategorySimpleVo(
 	filterAudience bool,
 	cacheable bool,
 	filter string,
-) TopicSimpleVoPage {
+) (TopicSimpleVoPage, error) {
 	page = normalizeTopicPage(page)
 	sort = normalizeTopicSort(sort)
 	key := "GetTopicsByCategory:" + audience + ":" + strconv.FormatUint(categoryId, 10) + ":" + sort + ":" + strconv.Itoa(page) + ":qa:" + filter
-	return getCachedTopicPage(cacheable, audience, page, key, func() TopicSimpleVoPage {
-		return loadTopicsByCategorySimpleVo(categoryId, sort, page, readableCategoryIDs, filterAudience, filter)
+	return getCachedTopicPage(cacheable, audience, page, key, func() (TopicSimpleVoPage, error) {
+		return loadTopicPage(categoryId, sort, page, readableCategoryIDs, filterAudience, filter)
 	})
 }
 
-func getCachedTopicPage(cacheable bool, audience string, page int, key string, load func() TopicSimpleVoPage) TopicSimpleVoPage {
+func getCachedTopicPage(cacheable bool, audience string, page int, key string, load func() (TopicSimpleVoPage, error)) (TopicSimpleVoPage, error) {
 	if !cacheable || audience == "" || !shouldCacheTopicPage(page) {
 		return load()
 	}
-	value, err := topicSimpleVoCache.GetOrLoad(context.Background(), key, topicListCacheTTL, func(context.Context) (TopicSimpleVoPage, error) {
-		return load(), nil
+	return topicSimpleVoCache.GetOrLoad(context.Background(), key, topicListCacheTTL, func(context.Context) (TopicSimpleVoPage, error) {
+		return load()
 	})
-	if err != nil {
-		slog.Error("cache load failed", "cache", "topicSimpleVoCache", "err", err)
-	}
-	return value
 }
 
 func normalizeTopicPage(page int) int {
@@ -98,21 +94,8 @@ func shouldCacheTopicPage(page int) bool {
 	return page <= maxCachedTopicPage
 }
 
-func loadLatestTopicsSimpleVoPaginated(page int, sort string, readableCategoryIDs []uint64, filterAudience bool, filter string) TopicSimpleVoPage {
-	res := topics.Page(topics.PageQuery{
-		Page:                page,
-		PageSize:            20,
-		FilterStatus:        true,
-		QuestionFilter:      filter,
-		FilterAudience:      filterAudience,
-		ReadableCategoryIds: readableCategoryIDs,
-		Sort:                sort,
-	})
-	return buildTopicListPage(res, filter)
-}
-
-func loadTopicsByCategorySimpleVo(categoryId uint64, sort string, page int, readableCategoryIDs []uint64, filterAudience bool, filter string) TopicSimpleVoPage {
-	res := topics.Page(topics.PageQuery{
+func loadTopicPage(categoryId uint64, sort string, page int, readableCategoryIDs []uint64, filterAudience bool, filter string) (TopicSimpleVoPage, error) {
+	res, err := topics.Page(topics.PageQuery{
 		Page:                page,
 		PageSize:            20,
 		CategoryId:          categoryId,
@@ -122,6 +105,9 @@ func loadTopicsByCategorySimpleVo(categoryId uint64, sort string, page int, read
 		ReadableCategoryIds: readableCategoryIDs,
 		Sort:                sort,
 	})
+	if err != nil {
+		return TopicSimpleVoPage{}, err
+	}
 	return buildTopicListPage(res, filter)
 }
 
@@ -143,12 +129,12 @@ func ClearTopicListRows() {
 	topicSimpleVoCache.Clear(context.Background())
 }
 
-func buildTopicListPage(page topics.TopicPage, filter string) TopicSimpleVoPage {
+func buildTopicListPage(page topics.TopicPage, filter string) (TopicSimpleVoPage, error) {
 	rows := transform.Topics2Vo(topicEntitiesToPointers(page.Data), CategoryMap())
 	if filter != "" {
 		PopulateSolutionStatus(rows, filter)
 	}
-	return TopicSimpleVoPage{Topics: rows, HasNext: page.HasNext}
+	return TopicSimpleVoPage{Topics: rows, HasNext: page.HasNext}, nil
 }
 
 func PopulateSolutionStatus(rows []*vo.TopicsSimpleVo, filter string) {

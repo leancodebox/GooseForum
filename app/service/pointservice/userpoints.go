@@ -1,11 +1,8 @@
 package pointservice
 
 import (
-	"time"
-
 	"github.com/leancodebox/GooseForum/app/models/forum/pointsRecord"
 	"github.com/leancodebox/GooseForum/app/models/forum/userPoints"
-	"github.com/leancodebox/GooseForum/app/models/forum/users"
 )
 
 type PointsAction int
@@ -30,35 +27,10 @@ func (action PointsAction) Code() string {
 	}
 }
 
-func RewardPoints(userId uint64, points int64, action PointsAction) {
-	_ = userPoints.Increment(userId, points)
-
-	users.IncrementPrestige(points, userId)
-
-	pointsRecordEntity := pointsRecord.Entity{
-		UserId:       userId,
-		Action:       action.Code(),
-		PointsChange: points,
-		CreatedAt:    time.Now(),
-	}
-	pointsRecord.Save(&pointsRecordEntity)
-
+func RewardPoints(userID, sourceID uint64, points int64, action PointsAction) error {
+	return userPoints.Reward(pointsRecord.Entity{UserId: userID, Action: action.Code(), SourceID: &sourceID, PointsChange: points})
 }
 
-func InitUserPoints(userId uint64, points int64) {
-	userPoint := userPoints.Get(userId)
-	if userPoint.UserId > 0 {
-		return
-	}
-	userPoint.UserId = userId
-	userPoint.CurrentPoints += points
-	userPoints.Create(&userPoint)
-
-	pointsRecordEntity := pointsRecord.Entity{
-		UserId:       userId,
-		Action:       PointsActionInit.Code(),
-		PointsChange: points,
-		CreatedAt:    time.Now(),
-	}
-	pointsRecord.Save(&pointsRecordEntity)
+func InitUserPoints(userID uint64, points int64) error {
+	return userPoints.Initialize(pointsRecord.Entity{UserId: userID, Action: PointsActionInit.Code(), PointsChange: points})
 }

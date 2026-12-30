@@ -2,15 +2,12 @@ package rolemanagementservice
 
 import (
 	"errors"
-	"maps"
 	"strings"
 	"time"
 	"unicode/utf8"
 
-	"github.com/leancodebox/GooseForum/app/models/forum/role"
-	"github.com/leancodebox/GooseForum/app/models/forum/rolePermissionRs"
+	"github.com/leancodebox/GooseForum/app/models/forum/adminwrite"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
-	"github.com/leancodebox/GooseForum/app/service/adminpolicyservice"
 	"github.com/leancodebox/GooseForum/app/service/permission"
 	"github.com/leancodebox/GooseForum/app/service/userservice"
 )
@@ -32,11 +29,14 @@ func Delete(actorID, id uint64) error { return change(actorID, Change{Id: id, De
 
 func change(actorID uint64, change Change) error {
 	id, members, err := apply(actorID, change, time.Now())
+	if err != nil {
+		return err
+	}
 	permission.InvalidateRole(id)
 	for _, member := range members {
 		userservice.InvalidateUserCaches(member)
 	}
-	return err
+	return nil
 }
 
 func apply(actorID uint64, change Change, now time.Time) (uint64, []uint64, error) {
@@ -57,21 +57,13 @@ func apply(actorID uint64, change Change, now time.Time) (uint64, []uint64, erro
 			next[id] = true
 		}
 	}
-	var memberIDs []uint64
-	roleID := change.Id
-	apply := func() error {
-		snapshot, err := adminpolicyservice.ReadSnapshot()
-		if err != nil {
-			return err
-		}
-		actor, err := users.GetAccountState(actorID)
-		if err != nil {
+	cmd := adminwrite.RoleChange{Id: change.Id, Name: change.Name, Permissions: next, Delete: change.Delete}
+	id, members, err := adminwrite.ChangeRole(actorID, permission.Admin.Id(), cmd, now, func(p adminwrite.Policy) error {
+		actor := p.Actor
+		if actor.Id == 0 {
 			return ErrProtected
 		}
-		permissions, err := adminpolicyservice.Permissions(actor.RoleId, change.Id)
-		if err != nil {
-			return err
-		}
+		permissions := p.Permissions
 		owned := permissions[actor.RoleId]
 		actorAdmin := owned[permission.Admin.Id()]
 		if actor.EffectiveRestriction(now) != users.RestrictionNormal || !actorAdmin && !owned[permission.RoleManager.Id()] {
@@ -87,62 +79,11 @@ func apply(actorID uint64, change Change, now time.Time) (uint64, []uint64, erro
 				}
 			}
 		}
-		var entity role.Entity
-		if change.Id != 0 {
-			entity, err = role.GetForPolicy(change.Id)
-			if err != nil {
-				return err
-			}
-		} else {
-			entity.Effective = 1
-		}
-		if current[permission.Admin.Id()] && !next[permission.Admin.Id()] {
-			remaining, err := users.HasNormalAdministrator(snapshot.AdminRoleIDs, 0, change.Id, now, snapshot.EmailVerificationEnabled)
-			if err != nil {
-				return err
-			}
-			if !remaining {
-				return ErrProtected
-			}
-		}
-		if change.Id != 0 && (change.Delete || !maps.Equal(current, next)) {
-			memberIDs, err = users.RoleMemberIDs(change.Id)
-			if err != nil {
-				return err
-			}
-		}
-		if change.Delete {
-			if err := rolePermissionRs.DeletePolicyGrants(change.Id); err != nil {
-				return err
-			}
-			if err := role.DeleteForPolicy(&entity); err != nil {
-				return err
-			}
-		} else {
-			entity.RoleName = change.Name
-			if err := role.SaveForPolicy(&entity); err != nil {
-				return err
-			}
-			roleID = entity.Id
-			if !maps.Equal(current, next) {
-				ids := make([]uint64, 0, len(next))
-				for id := range next {
-					ids = append(ids, id)
-				}
-				if err := rolePermissionRs.ReplacePolicyGrants(entity.Id, ids); err != nil {
-					return err
-				}
-			}
-		}
-		if change.Delete || !maps.Equal(current, next) {
-			if len(memberIDs) > 0 {
-				if err := users.RevokeRoleMembers(change.Id, change.Delete); err != nil {
-					return err
-				}
-			}
-		}
+
 		return nil
+	})
+	if errors.Is(err, adminwrite.ErrNoUsableAdministrator) {
+		return 0, nil, ErrProtected
 	}
-	err := apply()
-	return roleID, memberIDs, err
+	return id, members, err
 }

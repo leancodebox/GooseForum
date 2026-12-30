@@ -51,11 +51,9 @@ import {
 } from "@gooseforum/ui/components/input-group";
 import { Textarea } from "@gooseforum/ui/components/textarea";
 import { Spinner } from "@gooseforum/ui/components/spinner";
-import { toast } from "@gooseforum/ui/components/sonner";
 import { AdminPage } from "../components/admin-page";
-import { useAdminPageLoadError } from "../page-ready";
 import type { AdminTextKey } from "../i18n";
-import { Choice, modelOptions, failure } from "./ai-settings";
+import { Choice, modelOptions, failure, useAISettings } from "./ai-settings";
 
 type Props = { api: GooseAdminApi; text: (key: AdminTextKey) => string };
 function Preview({
@@ -139,34 +137,14 @@ function Preview({
 }
 
 export default function TopicSummaryPage({ api, text: t }: Props) {
-  const [data, setData] = useState<TopicSummarySettings>();
-  const [saved, setSaved] = useState<TopicSummarySettings>();
+  const { data: saved, busy, save, fallback } = useAISettings(
+    api.settings.topicSummary, api.settings.saveTopicSummary, t,
+  );
+  const [draft, setDraft] = useState<TopicSummarySettings>();
+  const data = draft ?? saved;
   const [ai, setAI] = useState<AISettings>();
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState(false);
   const [aiError, setAIError] = useState(false);
-  const report = useAdminPageLoadError(loading, toast.error);
-  useEffect(() => {
-    let live = true;
-    api.settings
-      .topicSummary()
-      .then((v) => {
-        if (live) {
-          setData(v);
-          setSaved(v);
-        }
-      })
-      .catch(() => {
-        if (live) report(t("loadFailed"));
-      })
-      .finally(() => {
-        if (live) setLoading(false);
-      });
-    return () => {
-      live = false;
-    };
-  }, [api, t, report]);
   const model = data?.method === "model";
   useEffect(() => {
     if (!model) return;
@@ -185,10 +163,10 @@ export default function TopicSummaryPage({ api, text: t }: Props) {
       live = false;
     };
   }, [api, model]);
-  if (!data || !saved) return loading ? <Spinner /> : <p>{t("loadFailed")}</p>;
+  if (!data || !saved) return fallback;
   const s = data;
   const update = (change: Partial<TopicSummarySettings>) =>
-    setData({ ...s, ...change });
+    setDraft({ ...s, ...change });
   const modelKey = (ref: AISettings["defaultModel"]) =>
     ref ? ref.providerId + "|" + ref.modelId : "-";
   const options = ai ? modelOptions(ai, t) : {};
@@ -222,27 +200,13 @@ export default function TopicSummaryPage({ api, text: t }: Props) {
       ? { url: s.url, token: s.token, clearToken: s.clearToken }
       : {}),
   };
-  async function save() {
-    setBusy(true);
-    try {
-      await api.settings.saveTopicSummary(active);
-      const v = await api.settings.topicSummary();
-      setData(v);
-      setSaved(v);
-      toast.success(t("themeApplied"));
-    } catch (e) {
-      toast.error(failure(e, t));
-    } finally {
-      setBusy(false);
-    }
-  }
   return (
     <AdminPage spacing="relaxed">
       <form
         className="max-w-3xl"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          if (!blocked) void save();
+          if (!blocked && await save(active)) setDraft(undefined);
         }}
       >
         <FieldSet disabled={busy}>

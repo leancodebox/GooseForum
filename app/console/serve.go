@@ -51,7 +51,7 @@ func runWeb(_ *cobra.Command, _ []string) error {
 	var m runtime.MemStats
 	runtime.ReadMemStats(&m)
 	slog.Info("GooseForum:start")
-	slog.Info(fmt.Sprintf("GooseForum:useMem %d KB", m.Alloc/1024/8))
+	slog.Info(fmt.Sprintf("GooseForum:useMem %d KiB", m.Alloc/1024))
 
 	return ginServe()
 }
@@ -107,8 +107,7 @@ func ginServe() error {
 	slog.Info("start use:" + cast.ToString(setting.GetUnitTime()))
 	fmt.Println("if in local you can http://localhost:" + port)
 
-	serverRuntime.wait()
-	return nil
+	return serverRuntime.wait()
 }
 
 type serveRuntime struct {
@@ -116,7 +115,7 @@ type serveRuntime struct {
 	startupGate    *middleware.StartupGate
 	listener       net.Listener
 	quit           chan os.Signal
-	shutdownOnce   sync.Once
+	failed         chan error
 	stopEventPolls chan struct{}
 	cancelStartup  context.CancelFunc
 	startup        sync.WaitGroup
@@ -156,6 +155,7 @@ func newServeRuntime(port string) (*serveRuntime, error) {
 		stopEventPolls: stopEventPolls,
 		startupGate:    startupGate,
 		listener:       listener,
+		failed:         make(chan error, 1),
 		quit:           make(chan os.Signal, 1),
 	}, nil
 }
@@ -176,36 +176,29 @@ func (r *serveRuntime) start() {
 	go func() {
 		defer paniclog.Recover("http_server")
 		if err := r.server.Serve(r.listener); !errors.Is(err, http.ErrServerClosed) {
-			slog.Error("http serve ", "err", err)
-			fmt.Println("http serve ", "err", err)
-			r.requestShutdown()
+			r.fail(fmt.Errorf("http serve: %w", err))
 		}
 	}()
 	r.startup.Go(func() {
 		if err := migration.M(); err != nil {
-			slog.Error("startup migration failed", "err", err)
-			r.requestShutdown()
+			r.fail(fmt.Errorf("startup migration failed: %w", err))
 			return
 		}
 		if err := filestorage.Initialize(ctx); err != nil {
-			slog.Error("initialize file storage", "err", err)
-			r.requestShutdown()
+			r.fail(fmt.Errorf("initialize file storage: %w", err))
 			return
 		}
 		if err := filestorage.StartBroadcast(ctx); err != nil {
-			slog.Error("start file storage broadcast", "err", err)
-			r.requestShutdown()
+			r.fail(fmt.Errorf("start file storage broadcast: %w", err))
 			return
 		}
 		if err := sitebundle.Initialize(ctx); err != nil {
-			slog.Error("initialize site themes", "err", err)
-			r.requestShutdown()
+			r.fail(fmt.Errorf("initialize site themes: %w", err))
 			return
 		}
 		oauthservice.InitSessionStore()
 		if err := hotdataserve.StartPageConfigs(ctx); err != nil {
-			slog.Error("start page configuration", "err", err)
-			r.requestShutdown()
+			r.fail(fmt.Errorf("start page configuration: %w", err))
 			return
 		}
 		if ctx.Err() != nil {
@@ -224,24 +217,28 @@ func (r *serveRuntime) start() {
 	})
 }
 
-func (r *serveRuntime) requestShutdown() {
-	r.shutdownOnce.Do(func() {
-		select {
-		case r.quit <- os.Interrupt:
-		default:
-		}
-	})
+func (r *serveRuntime) fail(err error) {
+	select {
+	case r.failed <- err:
+	default:
+		slog.Error("additional shutdown error", "err", err)
+	}
 }
 
-func (r *serveRuntime) wait() {
-	sig := <-r.quit
+func (r *serveRuntime) wait() error {
+	var cause error
+	select {
+	case sig := <-r.quit:
+		slog.Info("Shutdown Server", "signal", sig)
+	case cause = <-r.failed:
+		slog.Error("Shutdown Server", "err", cause)
+	}
 	defer signal.Stop(r.quit)
 	if r.cancelStartup != nil {
 		r.cancelStartup()
 		cluster.Drain()
 		defer cluster.Stop()
 	}
-	slog.Info("Shutdown Server ...", "signal", sig)
 	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer shutdownCancel()
 	close(r.stopEventPolls)
@@ -253,6 +250,7 @@ func (r *serveRuntime) wait() {
 		slog.Warn("Shadow workers still running at shutdown deadline")
 	}
 	slog.Info("Server exiting")
+	return cause
 }
 
 func waitForShadow(ctx context.Context, done <-chan struct{}) bool {

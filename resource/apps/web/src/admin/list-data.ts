@@ -5,7 +5,7 @@ import { normalizeAdminPath } from './navigation'
 export interface UsersQuery { page: number; pageSize: number; search: string; trustLevel?: string }
 export interface PostsQuery extends UsersQuery { kind: 'topic' | 'post'; moderationStatus: string; categoryId: string }
 export interface UsersPageData { query: UsersQuery; result: Awaited<ReturnType<GooseAdminApi['users']['list']>> }
-export interface PostsPageData { query: PostsQuery; result: Awaited<ReturnType<GooseAdminApi['topics']['list']>> | Awaited<ReturnType<GooseAdminApi['topics']['reviewPosts']>>; categories: Awaited<ReturnType<GooseAdminApi['categories']['list']>> }
+export interface PostsPageData { query: PostsQuery; result: Awaited<ReturnType<GooseAdminApi['topics']['list']>> | Awaited<ReturnType<GooseAdminApi['topics']['reviewPosts']>>; categories: Awaited<ReturnType<GooseAdminApi['categories']['list']>> | null }
 export type AdminListData = { kind: 'users'; data: UsersPageData } | { kind: 'posts'; data: PostsPageData }
 
 function positiveInteger(value: string | null, fallback: number) {
@@ -44,7 +44,7 @@ export async function prepareAdminListData(api: GooseAdminApi, url: URL): Promis
   }
   if (path === '/admin/posts') {
     const query = postsQuery(url.search)
-    const [result, categories] = await Promise.all([loadPosts(api, query), api.categories.list().catch(() => [])])
+    const [result, categories] = await Promise.all([loadPosts(api, query), api.categories.list().catch(() => null)])
     return { kind: 'posts', data: { query, result, categories } }
   }
 }

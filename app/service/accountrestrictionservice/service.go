@@ -10,10 +10,9 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/usersearchservice"
 
 	"github.com/leancodebox/GooseForum/app/models/forum/accountrestrictions"
+	"github.com/leancodebox/GooseForum/app/models/forum/adminwrite"
 	"github.com/leancodebox/GooseForum/app/models/forum/oidcProviderStore"
-	"github.com/leancodebox/GooseForum/app/models/forum/role"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
-	"github.com/leancodebox/GooseForum/app/service/adminpolicyservice"
 	"github.com/leancodebox/GooseForum/app/service/permission"
 	"github.com/leancodebox/GooseForum/app/service/userservice"
 )
@@ -57,92 +56,60 @@ func edit(actorID uint64, change Change, now time.Time) error {
 	if change.Until != nil && !change.Until.After(now) {
 		return ErrInvalid
 	}
-	apply := func() error {
-		snapshot, err := adminpolicyservice.ReadSnapshot()
-		if err != nil {
-			return err
-		}
-		verificationEnabled := snapshot.EmailVerificationEnabled
-		target, err := users.GetRestrictionAccount(change.UserId)
-		if err != nil {
-			return err
-		}
-		actor := users.AccountState{}
-		if actorID != 0 {
-			actor, err = users.GetAccountState(actorID)
-			if err != nil {
-				return err
-			}
-		}
-		permissions, err := adminpolicyservice.Permissions(actor.RoleId, target.RoleId, change.RoleId)
-		if err != nil {
-			return err
-		}
+	var changed bool
+	err := adminwrite.ChangeAccount(actorID, change.UserId, change.RoleId, permission.Admin.Id(), now, func(p adminwrite.Policy, target users.RestrictionAccount) (users.RestrictionUpdate, error) {
+		actor, permissions := p.Actor, p.Permissions
 		actorAdmin := actorID == 0 || permissions[actor.RoleId][permission.Admin.Id()]
 		if actor.EffectiveRestriction(now) != users.RestrictionNormal || !actorAdmin && !permissions[actor.RoleId][permission.UserManager.Id()] {
-			return ErrProtected
+			return users.RestrictionUpdate{}, ErrProtected
 		}
-		targetAdmin := permissions[target.RoleId][permission.Admin.Id()]
-		nextAdmin := permissions[change.RoleId][permission.Admin.Id()]
 		if !actorAdmin {
 			for _, granted := range []map[uint64]bool{permissions[target.RoleId], permissions[change.RoleId]} {
 				for permissionID := range granted {
 					if !permissions[actor.RoleId][permissionID] {
-						return ErrProtected
+						return users.RestrictionUpdate{}, ErrProtected
 					}
 				}
 			}
 		}
 		if actorID == change.UserId && (change.Status != users.RestrictionNormal || change.RoleId != target.RoleId) {
-			return ErrProtected
+			return users.RestrictionUpdate{}, ErrProtected
 		}
-		if change.RoleId != 0 {
-			exists, err := role.ExistsEffective(change.RoleId)
-			if err != nil {
-				return err
-			}
-			if !exists {
-				return ErrInvalid
-			}
-		}
-		verificationPending := change.Validate == users.ActivationPending && (verificationEnabled || target.RequiresEmailVerification)
-		if targetAdmin && (!nextAdmin || change.Status != users.RestrictionNormal || verificationPending) {
-			remaining, err := users.HasNormalAdministrator(snapshot.AdminRoleIDs, target.Id, 0, now, verificationEnabled)
-			if err != nil {
-				return err
-			}
-			if !remaining {
-				return ErrProtected
-			}
+
+		if change.RoleId != 0 && !p.RoleEffective {
+			return users.RestrictionUpdate{}, ErrInvalid
 		}
 		oldStatus := target.RestrictionStatus
 		if oldStatus == "" {
 			oldStatus = target.EffectiveRestriction(now)
 		}
-		changed := oldStatus != change.Status || !sameTime(target.RestrictionUntil, change.Until) || target.RestrictionReason != change.Reason
+		changed = oldStatus != change.Status || !sameTime(target.RestrictionUntil, change.Until) || target.RestrictionReason != change.Reason
 		if changed && change.Reason == "" {
-			return ErrInvalid
+			return users.RestrictionUpdate{}, ErrInvalid
 		}
-		if err := users.UpdateRestriction(target.Id, users.RestrictionUpdate{RoleId: change.RoleId, Activation: change.Validate, Status: change.Status, Until: change.Until, Reason: change.Reason, RevokeSessions: changed && change.Status == users.RestrictionBanned || target.RoleId != change.RoleId}); err != nil {
+		return users.RestrictionUpdate{RoleId: change.RoleId, Activation: change.Validate, Status: change.Status, Until: change.Until, Reason: change.Reason, RevokeSessions: changed && change.Status == users.RestrictionBanned || target.RoleId != change.RoleId}, nil
+	})
+	if errors.Is(err, adminwrite.ErrNoUsableAdministrator) {
+		return ErrProtected
+	}
+	if err != nil {
+		return err
+	}
+	if changed {
+		defer usersearchservice.Sync(change.UserId)
+	}
+	if change.Status == users.RestrictionBanned {
+		subject := strconv.FormatUint(change.UserId, 10)
+		if err := oidcProviderStore.RevokeAccountTokens(subject, now); err != nil {
 			return err
 		}
-		if changed {
-			defer usersearchservice.Sync(target.Id)
-		}
-		if change.Status == users.RestrictionBanned {
-			subject := strconv.FormatUint(target.Id, 10)
-			if err := oidcProviderStore.RevokeAccountTokens(subject, now); err != nil {
-				return err
-			}
-		}
-		if changed || change.Reason != "" {
-			if err := accountrestrictions.EnsureHistory(&accountrestrictions.History{UserId: target.Id, ActorId: actorID, Status: change.Status, Until: change.Until, Reason: change.Reason, CreatedAt: now}); err != nil {
-				return err
-			}
-		}
-		return nil
 	}
-	return apply()
+	if changed || change.Reason != "" {
+		if err := accountrestrictions.EnsureHistory(&accountrestrictions.History{UserId: change.UserId, ActorId: actorID, Status: change.Status, Until: change.Until, Reason: change.Reason, CreatedAt: now}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func sameTime(a, b *time.Time) bool {
