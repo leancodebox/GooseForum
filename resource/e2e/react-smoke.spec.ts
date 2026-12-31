@@ -1,7 +1,8 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { expect, fulfillSiteEvents, fulfillSiteSnapshot, test } from './fixtures'
-import { generateKeyPairSync } from 'node:crypto'
+import { createHash, generateKeyPairSync } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const languageMenuLabels = ['简体中文', 'English', '日本語', '한국어', 'Français', 'Italiano', 'Русский']
@@ -2300,9 +2301,10 @@ test('keeps the avatar edit overlay below the worn badge', async ({ page }, test
     expect(route.request().postDataJSON()).toEqual({ avatarUrl: '2026/goose.webp' })
     return route.fulfill({ json: { code: 0, result: { avatarUrl: '/file/img/2026/goose.webp' } } })
   })
-  const frames = ['goose', 'crown'].map(code => ({
-    code, name: code, url: '/static/frames/' + code + '.webp', enabled: true,
-  }))
+  const frames = [
+    { code: 'goose', name: 'goose', url: '/static/frames/goose.svg', enabled: true },
+    { code: 'crown', name: 'crown', url: '/static/frames/crown.webp', enabled: true },
+  ]
   const motionCodes = ['peek', 'comet']
   frames.push(...motionCodes.map(code => ({ code, name: code, url: '/static/frames/motion/' + code + '.svg', enabled: true })))
   await page.route('**/api/avatar-frames', route => route.fulfill({ json: {code:0, result:{
@@ -2334,7 +2336,7 @@ test('keeps the avatar edit overlay below the worn badge', async ({ page }, test
   })
   const animations = picker.locator('img[src*="/frames/motion/"]')
   const loaded = (motion: boolean) => animations.evaluateAll((items, play) =>
-    items.filter(item => item instanceof HTMLImageElement && item.naturalWidth > 0 && item.currentSrc.endsWith('#play') === play).length, motion)
+    items.filter(item => item instanceof HTMLImageElement && item.naturalWidth > 0 && /\?v=[a-f0-9]{12}(&motion#play)?$/.test(item.currentSrc) && item.currentSrc.endsWith('#play') === play).length, motion)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await expect.poll(() => loaded(true)).toBe(motionCodes.length)
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -2342,13 +2344,18 @@ test('keeps the avatar edit overlay below the worn badge', async ({ page }, test
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   const before = await position()
   await picker.getByRole('button', { name: /Peekaboo goose/ }).click()
-  await expect(picker.locator('[data-slot="look-preview"] img[src$="/peek.svg"]')).toHaveCount(2)
+  await expect(picker.locator('[data-slot="look-preview"] img[src*="/peek.svg?v="]')).toHaveCount(2)
   await expect(picker.getByRole('button', { name: 'Save look' })).toBeDisabled()
   const goose = picker.getByRole('button', { name: /Goose sighting/ })
   await expect(goose).toHaveCSS('border-top-width', '0px')
   await picker.getByRole('button',{name:/Coronation/}).click()
   await expect(picker.getByRole('button',{name:'Save look'})).toBeDisabled()
   await goose.click()
+  const artwork = readFileSync(new URL('../static/frames/goose.svg', import.meta.url))
+  const version = createHash('sha256').update(artwork).digest('hex').slice(0, 12)
+  const frame = goose.locator('img[src*="/goose.svg"]')
+  await expect(frame).toHaveAttribute('src', '/static/frames/goose.svg?v=' + version)
+  await expect.poll(() => frame.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
   await expect(goose).toHaveCSS('border-top-width', '0px')
   await expect(goose.locator('svg.lucide-check')).toBeVisible()
   expect(await position()).toEqual(before)

@@ -45,7 +45,7 @@ func TestFrameLifetime(t *testing.T) {
 		if want == "" && len(items) == 0 {
 			return
 		}
-		if len(items) != 1 || items[0].URL != "/static/frames/"+want+".webp" || items[0].Wearer != uid {
+		if len(items) != 1 || items[0].URL != want || items[0].Wearer != uid {
 			t.Fatalf("got %+v want %s", items, want)
 		}
 	}
@@ -59,25 +59,26 @@ func TestFrameLifetime(t *testing.T) {
 	if len(owned) != 1 || owned[0].Wearer == nil || *owned[0].Wearer != uid {
 		t.Fatalf("lost equipped grant after profile save: %+v", owned)
 	}
-	check("goose")
+	check("/static/frames/goose.svg")
 	must(Toggle("goose", false))
+	must(conn.Model(&Frame{}).Where("code = ?", "goose").Update("url", "/static/frames/goose.webp").Error)
 	must(Seed(conn))
 	check("")
 	if Wear(uid, goose.ID) == nil {
 		t.Fatal("disabled frame")
 	}
 	must(Toggle("goose", true))
-	check("goose")
+	check("/static/frames/goose.svg")
 	crown := give("crown")
 	must(Wear(uid, crown.ID))
-	check("crown")
+	check("/static/frames/crown.webp")
 	foreign := Grant{UserID: uid + 1, Code: "goose", GrantedAt: time.Now()}
 	must(conn.Create(&foreign).Error)
 	t.Cleanup(func() { conn.Delete(&foreign) })
 	if Wear(uid, foreign.ID) == nil {
 		t.Fatal("not owned")
 	}
-	check("crown")
+	check("/static/frames/crown.webp")
 	must(conn.Model(&crown).Update("expires_at", time.Now().Add(-time.Hour)).Error)
 	check("")
 	if Wear(uid, crown.ID) == nil {

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+<title>鹅鹅出没</title>
+<defs>
+<linearGradient id="g0" x2="0" y2="1"><stop offset="0" stop-color="#fffafa"/><stop offset=".55" stop-color="#fffafa"/><stop offset="1" stop-color="#e9dedf"/></linearGradient>
+<linearGradient id="g1" x2="0" y2="1"><stop offset="0" stop-color="#ffcb58"/><stop offset=".55" stop-color="#ff9423"/><stop offset="1" stop-color="#eb6105"/></linearGradient>
+<linearGradient id="g4" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#c5e5ff"/></linearGradient>
+<radialGradient id="rim">
+<stop offset=".89" stop-color="#267cb8"/><stop offset=".92" stop-color="#5db3ed"/>
+<stop offset=".94" stop-color="#88d4ff"/><stop offset=".98" stop-color="#81cdff"/><stop offset="1" stop-color="#baf2ff"/>
+</radialGradient>
+<g id="cloud" stroke="#122439" stroke-width="6" fill="url(#g4)">
+<path d="M-16 36C-72 63-96-19-32-18C-24-57 34-56 40-19C83-23 85 37 36 31Q12 53-16 36Z"/>
+<path stroke="none" fill="#b7dcff" opacity=".66" d="M-66 10Q-46 32-16 15Q11 34 35 11Q54 21 66 3Q65 29 35 27Q12 48-16 31Q-54 47-66 10"/>
+</g>
+<linearGradient id="edge" x2="0" y2="1">
+<stop stop-color="#351e18"/><stop offset=".62" stop-color="#351e18"/><stop offset=".77" stop-color="#351e18" stop-opacity="0"/><stop offset=".92" stop-color="#351e18"/>
+</linearGradient>
+<radialGradient id="pink"><stop stop-color="#ffc3b9"/><stop offset="1" stop-color="#ffd5ce"/></radialGradient>
+<path id="foot" fill="url(#g1)" d="M172 162L149 132C135 101 103 104 107 134C82 135 82 158 106 166Q103 187 119 187Z"/>
+<path id="arm" fill="url(#g0)" d="M220 105C194 105 150 139 158 175C162 195 188 196 196 180Q215 193 243 144"/>
+</defs>
+<g stroke="#351e18" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(52.7 7.3) scale(.33)">
+<use href="#foot"/><use href="#foot" transform="translate(636 -5) scale(-1 1.03)"/>
+<path fill="url(#g0)" d="M407 59C416 39 434 39 441 56C463 48 471 75 455 94Z"/>
+<path fill="url(#g0)" d="M152 141L146 129L165 115C201 49 263 36 326 30C404 26 494 107 471 156L320 142L156 162Z"/>
+</g>
+<path stroke="#10263d" stroke-width="1.35" fill="url(#rim)" fill-rule="evenodd" d="M28.5 175a126.5 126.5 0 1 0 253 0a126.5 126.5 0 1 0-253 0M39.5 175a115.5 115.5 0 1 0 231 0a115.5 115.5 0 1 0-231 0"/>
+<g fill="white" stroke="none">
+<ellipse cx="77" cy="84" rx="14" ry="2" transform="rotate(-40 77 84)"/>
+<ellipse cx="230" cy="82" rx="14" ry="2" transform="rotate(38 230 82)"/>
+<ellipse cx="273" cy="147" rx="14" ry="2" transform="rotate(76 273 147)"/>
+<ellipse cx="264" cy="225" rx="13" ry="2" transform="rotate(-65 264 225)"/>
+<ellipse cx="56" cy="246" rx="15" ry="2" transform="rotate(55 56 246)"/>
+<ellipse cx="33" cy="174" rx="1.8" ry="12"/>
+<ellipse cx="125" cy="294" rx="13" ry="1.7" transform="rotate(14 125 294)"/>
+</g>
+<use href="#cloud" transform="translate(42 134) rotate(-9) scale(.276)"/>
+<use href="#cloud" transform="translate(255 106) rotate(6) scale(.28)"/>
+<use href="#cloud" transform="translate(235 268) rotate(-18) scale(.31 .28)"/>
+<g transform="translate(52.7 7.3) scale(.33)">
+<use href="#arm"/>
+<use href="#arm" transform="translate(610 0) scale(-1 1)"/>
+<path fill="url(#g0)" stroke="url(#edge)" d="M275 42C265 25 283 14 301 24C294-5 337-1 337 43C380 58 392 108 374 136C361 158 337 158 298 158C248 158 229 152 222 123C214 84 244 49 275 42Z"/>
+<path stroke="none" fill="#dfd2cf" opacity=".6" d="M273 41Q281 49 293 48L273 36M299 24L311 32L300 17"/>
+<path stroke-width="10" d="M251 105L265 104M330 104L344 105"/>
+<g fill="url(#pink)" stroke="none"><ellipse cx="241" cy="121" rx="14" ry="10"/><ellipse cx="355" cy="121" rx="14" ry="10"/></g>
+<path fill="url(#g1)" stroke-width="4.2" d="M276 115Q296 85 317 114C340 126 321 141 296 140C268 140 254 125 276 115Z"/>
+<ellipse cx="282" cy="120" rx="4.5" ry="3" fill="#ffda9f" stroke="none"/>
+</g>
+</g>
+</svg>

@@ -1,7 +1,20 @@
+import { createHash } from 'node:crypto'
+import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type ProxyOptions } from 'vite'
+
+function frameVersions() {
+  const root = new URL('../../static/frames/', import.meta.url)
+  return Object.fromEntries(readdirSync(root, { recursive: true, encoding: 'utf8' })
+    .filter(file => /\.(svg|webp)$/.test(file))
+    .map(file => {
+      const path = file.replace(/\\/g, '/')
+      const version = createHash('sha256').update(readFileSync(new URL(path, root))).digest('hex').slice(0, 12)
+      return [`/static/frames/${path}`, version]
+    }))
+}
 
 function pagePayloadProxy(backendOrigin: string, backendProxy: ProxyOptions): ProxyOptions {
   return {
@@ -39,6 +52,7 @@ export default defineConfig(({ command, mode }) => {
   }
 
   return {
+    define: { __FRAME_VERSIONS__: JSON.stringify(frameVersions()) },
     plugins: [react(), tailwindcss()],
     // Go may serve these chunks from a CDN with its own path prefix.
     base: command === 'build' ? './' : '/',

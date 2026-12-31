@@ -74,8 +74,8 @@ test('previews and saves square frames with opaque centers', async ({ page }) =>
   expect(saves).toEqual([{ name: 'Blue', enabled: true, svg }, raster, raster])
 })
 
-test('grants a time-limited avatar frame', async ({page}) => {
-  await page.route('**/api/admin/frames', route=>route.fulfill({json:{code:0,result:[{code:'goose',name:'goose',url:'/static/frames/goose.webp',enabled:true}]}}))
+test('grants a time-limited avatar frame', async ({ page, isMobile }) => {
+  await page.route('**/api/admin/frames', route=>route.fulfill({json:{code:0,result:[{code:'goose',name:'goose',url:'/static/frames/goose.svg',enabled:true}]}}))
   await page.route('**/api/admin/frame-recipients', route => route.fulfill({ json: { code: 0, result: { list: [], size: 20, total: 0, asOf: new Date().toISOString() } } }))
   const grants: unknown[]=[]
   await page.route('**/api/admin/frame-grant',route=>{
@@ -83,7 +83,12 @@ test('grants a time-limited avatar frame', async ({page}) => {
     return route.fulfill({json:{code:0,result:true}})
   })
   await prepareBadges(page)
-  await page.getByRole('tab',{name:'Avatar frames'}).click()
+  if (!isMobile) {
+    await expect(page.getByRole('link', { name: 'Badges & frames', exact: true })).toHaveAttribute('aria-current', 'page')
+  }
+  const framesTab = page.getByRole('tab', { name: 'Avatar frames' })
+  await framesTab.click()
+  await expect(framesTab).toHaveAttribute('aria-selected', 'true')
   await page.getByRole('button', { name: 'Recipients' }).click()
   await page.getByRole('button', { name: 'Grant', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Grant', exact: true })
@@ -100,7 +105,7 @@ test('grants a time-limited avatar frame', async ({page}) => {
 test('refreshes expiring frame grants using server time', async ({ page }) => {
   await prepareBadges(page)
   await page.route('**/api/admin/frames', route => route.fulfill({ json: { code: 0, result: [
-    { code: 'goose', name: 'goose', url: '/static/frames/goose.webp', enabled: true },
+    { code: 'goose', name: 'goose', url: '/static/frames/goose.svg', enabled: true },
   ] } }))
   let expired = false
   await page.route('**/api/admin/frame-recipients', route => {
@@ -124,7 +129,7 @@ test('refreshes expiring frame grants using server time', async ({ page }) => {
 test('filters and pages frame holders and records a confirmed revocation', async ({ page }) => {
   await prepareBadges(page)
   await page.route('**/api/admin/frames', route => route.fulfill({ json: { code: 0, result: [
-    { code: 'goose', name: 'goose', url: '/static/frames/goose.webp', enabled: true },
+    { code: 'goose', name: 'goose', url: '/static/frames/goose.svg', enabled: true },
   ] } }))
   const records = Array.from({ length: 21 }, (_, i) => ({
     id: i + 1, userId: i + 1, username: 'member' + (i + 1), avatarUrl: '', grantedBy: 1, grantedByName: 'admin',

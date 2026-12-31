@@ -1,28 +1,124 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" id="play">
-  <style>
-    @media (prefers-reduced-motion:no-preference) {
-      :target .orbit {transform-origin:64px 64px;animation:spin 8s linear infinite}
-      :target .shine {animation:pulse 2.7s ease-in-out infinite alternate}
-    }
-    @keyframes spin {to{transform:rotate(360deg)}}
-    @keyframes pulse {to{opacity:.35}}
-  </style>
-  <defs>
-    <linearGradient id="space" x2=".7" y2="1"><stop stop-color="#202676"/><stop offset=".55" stop-color="#6331a6"/><stop offset="1" stop-color="#1c418c"/></linearGradient>
-    <linearGradient id="trail"><stop stop-color="#77a5ff" stop-opacity="0"/><stop offset="1" stop-color="#9ffaff"/></linearGradient>
-    <path id="star" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10" fill="#fff2ac" stroke="#e89035" stroke-width="1.5"/>
-  </defs>
-  <g fill="none">
-    <circle cx="64" cy="64" r="50" stroke="#fdb855" stroke-width="9"/>
-    <circle cx="64" cy="64" r="50" stroke="url(#space)" stroke-width="6.5"/>
-    <circle cx="64" cy="64" r="50" stroke="#e8e3ff" stroke-dasharray=".3 11 .6 24" stroke-width="1.8" stroke-linecap="round"/>
-    <path d="M13 72C-13 110 62 119 112 62" stroke="#b792ff" stroke-width="2" transform="rotate(-16 64 64)" stroke-dasharray="36 160"/>
-  </g>
-  <path d="M37 10A13 13 0 1 0 53 28Q32 31 37 10Z" fill="#ffe57b" stroke="#bf6420" stroke-width="1.7"/>
-  <g class="shine"><use href="#star" x="91" y="21"/><use href="#star" x="28" y="99"/><use href="#star" transform="translate(109 84) scale(.6)"/></g>
-  <g class="orbit">
-    <path d="M18 37Q34 8 65 10L65 17Q38 15 18 37" fill="url(#trail)"/>
-    <circle cx="65" cy="14" r="7" fill="#85ddff" opacity=".45"/>
-    <circle cx="65" cy="14" r="3.7" fill="white"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 288 288" id="play">
+<title>星河流转</title>
+<defs>
+ <radialGradient id="a" gradientUnits="userSpaceOnUse" cx="144" cy="144" r="137">
+  <stop offset=".45" stop-color="#ad1ed9" stop-opacity="0"/><stop offset=".72" stop-color="#d21ba8" stop-opacity=".11"/><stop offset=".83" stop-color="#ff2285" stop-opacity=".5"/><stop offset=".89" stop-color="#ff377c"/><stop offset="1" stop-color="#ff2679" stop-opacity="0"/>
+ </radialGradient>
+ <linearGradient id="b" x2="1" y2=".12">
+  <stop stop-color="#7724a4" stop-opacity=".08"/><stop offset=".22" stop-color="#9721ad"/><stop offset=".47" stop-color="#fa267c"/><stop offset=".78" stop-color="#ff6182"/><stop offset="1" stop-color="#fe277a" stop-opacity=".15"/>
+ </linearGradient>
+ <linearGradient id="c" x2=".95" y2=".24">
+  <stop stop-color="#fa278b" stop-opacity="0"/><stop offset=".31" stop-color="#ff617c"/><stop offset=".59" stop-color="#ffb58c"/><stop offset=".84" stop-color="#ff4879"/><stop offset="1" stop-color="#ed178e" stop-opacity=".1"/>
+ </linearGradient>
+ <linearGradient id="d">
+  <stop stop-color="#ff8890" stop-opacity="0"/><stop offset=".33" stop-color="#ffdcad"/><stop offset=".62" stop-color="#fffbd4"/><stop offset=".85" stop-color="#ffdc9b"/><stop offset="1" stop-color="#ff9091" stop-opacity="0"/>
+ </linearGradient>
+ <linearGradient id="plum" x1="0" y1=".5" x2=".95" y2=".25">
+  <stop stop-color="#fc2782" stop-opacity="0"/><stop offset=".24" stop-color="#c21aaa" stop-opacity=".76"/><stop offset=".48" stop-color="#76269e"/><stop offset=".7" stop-color="#9921ad"/><stop offset=".91" stop-color="#fb3a92"/><stop offset="1" stop-color="#ff5885" stop-opacity=".1"/>
+ </linearGradient>
+ <radialGradient id="hot" cx=".48" cy=".5" r=".53">
+  <stop stop-color="#ffffd4"/><stop offset=".58" stop-color="#ffdda1"/><stop offset=".86" stop-color="#ff8678"/><stop offset="1" stop-color="#fa3979" stop-opacity=".18"/>
+ </radialGradient>
+ <linearGradient id="rose" x2=".94" y2=".23">
+  <stop stop-color="#af159f" stop-opacity="0"/><stop offset=".23" stop-color="#ee1680"/><stop offset=".55" stop-color="#ff4a77"/><stop offset=".91" stop-color="#ff3883"/><stop offset="1" stop-color="#f02c94" stop-opacity="0"/>
+ </linearGradient>
+ <g id="flare">
+  <path id="flame" fill="url(#b)" d="M34 207C10 153 41 93 81 72Q65 76 54 87C79 47 144 24 185 45Q171 34 158 31C202 35 248 75 267 135Q263 98 239 65C227 46 245 53 251 54C231 27 209 53 185 25Q192 27 203 25C156 2 94 24 72 45Q80 35 94 28C55 40 17 102 19 133Q23 122 28 119Q14 158 34 207Z"/>
+  <path fill="url(#c)" d="M23 166Q28 74 112 37L95 39C130 18 179 27 202 40Q195 35 194 30C225 55 250 56 261 118Q227 45 159 40Q167 44 172 50C139 32 86 52 64 80L78 59Q33 90 23 166Z"/>
+  <path id="tip" fill="url(#d)" d="M39 99Q68 36 144 27Q132 30 124 35C157 27 195 31 228 61L216 55Q238 74 246 97Q211 47 160 39L174 38C141 31 96 46 80 64L87 54Q60 68 39 99Z"/>
+  <path fill="#fffbd7" d="M105 43Q136 30 165 34Q134 34 105 43Z"/>
+  <path fill="url(#b)" d="M40 138C51 65 137 47 158 66Q130 51 113 55Q128 49 138 49C98 45 47 80 40 138Z"/>
+  <path fill="url(#d)" d="M60 52Q86 28 119 26Q89 32 60 52Z"/>
+ </g>
+ <g id="lick" fill="url(#c)">
+  <path d="M57 66Q86 25 130 26C148 26 160 2 179 10Q163 11 162 24Q171 18 181 23Q158 24 146 34Q116 26 87 50L95 39Z"/>
+  <path fill="url(#d)" d="M106 34Q142 30 157 17Q152 25 155 26Q136 26 106 34Z"/>
+ </g>
+ <g id="dust" fill="#ff6791">
+  <path d="M55 72Q58 58 71 55Q61 62 55 72M118 16Q124 11 134 14ZM201 36Q208 36 215 44Z"/>
+  <path fill="#ffdcac" d="M84 68L97 59L91 65ZM189 50L198 53L196 55Z"/>
+ </g>
+<g id="sweep">
+<path id="surge" fill="url(#rose)" d="M21 155C17 80 68 23 134 21Q165 15 164 9Q170 17 188 25C234 43 263 80 267 147Q251 93 228 77Q238 82 246 96C213 50 170 45 144 50Q161 43 169 42C116 37 81 60 60 88Q65 71 79 60C53 73 29 113 21 155Z"/>
+<path id="core" fill="url(#hot)" d="M34 109C52 57 97 32 144 29Q141 33 126 36C174 26 214 53 241 85Q211 56 181 51Q192 55 199 63C171 48 153 44 123 48Q132 44 141 41C98 43 73 64 65 76Q71 62 76 58Q46 81 34 109Z"/>
+<path fill="#fffbd1" d="M77 62Q111 32 161 36Q117 37 77 62M170 40Q193 42 219 65Q198 49 170 40"/>
+<path fill="url(#c)" d="M34 77Q58 29 131 18Q75 31 65 49L74 38Q49 52 34 77"/>
+</g>
+<path id="veil" fill="url(#plum)" d="M28 172C41 240 81 246 137 242Q105 232 99 216C133 244 226 254 253 173Q250 236 186 257Q194 258 207 253C144 287 48 264 28 172Z"/>
+<path id="tongue" fill="url(#c)" d="M61 56C84 32 100 31 112 20Q109 24 107 28C125 18 136 22 147 10C140 24 127 19 123 32Q115 29 101 36Q88 38 61 56Z"/>
+<g id="spark">
+<path fill="#ff4180" d="M0 0Q-5-2-11 4Q-4 1 0 0"/>
+<path fill="#ffda99" d="M-2 0L-8 2L-5 0Z"/>
+</g>
+<g id="wisp">
+ <path fill="url(#rose)" d="M23 155C27 112 44 69 77 56Q61 69 62 77C78 62 89 60 105 60Q77 65 65 93L68 77C50 85 34 113 23 155Z"/>
+ <path fill="url(#d)" d="M32 121Q44 79 64 71Q43 96 32 121Z"/>
+ <path fill="#fe6089" d="M48 104Q52 94 57 93Q50 104 48 104M71 76Q80 65 87 66Z"/>
+</g>
+<g id="spray">
+ <path fill="#ff618b" d="M20 131Q12 118 24 104Q22 109 22 114Q24 112 25 109Q19 121 20 131M49 53Q50 48 58 46Q53 51 49 53"/>
+ <path fill="#ffb88b" d="M19 111L22 103L22 108ZM32 81L35 72L35 77Z"/>
+</g>
+</defs>
+<style>
+@media(prefers-reduced-motion:no-preference){
+ .orbit,.rush,.tail,.ash,.curl,.wave{transform-origin:144px 144px}
+ :target .orbit{animation:turn 5s linear infinite}
+ :target .rush{animation:rush 5s ease-in-out infinite}
+ :target .tail{animation:turn 5s linear infinite reverse}
+ :target .ash{animation:turn 2.5s linear infinite,fade 1s ease-out infinite}
+ :target .curl{animation:curl 1s ease-in-out infinite}
+ :target .wave{animation:wave 1.25s ease-in-out infinite}
+ :target #tip{animation:tip 1.25s ease-in-out infinite}
+ :target #flame{animation:flame 1s ease-in-out infinite}
+ :target #surge{animation:surge 2.5s ease-in-out 0s infinite}
+ :target #core{animation:core 1.25s ease-in-out -0.23s infinite}
+ :target #veil{animation:veil 5s ease-in-out 0s infinite}
+ :target #tongue{animation:tongue 1s ease-in-out 0s infinite}
+ :target .vortex{animation:vortex 5s linear infinite}
+ :target .ember{animation:fly 1s ease-out infinite}
+ :target .wake{animation:turn 2.5s linear infinite;transform-origin:144px 144px}
+ .flick,.scatter{transform-origin:144px 144px}
+ :target .flick{animation:flick 1.25s ease-out infinite}
+ :target .scatter{animation:scatter 1s ease-out infinite}
+ :target .pulse{animation:pulse 5s linear infinite}
+}
+@keyframes turn{to{transform:rotate(360deg)}}
+@keyframes rush{0%{transform:rotate(166deg)}32%{transform:rotate(328deg)}58%{transform:rotate(368deg)}100%{transform:rotate(526deg)}}
+@keyframes wave{0%,100%{transform:scale(.98,1.02)}50%{transform:scale(1.03,.96)}}
+@keyframes curl{0%,100%{transform:rotate(-18deg) scale(.92);opacity:.05}43%{transform:rotate(4deg) scale(1.02);opacity:1}74%{transform:rotate(20deg) scale(1);opacity:.6}}
+@keyframes fade{0%,100%{opacity:0}35%{opacity:1}}
+@keyframes pulse{0%,32%,65%,100%{opacity:1}12%{opacity:.55}43%{opacity:.84}76%{opacity:.69}84%{opacity:.05}88%{opacity:.18}94%{opacity:.81}}
+@keyframes tip{0%,100%{d:path("M39 99Q68 36 144 27Q132 30 124 35C157 27 195 31 228 61L216 55Q238 74 246 97Q211 47 160 39L174 38C141 31 96 46 80 64L87 54Q60 68 39 99Z")}50%{d:path("M39 99Q74 24 144 27Q124 28 110 43C152 20 184 32 228 61L207 46Q232 73 246 97Q213 56 145 49L166 38C124 37 105 48 72 82L85 53Q54 81 39 99Z")}}
+@keyframes flame{0%,100%{d:path("M34 207C10 153 41 93 81 72Q65 76 54 87C79 47 144 24 185 45Q171 34 158 31C202 35 248 75 267 135Q263 98 239 65C227 46 245 53 251 54C231 27 209 53 185 25Q192 27 203 25C156 2 94 24 72 45Q80 35 94 28C55 40 17 102 19 133Q23 122 28 119Q14 158 34 207Z")}50%{d:path("M34 207C10 166 36 75 98 64Q69 70 44 110C79 47 144 29 204 63Q179 36 143 30C211 30 239 93 267 135Q263 98 239 65C227 46 249 56 259 71C237 16 206 61 182 16Q194 24 216 24C157 8 94 24 66 58Q80 35 113 18C55 40 17 102 19 133Q20 114 32 101Q14 158 34 207Z")}}
+@keyframes surge{0%,100%{d:path("M21 155C17 80 68 23 134 21Q165 15 164 9Q170 17 188 25C234 43 263 80 267 147Q251 93 228 77Q238 82 246 96C213 50 170 45 144 50Q161 43 169 42C116 37 81 60 60 88Q65 71 79 60C53 73 29 113 21 155Z")}25%{d:path("M24 191C9 123 31 57 101 30Q128 17 144 21Q179 26 207 33C243 44 271 89 270 119Q260 81 203 54Q217 62 221 72C206 56 163 30 114 48Q123 38 144 34C82 43 59 98 61 123Q51 113 52 93C29 128 25 153 24 191Z")}50%{d:path("M32 191C9 99 50 28 140 19Q189 16 207 33Q204 37 228 50C261 70 271 120 265 163Q256 104 224 77Q241 100 237 112C220 88 182 45 133 49Q148 43 156 40C130 30 73 49 49 100Q52 75 63 64C33 92 29 147 32 191Z")}75%{d:path("M14 143C19 71 69 26 115 24Q138 24 144 18Q158 16 188 29C243 48 261 97 263 147Q244 80 202 66Q223 75 232 90C190 54 171 57 153 55Q165 49 180 49C124 34 72 62 52 94Q56 74 72 59C39 81 23 108 14 143Z")}}
+@keyframes core{0%,100%{d:path("M34 109C52 57 97 32 144 29Q141 33 126 36C174 26 214 53 241 85Q211 56 181 51Q192 55 199 63C171 48 153 44 123 48Q132 44 141 41C98 43 73 64 65 76Q71 62 76 58Q46 81 34 109Z")}33%{d:path("M21 143C33 65 93 35 134 29Q116 34 109 41C162 19 214 52 251 97Q219 67 186 59Q210 73 211 90C182 52 136 46 110 56Q116 47 127 43C85 55 53 93 45 115Q46 93 59 75Q35 100 21 143Z")}67%{d:path("M36 97C64 40 121 28 156 26Q149 30 132 34C196 23 245 76 259 121Q234 73 192 55Q215 70 220 85C192 49 141 44 116 51Q126 44 146 41C107 37 83 57 63 72Q76 54 90 49Q59 60 36 97Z")}}
+@keyframes veil{0%,100%{d:path("M28 172C41 240 81 246 137 242Q105 232 99 216C133 244 226 254 253 173Q250 236 186 257Q194 258 207 253C144 287 48 264 28 172Z")}17%{d:path("M21 142C34 185 51 232 136 230Q91 215 89 195C158 247 240 205 254 154Q254 205 189 238Q203 234 216 228C129 285 39 235 21 142Z")}33%{d:path("M16 143C50 86 94 149 166 169Q150 154 149 137C172 165 246 212 265 138Q265 238 166 194Q178 203 192 208C120 192 72 113 16 143Z")}50%{d:path("M39 108C71 50 149 28 199 74Q199 65 181 50C209 56 257 105 264 157Q228 91 178 97Q188 91 199 93C141 60 65 84 39 108Z")}67%{d:path("M29 153C50 58 123 72 174 46Q164 45 141 47C161 36 226 27 261 137Q236 84 177 82Q185 76 192 73C117 99 63 66 29 153Z")}83%{d:path("M26 139C38 218 112 247 147 245Q118 237 105 220C163 247 245 202 265 131Q248 229 165 254Q186 254 201 247C148 272 39 254 26 139Z")}}
+@keyframes tongue{0%,100%{d:path("M61 56C84 32 100 31 112 20Q109 24 107 28C125 18 136 22 147 10C140 24 127 19 123 32Q115 29 101 36Q88 38 61 56Z")}33%{d:path("M65 48C98 22 101 41 118 10Q116 20 116 23C135 9 142 8 164 15C144 11 132 25 122 35Q113 32 100 41Q91 39 65 48Z")}67%{d:path("M82 45C90 40 127 23 138 16Q134 20 133 23C147 18 157 2 177 9C154 8 164 25 130 33Q128 29 110 38Q100 37 82 45Z")}}
+@keyframes vortex{0%,100%{opacity:.86}15%,53%,83%{opacity:0}26%{opacity:.62}32%{opacity:.32}37%{opacity:.27}44%{opacity:0}61%{opacity:.46}68%{opacity:.16}}
+@keyframes fly{0%{transform:translate(83px,68px) scale(.2);opacity:0}26%{opacity:1}65%{transform:translate(139px,17px) scale(.9);opacity:.9}100%{transform:translate(198px,8px) scale(.1);opacity:0}}
+@keyframes flick{0%{opacity:0;transform:rotate(-57deg) scale(.95)}28%{opacity:.95;transform:rotate(-14deg) scale(1)}68%{opacity:.58;transform:rotate(32deg) scale(.92)}100%{opacity:0;transform:rotate(64deg) scale(.87)}}
+@keyframes scatter{0%{opacity:0;transform:rotate(-9deg) scale(.92)}42%{opacity:1;transform:rotate(4deg) scale(1)}100%{opacity:0;transform:rotate(35deg) scale(1.07)}}
+</style>
+<g class="pulse">
+ <circle cx="144" cy="144" r="137" fill="url(#a)" opacity=".37"/>
+ <g class="tail" opacity=".45"><use href="#sweep" transform="rotate(90 144 144)"/></g>
+ <g class="orbit"><g class="wave"><use href="#flare"/></g><g class="curl"><use href="#lick"/></g></g>
+ <g class="rush" transform="rotate(166 144 144)"><use href="#sweep"/><g class="curl" style="animation-delay:-.48s"><use href="#lick" transform="rotate(32 144 144)"/></g></g>
+ <use href="#veil" class="vortex" opacity=".72"/>
+<g class="wake"><use href="#tongue"/></g>
+<g transform="rotate(15 144 144)"><use class="ember" opacity="0" style="animation-delay:-0.1s" href="#spark"/></g>
+<g transform="rotate(39 144 144)"><use class="ember" opacity="0" style="animation-delay:-0.4s" href="#spark"/></g>
+<g transform="rotate(125 144 144)"><use class="ember" opacity="0" style="animation-delay:-0.23s" href="#spark"/></g>
+<g transform="rotate(194 144 144)"><use class="ember" opacity="0" style="animation-delay:-0.57s" href="#spark"/></g>
+<g transform="rotate(232 144 144)"><use class="ember" opacity="0" style="animation-delay:-0.19s" href="#spark"/></g>
+<g transform="rotate(307 144 144)"><use class="ember" opacity="0" style="animation-delay:-0.76s" href="#spark"/></g>
+<g class="orbit">
+ <use class="flick" href="#wisp"/>
+ <g transform="rotate(171 144 144)"><use class="flick" style="animation-delay:-.68s" href="#wisp"/></g>
+ <use class="scatter" href="#spray" opacity="0"/>
+ <g transform="rotate(202 144 144)"><use class="scatter" style="animation-delay:-.41s" href="#spray" opacity="0"/></g>
+</g>
+<g class="ash"><use href="#dust"/><use href="#dust" transform="rotate(151 144 144)"/></g>
+</g>
 </svg>

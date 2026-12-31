@@ -1303,14 +1303,14 @@
     }
   },
   "badges": {
-    "source": "徽章",
+    "source": "徽章与头像框",
     "translations": {
-      "en": {"text":"Badges","sourceRevision":"13b97bd913e71e54d7e43d5eb99cb3d50a46fdbbcaa318a7f6a79f4574c6dffe","reviewed":true},
-      "ja": {"text":"バッジ","sourceRevision":"13b97bd913e71e54d7e43d5eb99cb3d50a46fdbbcaa318a7f6a79f4574c6dffe","reviewed":true},
-      "it": {"text":"Distintivi","sourceRevision":"13b97bd913e71e54d7e43d5eb99cb3d50a46fdbbcaa318a7f6a79f4574c6dffe","reviewed":true},
-      "ru": {"text":"Значки","sourceRevision":"13b97bd913e71e54d7e43d5eb99cb3d50a46fdbbcaa318a7f6a79f4574c6dffe","reviewed":true},
-      "ko": {"text":"배지","sourceRevision":"13b97bd913e71e54d7e43d5eb99cb3d50a46fdbbcaa318a7f6a79f4574c6dffe","reviewed":true},
-      "fr": {"text":"Badges","sourceRevision":"13b97bd913e71e54d7e43d5eb99cb3d50a46fdbbcaa318a7f6a79f4574c6dffe","reviewed":true}
+      "en": {"text":"Badges & frames","sourceRevision":"5e49200d847dbf617cd3730e494b7e8e3696eeda9655c875a9b757eae3ffffe7","reviewed":true},
+      "ja": {"text":"バッジとフレーム","sourceRevision":"5e49200d847dbf617cd3730e494b7e8e3696eeda9655c875a9b757eae3ffffe7","reviewed":true},
+      "it": {"text":"Distintivi e cornici","sourceRevision":"5e49200d847dbf617cd3730e494b7e8e3696eeda9655c875a9b757eae3ffffe7","reviewed":true},
+      "ru": {"text":"Значки и рамки","sourceRevision":"5e49200d847dbf617cd3730e494b7e8e3696eeda9655c875a9b757eae3ffffe7","reviewed":true},
+      "ko": {"text":"배지 및 프레임","sourceRevision":"5e49200d847dbf617cd3730e494b7e8e3696eeda9655c875a9b757eae3ffffe7","reviewed":true},
+      "fr": {"text":"Badges et cadres","sourceRevision":"5e49200d847dbf617cd3730e494b7e8e3696eeda9655c875a9b757eae3ffffe7","reviewed":true}
     }
   },
   "builtInTheme": {

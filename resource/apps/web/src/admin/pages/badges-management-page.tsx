@@ -52,7 +52,7 @@ export function BadgesManagementPage({ api, text, canManageRecipients = false }:
   return <AdminPage>
     <Tabs defaultValue="badges" className="gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <TabsList aria-label={text('badges')}>
+        <TabsList variant="line" aria-label={`${text('badges')} / ${text('frames')}`}>
           <TabsTrigger value="badges">{text('badges')}</TabsTrigger>
           <TabsTrigger value="frames">{text('frames')}</TabsTrigger>
         </TabsList>

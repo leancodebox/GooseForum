@@ -1,95 +1,100 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" id="play">
-  <style>
-    .head {transform:translateY(8px)}
-    @media (prefers-reduced-motion:no-preference) {
-      :target .head {transform-origin:80px 23px;animation:peek 6s ease-in-out infinite}
-      :target .face {animation:look 6s ease-in-out infinite}
-      :target .eyes {transform-origin:80px 18px;animation:blink 6s infinite}
-      :target .wing {transform-origin:95px 29px;animation:wave 6s ease-in-out infinite}
-      :target .drops {transform-origin:109px 26px;animation:splash 6s ease-out infinite}
-      :target .boat {transform-origin:80px 131px;animation:bob 3s ease-in-out infinite}
-      :target .spark {animation:twinkle 1.5s ease-in-out infinite alternate}
-    }
-    @keyframes peek {
-      0%,6%,93%,100% {transform:translateY(8px)}
-      16%,35% {transform:translateY(0)}
-      43%,61% {transform:translate(-1px,1px) rotate(-11deg)}
-      70%,81% {transform:rotate(4deg)}
-    }
-    @keyframes look {
-      0%,11%,39%,100% {transform:translateX(0)}
-      16%,22% {transform:translateX(-2.4px)}
-      28%,34% {transform:translateX(2.4px)}
-    }
-    @keyframes blink {
-      0%,9%,13%,39%,43%,73%,77%,81%,85%,100% {transform:scaleY(1)}
-      11%,41%,75%,83% {transform:scaleY(.07)}
-    }
-    @keyframes wave {
-      0%,44%,66%,100% {transform:rotate(0)}
-      49%,59% {transform:rotate(-92deg)}
-      54% {transform:rotate(-52deg)}
-    }
-    @keyframes splash {
-      0%,45%,67%,100% {opacity:0;transform:scale(.5)}
-      49%,59% {opacity:1;transform:scale(1)}
-      56% {opacity:.5;transform:scale(.85)}
-      66% {opacity:0;transform:scale(1.2)}
-    }
-    @keyframes bob {0%,100% {transform:rotate(-5deg)}50% {transform:translateY(-1.5px) rotate(5deg)}}
-    @keyframes twinkle {from{opacity:.38}to{opacity:1}}
-  </style>
-  <defs>
-    <linearGradient id="water" x2="0" y2="1">
-      <stop stop-color="#bafaff"/><stop offset=".53" stop-color="#5dd6ff"/><stop offset="1" stop-color="#4f87ff"/>
-    </linearGradient>
-    <linearGradient id="down" x2="0" y2="1">
-      <stop offset=".54" stop-color="#fff"/><stop offset="1" stop-color="#b5deff"/>
-    </linearGradient>
-    <clipPath id="rim"><path d="M0 0H160V45.3H116A50 50 0 0 0 44 45.3H0Z"/></clipPath>
-    <g id="eye">
-      <ellipse rx="2.45" ry="3.25" fill="#14274c"/>
-      <circle cx="-.65" cy="-1.15" r=".95" fill="white"/>
-    </g>
-    <g id="feathers">
-      <path d="M66 31C66 25 60 24 56 28Q53 32 48 34Q48 39 56 38Q58 41 63 37Q66 35 66 31Z" fill="url(#down)"/>
-      <path d="M56 38Q59 37 60 34" stroke-width="1.45" fill="none"/>
-    </g>
-    <path id="star" d="M0-7Q1-1 6 0Q1 1 0 7Q-1 1-6 0Q-1-1 0-7Z" fill="#ffe876" stroke="#ba6d0b" stroke-width="1.3"/>
-    <path id="foam" d="M29 72C20 82 27 98 36 101Q31 105 37 111Q48 123 68 130L69 125Q46 117 39 99Q30 98 29 72Z" fill="white" stroke="#1c66bc" stroke-width="1.5"/>
-  </defs>
-  <g stroke="#18458f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="80" cy="80" r="50" fill="none" stroke-width="6"/>
-    <circle cx="80" cy="80" r="50" fill="none" stroke="url(#water)" stroke-width="3.5"/>
-    <use href="#foam"/><use href="#foam" transform="translate(160 0) scale(-1 1)"/>
-    <path fill="none" stroke="#5cd7ff" d="M31 94Q36 100 43 105M129 94Q124 100 117 105M44 113Q52 121 62 124M116 113Q108 121 98 124"/>
-    <g clip-path="url(#rim)">
-      <g class="head" stroke="#193f79" stroke-width="2">
-        <path fill="url(#down)" d="M60 23C60 19 62 18 63 15C65 10 69 7 75 6Q73 3 70 3Q76 0 81 5Q85 3 88 5L85 6C92 8 96 11 97 16C98 19 100 20 100 23C100 31 91 34 80 34C69 34 60 31 60 23Z"/>
-        <g class="face">
-          <g stroke="none">
-            <g fill="#ffadb1"><ellipse cx="67.5" cy="23" rx="3.7" ry="2.25"/><ellipse cx="92.5" cy="23" rx="3.7" ry="2.25"/></g>
-            <g class="eyes"><use href="#eye" x="71" y="18"/><use href="#eye" x="89" y="18"/></g>
-          </g>
-          <path d="M73 24C73 31 87 31 87 24Z" fill="#ff8e21" stroke="#984913" stroke-width="1.4"/>
-          <path d="M72 23C76 23 76 20 80 20C84 20 84 23 88 23C91 26 69 26 72 23Z" fill="#ffc23b" stroke="#984913" stroke-width="1.4"/>
-          <path d="M78 22L80 21.6" stroke="#fff39b" stroke-width="1.1"/>
-        </g>
-      </g>
-    </g>
-    <path d="M60 34.17A50 50 0 0 1 100 34.17" fill="none" stroke-width="1.5"/>
-    <use href="#feathers"/>
-    <g class="wing"><use href="#feathers" transform="translate(160 0) scale(-1 1)"/></g>
-    <g class="drops" fill="#5bdaff" stroke-width="1.4">
-      <path d="M111 18Q114 9 118 12Q121 15 111 18ZM116 23Q126 19 125 24Q124 28 116 23Z"/>
-    </g>
-    <g class="spark"><use href="#star" x="35" y="58"/><use href="#star" x="127" y="64"/></g>
-    <g class="boat" stroke-width="1.8">
-      <path d="M63 126L80 131L97 126L89 138H71Z" fill="#ffb125"/>
-      <path d="M71 128L80 119L89 128L80 131Z" fill="#fff4ab"/>
-      <path d="M80 120V130L89 128Z" fill="#ffcc44" stroke="none"/>
-      <path d="M64 126L81 131L72 137Z" fill="#ffdf54" stroke="none"/>
-    </g>
-    <path d="M65 138Q70 142 75 138Q80 142 85 138Q90 142 95 138" stroke="#2672cc" fill="none"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-20 -24 1280 1280" id="play">
+<title>小鹅午睡 · 风铃</title>
+<style>
+@media (prefers-reduced-motion:no-preference){
+:target #pendant{transform-origin:621px 1036px;animation:swing 2.6s ease-in-out infinite}
+:target .feathers{transform-origin:571px 1130px;animation:beat 1.3s ease-in-out infinite}
+:target .light{animation:shine 3.9s ease-in-out infinite}
+:target .bubble{animation:sleep 4.8s ease-out infinite}
+}
+@keyframes swing{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}}
+@keyframes beat{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(10deg)}}
+@keyframes shine{0%,38%,100%{opacity:0;transform:scale(.1)}17%{opacity:1;transform:scale(1) rotate(25deg)}}
+@keyframes sleep{0%,70%,100%{opacity:0;transform:scale(.2)}15%{opacity:.95}55%{opacity:.7;transform:translate(65px,-83px) scale(1.15)}70%{transform:translate(78px,-100px) scale(1.25)}}
+</style>
+<defs>
+<linearGradient id="g0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#e4dada"/></linearGradient>
+<linearGradient id="g1" x2="0" y2="1"><stop offset="0" stop-color="#ffcb58"/><stop offset=".55" stop-color="#ff9423"/><stop offset="1" stop-color="#eb6105"/></linearGradient>
+<linearGradient id="g2" x2="0" y2="1"><stop offset="0" stop-color="#fff9bb"/><stop offset=".55" stop-color="#ffc329"/><stop offset="1" stop-color="#ef7903"/></linearGradient>
+<linearGradient id="g3" x2="0" y2="1"><stop offset="0" stop-color="#effaff"/><stop offset=".55" stop-color="#83ceff"/><stop offset="1" stop-color="#3086c8"/></linearGradient>
+<linearGradient id="g4" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#c5e5ff"/></linearGradient>
+<radialGradient id="rim">
+<stop offset=".89" stop-color="#267cb8"/><stop offset=".92" stop-color="#5db3ed"/>
+<stop offset=".94" stop-color="#88d4ff"/><stop offset=".98" stop-color="#81cdff"/><stop offset="1" stop-color="#baf2ff"/>
+</radialGradient>
+<radialGradient id="gold" cx=".4" cy=".36" r=".65">
+<stop stop-color="#fff6a0"/><stop offset=".54" stop-color="#ffc222"/><stop offset=".84" stop-color="#ec8103"/><stop offset="1" stop-color="#ffdb55"/>
+</radialGradient>
+<g id="cloud" stroke="#122439" stroke-width="7" fill="url(#g4)">
+<path d="M-16 36C-72 63-96-19-32-18C-24-57 34-56 40-19C83-23 85 37 36 31Q12 53-16 36Z"/>
+<path stroke="none" fill="#b7dcff" opacity=".66" d="M-66 10Q-46 32-16 15Q11 34 35 11Q54 21 66 3Q65 29 35 27Q12 48-16 31Q-54 47-66 10"/>
+</g>
+<g id="foot">
+<path fill="url(#g1)" d="M-179 217C-183 147-238 153-238 188C-269 185-273 218-242 225Q-248 248-228 250Z"/>
+<path fill="#ffdb93" stroke="none" d="M-232 185Q-222 153-198 182Q-218 168-232 185M-257 207Q-254 190-232 196Q-251 197-257 207"/>
+</g>
+<g id="arm">
+<path fill="url(#g0)" d="M-66 151C-143 153-196 197-181 236Q-167 266-139 245Q-116 258-76 185"/>
+<path stroke="none" fill="#cdbcbc" opacity=".65" d="M-180 228Q-154 258-140 222Q-136 256-98 206L-97 212Q-121 253-140 240Q-166 261-180 228"/>
+</g>
+<g id="ribbon" fill="url(#g3)" stroke="#122439" stroke-width="7">
+<path d="M0 1019L-74 1091L-85 1074L-112 1070L-60 1016Z"/>
+<path d="M0 1018C-23 977-98 935-104 1000Q-124 1071-3 1026Z"/>
+<path d="M-12 1025Q-116 996-96 1033Q-79 1053-12 1025" fill="#4896d1" stroke="#265784" stroke-width="4"/>
+<path d="M-93 1009Q-87 949-36 994Q-68 976-71 1010Z" stroke="none" opacity=".7" fill="white"/>
+<path d="M-21 1018Q-72 982-21 1006M-23 1032L-82 1060L-60 1042Z" fill="#2867a8" opacity=".45" stroke="none"/>
+</g>
+<linearGradient id="ivory" x2="0" y2="1"><stop stop-color="white"/><stop offset=".65" stop-color="#fffafa"/><stop offset="1" stop-color="#d8cbce"/></linearGradient>
+<g id="wing"><g class="feathers">
+<path fill="url(#ivory)" stroke="#321c18" stroke-width="7" stroke-linejoin="round" d="M582 1132C552 1092 531 1105 504 1087C477 1072 475 1103 496 1119C486 1134 506 1147 522 1144C518 1164 553 1166 582 1132Z"/>
+<path fill="#d7c9c9" d="M493 1113Q510 1123 540 1117Q515 1129 496 1121M519 1140Q534 1139 550 1130Q540 1144 522 1147Z"/>
+</g></g>
+<path id="star" d="M0-36Q3-4 29 0Q3 4 0 36Q-3 4-29 0Q-3-4 0-36" fill="#fffef1" stroke="#ffcd56" stroke-width="3"/>
+</defs>
+<g stroke="#321c18" stroke-width="7" stroke-linejoin="round">
+<g transform="translate(627 0)"><use xlink:href="#foot"/><use xlink:href="#foot" transform="scale(-1 1)"/></g>
+<path fill="url(#g0)" d="M724 101C731 67 755 74 767 96C790 84 810 113 784 140Z"/>
+<path fill="url(#g0)" d="M430 180C491 128 503 62 633 62C732 62 839 159 805 218L643 200L437 221Z"/>
+<g stroke="#10263d">
+<path fill="url(#rim)" fill-rule="evenodd" d="M177 616a443 443 0 1 0 886 0a443 443 0 1 0-886 0M222 616a398 398 0 1 0 796 0a398 398 0 1 0-796 0"/>
+</g>
+<g fill="white" stroke="none">
+<ellipse cx="339" cy="299" rx="50" ry="7" transform="rotate(-41 339 299)"/>
+<ellipse cx="886" cy="286" rx="48" ry="7" transform="rotate(40 886 286)"/>
+<ellipse cx="1030" cy="517" rx="48" ry="7" transform="rotate(76 1030 517)"/>
+<ellipse cx="996" cy="784" rx="47" ry="7" transform="rotate(-62 996 784)"/>
+<ellipse cx="267" cy="848" rx="52" ry="7" transform="rotate(54 267 848)"/>
+<ellipse cx="195" cy="609" rx="6" ry="40"/>
+<ellipse cx="483" cy="1015" rx="34" ry="6" transform="rotate(19 483 1015)"/>
+</g>
+<use xlink:href="#cloud" transform="translate(226 475) rotate(-9)"/>
+<use xlink:href="#cloud" transform="translate(969 380) rotate(8)"/>
+<use xlink:href="#cloud" transform="translate(901 927) rotate(-15) scale(1.1 1)"/>
+<g transform="translate(613 0)"><use xlink:href="#arm"/><use xlink:href="#arm" transform="scale(-1 1)"/></g>
+<path fill="url(#g0)" stroke-width="6" d="M575 78C564 62 576 43 604 56C589 21 642 21 648 79C709 105 718 195 662 208C626 218 552 218 529 198C496 166 517 96 575 78Z"/>
+<path fill="#c8babb" opacity=".62" stroke="none" d="M520 177C549 213 657 211 694 175Q689 211 605 211Q533 211 520 177M575 79Q580 85 599 86Q578 80 574 69M600 57L618 69L605 54"/>
+<path stroke-linecap="round" stroke-width="11" d="M548 152h18M640 152h18"/>
+<g fill="#ffbcb6" stroke="none"><ellipse cx="539" cy="171" rx="17" ry="11"/><ellipse cx="667" cy="171" rx="17" ry="11"/></g>
+<ellipse cx="602" cy="184" rx="36" ry="13" fill="#67402c" opacity=".16" stroke="none"/>
+<path fill="url(#g1)" stroke-width="5" d="M575 163Q602 127 629 163C644 169 644 192 602 192C560 192 557 171 575 163Z"/>
+<path fill="#ffe4a3" stroke="none" d="M585 161Q591 148 604 151Q594 153 585 161"/>
+<ellipse cx="583" cy="169" rx="6" ry="3" fill="#ffcd80" stroke="none"/>
+<g transform="translate(621 -3)"><use xlink:href="#ribbon"/><use xlink:href="#ribbon" transform="scale(-1 1)"/><rect x="-20" y="999" width="40" height="40" rx="14" fill="url(#g3)" stroke="#122439"/><ellipse cy="1011" rx="10" ry="5" fill="white" stroke="none"/></g></g>
+<g id="pendant">
+<use xlink:href="#wing"/><use xlink:href="#wing" transform="translate(1242 0) scale(-1 1)"/>
+<g stroke="#42200a" stroke-width="6" fill="url(#g2)">
+<circle cx="621" cy="1062" r="19"/><circle cx="621" cy="1062" r="9" fill="#7d3506"/>
+<rect x="614" y="1035" width="14" height="26" rx="7"/>
+<circle cx="621" cy="1130" r="56" fill="url(#gold)"/>
+<path d="M568 1137C552 1139 556 1124 568 1122Q621 1110 674 1122C687 1125 689 1139 674 1137Q621 1126 568 1137Z"/>
+<path d="M621 1151V1175" stroke-linecap="round"/><circle cx="621" cy="1149" r="7" fill="#42200a"/>
+<ellipse cx="604" cy="1098" rx="10" ry="8" fill="#fff" stroke="none"/></g>
+<g transform="translate(603 1097) scale(.55)"><use class="light" opacity="0" xlink:href="#star"/></g>
+</g>
+<g transform="translate(312 323)"><use opacity="0" class="light" style="animation-delay:-0.5s" xlink:href="#star"/></g>
+<g transform="translate(1036 535)"><use opacity="0" class="light" style="animation-delay:-1.5s" xlink:href="#star"/></g>
+<g transform="translate(285 833)"><use opacity="0" class="light" style="animation-delay:-2.5s" xlink:href="#star"/></g>
+<g transform="translate(909 925)"><use opacity="0" class="light" style="animation-delay:-3.5s" xlink:href="#star"/></g>
+<g transform="translate(803 136)"><g class="bubble" opacity="0" style="animation-delay:-0.0s"><circle r="10" fill="#c9efff" fill-opacity=".65" stroke="#69befa" stroke-width="3"/><circle cx="-4" cy="-4" r="4" fill="white"/></g></g>
+<g transform="translate(803 136)"><g class="bubble" opacity="0" style="animation-delay:-0.9s"><circle r="18" fill="#c9efff" fill-opacity=".65" stroke="#69befa" stroke-width="3"/><circle cx="-4" cy="-4" r="4" fill="white"/></g></g>
 </svg>

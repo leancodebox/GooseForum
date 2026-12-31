@@ -37,14 +37,19 @@ type Grant struct {
 func (Grant) TableName() string { return "user_avatar_frames" }
 
 func Seed(conn *gorm.DB) error {
-	frames := []Frame{}
-	for _, code := range []string{"goose", "crown"} {
-		frames = append(frames, Frame{Code: code, Name: code, URL: "/static/frames/" + code + ".webp", Enabled: true})
+	const gooseURL = "/static/frames/goose.svg"
+	frames := []Frame{
+		{Code: "goose", Name: "goose", URL: gooseURL, Enabled: true},
+		{Code: "crown", Name: "crown", URL: "/static/frames/crown.webp", Enabled: true},
 	}
 	for _, code := range []string{"peek", "comet"} {
 		frames = append(frames, Frame{Code: code, Name: code, URL: "/static/frames/motion/" + code + ".svg", Enabled: true})
 	}
-	return conn.Clauses(clause.OnConflict{DoNothing: true}).Create(&frames).Error
+	if err := conn.Clauses(clause.OnConflict{DoNothing: true}).Create(&frames).Error; err != nil {
+		return err
+	}
+	return conn.Model(&Frame{}).Where("code = ? AND url = ?", "goose", "/static/frames/goose.webp").
+		Update("url", gooseURL).Error
 }
 
 func List() ([]Frame, error) {
