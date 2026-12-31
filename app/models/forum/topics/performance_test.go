@@ -131,7 +131,7 @@ func TestCategoryPlanBoundary(t *testing.T) {
 		if err := db.Model(&links[256]).Update("effective", tc.effective).Error; err != nil {
 			t.Fatal(err)
 		}
-		if plan, err := sqliteCategoryPlan(db, 99, "latest"); err != nil || plan != tc.plan {
+		if plan, err := topicCategoryPlan(db, 99, "latest"); err != nil || plan != tc.plan {
 			t.Fatalf("%s plan = %d: %v", tc.name, plan, err)
 		}
 		for _, sort := range []string{"latest", "new", "popular", "hot"} {
@@ -173,11 +173,11 @@ func TestOldCategoryAndDeepPages(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if plan, err := sqliteCategoryPlan(db, 99, "latest"); err != nil || plan != categoryIDs {
+	if plan, err := topicCategoryPlan(db, 99, "latest"); err != nil || plan != categoryIDs {
 		t.Fatalf("old category plan %v: %v", plan, err)
 	}
 	for _, sort := range []string{"hot", "popular"} {
-		if plan, err := sqliteCategoryPlan(db, 99, sort); err != nil || plan != globalOrder {
+		if plan, err := topicCategoryPlan(db, 99, sort); err != nil || plan != globalOrder {
 			t.Fatalf("expected global order for %s, got %v: %v", sort, plan, err)
 		}
 	}

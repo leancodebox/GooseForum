@@ -2,10 +2,12 @@ package migration
 
 import (
 	"os"
+	"slices"
 	"testing"
 
 	"github.com/leancodebox/GooseForum/app/models/filemodel/filedata"
 	"github.com/leancodebox/GooseForum/app/models/filemodel/storageprofile"
+	"github.com/leancodebox/GooseForum/app/models/forum/topics"
 	"gorm.io/driver/mysql"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -39,8 +41,28 @@ func testSchemaMigration(t *testing.T, dsnEnv string, open func(string) gorm.Dia
 	}
 	t.Cleanup(func() { _ = sqlDB.Close() })
 
+	hadListIndex := db.Migrator().HasIndex(&topics.Entity{}, "idx_topics_list_default")
 	models := append(defaultSchemaModels(), &filedata.Entity{}, &storageprofile.Connection{}, &storageprofile.Settings{})
 	if err := db.AutoMigrate(models...); err != nil {
 		t.Fatalf("migrate database schema: %v", err)
 	}
+	// Existing same-named indexes are upgraded by version 37, not AutoMigrate.
+	if hadListIndex {
+		return
+	}
+	indexes, err := db.Migrator().GetIndexes(&topics.Entity{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, idx := range indexes {
+		if idx.Name() == "idx_topics_list_default" {
+			cols := slices.Clone(idx.Columns())
+			slices.Sort(cols) // PostgreSQL metadata may be unordered.
+			if !slices.Equal(cols, []string{"deleted_at", "id", "main_category_id", "pin_weight", "process_status", "status", "updated_at"}) {
+				t.Fatalf("unexpected list index: %v", cols)
+			}
+			return
+		}
+	}
+	t.Fatal("missing topic list index")
 }

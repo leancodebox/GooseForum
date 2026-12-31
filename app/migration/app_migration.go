@@ -419,6 +419,12 @@ func runVersionedDataMigrations() error {
 		}
 		currentVersion = 36
 	}
+	if currentVersion < 37 {
+		if err := migrateServerTopicListIndex(dbconnect.Connect()); err != nil {
+			return fmt.Errorf("migrate server topic list index: %w", err)
+		}
+		currentVersion = 37
+	}
 	slog.Info("app migration end", "version", currentVersion)
 	return nil
 }

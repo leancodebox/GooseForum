@@ -51,6 +51,12 @@ func TestSQLiteTopicListIndex(t *testing.T) {
 		t.Fatal("duplicate upgrade should fail the version check")
 	}
 	checkVersion(36)
+	must(migrateServerTopicListIndex(db))
+	checkVersion(37)
+	if migrateServerTopicListIndex(db) == nil {
+		t.Fatal("duplicate server upgrade should fail the version check")
+	}
+	checkVersion(37)
 	must(db.AutoMigrate(&topics.Entity{}))
 	var columns []string
 	must(db.Raw("SELECT name FROM pragma_index_info('idx_topics_list_default') ORDER BY seqno").Scan(&columns).Error)
