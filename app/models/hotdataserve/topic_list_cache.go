@@ -10,6 +10,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/cacheconfig"
 	"github.com/leancodebox/GooseForum/app/http/controllers/transform"
 	"github.com/leancodebox/GooseForum/app/http/controllers/vo"
+	"github.com/leancodebox/GooseForum/app/models/forum/category"
 	"github.com/leancodebox/GooseForum/app/models/forum/solutions"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
 )
@@ -95,6 +96,7 @@ func shouldCacheTopicPage(page int) bool {
 }
 
 func loadTopicPage(categoryId uint64, sort string, page int, readableCategoryIDs []uint64, filterAudience bool, filter string) (TopicSimpleVoPage, error) {
+	categories := CategoryMap()
 	res, err := topics.ListPage(topics.PageQuery{
 		Page:                page,
 		PageSize:            20,
@@ -103,12 +105,13 @@ func loadTopicPage(categoryId uint64, sort string, page int, readableCategoryIDs
 		QuestionFilter:      filter,
 		FilterAudience:      filterAudience,
 		ReadableCategoryIds: readableCategoryIDs,
+		SparseAudience:      filterAudience && sparseAudience(categories, readableCategoryIDs),
 		Sort:                sort,
 	})
 	if err != nil {
 		return TopicSimpleVoPage{}, err
 	}
-	return buildTopicListPage(res, filter)
+	return buildTopicListPage(res, filter, categories)
 }
 
 func topicEntitiesToPointers(data []topics.Entity) []*topics.Entity {
@@ -129,8 +132,26 @@ func ClearTopicListRows() {
 	topicSimpleVoCache.Clear(context.Background())
 }
 
-func buildTopicListPage(page topics.TopicPage, filter string) (TopicSimpleVoPage, error) {
-	rows := transform.Topics2Vo(topicEntitiesToPointers(page.Data), CategoryMap())
+// Counts include auxiliary tags and may lag writes. Only use them as a
+// conservative hint for choosing a query plan, never to skip a query.
+func sparseAudience(categories map[uint64]*category.Entity, readable []uint64) bool {
+	// Readers who can see every category can use the global sort index.
+	if len(readable) >= len(categories) {
+		return false
+	}
+	var count uint64
+	for _, id := range readable {
+		c := categories[id]
+		if c == nil || c.TopicCount > 256-count {
+			return false
+		}
+		count += c.TopicCount
+	}
+	return count > 0
+}
+
+func buildTopicListPage(page topics.TopicPage, filter string, categories map[uint64]*category.Entity) (TopicSimpleVoPage, error) {
+	rows := transform.Topics2Vo(topicEntitiesToPointers(page.Data), categories)
 	if filter != "" {
 		PopulateSolutionStatus(rows, filter)
 	}

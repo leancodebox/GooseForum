@@ -226,3 +226,23 @@ func TestSiteStatsReadsTopicPostMaxIds(t *testing.T) {
 		t.Fatalf("stats topicMaxId=%d postMaxId=%d, want topic/post max ids", stats.TopicMaxID, stats.PostMaxID)
 	}
 }
+
+func TestSparseAudienceHint(t *testing.T) {
+	categories := map[uint64]*category.Entity{
+		1: {TopicCount: 250}, 2: {TopicCount: 6}, 3: {TopicCount: 1}, 4: {}, 5: {TopicCount: ^uint64(0)},
+	}
+	if sparseAudience(map[uint64]*category.Entity{1: categories[1]}, []uint64{1}) {
+		t.Fatal("all categories readable")
+	}
+	for _, tc := range []struct {
+		readable []uint64
+		want     bool
+	}{
+		{[]uint64{1, 2}, true}, {[]uint64{1, 2, 3}, false}, {[]uint64{1, 99}, false},
+		{[]uint64{4}, false}, {[]uint64{1, 5}, false},
+	} {
+		if got := sparseAudience(categories, tc.readable); got != tc.want {
+			t.Errorf("readable %v: got %v, want %v", tc.readable, got, tc.want)
+		}
+	}
+}

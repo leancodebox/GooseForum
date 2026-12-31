@@ -108,23 +108,95 @@ func TestCategoryPlanBoundary(t *testing.T) {
 	if err := db.Create(&links).Error; err != nil {
 		t.Fatal(err)
 	}
-	// Hide the last topic from this viewer, then unlink it. Both plans must
-	// produce the same pages, including the final partial page.
-	for _, sort := range []string{"latest", "new", "popular", "hot"} {
-		for _, page := range []int{1, 2, 7, 8} {
-			q := PageQuery{Page: page, PageSize: 20, Sort: sort, FilterStatus: true, FilterAudience: true, ReadableCategoryIds: []uint64{1}}
-			want, err := PageWithDB(db, q)
-			if err != nil {
+	if err := db.Delete(&rows[1]).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Model(&rows[3]).Update("process_status", 1).Error; err != nil {
+		t.Fatal(err)
+	}
+	// Only the hidden last topic changes membership. All plans must match
+	// the same audience-filtered pages, even with stale count hints.
+	for _, tc := range []struct {
+		name      string
+		effective int
+		plan      categoryPlan
+	}{
+		{"recent", 1, globalOrder}, {"small", 0, categoryRows}, {"old", 1, categoryIDs},
+	} {
+		if tc.name == "old" {
+			if err := db.Create(&Entity{Id: 100000, MainCategoryId: 2, Status: 1}).Error; err != nil {
 				t.Fatal(err)
 			}
-			q.CategoryId = 99
-			for _, effective := range []int{1, 0} {
-				if err := db.Model(&links[256]).Update("effective", effective).Error; err != nil {
+		}
+		if err := db.Model(&links[256]).Update("effective", tc.effective).Error; err != nil {
+			t.Fatal(err)
+		}
+		if plan, err := sqliteCategoryPlan(db, 99, "latest"); err != nil || plan != tc.plan {
+			t.Fatalf("%s plan = %d: %v", tc.name, plan, err)
+		}
+		for _, sort := range []string{"latest", "new", "popular", "hot"} {
+			for _, page := range []int{1, 2, 7, 8} {
+				q := PageQuery{Page: page, PageSize: 20, Sort: sort, FilterStatus: true, FilterAudience: true, ReadableCategoryIds: []uint64{1}}
+				want, err := PageWithDB(db, q)
+				if err != nil {
 					t.Fatal(err)
 				}
-				got, err := PageWithDB(db, q)
-				if err != nil || !reflect.DeepEqual(got, want) {
-					t.Fatalf("sort %s page %d effective %d: %v, got %d want %d", sort, page, effective, err, len(got.Data), len(want.Data))
+				for _, plan := range []struct {
+					id   uint64
+					hint bool
+				}{{0, true}, {99, true}, {99, false}} {
+					q.CategoryId, q.SparseAudience = plan.id, plan.hint
+					got, err := PageWithDB(db, q)
+					if err != nil || !reflect.DeepEqual(got, want) {
+						t.Fatalf("%s sort %s page %d plan %+v: %v, got %d want %d", tc.name, sort, page, plan, err, len(got.Data), len(want.Data))
+					}
+				}
+			}
+		}
+	}
+}
+
+func TestOldCategoryAndDeepPages(t *testing.T) {
+	db := openCategoryBenchmarkDB(t, ":memory:")
+	// More than the old 16K ceiling, with unrelated recent topics and
+	// restricted, pending and deleted rows interleaved before pagination.
+	for _, stmt := range []string{
+		`WITH RECURSIVE seq(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM seq WHERE n<17000)
+         INSERT INTO topics(id, status, main_category_id, process_status, pin_weight, deleted_at)
+         SELECT n, 1, 1+n%2, n%7=0, n%3, CASE WHEN n%11=0 THEN '2026-01-01' END FROM seq`,
+		"INSERT INTO topic_category_index(topic_id,category_id,effective) SELECT id,99,1 FROM topics",
+		`WITH RECURSIVE extra(n) AS (VALUES(1000000) UNION ALL SELECT n+1 FROM extra WHERE n<1008191) INSERT INTO topics(id,status,main_category_id,pin_weight) SELECT n,1,2,3 FROM extra`,
+		"UPDATE topics SET pin_weight=4 WHERE id<=3",
+		"UPDATE topics SET view_count=10,rank_score=10 WHERE id<=100",
+	} {
+		if err := db.Exec(stmt).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if plan, err := sqliteCategoryPlan(db, 99, "latest"); err != nil || plan != categoryIDs {
+		t.Fatalf("old category plan %v: %v", plan, err)
+	}
+	for _, sort := range []string{"hot", "popular"} {
+		if plan, err := sqliteCategoryPlan(db, 99, sort); err != nil || plan != globalOrder {
+			t.Fatalf("expected global order for %s, got %v: %v", sort, plan, err)
+		}
+	}
+	var ids []uint64
+	if err := db.Raw("SELECT id FROM topics WHERE main_category_id=1 AND status=1 AND process_status=0 AND deleted_at IS NULL ORDER BY pin_weight DESC,updated_at DESC,id DESC").Scan(&ids).Error; err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []uint64{0, 99} {
+		for _, page := range []int{32, 33, len(ids)/20 + 1, len(ids)/20 + 2} {
+			q := PageQuery{Page: page, PageSize: 20, FilterStatus: true, FilterAudience: true, ReadableCategoryIds: []uint64{1}, CategoryId: id, Sort: "latest"}
+			got, err := PageWithDB(db, q)
+			start := min((page-1)*20, len(ids))
+			end := min(start+20, len(ids))
+			if err != nil || got.HasNext != (end < len(ids)) || len(got.Data) != end-start {
+				t.Fatalf("category %d page %d: %v, rows %d, next %v", id, page, err, len(got.Data), got.HasNext)
+			}
+			for i, row := range got.Data {
+				if row.Id != ids[start+i] {
+					t.Fatalf("category %d page %d row %d got %d want %d", id, page, i, row.Id, ids[start+i])
 				}
 			}
 		}

@@ -2,6 +2,7 @@ package topics
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"slices"
 	"time"
@@ -244,6 +245,7 @@ type PageQuery struct {
 	CategoryId          uint64
 	FilterAudience      bool
 	ReadableCategoryIds []uint64
+	SparseAudience      bool // Plan hint only. Never used to decide visibility.
 	Sort                string
 }
 
@@ -312,18 +314,24 @@ func pageWithColumns(conn *gorm.DB, q PageQuery, columns string) (TopicPage, err
 			b = b.Where("NOT " + exists)
 		}
 	}
+	sqlite := conn.Dialector.Name() == "sqlite"
+	sparseAudience := sqlite && q.FilterAudience && q.SparseAudience
+	sortIDs := false
+	if sparseAudience {
+		// Materialize matching primary keys from the main-category index.
+		// NOT INDEXED prevents scanning the global sort index for rare matches.
+		b = b.Table("topics AS topics NOT INDEXED").
+			Where("topics.id IN (SELECT id FROM topics WHERE main_category_id IN ?)", q.ReadableCategoryIds)
+	}
 	if q.CategoryId != 0 {
-		if conn.Dialector.Name() == "sqlite" {
-			// SQLite may scan the entire ordered topic index to find a handful
-			// of matches. Probe one covering-index entry before choosing the plan.
-			var exists int
-			probe := conn.Raw("SELECT 1 FROM topic_category_index WHERE effective = 1 AND category_id = ? LIMIT 1 OFFSET 256", q.CategoryId).Scan(&exists)
-			if probe.Error != nil {
-				return TopicPage{}, probe.Error
+		if sqlite && !sparseAudience {
+			plan, err := sqliteCategoryPlan(conn, q.CategoryId, q.Sort)
+			if err != nil {
+				return TopicPage{}, err
 			}
-			if exists == 0 {
-				// Preserve primary-key lookups, sort only matching rows.
+			if plan != globalOrder {
 				b = b.Table("topics AS topics NOT INDEXED")
+				sortIDs = plan == categoryIDs
 			}
 		}
 		b = b.Joins(
@@ -332,15 +340,67 @@ func pageWithColumns(conn *gorm.DB, q PageQuery, columns string) (TopicPage, err
 		)
 	}
 	b = applyTopicPageFilters(b, q)
-	if q.FilterAudience {
+	if q.FilterAudience && !sparseAudience {
 		b = applyAudienceFilter(b, q.ReadableCategoryIds, true)
 	}
-	b = applyPageSort(b, q.Sort)
-	if err := b.Limit(queryLimit).Offset(q.PageSize * q.Page).Find(&list).Error; err != nil {
+	b = b.Order(pageOrder(q.Sort))
+	b = b.Limit(queryLimit).Offset(q.PageSize * q.Page)
+	// On deep default pages the SQLite list index covers visibility and
+	// ordering. Skip IDs in that index before reading the requested rows.
+	deepPage := sqlite && q.Page >= 32 && q.CategoryId == 0 && !sparseAudience &&
+		q.FilterStatus && (q.Sort == "" || q.Sort == "latest") && q.UserId == 0 && q.Search == ""
+	if sortIDs || deepPage {
+		// Keep large text fields out of the temporary sort. Fetch the selected
+		// page by primary key and restore its deterministic order.
+		ids := b.Model(&Entity{}).Select("topics.id")
+		b = conn.Table("topics AS topics NOT INDEXED").Select(columns).Where("topics.id IN (?)", ids).Order(pageOrder(q.Sort))
+	}
+	if err := b.Find(&list).Error; err != nil {
 		return TopicPage{}, err
 	}
 	list, hasNext := pageutil.TrimPage(list, q.PageSize)
 	return TopicPage{Page: q.Page + 1, PageSize: q.PageSize, Data: list, HasNext: hasNext}, nil
+}
+
+type categoryPlan uint8
+
+const (
+	globalOrder categoryPlan = iota
+	categoryRows
+	categoryIDs
+)
+
+// Sample the 257th newest membership. If IDs look old, check the actual
+// sort order too: older topics can still dominate by activity or views.
+// Skip the ranking probe for small sets. For larger sets sample
+// beyond the first page so a few pinned rows cannot force a global scan.
+// These estimates only select a plan. The page query enforces all filters.
+func sqliteCategoryPlan(conn *gorm.DB, categoryID uint64, sort string) (categoryPlan, error) {
+	probe := `SELECT CASE WHEN topic_id > coalesce((SELECT max(id) FROM topics), 0) - 32768
+        THEN 1
+        WHEN NOT EXISTS (
+            SELECT 1 FROM topic_category_index WHERE effective = 1 AND category_id = ?
+            LIMIT 1 OFFSET 4096
+        ) THEN 0
+        ELSE EXISTS (
+            SELECT 1 FROM (
+                SELECT topics.id FROM topics WHERE status = 1 AND process_status = 0
+                ORDER BY ` + pageOrder(sort) + ` LIMIT 1024 OFFSET 20
+            ) ranked CROSS JOIN topic_category_index m
+            WHERE m.topic_id = ranked.id AND m.effective = 1 AND m.category_id = ?
+            LIMIT 1 OFFSET 2
+        ) END
+        FROM topic_category_index WHERE effective = 1 AND category_id = ?
+        ORDER BY topic_id DESC LIMIT 1 OFFSET 256`
+	var recent bool
+	err := conn.Raw(probe, categoryID, categoryID, categoryID).Row().Scan(&recent)
+	if errors.Is(err, sql.ErrNoRows) {
+		return categoryRows, nil
+	}
+	if err != nil || recent {
+		return globalOrder, err
+	}
+	return categoryIDs, nil
 }
 
 func applyTopicPageFilters(query *gorm.DB, q PageQuery) *gorm.DB {
@@ -563,15 +623,16 @@ func ReservePostSequenceWithDB(db *gorm.DB, topicId uint64) (uint64, error) {
 	return postSeq, err
 }
 
-func applyPageSort(b *gorm.DB, sort string) *gorm.DB {
+// Only fixed SQL fragments are returned, including for unrecognized input.
+func pageOrder(sort string) string {
 	switch sort {
 	case "hot":
-		return b.Order(queryopt.Desc("topics.rank_score")).Order(queryopt.Desc("topics.id"))
+		return "topics.rank_score desc,topics.id desc"
 	case "popular":
-		return b.Order(queryopt.Desc("topics.view_count")).Order(queryopt.Desc("topics.id"))
+		return "topics.view_count desc,topics.id desc"
 	case "new":
-		return b.Order(queryopt.Desc("topics.created_at")).Order(queryopt.Desc("topics.id"))
+		return "topics.created_at desc,topics.id desc"
 	default:
-		return b.Order(queryopt.Desc("topics.pin_weight")).Order(queryopt.Desc("topics.updated_at")).Order(queryopt.Desc("topics.id"))
+		return "topics.pin_weight desc,topics.updated_at desc,topics.id desc"
 	}
 }

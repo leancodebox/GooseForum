@@ -33,6 +33,15 @@ func benchmarkCategoryTopicList100K(b *testing.B, dsn string) {
 	conn := openCategoryBenchmarkDB(b, dsn)
 	seedCategoryBenchmark(b, conn)
 
+	for _, size := range []int{256, 257, 512, 1024, 4096, 10000, 50000} {
+		id := uint64(size)
+		if err := conn.Exec("INSERT INTO topic_category_index(topic_id,category_id,effective) SELECT id, ?, 1 FROM topics WHERE id <= ?", id, size).Error; err != nil {
+			b.Fatal(err)
+		}
+		b.Run(fmt.Sprintf("oldest_%d", size), func(b *testing.B) {
+			benchmarkCategoryTopicQuery(b, conn, id, categoryBenchmarkReadableIDs(categoryBenchmarkMainCategoryCount, id))
+		})
+	}
 	b.Run("main_category_1_percent", func(b *testing.B) {
 		benchmarkCategoryTopicQuery(b, conn, 1, []uint64{1})
 	})
@@ -46,6 +55,28 @@ func benchmarkCategoryTopicList100K(b *testing.B, dsn string) {
 		readable := categoryBenchmarkReadableIDs(categoryBenchmarkMainCategoryCount, categoryBenchmarkRareCategoryID)
 		benchmarkCategoryTopicQuery(b, conn, categoryBenchmarkRareCategoryID, readable)
 	})
+	// A reader can see only the oldest ten topics on the home page.
+	if err := conn.Exec("UPDATE topics SET main_category_id = 103 WHERE id <= 10").Error; err != nil {
+		b.Fatal(err)
+	}
+	for _, sort := range []string{"latest", "new", "popular", "hot"} {
+		for _, n := range []int{1, 5, 95} {
+			readable := categoryBenchmarkReadableIDs(n-1, 103)
+			b.Run(fmt.Sprintf("home_%s_%d", sort, n), func(b *testing.B) {
+				q := PageQuery{Page: 1, PageSize: 20, Sort: sort, SparseAudience: n == 1, FilterStatus: true, FilterAudience: true, ReadableCategoryIds: readable}
+				want := 20
+				if n == 1 {
+					want = 10
+				}
+				for b.Loop() {
+					page, err := PageWithDB(conn, q)
+					if err != nil || len(page.Data) != want || page.HasNext != (n > 1) {
+						b.Fatal(err, len(page.Data))
+					}
+				}
+			})
+		}
+	}
 }
 
 func benchmarkCategoryTopicQuery(b *testing.B, conn *gorm.DB, categoryID uint64, readable []uint64) {

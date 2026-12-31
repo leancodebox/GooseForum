@@ -8,13 +8,14 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/badgeStats"
 	"github.com/leancodebox/GooseForum/app/models/forum/badges"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
+	"github.com/leancodebox/GooseForum/app/models/forum/topics"
 	"github.com/leancodebox/GooseForum/app/models/forum/userBadges"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 )
 
 func TestVersion28StartupMigratesAttachmentPermissions(t *testing.T) {
 	db := dbconnect.Connect()
-	for _, model := range []any{&pageConfig.Entity{}, &badgeStats.Entity{}, &badges.Entity{}, &userBadges.Entity{}, &users.EntityComplete{}} {
+	for _, model := range []any{&topics.Entity{}, &pageConfig.Entity{}, &badgeStats.Entity{}, &badges.Entity{}, &userBadges.Entity{}, &users.EntityComplete{}} {
 		existed := db.Migrator().HasTable(model)
 		if err := db.AutoMigrate(model); err != nil {
 			t.Fatal(err)
