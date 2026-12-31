@@ -20,6 +20,7 @@ func TestAddresses(t *testing.T) {
 }
 
 func TestRegionFormats(t *testing.T) {
+	parseRegion := (&XDB{}).parseRegion
 	a := parseRegion("中国|广东省|广州市|中国电信|CN")
 	if a.CountryCode != "CN" || a.City["und"] != "广州市" || a.ISP != "中国电信" {
 		t.Fatal(a)
@@ -83,5 +84,25 @@ func TestOfflineFiles(t *testing.T) {
 	loc, err := mm.Lookup(t.Context(), netip.MustParseAddr("81.2.69.142"))
 	if err != nil || loc == nil || loc.CountryCode != "GB" || loc.City["en"] != "London" {
 		t.Fatalf("MMDB: %+v %v", loc, err)
+	}
+}
+
+func TestXDBMapping(t *testing.T) {
+	for _, fields := range [][]string{nil, {"ignore"}, {"country", "country"}, {"unknown"}, make([]string, 33)} {
+		if _, err := mapping("custom", fields); err == nil {
+			t.Fatal(fields)
+		}
+	}
+	fields, err := mapping("custom", []string{"asn", "ignore", "countryCode", "city", "ignore"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	db := &XDB{fields: fields}
+	loc := db.parseRegion("as15169|unused|us|Mountain View|other")
+	if loc == nil || loc.ASN != 15169 || loc.CountryCode != "US" || loc.City["und"] != "Mountain View" {
+		t.Fatal(loc)
+	}
+	if db.parseRegion("AS4294967296||||") != nil || db.parseRegion("AS12|US") != nil {
+		t.Fatal("invalid ASN or field count")
 	}
 }

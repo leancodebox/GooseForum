@@ -331,6 +331,7 @@ func apiRoute(ginApp *gin.Engine, stopEventPolls <-chan struct{}) {
 		POST("test-mail-connection", UpButterReq(api.TestMailConnection)).
 		GET("ip-location", ginUpNP(api.IPLocationStatus)).
 		POST("ip-location", api.SaveIPLocation).
+		POST("ip-location/preview", api.PreviewIPLocation).
 		POST("ip-location/test", UpJsonReq(api.TestIPLocationQuery)).
 		GET("security-settings", UpButterReq(api.GetSecuritySettings)).
 		POST("save-security-settings", UpJsonReq(api.SaveSecuritySettings)).

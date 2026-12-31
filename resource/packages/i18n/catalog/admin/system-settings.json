@@ -1090,5 +1090,197 @@
       "ko": {"text":"새 계정은 이메일 주소를 확인해야 합니다.","sourceRevision":"cad940104e0856ed7d78d4bc48af6e4c28db6062e42cd1efd808db031dd899a2","reviewed":true},
       "fr": {"text":"Les nouveaux comptes doivent vérifier leur adresse électronique.","sourceRevision":"cad940104e0856ed7d78d4bc48af6e4c28db6062e42cd1efd808db031dd899a2","reviewed":true}
     }
+  },
+  "xdbCity": {
+    "source": "城市",
+    "context": "后台 ip2region XDB 字段映射与预览",
+    "translations": {
+      "en": {"text":"City","sourceRevision":"38bc260e9b88f69fd87d2033da2cbe937aba134209320421e83cd8ccd056fe52","reviewed":true},
+      "ja": {"text":"市区町村","sourceRevision":"38bc260e9b88f69fd87d2033da2cbe937aba134209320421e83cd8ccd056fe52","reviewed":true},
+      "it": {"text":"Città","sourceRevision":"38bc260e9b88f69fd87d2033da2cbe937aba134209320421e83cd8ccd056fe52","reviewed":true},
+      "ru": {"text":"Город","sourceRevision":"38bc260e9b88f69fd87d2033da2cbe937aba134209320421e83cd8ccd056fe52","reviewed":true},
+      "ko": {"text":"도시","sourceRevision":"38bc260e9b88f69fd87d2033da2cbe937aba134209320421e83cd8ccd056fe52","reviewed":true},
+      "fr": {"text":"Ville","sourceRevision":"38bc260e9b88f69fd87d2033da2cbe937aba134209320421e83cd8ccd056fe52","reviewed":true}
+    }
+  },
+  "xdbCount": {
+    "source": "总列数",
+    "context": "后台 ip2region XDB 字段映射与预览",
+    "translations": {
+      "en": {"text":"Column count","sourceRevision":"e9d5b0c5d7a21b8350ac938869c6affa30f1ab386d6920364f100171e7d25bdc","reviewed":true},
+      "ja": {"text":"列数","sourceRevision":"e9d5b0c5d7a21b8350ac938869c6affa30f1ab386d6920364f100171e7d25bdc","reviewed":true},
+      "it": {"text":"Numero di colonne","sourceRevision":"e9d5b0c5d7a21b8350ac938869c6affa30f1ab386d6920364f100171e7d25bdc","reviewed":true},
+      "ru": {"text":"Количество столбцов","sourceRevision":"e9d5b0c5d7a21b8350ac938869c6affa30f1ab386d6920364f100171e7d25bdc","reviewed":true},
+      "ko": {"text":"전체 열 수","sourceRevision":"e9d5b0c5d7a21b8350ac938869c6affa30f1ab386d6920364f100171e7d25bdc","reviewed":true},
+      "fr": {"text":"Nombre de colonnes","sourceRevision":"e9d5b0c5d7a21b8350ac938869c6affa30f1ab386d6920364f100171e7d25bdc","reviewed":true}
+    }
+  },
+  "xdbCountry": {
+    "source": "国家",
+    "context": "后台 ip2region XDB 字段映射与预览",
+    "translations": {
+      "en": {"text":"Country","sourceRevision":"bb1da7444365f4cf03a3e8cb4acbf5fccfdfb36152581939b7285a08758bc641","reviewed":true},
+      "ja": {"text":"国","sourceRevision":"bb1da7444365f4cf03a3e8cb4acbf5fccfdfb36152581939b7285a08758bc641","reviewed":true},
+      "it": {"text":"Paese","sourceRevision":"bb1da7444365f4cf03a3e8cb4acbf5fccfdfb36152581939b7285a08758bc641","reviewed":true},
+      "ru": {"text":"Страна","sourceRevision":"bb1da7444365f4cf03a3e8cb4acbf5fccfdfb36152581939b7285a08758bc641","reviewed":true},
+      "ko": {"text":"국가","sourceRevision":"bb1da7444365f4cf03a3e8cb4acbf5fccfdfb36152581939b7285a08758bc641","reviewed":true},
+      "fr": {"text":"Pays","sourceRevision":"bb1da7444365f4cf03a3e8cb4acbf5fccfdfb36152581939b7285a08758bc641","reviewed":true}
+    }
+  },
+  "xdbCountryCode": {
+    "source": "国家代码",
+    "context": "后台 ip2region XDB 字段映射与预览",
+    "translations": {
+      "en": {"text":"Country code","sourceRevision":"252cda3e463c6310e4dd4fa49bd8fdbc750655e73aca76d184dce1377ab186ad","reviewed":true},
+      "ja": {"text":"国コード","sourceRevision":"252cda3e463c6310e4dd4fa49bd8fdbc750655e73aca76d184dce1377ab186ad","reviewed":true},
+      "it": {"text":"Codice paese","sourceRevision":"252cda3e463c6310e4dd4fa49bd8fdbc750655e73aca76d184dce1377ab186ad","reviewed":true},
+      "ru": {"text":"Код страны","sourceRevision":"252cda3e463c6310e4dd4fa49bd8fdbc750655e73aca76d184dce1377ab186ad","reviewed":true},
+      "ko": {"text":"국가 코드","sourceRevision":"252cda3e463c6310e4dd4fa49bd8fdbc750655e73aca76d184dce1377ab186ad","reviewed":true},
+      "fr": {"text":"Code pays","sourceRevision":"252cda3e463c6310e4dd4fa49bd8fdbc750655e73aca76d184dce1377ab186ad","reviewed":true}
+    }
+  },
+  "xdbCustom": {
+    "source": "自定义",
+    "context": "后台 ip2region XDB 字段映射与预览",
+    "translations": {
+      "en": {"text":"Custom","sourceRevision":"50c9fbb1ad6c809ecdba41cd11458da93ee43fcfcc00716c935066b6f5dfa718","reviewed":true},
+      "ja": {"text":"カスタム","sourceRevision":"50c9fbb1ad6c809ecdba41cd11458da93ee43fcfcc00716c935066b6f5dfa718","reviewed":true},
+      "it": {"text":"Personalizzato","sourceRevision":"50c9fbb1ad6c809ecdba41cd11458da93ee43fcfcc00716c935066b6f5dfa718","reviewed":true},
+      "ru": {"text":"Свой формат","sourceRevision":"50c9fbb1ad6c809ecdba41cd11458da93ee43fcfcc00716c935066b6f5dfa718","reviewed":true},
+      "ko": {"text":"사용자 지정","sourceRevision":"50c9fbb1ad6c809ecdba41cd11458da93ee43fcfcc00716c935066b6f5dfa718","reviewed":true},
+      "fr": {"text":"Personnalisé","sourceRevision":"50c9fbb1ad6c809ecdba41cd11458da93ee43fcfcc00716c935066b6f5dfa718","reviewed":true}
+    }
+  },
+  "xdbDistrict": {
+    "source": "区县",
+    "context": "后台 ip2region XDB 字段映射与预览",
+    "translations": {
+      "en": {"text":"District","sourceRevision":"a1bd81f55c3c17688a5c6979321ee968c676357bb9182acc3033e437b6fc6e9a","reviewed":true},
+      "ja": {"text":"地区","sourceRevision":"a1bd81f55c3c17688a5c6979321ee968c676357bb9182acc3033e437b6fc6e9a","reviewed":true},
+      "it": {"text":"Distretto","sourceRevision":"a1bd81f55c3c17688a5c6979321ee968c676357bb9182acc3033e437b6fc6e9a","reviewed":true},
+      "ru": {"text":"Район","sourceRevision":"a1bd81f55c3c17688a5c6979321ee968c676357bb9182acc3033e437b6fc6e9a","reviewed":true},
+      "ko": {"text":"구·군","sourceRevision":"a1bd81f55c3c17688a5c6979321ee968c676357bb9182acc3033e437b6fc6e9a","reviewed":true},
+      "fr": {"text":"District","sourceRevision":"a1bd81f55c3c17688a5c6979321ee968c676357bb9182acc3033e437b6fc6e9a","reviewed":true}
+    }
+  },
+  "xdbFormat": {
+    "source": "数据格式",
+    "context": "后台 ip2region XDB 字段映射与预览",
+    "translations": {
+      "en": {"text":"Data format","sourceRevision":"69b0fcba10d0a8403e6b2b9c7f3cfc94d9cd1a63ef02b0edddbb368580fbb701","reviewed":true},
+      "ja": {"text":"データ形式","sourceRevision":"69b0fcba10d0a8403e6b2b9c7f3cfc94d9cd1a63ef02b0edddbb368580fbb701","reviewed":true},
+      "it": {"text":"Formato dati","sourceRevision":"69b0fcba10d0a8403e6b2b9c7f3cfc94d9cd1a63ef02b0edddbb368580fbb701","reviewed":true},
+      "ru": {"text":"Формат данных","sourceRevision":"69b0fcba10d0a8403e6b2b9c7f3cfc94d9cd1a63ef02b0edddbb368580fbb701","reviewed":true},
+      "ko": {"text":"데이터 형식","sourceRevision":"69b0fcba10d0a8403e6b2b9c7f3cfc94d9cd1a63ef02b0edddbb368580fbb701","reviewed":true},
+      "fr": {"text":"Format des données","sourceRevision":"69b0fcba10d0a8403e6b2b9c7f3cfc94d9cd1a63ef02b0edddbb368580fbb701","reviewed":true}
+    }
+  },
+  "xdbISP": {
+    "source": "运营商",
+    "context": "后台 ip2region XDB 字段映射与预览",
+    "translations": {
+      "en": {"text":"ISP","sourceRevision":"a7e1cb7663fce510198f86fb198549870537339eb66203f9c5a861650f85c3f5","reviewed":true},
+      "ja": {"text":"プロバイダー","sourceRevision":"a7e1cb7663fce510198f86fb198549870537339eb66203f9c5a861650f85c3f5","reviewed":true},
+      "it": {"text":"ISP","sourceRevision":"a7e1cb7663fce510198f86fb198549870537339eb66203f9c5a861650f85c3f5","reviewed":true},
+      "ru": {"text":"Провайдер","sourceRevision":"a7e1cb7663fce510198f86fb198549870537339eb66203f9c5a861650f85c3f5","reviewed":true},
+      "ko": {"text":"통신사","sourceRevision":"a7e1cb7663fce510198f86fb198549870537339eb66203f9c5a861650f85c3f5","reviewed":true},
+      "fr": {"text":"FAI","sourceRevision":"a7e1cb7663fce510198f86fb198549870537339eb66203f9c5a861650f85c3f5","reviewed":true}
+    }
+  },
+  "xdbIgnore": {
+    "source": "忽略",
+    "context": "后台 ip2region XDB 字段映射与预览",
+    "translations": {
+      "en": {"text":"Ignore","sourceRevision":"fbd5eef46cdf1745d60025afce95bfc81e35158e0034c7c751f55166d8ba60fe","reviewed":true},
+      "ja": {"text":"無視","sourceRevision":"fbd5eef46cdf1745d60025afce95bfc81e35158e0034c7c751f55166d8ba60fe","reviewed":true},
+      "it": {"text":"Ignora","sourceRevision":"fbd5eef46cdf1745d60025afce95bfc81e35158e0034c7c751f55166d8ba60fe","reviewed":true},
+      "ru": {"text":"Пропустить","sourceRevision":"fbd5eef46cdf1745d60025afce95bfc81e35158e0034c7c751f55166d8ba60fe","reviewed":true},
+      "ko": {"text":"무시","sourceRevision":"fbd5eef46cdf1745d60025afce95bfc81e35158e0034c7c751f55166d8ba60fe","reviewed":true},
+      "fr": {"text":"Ignorer","sourceRevision":"fbd5eef46cdf1745d60025afce95bfc81e35158e0034c7c751f55166d8ba60fe","reviewed":true}
+    }
+  },
+  "xdbLegacy": {
+    "source": "自动（5 或 6 列）",
+    "context": "后台 ip2region XDB 字段映射与预览",
+    "translations": {
+      "en": {"text":"Auto (5 or 6 columns)","sourceRevision":"70692aac2427d5bc843bf30cc902daef7e2273dafad98c168627717eac105a70","reviewed":true},
+      "ja": {"text":"自動（5 または 6 列）","sourceRevision":"70692aac2427d5bc843bf30cc902daef7e2273dafad98c168627717eac105a70","reviewed":true},
+      "it": {"text":"Auto (5 o 6 colonne)","sourceRevision":"70692aac2427d5bc843bf30cc902daef7e2273dafad98c168627717eac105a70","reviewed":true},
+      "ru": {"text":"Авто (5 или 6 столбцов)","sourceRevision":"70692aac2427d5bc843bf30cc902daef7e2273dafad98c168627717eac105a70","reviewed":true},
+      "ko": {"text":"자동(5열 또는 6열)","sourceRevision":"70692aac2427d5bc843bf30cc902daef7e2273dafad98c168627717eac105a70","reviewed":true},
+      "fr": {"text":"Auto (5 ou 6 colonnes)","sourceRevision":"70692aac2427d5bc843bf30cc902daef7e2273dafad98c168627717eac105a70","reviewed":true}
+    }
+  },
+  "xdbMismatch": {
+    "source": "列数与所选格式不符",
+    "context": "后台 ip2region XDB 字段映射与预览",
+    "translations": {
+      "en": {"text":"Column count does not match the selected format","sourceRevision":"3353e7670ce98842025d1416e24494d48e6fd545b1634a791b41b84fea8e9928","reviewed":true},
+      "ja": {"text":"列数が選択した形式と一致しません","sourceRevision":"3353e7670ce98842025d1416e24494d48e6fd545b1634a791b41b84fea8e9928","reviewed":true},
+      "it": {"text":"Il numero di colonne non corrisponde al formato selezionato","sourceRevision":"3353e7670ce98842025d1416e24494d48e6fd545b1634a791b41b84fea8e9928","reviewed":true},
+      "ru": {"text":"Количество столбцов не соответствует формату","sourceRevision":"3353e7670ce98842025d1416e24494d48e6fd545b1634a791b41b84fea8e9928","reviewed":true},
+      "ko": {"text":"열 수가 선택한 형식과 다릅니다","sourceRevision":"3353e7670ce98842025d1416e24494d48e6fd545b1634a791b41b84fea8e9928","reviewed":true},
+      "fr": {"text":"Le nombre de colonnes ne correspond pas au format choisi","sourceRevision":"3353e7670ce98842025d1416e24494d48e6fd545b1634a791b41b84fea8e9928","reviewed":true}
+    }
+  },
+  "xdbOfficial": {
+    "source": "官方格式",
+    "context": "后台 ip2region XDB 字段映射与预览",
+    "translations": {
+      "en": {"text":"Official","sourceRevision":"0362f6f17ba9900786d5c6083f565994e982ed9a4378ce8a3ee5ac6030a83655","reviewed":true},
+      "ja": {"text":"公式形式","sourceRevision":"0362f6f17ba9900786d5c6083f565994e982ed9a4378ce8a3ee5ac6030a83655","reviewed":true},
+      "it": {"text":"Ufficiale","sourceRevision":"0362f6f17ba9900786d5c6083f565994e982ed9a4378ce8a3ee5ac6030a83655","reviewed":true},
+      "ru": {"text":"Официальный","sourceRevision":"0362f6f17ba9900786d5c6083f565994e982ed9a4378ce8a3ee5ac6030a83655","reviewed":true},
+      "ko": {"text":"공식 형식","sourceRevision":"0362f6f17ba9900786d5c6083f565994e982ed9a4378ce8a3ee5ac6030a83655","reviewed":true},
+      "fr": {"text":"Officiel","sourceRevision":"0362f6f17ba9900786d5c6083f565994e982ed9a4378ce8a3ee5ac6030a83655","reviewed":true}
+    }
+  },
+  "xdbOrg": {
+    "source": "组织",
+    "context": "后台 ip2region XDB 字段映射与预览",
+    "translations": {
+      "en": {"text":"Organization","sourceRevision":"4f1814c278bdddb61d28fe49f3b2c4aa705bcfd071375c81d17f1026f16d66b6","reviewed":true},
+      "ja": {"text":"組織","sourceRevision":"4f1814c278bdddb61d28fe49f3b2c4aa705bcfd071375c81d17f1026f16d66b6","reviewed":true},
+      "it": {"text":"Organizzazione","sourceRevision":"4f1814c278bdddb61d28fe49f3b2c4aa705bcfd071375c81d17f1026f16d66b6","reviewed":true},
+      "ru": {"text":"Организация","sourceRevision":"4f1814c278bdddb61d28fe49f3b2c4aa705bcfd071375c81d17f1026f16d66b6","reviewed":true},
+      "ko": {"text":"조직","sourceRevision":"4f1814c278bdddb61d28fe49f3b2c4aa705bcfd071375c81d17f1026f16d66b6","reviewed":true},
+      "fr": {"text":"Organisation","sourceRevision":"4f1814c278bdddb61d28fe49f3b2c4aa705bcfd071375c81d17f1026f16d66b6","reviewed":true}
+    }
+  },
+  "xdbPreview": {
+    "source": "预览解析结果",
+    "context": "后台 ip2region XDB 字段映射与预览",
+    "translations": {
+      "en": {"text":"Preview lookup","sourceRevision":"7545f605973740e368b665a296e14fcb3263d3505756c7fe45963f03de75c19c","reviewed":true},
+      "ja": {"text":"解析結果を確認","sourceRevision":"7545f605973740e368b665a296e14fcb3263d3505756c7fe45963f03de75c19c","reviewed":true},
+      "it": {"text":"Anteprima ricerca","sourceRevision":"7545f605973740e368b665a296e14fcb3263d3505756c7fe45963f03de75c19c","reviewed":true},
+      "ru": {"text":"Предпросмотр","sourceRevision":"7545f605973740e368b665a296e14fcb3263d3505756c7fe45963f03de75c19c","reviewed":true},
+      "ko": {"text":"조회 결과 미리보기","sourceRevision":"7545f605973740e368b665a296e14fcb3263d3505756c7fe45963f03de75c19c","reviewed":true},
+      "fr": {"text":"Aperçu de la recherche","sourceRevision":"7545f605973740e368b665a296e14fcb3263d3505756c7fe45963f03de75c19c","reviewed":true}
+    }
+  },
+  "xdbRaw": {
+    "source": "原始数据",
+    "context": "后台 ip2region XDB 字段映射与预览",
+    "translations": {
+      "en": {"text":"Raw data","sourceRevision":"2a99e0f5e85d94660d6d3d2b914d8c1917c1325bd9e7f8f87ba49635bcca2680","reviewed":true},
+      "ja": {"text":"元データ","sourceRevision":"2a99e0f5e85d94660d6d3d2b914d8c1917c1325bd9e7f8f87ba49635bcca2680","reviewed":true},
+      "it": {"text":"Dati originali","sourceRevision":"2a99e0f5e85d94660d6d3d2b914d8c1917c1325bd9e7f8f87ba49635bcca2680","reviewed":true},
+      "ru": {"text":"Исходные данные","sourceRevision":"2a99e0f5e85d94660d6d3d2b914d8c1917c1325bd9e7f8f87ba49635bcca2680","reviewed":true},
+      "ko": {"text":"원본 데이터","sourceRevision":"2a99e0f5e85d94660d6d3d2b914d8c1917c1325bd9e7f8f87ba49635bcca2680","reviewed":true},
+      "fr": {"text":"Données brutes","sourceRevision":"2a99e0f5e85d94660d6d3d2b914d8c1917c1325bd9e7f8f87ba49635bcca2680","reviewed":true}
+    }
+  },
+  "xdbRegion": {
+    "source": "省份",
+    "context": "后台 ip2region XDB 字段映射与预览",
+    "translations": {
+      "en": {"text":"Region","sourceRevision":"2664e636e1dc0c91d1d48dc316c2724db8b33fe98f263f265b1b9f6e183bef20","reviewed":true},
+      "ja": {"text":"都道府県・州","sourceRevision":"2664e636e1dc0c91d1d48dc316c2724db8b33fe98f263f265b1b9f6e183bef20","reviewed":true},
+      "it": {"text":"Regione","sourceRevision":"2664e636e1dc0c91d1d48dc316c2724db8b33fe98f263f265b1b9f6e183bef20","reviewed":true},
+      "ru": {"text":"Регион","sourceRevision":"2664e636e1dc0c91d1d48dc316c2724db8b33fe98f263f265b1b9f6e183bef20","reviewed":true},
+      "ko": {"text":"시·도","sourceRevision":"2664e636e1dc0c91d1d48dc316c2724db8b33fe98f263f265b1b9f6e183bef20","reviewed":true},
+      "fr": {"text":"Région","sourceRevision":"2664e636e1dc0c91d1d48dc316c2724db8b33fe98f263f265b1b9f6e183bef20","reviewed":true}
+    }
   }
 }

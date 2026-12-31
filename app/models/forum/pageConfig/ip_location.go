@@ -4,6 +4,8 @@ const IPLocationSettings = "ipLocation"
 
 type IPLocationConfig struct {
 	Provider  string                `json:"provider"`
+	XDBFormat string                `json:"xdbFormat,omitempty"`
+	XDBFields []string              `json:"xdbFields,omitempty"`
 	Files     map[string]IPDatabase `json:"files"`
 	Revision  string                `json:"revision"`
 	UpdatedAt int64                 `json:"updatedAt"`

@@ -92,7 +92,7 @@ test('uploads an IP database and tests the active provider', async ({ page, isMo
   await expect(link).toHaveAttribute('aria-current', 'page');
   if (isMobile) await page.keyboard.press('Escape');
   const panel = page.locator('main').filter({ has: page.getByRole('heading', {name:'IP location'}) }).last();
-  await panel.getByRole('combobox').click();
+  await panel.locator('#ip-source').click();
   await page.getByRole('option', {name: 'ip2region'}).click();
   const v4 = await panel.locator('#ip-v4').boundingBox();
   const v6 = await panel.locator('#ip-v6').boundingBox();
@@ -102,7 +102,7 @@ test('uploads an IP database and tests the active provider', async ({ page, isMo
     await expect(panel.getByRole('link', {name: 'IPv' + family + ' · Official download'}))
       .toHaveAttribute('href', 'https://raw.githubusercontent.com/lionsoul2014/ip2region/master/data/ip2region_v' + family + '.xdb');
   }
-  await panel.getByRole('combobox').click();
+  await panel.locator('#ip-source').click();
   await page.getByRole('option', {name: 'MaxMind'}).click();
   await expect(panel.getByRole('link', {name: /City · Official download/})).toHaveAttribute('href', 'https://www.maxmind.com/en/accounts/current/geoip/downloads');
   const save = panel.getByRole('button', {name:'Save'});
@@ -113,4 +113,91 @@ test('uploads an IP database and tests the active provider', async ({ page, isMo
   await panel.getByRole('button',{name:'Test lookup'}).click();
   await expect(panel.getByText('United Kingdom / London')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
+});
+
+test('previews and edits XDB columns before saving', async ({ page, isMobile }) => {
+  await mockSecuritySettings(page);
+  let saved = false;
+  await page.route('**/api/admin/ip-location/preview', route => {
+    const body = route.request().postDataBuffer()?.toString() ?? '';
+    expect(body).toContain('ipv4.xdb');
+    const mismatch = body.includes('official');
+    return route.fulfill({ json: { code: 0, result: {
+      raw: 'Asia|China|Zhejiang|Hangzhou||ISP|AS123', mismatch,
+      location: mismatch ? null : { country: 'China', city: { und: 'Hangzhou' }, isp: 'ISP', asn: 123 },
+    } } });
+  });
+  await page.route('**/api/admin/ip-location', route => {
+    if (route.request().method() === 'GET' && !saved) return route.fallback();
+    if (route.request().method() === 'POST') {
+      const body = route.request().postDataBuffer()?.toString() ?? '';
+      expect(body).toContain('custom');
+      expect(body.match(/name="xdbField"/g)).toHaveLength(7);
+      expect(body).toContain('organization');
+      saved = true;
+    }
+    return route.fulfill({ json: { code: 0, result: {
+      provider: 'ip2region', revision: '1', state: 'ready', xdbFormat: 'custom',
+      xdbFields: ['ignore','country','region','city','district','organization','asn'],
+      files: { v4: { name: 'ipv4.xdb', size: 1024, digest: 'abc' } },
+    } } });
+  });
+  await page.goto('/admin/settings/ip-location?lang=en');
+  await page.locator('#ip-source').click();
+  await page.getByRole('option', { name: 'ip2region' }).click();
+  const format = page.locator('#xdb-format');
+  await expect(format).toContainText('Official');
+  await format.click();
+  await page.getByRole('option', { name: 'ip2region Pro · 18' }).click();
+  await expect(page.getByText(/#14 ASN · #18 Country code/)).toBeVisible();
+  await format.click();
+  await page.getByRole('option', { name: /Official · 5/ }).click();
+  await page.locator('#ip-v4').setInputFiles({ name: 'ipv4.xdb', mimeType: 'application/octet-stream', buffer: Buffer.from('xdb') });
+  await page.getByLabel('IP', { exact: true }).fill('8.8.8.8');
+  const preview = page.getByRole('button', { name: 'Preview lookup' });
+  await preview.click();
+  await expect(page.getByText(/Column count does not match/)).toBeVisible();
+  const save = page.getByRole('button', { name: 'Save', exact: true });
+  await expect(save).toBeDisabled();
+  await page.getByLabel('IP', { exact: true }).fill('1.1.1.1');
+  await expect(save).toBeDisabled();
+  await expect(page.getByText(/Column count does not match/)).toBeVisible();
+  await format.click();
+  await page.getByRole('option', { name: /GeoCN/ }).click();
+  await preview.click();
+  await expect(page.getByText('#7 AS123')).toBeVisible();
+  await expect(page.getByText('#5 —')).toBeVisible();
+  await expect(page.locator('output')).toContainText('China / Hangzhou / ISP / AS123');
+  await format.click();
+  await page.getByRole('option', { name: 'Custom' }).click();
+  const country = await page.locator('#xdb-country').boundingBox();
+  const label = await page.locator('label[for="xdb-country"]').boundingBox();
+  expect(country && label && Math.round(country.x - label.x - label.width)).toBe(8);
+  const below = await page.locator(isMobile ? '#xdb-city' : '#xdb-isp').boundingBox();
+  expect(below?.x).toBe(country?.x);
+  const count = page.locator('#xdb-count');
+  await expect(count).toHaveText('7');
+  const source = await page.locator('#ip-source').boundingBox();
+  expect((await format.boundingBox())?.y).toBe(source?.y);
+  await count.click();
+  await page.getByRole('option', { name: '32', exact: true }).click();
+  await expect(page.locator('[id^="xdb-"][role=combobox]')).toHaveCount(10);
+  await count.click();
+  await page.getByRole('option', { name: '7', exact: true }).click();
+  const org = page.locator('#xdb-organization');
+  await org.click();
+  await expect(page.getByRole('option', { name: '#6', exact: true })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await page.locator('#xdb-isp').click();
+  await page.getByRole('option', { name: 'Ignore' }).click();
+  await org.click();
+  await page.getByRole('option', { name: '#6', exact: true }).click();
+  await expect(page.getByText('#7 AS123')).toBeVisible();
+  await expect(page.locator('output')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
+  await save.click();
+  await expect(save).toBeDisabled();
+  await expect(page.getByText(/ipv4.xdb/)).toBeVisible();
+  await page.reload();
+  await expect(org).toContainText('#6');
 });

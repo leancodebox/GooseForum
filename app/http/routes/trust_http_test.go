@@ -225,7 +225,7 @@ func TestTrustHTTPContract(t *testing.T) {
 		request(t, "POST", path+"mark-read", memberToken, body, 200, "")
 	})
 	t.Run("IP location is admin only", func(t *testing.T) {
-		for _, endpoint := range []struct{ method, path string }{{"GET", "/api/admin/ip-location"}, {"POST", "/api/admin/ip-location"}, {"POST", "/api/admin/ip-location/test"}} {
+		for _, endpoint := range []struct{ method, path string }{{"GET", "/api/admin/ip-location"}, {"POST", "/api/admin/ip-location"}, {"POST", "/api/admin/ip-location/preview"}, {"POST", "/api/admin/ip-location/test"}} {
 			request(t, endpoint.method, endpoint.path, memberToken, nil, 403, "permission.denied")
 		}
 		request(t, "GET", "/api/admin/ip-location", adminToken, nil, 200, "")

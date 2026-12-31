@@ -207,8 +207,12 @@ export interface RegistrationCaptchaSettings {
 }
 export type IPProvider = '' | 'maxmind' | 'ip2region'
 export type IPDatabaseKey = 'city' | 'network' | 'v4' | 'v6'
+export type XDBFormat = 'official' | 'pro' | 'geocn' | 'custom' | 'legacy'
+export type XDBField = 'ignore' | 'country' | 'countryCode' | 'region' | 'city' | 'district' | 'isp' | 'asn' | 'organization'
 export interface IPStatus {
   provider: IPProvider
+  xdbFormat?: XDBFormat
+  xdbFields?: XDBField[]
   revision: string
   activeRevision: string
   state: 'off' | 'loading' | 'ready' | 'error'
@@ -667,6 +671,7 @@ export interface GooseAdminApi {
     testMail(settings: MailSettings, testEmail: string): Promise<unknown>
     ipLocation(): Promise<IPStatus>
     saveIPLocation(form: FormData): Promise<IPStatus>
+    previewIPLocation(form: FormData): Promise<{ raw: string; location: import('../api/types.js').IPLocation | null; mismatch: boolean }>
     testIPLocation(ip: string): Promise<import('../api/types.js').IPLocation | null>
     security(): Promise<SecuritySettings>
     saveSecurity(settings: SecuritySettings): Promise<unknown>

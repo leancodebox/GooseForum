@@ -96,6 +96,7 @@ export function createAdminApi(http: GooseHttpClient, uploads: ImageUploadPolicy
       testMail: (settings, testEmail) => post(http, '/api/admin/test-mail-connection', { settings, testEmail }),
       ipLocation: () => http.request('/api/admin/ip-location'),
       saveIPLocation: body => http.request('/api/admin/ip-location', { method: 'POST', body }),
+      previewIPLocation: body => http.request('/api/admin/ip-location/preview', { method: 'POST', body }),
       testIPLocation: ip => post(http, '/api/admin/ip-location/test', { ip }),
       security: () => http.request('/api/admin/security-settings'),
       saveSecurity: (settings) => post(http, '/api/admin/save-security-settings', { settings }),

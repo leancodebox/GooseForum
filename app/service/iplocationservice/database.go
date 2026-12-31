@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"maps"
 	"mime/multipart"
+	"net/netip"
 	"path/filepath"
 	"time"
 
@@ -102,7 +103,7 @@ func read(ctx context.Context, f pageConfig.IPDatabase) ([]byte, error) {
 	return b, nil
 }
 
-func open(ctx context.Context, cfg pageConfig.IPLocationConfig, uploaded map[string][]byte) (p iplocation.Provider, err error) {
+func open(ctx context.Context, cfg pageConfig.IPLocationConfig, uploaded map[string][]byte, preview bool) (p iplocation.Provider, err error) {
 	defer func() {
 		if recover() != nil {
 			p = nil
@@ -127,12 +128,26 @@ func open(ctx context.Context, cfg pageConfig.IPLocationConfig, uploaded map[str
 	case "maxmind":
 		return iplocation.OpenMaxMind(data[0], data[1])
 	case "ip2region":
-		return iplocation.OpenXDB(data[0], data[1])
+		db, err := iplocation.OpenMappedXDB(data[0], data[1], cfg.XDBFormat, cfg.XDBFields, preview)
+		if err != nil {
+			return nil, err
+		}
+		return db, nil
 	}
 	return nil, iplocation.ErrDatabase
 }
 
 func Save(ctx context.Context, userID uint64, form *multipart.Form) error {
+	return process(ctx, userID, form, nil)
+}
+
+func Preview(ctx context.Context, form *multipart.Form) (iplocation.XDBPreview, error) {
+	var result iplocation.XDBPreview
+	err := process(ctx, 0, form, &result)
+	return result, err
+}
+
+func process(ctx context.Context, userID uint64, form *multipart.Form, preview *iplocation.XDBPreview) error {
 	select {
 	case saving <- struct{}{}:
 		defer func() { <-saving }()
@@ -152,6 +167,24 @@ func Save(ctx context.Context, userID uint64, form *multipart.Form) error {
 	provider := get("provider")
 	if provider != "off" && keys(provider) == nil {
 		return iplocation.ErrDatabase
+	}
+	var ip netip.Addr
+	if preview != nil {
+		var ok bool
+		ip, ok = iplocation.PublicIP(get("ip"))
+		if provider != "ip2region" || !ok {
+			return iplocation.ErrDatabase
+		}
+	}
+	if provider == "ip2region" && form.Value["xdbFormat"] != nil {
+		cfg.XDBFormat = get("xdbFormat")
+		if cfg.XDBFormat == "" {
+			return iplocation.ErrDatabase
+		}
+		cfg.XDBFields = nil
+		if cfg.XDBFormat == "custom" {
+			cfg.XDBFields = form.Value["xdbField"]
+		}
 	}
 	if provider == "off" {
 		provider = ""
@@ -191,8 +224,17 @@ func Save(ctx context.Context, userID uint64, form *multipart.Form) error {
 		return iplocation.ErrDatabase
 	}
 	if provider != "" {
-		p, err := open(ctx, cfg, uploaded)
+		p, err := open(ctx, cfg, uploaded, preview != nil)
 		if err != nil {
+			return err
+		}
+		if preview != nil {
+			defer p.Close()
+			db, ok := p.(*iplocation.XDB)
+			if !ok {
+				return iplocation.ErrDatabase
+			}
+			*preview, err = db.Preview(ctx, ip)
 			return err
 		}
 		p.Close()

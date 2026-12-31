@@ -1,3 +1,4 @@
+import { XDBFormatControls, XDBMapping, savedFormat, type Mapping } from "./xdb-mapping";
 import { AdminPage, AdminPageHeader } from '../components/admin-page'
 import { useEffect, useRef, useState } from "react";
 import {
@@ -41,6 +42,11 @@ export default function IPLocationSettingsPage({ api, text, locale }: Props) {
   const [busy, setBusy] = useState(false);
   const [ip, setIP] = useState("");
   const [result, setResult] = useState("");
+  const [draft, setDraft] = useState<Mapping>();
+  const [raw, setRaw] = useState("");
+  const [mismatch, setMismatch] = useState(false);
+  const mapping = draft ?? { format: savedFormat(status), fields: status?.xdbFields ?? [] };
+  const xdb = provider === "ip2region";
   const revision = status?.revision;
   const loading = status?.state === "loading";
   useAdminPageReady(!status && !failed, failed && !status ? text("loadFailed") : undefined);
@@ -74,26 +80,58 @@ export default function IPLocationSettingsPage({ api, text, locale }: Props) {
   const hasFile = (key: IPDatabaseKey) => (key in changes ? !!changes[key] : !!status?.files?.[key]);
   const missing =
     provider === "maxmind" ? !hasFile("city") : provider === "ip2region" && !hasFile("v4") && !hasFile("v6");
-  const dirty = provider !== status?.provider || Object.keys(changes).length > 0;
+  const mappingChanged = xdb && (mapping.format !== savedFormat(status) ||
+    (mapping.format === "custom" && mapping.fields.join() !== status?.xdbFields?.join()));
+  const dirty = provider !== status?.provider || Object.keys(changes).length > 0 || mappingChanged;
+  const invalid = missing || (xdb && mapping.format === "custom" && mapping.fields.every(field => field === "ignore"));
 
-  async function save() {
-    if (!status) return;
+  function clearLookup() {
+    setRaw("");
+    setResult("");
+  }
+
+  function clearDatabasePreview() {
+    clearLookup();
+    setMismatch(false);
+  }
+
+  function changeMapping(value: Mapping) {
+    setDraft(value);
+    setResult("");
+    setMismatch(false);
+  }
+
+  function form(status: IPStatus) {
     const data = new FormData();
     data.set("provider", provider || "off");
     data.set("revision", status.revision);
+    if (xdb) {
+      data.set("xdbFormat", mapping.format);
+      if (mapping.format === "custom") mapping.fields.forEach(field => data.append("xdbField", field));
+    }
     for (const key of slots[provider]) {
       const value = changes[key];
       if (value) data.set(key, value);
       else if (value === null) data.set("remove_" + key, "1");
     }
+    return data;
+  }
+
+  async function save() {
+    if (!status) return;
     setBusy(true);
     try {
-      setStatus(await api.settings.saveIPLocation(data));
+      setStatus(await api.settings.saveIPLocation(form(status)));
+      setDraft(undefined);
       setChanges({});
-      setResult("");
+      clearDatabasePreview();
       toast.success(text("saved"));
     } catch (e) {
       const code = e instanceof GooseClientError ? e.status : 0;
+      if (code === 422 && xdb) {
+        setMismatch(true);
+        return;
+      }
       toast.error(
         code === 409
           ? text("ipConflict")
@@ -107,12 +145,22 @@ export default function IPLocationSettingsPage({ api, text, locale }: Props) {
   }
 
   async function test() {
+    if (!status) return;
     setBusy(true);
-    setResult("");
+    clearLookup();
     try {
+      if (xdb && dirty) {
+        const data = form(status);
+        data.set("ip", ip.trim());
+        const next = await api.settings.previewIPLocation(data);
+        setRaw(next.raw);
+        setMismatch(next.mismatch);
+        if (!next.mismatch) setResult(formatIPLocation(next.location, locale) || text("ipUnknown"));
+        return;
+      }
       setResult(formatIPLocation(await api.settings.testIPLocation(ip.trim()), locale) || text("ipUnknown"));
     } catch (e) {
-      toast.error(errorMessage(e, text("loadFailed")));
+      toast.error(e instanceof GooseClientError && e.status === 400 ? text("ipInvalid") : errorMessage(e, text("loadFailed")));
     } finally {
       setBusy(false);
     }
@@ -123,7 +171,7 @@ export default function IPLocationSettingsPage({ api, text, locale }: Props) {
     <AdminPage spacing="relaxed">
       <AdminPageHeader title={text("ipLocation")}>
         {status && (
-          <Button size="sm" disabled={busy || loading || missing || (!dirty && status.state !== "error")} onClick={save}>
+          <Button size="sm" disabled={busy || loading || invalid || mismatch || (!dirty && status.state !== "error")} onClick={save}>
             {busy && dirty ? <Spinner /> : <Save />}
             {text("save")}
           </Button>
@@ -133,27 +181,33 @@ export default function IPLocationSettingsPage({ api, text, locale }: Props) {
       {status && (
         <fieldset disabled={busy || loading} className="grid min-w-0 gap-x-8 gap-y-5 lg:grid-cols-2">
           <div className="flex flex-wrap items-center gap-3 lg:col-span-2">
-            <FieldLabel htmlFor="ip-source" className="shrink-0">
-              {text("ipProvider")}
-            </FieldLabel>
-            <Select
-              disabled={busy || loading}
-              value={provider || "off"}
-              onValueChange={(v) => {
-                setProvider(v === "maxmind" || v === "ip2region" ? v : "");
-                setChanges({});
-                setResult("");
-              }}
-            >
-              <SelectTrigger id="ip-source" className="w-40">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="off">{text("ipOff")}</SelectItem>
-                <SelectItem value="maxmind">MaxMind</SelectItem>
-                <SelectItem value="ip2region">ip2region</SelectItem>
-              </SelectContent>
-            </Select>
+            <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+              <FieldLabel htmlFor="ip-source" className="shrink-0">
+                {text("ipProvider")}
+              </FieldLabel>
+              <Select
+                disabled={busy || loading}
+                value={provider || "off"}
+                onValueChange={(v) => {
+                  setProvider(v === "maxmind" || v === "ip2region" ? v : "");
+                  setDraft(undefined);
+                  setChanges({});
+                  clearDatabasePreview();
+                }}
+              >
+                <SelectTrigger id="ip-source" className="sm:w-32">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="off">{text("ipOff")}</SelectItem>
+                  <SelectItem value="maxmind">MaxMind</SelectItem>
+                  <SelectItem value="ip2region">ip2region</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {xdb && (
+              <XDBFormatControls value={mapping} onChange={changeMapping} text={text} legacy={savedFormat(status) === "legacy"} />
+            )}
             {!dirty && (
               <span
                 role="status"
@@ -164,6 +218,7 @@ export default function IPLocationSettingsPage({ api, text, locale }: Props) {
               </span>
             )}
           </div>
+          {xdb && <XDBMapping value={mapping} onChange={changeMapping} text={text} />}
           {slots[provider].map((key) => {
             const saved = status.files?.[key];
             return (
@@ -205,6 +260,7 @@ export default function IPLocationSettingsPage({ api, text, locale }: Props) {
                       const file = event.target.files?.[0];
                       if (!file) return;
                       if (!file.size || file.size > 128 * 1024 * 1024) {
+                        clearDatabasePreview();
                         toast.error(text("ipInvalid"));
                         event.target.value = "";
                         const next = { ...changes };
@@ -213,7 +269,7 @@ export default function IPLocationSettingsPage({ api, text, locale }: Props) {
                         return;
                       }
                       setChanges({ ...changes, [key]: file });
-                      setResult("");
+                      clearDatabasePreview();
                     }}
                   />
                   {hasFile(key) && (key !== "city" || changes[key]) && (
@@ -229,7 +285,7 @@ export default function IPLocationSettingsPage({ api, text, locale }: Props) {
                         if (changes[key]) delete next[key];
                         else next[key] = null;
                         setChanges(next);
-                        setResult("");
+                        clearDatabasePreview();
                       }}
                     >
                       <Trash2 />
@@ -239,23 +295,34 @@ export default function IPLocationSettingsPage({ api, text, locale }: Props) {
               </Field>
             );
           })}
-          {!dirty && status.state === "ready" && (
+          {((!dirty && status.state === "ready") || (dirty && xdb) || mismatch) && (
             <div className="grid gap-2 border-t pt-4 lg:col-span-2">
               <div className="flex max-w-lg gap-2">
                 <Input
                   aria-label="IP"
                   value={ip}
-                  placeholder="8.8.8.8"
+                  placeholder={xdb && !hasFile("v4") ? "2001:4860:4860::8888" : "8.8.8.8"}
                   onChange={(e) => {
                     setIP(e.target.value);
-                    setResult("");
+                    clearLookup();
                   }}
                 />
-                <Button variant="secondary" onClick={test} disabled={!ip.trim()}>
+                <Button variant="secondary" onClick={test} disabled={!ip.trim() || invalid}>
                   <Search />
-                  {text("ipTest")}
+                  {text(dirty ? "xdbPreview" : "ipTest")}
                 </Button>
               </div>
+              {raw && (
+                <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
+                  <span className="text-muted-foreground">{text("xdbRaw")}</span>
+                  {raw.split("|").map((field, index) => (
+                    <code key={index} className="break-all">
+                      <span className="text-xs text-muted-foreground">#{index + 1}</span> {field || "—"}
+                    </code>
+                  ))}
+                </div>
+              )}
+              {mismatch && <output className="text-sm text-destructive">{text("xdbMismatch")}</output>}
               {result && <output className="break-words text-sm">{result}</output>}
             </div>
           )}

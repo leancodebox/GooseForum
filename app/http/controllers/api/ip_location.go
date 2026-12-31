@@ -16,6 +16,14 @@ func IPLocationStatus() component.Response {
 }
 
 func SaveIPLocation(c *gin.Context) {
+	processIPLocation(c, false)
+}
+
+func PreviewIPLocation(c *gin.Context) {
+	processIPLocation(c, true)
+}
+
+func processIPLocation(c *gin.Context, preview bool) {
 	req := c.Request
 	req.Body = http.MaxBytesReader(c.Writer, req.Body, 2*iplocationservice.MaxFileSize+(1<<20))
 	if err := req.ParseMultipartForm(1 << 20); err != nil {
@@ -23,16 +31,25 @@ func SaveIPLocation(c *gin.Context) {
 		return
 	}
 	defer req.MultipartForm.RemoveAll()
-	err := iplocationservice.Save(req.Context(), c.GetUint64("userId"), req.MultipartForm)
+	var err error
+	var result any
+	if preview {
+		result, err = iplocationservice.Preview(req.Context(), req.MultipartForm)
+	} else {
+		err = iplocationservice.Save(req.Context(), c.GetUint64("userId"), req.MultipartForm)
+		result = iplocationservice.Current()
+	}
 	switch {
 	case errors.Is(err, pageConfig.ErrSettingsConflict):
 		c.JSON(http.StatusConflict, component.FailDataCode(component.MessageRequestInvalidParams, nil))
+	case errors.Is(err, iplocation.ErrXDBColumns):
+		c.JSON(http.StatusUnprocessableEntity, component.FailDataCode(component.MessageRequestInvalidParams, nil))
 	case errors.Is(err, iplocation.ErrDatabase):
 		c.JSON(http.StatusBadRequest, component.FailDataCode(component.MessageRequestInvalidParams, nil))
 	case err != nil:
 		c.JSON(http.StatusInternalServerError, component.FailDataCode(component.MessageUploadSaveFailed, nil))
 	default:
-		c.JSON(http.StatusOK, component.SuccessData(iplocationservice.Current()))
+		c.JSON(http.StatusOK, component.SuccessData(result))
 	}
 }
 

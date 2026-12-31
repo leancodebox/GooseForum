@@ -86,7 +86,7 @@ func (r *runtime) reload(parent context.Context) {
 	}
 	ctx, cancel := context.WithTimeout(parent, 2*time.Minute)
 	defer cancel()
-	next, err := open(ctx, status.IPLocationConfig, nil)
+	next, err := open(ctx, status.IPLocationConfig, nil, false)
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.status.State != "loading" || r.status.Revision != status.Revision || parent.Err() != nil {

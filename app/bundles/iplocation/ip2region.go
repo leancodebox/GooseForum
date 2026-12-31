@@ -1,26 +1,99 @@
 package iplocation
 
 import (
+	"bytes"
 	"context"
 	"encoding/binary"
+	"errors"
 	"net/netip"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/lionsoul2014/ip2region/binding/golang/xdb"
 )
 
-type ip2region struct{ v4, v6 []byte }
+type XDB struct {
+	v4, v6   []byte
+	fields   []string
+	mismatch bool
+}
+
+var ErrXDBColumns = errors.New("XDB column count does not match mapping")
+
+var officialFields = []string{"country", "region", "city", "isp", "countryCode"}
+var geoCNFields = []string{"ignore", "country", "region", "city", "district", "isp", "asn"}
+
+// ip2region IPv4 Pro: columns 7–13 and 15–17 have no Location equivalent.
+var proFields = []string{
+	"ignore", "country", "region", "city", "district", "isp",
+	"ignore", "ignore", "ignore", "ignore", "ignore", "ignore", "ignore",
+	"asn", "ignore", "ignore", "ignore", "countryCode",
+}
+
+func mapping(format string, custom []string) ([]string, error) {
+	switch format {
+	case "", "legacy":
+		return nil, nil // Previously accepted both five and six columns.
+	case "official":
+		return officialFields, nil
+	case "pro":
+		return proFields, nil
+	case "geocn":
+		return geoCNFields, nil
+	case "custom":
+		if len(custom) == 0 || len(custom) > 32 {
+			return nil, ErrDatabase
+		}
+		seen := map[string]bool{}
+		for _, field := range custom {
+			switch field {
+			case "ignore":
+				continue
+			case "country", "region", "city", "isp", "countryCode", "district", "asn", "organization":
+				if seen[field] {
+					return nil, ErrDatabase
+				}
+				seen[field] = true
+			default:
+				return nil, ErrDatabase
+			}
+		}
+		if len(seen) > 0 {
+			return custom, nil
+		}
+	}
+	return nil, ErrDatabase
+}
 
 func OpenXDB(v4, v6 []byte) (Provider, error) {
-	if len(v4)+len(v6) == 0 || (len(v4) > 0 && !validXDB(v4, xdb.IPv4)) || (len(v6) > 0 && !validXDB(v6, xdb.IPv6)) {
+	return OpenMappedXDB(v4, v6, "", nil, false)
+}
+
+func OpenMappedXDB(v4, v6 []byte, format string, custom []string, preview bool) (*XDB, error) {
+	fields, err := mapping(format, custom)
+	if err != nil || len(v4)+len(v6) == 0 {
 		return nil, ErrDatabase
 	}
-	return &ip2region{v4, v6}, nil
+	p := &XDB{v4: v4, v6: v6, fields: fields}
+	if (len(v4) > 0 && !p.validXDB(v4, xdb.IPv4)) || (len(v6) > 0 && !p.validXDB(v6, xdb.IPv6)) {
+		return nil, ErrDatabase
+	}
+	if p.mismatch && !preview {
+		return nil, ErrXDBColumns
+	}
+	return p, nil
+}
+
+func (p *XDB) matches(n int) bool {
+	if p.fields == nil {
+		return n == 5 || n == 6
+	}
+	return n == len(p.fields)
 }
 
 // Check offsets before giving the buffer to the XDB binary searcher.
-func validXDB(data []byte, want *xdb.Version) bool {
+func (p *XDB) validXDB(data []byte, want *xdb.Version) bool {
 	const base = xdb.HeaderInfoLength + 65536*8
 	h, err := xdb.LoadHeaderFromBuff(data)
 	if err != nil {
@@ -57,68 +130,100 @@ func validXDB(data []byte, want *xdb.Version) bool {
 			return false
 		}
 		value := data[ptr : ptr+size]
-		if !utf8.Valid(value) || !validFields(string(value)) {
+		if !utf8.Valid(value) {
 			return false
+		}
+		if !p.matches(bytes.Count(value, []byte("|")) + 1) {
+			p.mismatch = true
 		}
 	}
 	return found
 }
 
-func validFields(s string) bool {
-	n := strings.Count(s, "|")
-	return n == 4 || n == 5
+type XDBPreview struct {
+	Raw      string    `json:"raw"`
+	Location *Location `json:"location"`
+	Mismatch bool      `json:"mismatch"`
 }
 
-func (p *ip2region) Close() error { return nil }
-func (p *ip2region) Lookup(ctx context.Context, ip netip.Addr) (*Location, error) {
+func (p *XDB) Close() error { return nil }
+
+func (p *XDB) Lookup(ctx context.Context, ip netip.Addr) (*Location, error) {
+	result, err := p.Preview(ctx, ip)
+	return result.Location, err
+}
+
+func (p *XDB) Preview(ctx context.Context, ip netip.Addr) (XDBPreview, error) {
+	result := XDBPreview{Mismatch: p.mismatch}
 	if err := ctx.Err(); err != nil {
-		return nil, err
+		return result, err
 	}
 	data, v := p.v4, xdb.IPv4
 	if ip.Is6() {
 		data, v = p.v6, xdb.IPv6
 	}
 	if len(data) == 0 {
-		return nil, nil
+		return result, nil
 	}
 	// Search mutates the searcher's IO counters. Only the immutable data is shared.
 	s, err := xdb.NewWithBuffer(v, data)
 	if err != nil {
-		return nil, err
+		return result, err
 	}
 	defer s.Close()
 	raw, err := s.Search(ip.AsSlice())
 	if err != nil || raw == "" {
-		return nil, err
+		return result, err
 	}
-	return parseRegion(raw), nil
+
+	result.Raw = raw
+	if !p.mismatch {
+		result.Location = p.parseRegion(raw)
+	}
+	return result, nil
 }
 
-func parseRegion(raw string) *Location {
+func (p *XDB) parseRegion(raw string) *Location {
 	f := strings.Split(raw, "|")
-	for i, value := range f {
-		f[i] = strings.TrimSpace(value)
-		if f[i] == "0" {
-			f[i] = ""
+	if !p.matches(len(f)) {
+		return nil
+	}
+	fields := p.fields
+	if fields == nil {
+		fields = officialFields
+		if len(f) == 6 {
+			fields = geoCNFields[:6]
 		}
 	}
 	l := &Location{}
-	var region, city string
-	switch len(f) {
-	case 5: // Current public XDB: country | province | city | ISP | ISO alpha-2.
-		l.Country, region, city, l.ISP, l.CountryCode = f[0], f[1], f[2], f[3], strings.ToUpper(f[4])
-	case 6: // Custom: continent | country | province | city | district | ISP.
-		l.Country, region, city, l.District, l.ISP = f[1], f[2], f[3], f[4], f[5]
-	default:
-		return nil
+	for i, field := range fields {
+		value := strings.TrimSpace(f[i])
+		if value == "" || value == "0" {
+			continue
+		}
+		switch field {
+		case "country":
+			l.Country = value
+		case "countryCode":
+			l.CountryCode = strings.ToUpper(value)
+		case "region":
+			l.Region = map[string]string{"und": value}
+		case "city":
+			l.City = map[string]string{"und": value}
+		case "district":
+			l.District = value
+		case "isp":
+			l.ISP = value
+		case "organization":
+			l.Organization = value
+		case "asn":
+			n, err := strconv.ParseUint(strings.TrimPrefix(strings.ToUpper(value), "AS"), 10, 32)
+			if err == nil {
+				l.ASN = uint32(n)
+			}
+		}
 	}
-	if region != "" {
-		l.Region = map[string]string{"und": region}
-	}
-	if city != "" {
-		l.City = map[string]string{"und": city}
-	}
-	if l.Country+l.CountryCode+region+city+l.ISP+l.District == "" {
+	if l.Country+l.CountryCode+l.ISP+l.District+l.Organization == "" && l.Region == nil && l.City == nil && l.ASN == 0 {
 		return nil
 	}
 	return l
