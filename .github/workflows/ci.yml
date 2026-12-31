@@ -39,6 +39,9 @@ jobs:
           name: react-assets
           path: resource/static/dist/react
 
+      - name: Check go.mod and go.sum
+        run: go mod tidy -diff
+
       - name: Test Go with embedded React assets
         run: go test ./... -coverprofile=coverage.out -covermode=atomic
 

@@ -6,8 +6,6 @@ import (
 	"encoding/json"
 )
 
-//go:generate node ../apps/web/generate-navigation-icons.mjs
-
 //go:embed lucide.json
 var catalogJSON []byte
 

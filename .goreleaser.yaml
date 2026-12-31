@@ -6,7 +6,6 @@ project_name: GooseForum
 
 before:
   hooks:
-    - go mod tidy
     - go generate ./...
 
 builds:
