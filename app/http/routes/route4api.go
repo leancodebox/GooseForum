@@ -45,7 +45,10 @@ func viewRoute(ginApp *gin.Engine) {
 			c.String(http.StatusNotFound, "404")
 			return
 		}
-		forum.ReloadTemplates()
+		if err := forum.ReloadTemplates(); err != nil {
+			c.String(http.StatusInternalServerError, "模板刷新失败")
+			return
+		}
 		c.String(200, "模板已刷新")
 	})
 

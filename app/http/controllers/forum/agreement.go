@@ -22,7 +22,8 @@ func Agreement(c *gin.Context) {
 	chrome := hotdataserve.GetSiteChromeConfigCache()
 	c.Header("Content-Language", lang)
 	c.Header("Cache-Control", "private, no-cache")
-	if currentRegistry == nil {
+	registry := currentRegistry.Load()
+	if registry == nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		return
 	}
@@ -37,7 +38,7 @@ func Agreement(c *gin.Context) {
 		BrandType: chrome.BrandType, BrandText: chrome.BrandText, BrandImage: chrome.BrandImage,
 		OtherTitle: other.Title, OtherKind: otherKind,
 	}
-	if err := currentRegistry.render(c.Writer, "agreement.gohtml", data); err != nil {
+	if err := registry.render(c.Writer, "agreement.gohtml", data); err != nil {
 		slog.Error("render registration agreement", "err", err)
 		c.AbortWithStatus(http.StatusInternalServerError)
 	}

@@ -1,12 +1,12 @@
 package forum
 
 import (
+	"encoding/json"
 	"html/template"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
-	"github.com/leancodebox/GooseForum/app/bundles/jsonopt"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/resource"
 )
@@ -21,9 +21,7 @@ var templateFuncMap = template.FuncMap{
 		result := strings.ReplaceAll(escaped, "\n", "<br>")
 		return template.HTML(result)
 	},
-	"json": func(v any) template.JS {
-		return template.JS(jsonopt.Encode(v))
-	},
+	"json": embeddedJSON,
 	// t localizes a server-rendered string, e.g. {{ t .Lang "search" }}.
 	// Extra args are alternating name/value pairs for {name} placeholders.
 	"t": i18n.T,
@@ -34,4 +32,14 @@ var templateFuncMap = template.FuncMap{
 // source of truth. The normalized value is also safe as an <html lang> value.
 func requestLang(c *gin.Context) string {
 	return component.RequestLang(c)
+}
+
+// Keep the default HTML escaping. Encoder writes directly to the builder
+// instead of copying the marshaled bytes again to obtain a string.
+func embeddedJSON(v any) template.JS {
+	var b strings.Builder
+	if err := json.NewEncoder(&b).Encode(v); err != nil {
+		return ""
+	}
+	return template.JS(strings.TrimSuffix(b.String(), "\n"))
 }

@@ -36,7 +36,7 @@ func TestAgreementBrand(t *testing.T) {
 	} {
 		response := httptest.NewRecorder()
 		data := map[string]any{"Site": "Test Forum", "BrandType": tc.mode, "BrandText": tc.text, "BrandImage": tc.image, "Theme": ThemePayload{Current: tc.theme}, "Body": "", "Title": "Policy"}
-		if err := currentRegistry.render(response, "agreement.gohtml", data); err != nil {
+		if err := currentRegistry.Load().render(response, "agreement.gohtml", data); err != nil {
 			t.Fatal(err)
 		}
 		_, brand, ok := strings.Cut(response.Body.String(), `aria-label="Test Forum">`)

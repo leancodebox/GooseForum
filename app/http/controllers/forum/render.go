@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 
 	"github.com/Masterminds/sprig/v3"
 	"github.com/gin-gonic/gin"
@@ -27,20 +28,27 @@ type templateData struct {
 	Lang    string
 }
 
-var currentRegistry = mustNewRegistry()
+var currentRegistry atomic.Pointer[templateRegistry]
 var errCurrentRegistry error
 
-func ReloadTemplates() {
-	currentRegistry = mustNewRegistry()
+func init() {
+	errCurrentRegistry = ReloadTemplates()
 }
 
-func mustNewRegistry() *templateRegistry {
-	registry, err := newRegistry(resource.GetTemplateFS())
+// ReloadTemplates publishes only complete registries. Existing requests keep
+// their original templates if a developer saves a file with a syntax error.
+func ReloadTemplates() error {
+	return reloadTemplates(resource.GetTemplateFS())
+}
+
+func reloadTemplates(files fs.FS) error {
+	registry, err := newRegistry(files)
 	if err != nil {
-		errCurrentRegistry = err
 		slog.Error("failed to load resource templates", "err", err)
+		return err
 	}
-	return registry
+	currentRegistry.Store(registry)
+	return nil
 }
 
 func newRegistry(fileSystem fs.FS) (*templateRegistry, error) {
@@ -127,7 +135,8 @@ func renderPageWithStatus(c *gin.Context, status int, templateName string, paylo
 		c.JSON(status, payload)
 		return
 	}
-	if currentRegistry == nil {
+	registry := currentRegistry.Load()
+	if registry == nil {
 		if errCurrentRegistry != nil {
 			c.String(http.StatusInternalServerError, errCurrentRegistry.Error())
 			return
@@ -135,7 +144,7 @@ func renderPageWithStatus(c *gin.Context, status int, templateName string, paylo
 		c.String(http.StatusInternalServerError, "resource template registry is not initialized")
 		return
 	}
-	if err := currentRegistry.render(c.Writer, filepath.Base(templateName), templateData{
+	if err := registry.render(c.Writer, filepath.Base(templateName), templateData{
 		Bundle:  sitebundle.Site.Current(),
 		Payload: payload,
 		Lang:    requestLang(c),
