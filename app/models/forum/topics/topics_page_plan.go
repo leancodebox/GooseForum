@@ -110,12 +110,22 @@ const (
 // beyond the first page so a few pinned rows cannot force a global scan.
 // These estimates only select a plan. The page query enforces all filters.
 func topicCategoryPlan(conn *gorm.DB, categoryID uint64, sort string) (categoryPlan, error) {
-	probe := `SELECT CASE WHEN topic_id > coalesce((SELECT max(id) FROM topics WHERE id >= 32768), 32768) - 32768
-        THEN 1
+	const recent = `
+        WHEN topic_id > coalesce((SELECT max(id) FROM topics WHERE id >= 32768), 32768) - 32768
+        THEN 1`
+	const small = `
         WHEN NOT EXISTS (
             SELECT 1 FROM topic_category_index WHERE effective = 1 AND category_id = ?
             LIMIT 1 OFFSET 4096
-        ) THEN 0
+        ) THEN 0`
+	dialect := conn.Dialector.Name()
+	checks := recent + small
+	if dialect == "mysql" {
+		// STRAIGHT_JOIN can exhaust the global index looking for one more
+		// row on the last page, even when all memberships are recent.
+		checks = small + recent
+	}
+	probe := "SELECT CASE" + checks + `
         WHEN EXISTS (
             SELECT 1 FROM (
                 SELECT topics.id FROM topics WHERE status = 1 AND process_status = 0
@@ -136,8 +146,13 @@ func topicCategoryPlan(conn *gorm.DB, categoryID uint64, sort string) (categoryP
 	}
 	// At most 4096 memberships. PostgreSQL can use a small primary-key
 	// array without paying JIT setup for a misestimated lateral join.
-	if sample == 0 && conn.Dialector.Name() == "postgres" {
-		return categoryRows, nil
+	if sample == 0 {
+		switch dialect {
+		case "mysql":
+			return automaticJoin, nil
+		case "postgres":
+			return categoryRows, nil
+		}
 	}
 	return categoryIDs, nil
 }

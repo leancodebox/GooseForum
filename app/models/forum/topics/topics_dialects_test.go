@@ -48,6 +48,9 @@ func TestListAcrossDialects(t *testing.T) {
 			}
 			defer tx.Rollback()
 			testListPlans(t, tx)
+			if driver.name == "mysql" {
+				testMySQLRecentCategory(t, tx)
+			}
 		})
 	}
 }
@@ -175,5 +178,51 @@ func testListPlans(t *testing.T, db *gorm.DB) {
 	must(err)
 	if len(wide.Data) != 20 || !deep.HasNext || !reflect.DeepEqual(deep.Data, wide.Data[:10]) {
 		t.Fatalf("deep page drift: got %d rows, next %v", len(deep.Data), deep.HasNext)
+	}
+}
+
+func testMySQLRecentCategory(t *testing.T, db *gorm.DB) {
+	t.Helper()
+	var base uint64
+	if err := db.Raw("SELECT COALESCE(MAX(id), 0) + 1 FROM topics").Row().Scan(&base); err != nil {
+		t.Fatal(err)
+	}
+	categoryID := uint64(time.Now().UnixMicro())
+	rows := make([]Entity, 4097)
+	links := make([]topicCategoryIndex.Entity, len(rows))
+	for i := range rows {
+		id := base + uint64(i)
+		rows[i] = Entity{Id: id, Status: 1, MainCategoryId: categoryID}
+		links[i] = topicCategoryIndex.Entity{TopicId: id, CategoryId: categoryID, Effective: 1}
+	}
+	if err := db.CreateInBatches(rows, 100).Error; err != nil {
+		t.Fatal(err)
+	}
+	q := PageQuery{CategoryId: categoryID, FilterStatus: true, PageSize: 20, Sort: "latest"}
+	start := 0
+	for _, size := range []int{300, 4096, 4097} {
+		if err := db.CreateInBatches(links[start:size], 100).Error; err != nil {
+			t.Fatal(err)
+		}
+		start = size
+		want := automaticJoin
+		if size > 4096 {
+			want = globalOrder
+		}
+		plan, err := planTopicPage(db, q)
+		if err != nil || plan.category != want {
+			t.Fatalf("%d recent memberships: got plan %d, want %d: %v", size, plan.category, want, err)
+		}
+		if size == 300 {
+			// Page 15 needs a 301st match to report a next page.
+			for _, page := range []int{14, 15, 16} {
+				query := q
+				query.Page = page
+				got, err := PageWithDB(db, query)
+				if err != nil || len(got.Data) != min(20, (16-page)*20) || got.HasNext != (page < 15) {
+					t.Fatalf("page %d: %d rows, next %v: %v", page, len(got.Data), got.HasNext, err)
+				}
+			}
+		}
 	}
 }
