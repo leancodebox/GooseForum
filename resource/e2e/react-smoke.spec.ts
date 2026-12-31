@@ -870,6 +870,34 @@ test('keeps participant frames behind the next avatar until hovered', async ({ p
   await expect.poll(topUser).toBe('/u/12')
 })
 
+test('shows the last confirmed avatar frame during reload and removes it on revalidation', async ({ page }) => {
+  await page.route('**/__goose_page/*frame-reload*', route => route.fulfill({ json: {
+    ...homePage, props: { ...homePage.props, topics: [responsiveTopic] },
+  } }))
+  const url = '/static/frames/goose.svg'
+  let reloading = false
+  let release!: () => void
+  const blocked = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/api/avatar-frames/display', async route => {
+    const result = reloading ? [] : [{ userId: responsiveTopic.author.id, url }]
+    if (reloading) await blocked
+    await route.fulfill({ json: { code: 0, result } })
+  })
+  await page.goto('/?frame-reload=1&lang=en')
+  const frame = page.locator('img[src*="/frames/goose.svg"]:visible').first()
+  await expect(frame).toBeVisible()
+  reloading = true
+  const requested = page.waitForRequest('**/api/avatar-frames/display')
+  await page.reload()
+  await requested
+  try {
+    await expect(frame).toBeVisible()
+  } finally {
+    release()
+  }
+  await expect(frame).toHaveCount(0)
+})
+
 test('shows topic category icons and link feedback after waterfall loading', async ({ page, isMobile }) => {
   const nextUrl = '/?topic-category-icons=1&page=2'
   const longName = 'A category name that needs to truncate on mobile'
