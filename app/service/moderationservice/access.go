@@ -21,6 +21,7 @@ type Grant struct {
 
 type Snapshot struct {
 	Grants    []Grant
+	byUser    map[uint64]moderators.Scope
 	ExpiresAt time.Time
 }
 
@@ -45,12 +46,8 @@ func IsModerator(userID uint64) bool {
 	if userID == 0 {
 		return false
 	}
-	for _, grant := range snapshot().Grants {
-		if grant.UserID == userID {
-			return true
-		}
-	}
-	return false
+	_, ok := snapshot().byUser[userID]
+	return ok
 }
 
 func CanModerateAnyCategory(userID uint64, categoryIDs []uint64) bool {
@@ -60,18 +57,12 @@ func CanModerateAnyCategory(userID uint64, categoryIDs []uint64) bool {
 	if userID == 0 {
 		return false
 	}
-	grants := snapshot().Grants
-	for _, grant := range grants {
-		if grant.UserID != userID {
-			continue
-		}
-		if grant.ScopeType == moderators.ScopeGlobal {
-			return true
-		}
-		if grant.ScopeType != moderators.ScopeCategory {
-			continue
-		}
-		if slices.Contains(categoryIDs, grant.ScopeID) {
+	scope := snapshot().byUser[userID]
+	if scope.Global {
+		return true
+	}
+	for _, id := range categoryIDs {
+		if slices.Contains(scope.CategoryIDs, id) {
 			return true
 		}
 	}
@@ -82,21 +73,8 @@ func ScopeForUser(userID uint64) (bool, []uint64) {
 	if IsAdmin(userID) {
 		return true, nil
 	}
-	categoryIDs := make([]uint64, 0)
-	global := false
-	for _, grant := range snapshot().Grants {
-		if grant.UserID != userID {
-			continue
-		}
-		if grant.ScopeType == moderators.ScopeGlobal {
-			global = true
-			continue
-		}
-		if grant.ScopeType == moderators.ScopeCategory {
-			categoryIDs = append(categoryIDs, grant.ScopeID)
-		}
-	}
-	return global, uniqueUint64(categoryIDs)
+	scope := snapshot().byUser[userID]
+	return scope.Global, append([]uint64{}, scope.CategoryIDs...)
 }
 
 // FilterUserIDsForCategory evaluates a whole batch against one immutable
@@ -105,32 +83,27 @@ func FilterUserIDsForCategory(userIDs []uint64, categoryID uint64) []uint64 {
 	if len(userIDs) == 0 || categoryID == 0 {
 		return nil
 	}
-	candidates := make(map[uint64]struct{}, len(userIDs))
+	byUser := snapshot().byUser
+	seen := make(map[uint64]struct{})
+	result := make([]uint64, 0, min(len(userIDs), len(byUser)))
 	for _, userID := range userIDs {
-		if userID > 0 {
-			candidates[userID] = struct{}{}
-		}
-	}
-	readable := make(map[uint64]struct{})
-	for _, grant := range snapshot().Grants {
-		if _, ok := candidates[grant.UserID]; !ok {
+		scope := byUser[userID]
+		if !scope.Global && !slices.Contains(scope.CategoryIDs, categoryID) {
 			continue
 		}
-		if grant.ScopeType == moderators.ScopeGlobal || (grant.ScopeType == moderators.ScopeCategory && grant.ScopeID == categoryID) {
-			readable[grant.UserID] = struct{}{}
+		if _, ok := seen[userID]; ok {
+			continue
 		}
-	}
-	result := make([]uint64, 0, len(readable))
-	for _, userID := range userIDs {
-		if _, ok := readable[userID]; ok {
-			result = append(result, userID)
-			delete(readable, userID)
-		}
+		seen[userID] = struct{}{}
+		result = append(result, userID)
 	}
 	return result
 }
 
 func Invalidate() {
+	// A refresh started before a revocation must not republish stale grants.
+	refreshMu.Lock()
+	defer refreshMu.Unlock()
 	snapshotValue.Store(Snapshot{})
 }
 
@@ -161,19 +134,20 @@ func loadSnapshot() Snapshot {
 			ScopeID:   row.ScopeId,
 		})
 	}
-	return Snapshot{
-		Grants:    grants,
-		ExpiresAt: time.Now().Add(snapshotTTL),
-	}
+	return newSnapshot(grants)
 }
 
-func uniqueUint64(values []uint64) []uint64 {
-	res := make([]uint64, 0, len(values))
-	for _, value := range values {
-		seen := slices.Contains(res, value)
-		if !seen {
-			res = append(res, value)
+func newSnapshot(grants []Grant) Snapshot {
+	byUser := make(map[uint64]moderators.Scope)
+	for _, grant := range grants {
+		scope := byUser[grant.UserID]
+		switch grant.ScopeType {
+		case moderators.ScopeGlobal:
+			scope.Global = true
+		case moderators.ScopeCategory:
+			scope.CategoryIDs = append(scope.CategoryIDs, grant.ScopeID)
 		}
+		byUser[grant.UserID] = scope
 	}
-	return res
+	return Snapshot{Grants: grants, byUser: byUser, ExpiresAt: time.Now().Add(snapshotTTL)}
 }

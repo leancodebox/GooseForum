@@ -55,16 +55,20 @@ func ValidatePassword(password string, minLength int) error {
 		return NewMessageError(MessageAuthPasswordTooLong, "密码长度不能超过64位", nil)
 	}
 
-	// 检查是否包含数字
-	hasDigit := regexp.MustCompile(`[0-9]`).MatchString(password)
-	// 检查是否包含字母
-	hasLetter := regexp.MustCompile(`[a-zA-Z]`).MatchString(password)
-
-	if !hasDigit || !hasLetter {
-		return NewMessageError(MessageAuthPasswordNeedsLetterNumber, "密码必须包含字母和数字", nil)
+	var hasDigit, hasLetter bool
+	for i := 0; i < len(password); i++ {
+		c := password[i]
+		switch {
+		case '0' <= c && c <= '9':
+			hasDigit = true
+		case 'a' <= c && c <= 'z', 'A' <= c && c <= 'Z':
+			hasLetter = true
+		}
+		if hasDigit && hasLetter {
+			return nil
+		}
 	}
-
-	return nil
+	return NewMessageError(MessageAuthPasswordNeedsLetterNumber, "密码必须包含字母和数字", nil)
 }
 
 func LoginUserId(c *gin.Context) uint64 {

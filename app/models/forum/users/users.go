@@ -126,10 +126,14 @@ type Identity struct {
 }
 
 func (itself *EntityComplete) GetWebAvatarUrl() string {
-	if itself.EffectiveRestriction(time.Now()) != RestrictionNormal {
+	return webAvatarURL(itself.AvatarUrl, itself.RestrictionStatus, itself.RestrictionUntil)
+}
+
+func webAvatarURL(file, status string, until *time.Time) string {
+	if effectiveRestriction(status, until, time.Now()) != RestrictionNormal {
 		return urlconfig.GetBannedAvatar()
 	}
-	return AvatarFileURL(itself.AvatarUrl)
+	return AvatarFileURL(file)
 }
 
 func AvatarFileURL(file string) string {

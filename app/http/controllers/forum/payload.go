@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"maps"
 	"net/url"
 	"slices"
 	"strconv"
@@ -1186,46 +1185,25 @@ func buildHomeMeta(c *gin.Context, page int, sort string, hasNext bool) PageMeta
 	return meta
 }
 
-func buildTopicDetailProps(c *gin.Context, topic *topics.Entity, firstPost *posts.Entity, anchorPostNo uint64) TopicDetailProps {
+func buildTopicDetailProps(c *gin.Context, topic *topics.Entity, window topicWindow) TopicDetailProps {
 	currentUserID := component.LoginUserId(c)
-	postEntities, hasBefore, hasAfter := topicInitialPosts(topic, anchorPostNo)
-	if anchorPostNo <= 1 && len(postEntities) == 0 && firstPost != nil && firstPost.Id != 0 {
-		postEntities = append(postEntities, firstPost)
-	}
+	postEntities := window.items
 	var anchorID uint64
-	if anchorPostNo > 1 {
+	if window.anchorPostNo > 1 {
 		for _, post := range postEntities {
 			anchorID = post.Id
-			if post.PostNo >= anchorPostNo {
+			if post.PostNo >= window.anchorPostNo {
 				break
 			}
 		}
 	}
-	userIDs := make([]uint64, 0, len(postEntities)+1)
-	seenUserIDs := make(map[uint64]struct{}, len(postEntities)+1)
-	if topic.UserId > 0 {
-		seenUserIDs[topic.UserId] = struct{}{}
-		userIDs = append(userIDs, topic.UserId)
-	}
-	for _, item := range postEntities {
-		if item == nil {
-			continue
-		}
-		if _, seen := seenUserIDs[item.UserId]; seen {
-			continue
-		}
-		seenUserIDs[item.UserId] = struct{}{}
-		userIDs = append(userIDs, item.UserId)
-	}
-	userMap := users.GetMapByIds(userIDs)
+	relations := loadPostRelations(postEntities, topic.UserId)
 	snapshot := cachedAccessSnapshot(c)
 	canModerate := snapshot.CanManageAnyCategory(topic.CategoryIds)
 	account := component.AuthenticatedAccount(c, currentUserID)
 	discussion, canPost := topicservice.DiscussionCapabilities(account, topic, snapshot)
-	selectedBadges := transform.SelectedWornBadgeCodes(userMap)
-	wornBadges := badgeservice.GetWornBadges(selectedBadges)
 
-	detail := buildTopicDetailPayload(c, topic, firstPost, userMap, wornBadges)
+	detail := buildTopicDetailPayload(c, topic, window.first, relations)
 	discussion.CanManageAnswers = discussion.CanManageAnswers && detail.IsQuestion
 	var answers []solutions.VisibleAnswer
 	if detail.IsQuestion {
@@ -1244,13 +1222,11 @@ func buildTopicDetailProps(c *gin.Context, topic *topics.Entity, firstPost *post
 		PostStream: buildPostWindowPayloadFromEntities(
 			topic,
 			postEntities,
-			userMap,
-			selectedBadges,
-			wornBadges,
+			relations,
 			currentUserID,
 			canModerate,
-			hasBefore,
-			hasAfter,
+			window.hasBefore,
+			window.hasAfter,
 			int64(topic.PostSeq),
 			topic.PostSeq,
 			anchorID,
@@ -1265,17 +1241,8 @@ func buildTopicDetailProps(c *gin.Context, topic *topics.Entity, firstPost *post
 	}
 }
 
-func topicInitialPosts(topic *topics.Entity, anchorPostNo uint64) ([]*posts.Entity, bool, bool) {
-	if anchorPostNo <= 1 {
-		items := posts.GetFirstPageByTopicId(topic.Id)
-		return items, false, topic.PostSeq > uint64(len(items))
-	}
-
-	return anchoredTopicPosts(topic, anchorPostNo, postWindowLimit)
-}
-
-func buildPostWindowPayloadFromEntities(topic *topics.Entity, postEntities []*posts.Entity, userMap map[uint64]*users.EntityComplete, selectedBadges map[uint64]string, wornBadges map[uint64]*badgeservice.UserBadge, currentUserID uint64, canModerate bool, hasBefore bool, hasAfter bool, total int64, maxPostNo uint64, anchorPostID uint64) PostWindowPayload {
-	payloadPosts, replyTargets := buildPostPayloads(topic, postEntities, userMap, selectedBadges, wornBadges, currentUserID, canModerate)
+func buildPostWindowPayloadFromEntities(topic *topics.Entity, postEntities []*posts.Entity, relations postRelations, currentUserID uint64, canModerate bool, hasBefore bool, hasAfter bool, total int64, maxPostNo uint64, anchorPostID uint64) PostWindowPayload {
+	payloadPosts, replyTargets := buildPostPayloads(topic, postEntities, relations, currentUserID, canModerate)
 	var beforePostNo uint64
 	var afterPostNo uint64
 	if len(postEntities) > 0 {
@@ -1295,81 +1262,80 @@ func buildPostWindowPayloadFromEntities(topic *topics.Entity, postEntities []*po
 	}
 }
 
-func buildPostPayloads(topic *topics.Entity, postEntities []*posts.Entity, userMap map[uint64]*users.EntityComplete, selectedBadges map[uint64]string, wornBadges map[uint64]*badgeservice.UserBadge, currentUserID uint64, canModerate bool) ([]PostPayload, []ReplyTargetPayload) {
-	render := oneboxservice.Renderer(topic, postEntities, currentUserID)
-	postMap := make(map[uint64]*posts.Entity, len(postEntities))
-	for _, item := range postEntities {
-		if item != nil {
-			postMap[item.Id] = item
+type postRelations struct {
+	posts        map[uint64]*posts.Entity
+	authors      map[uint64]*users.TopicAuthor
+	badges       map[uint64]*badgeservice.UserBadge
+	participants []uint64
+}
+
+func (r postRelations) author(id uint64) TopicAuthorPayload {
+	return userPayloadWithWornBadge(id, r.authors, r.badges[id])
+}
+
+// Fetch reply targets before authors so that users and badges need only one batch.
+// Authors of off-window replies must not appear in the participant list.
+func loadPostRelations(items []*posts.Entity, topicAuthorID uint64) postRelations {
+	r := postRelations{posts: make(map[uint64]*posts.Entity, len(items))}
+	ids := make([]uint64, 0, len(items)+1)
+	seen := make(map[uint64]bool, len(items)+1)
+	add := func(id uint64) {
+		if id != 0 && !seen[id] {
+			ids = append(ids, id)
+			seen[id] = true
 		}
 	}
-
-	missingParentIDs := make([]uint64, 0)
-	seenMissingParentIDs := make(map[uint64]struct{})
-	for _, item := range postEntities {
-		if item == nil || item.ReplyToPostId == 0 {
+	add(topicAuthorID)
+	for _, post := range items {
+		if post != nil {
+			r.posts[post.Id] = post
+			add(post.UserId)
+		}
+	}
+	r.participants = ids
+	var missing []uint64
+	for _, post := range items {
+		if post == nil || post.ReplyToPostId == 0 {
 			continue
 		}
-		if _, ok := postMap[item.ReplyToPostId]; !ok {
-			if _, seen := seenMissingParentIDs[item.ReplyToPostId]; seen {
-				continue
-			}
-			seenMissingParentIDs[item.ReplyToPostId] = struct{}{}
-			missingParentIDs = append(missingParentIDs, item.ReplyToPostId)
+		if _, ok := r.posts[post.ReplyToPostId]; !ok {
+			r.posts[post.ReplyToPostId] = nil
+			missing = append(missing, post.ReplyToPostId)
 		}
 	}
-	for _, parent := range posts.GetByIds(missingParentIDs) {
+	for _, parent := range posts.GetByIds(missing) {
 		if parent != nil {
-			postMap[parent.Id] = parent
+			r.posts[parent.Id] = parent
+			add(parent.UserId)
 		}
 	}
+	r.authors = transform.TopicAuthorMap(ids)
+	r.badges = badgeservice.GetWornBadges(transform.SelectedWornBadgeCodes(r.authors))
+	return r
+}
 
-	missingUserIDs := make([]uint64, 0, len(postMap))
-	seenMissingUserIDs := make(map[uint64]struct{}, len(postMap))
-	for _, parent := range postMap {
-		if parent == nil {
-			continue
-		}
-		if _, loaded := userMap[parent.UserId]; loaded {
-			continue
-		}
-		if _, seen := seenMissingUserIDs[parent.UserId]; !seen {
-			seenMissingUserIDs[parent.UserId] = struct{}{}
-			missingUserIDs = append(missingUserIDs, parent.UserId)
-		}
-	}
-	maps.Copy(userMap, users.GetMapByIds(missingUserIDs))
-	newSelectedBadges := make(map[uint64]string, len(missingUserIDs))
-	for _, userID := range missingUserIDs {
-		if user, ok := userMap[userID]; ok && user != nil && user.WornBadgeCode != "" {
-			newSelectedBadges[userID] = user.WornBadgeCode
-			selectedBadges[userID] = user.WornBadgeCode
-		}
-	}
-	maps.Copy(wornBadges, badgeservice.GetWornBadges(newSelectedBadges))
-	authorPayload := func(userID uint64) TopicAuthorPayload {
-		return userPayloadWithWornBadge(userID, userMap, wornBadges[userID])
-	}
-
+func buildPostPayloads(topic *topics.Entity, postEntities []*posts.Entity, relations postRelations, currentUserID uint64, canModerate bool) ([]PostPayload, []ReplyTargetPayload) {
+	render := oneboxservice.Renderer(topic, postEntities, currentUserID)
+	postMap := relations.posts
 	res := make([]PostPayload, 0, len(postEntities))
-	replyTargets := make([]ReplyTargetPayload, 0, len(seenMissingParentIDs))
-	seenReplyTargets := make(map[uint64]struct{}, len(seenMissingParentIDs))
+	replyTargets := make([]ReplyTargetPayload, 0)
+	seenReplyTargets := make(map[uint64]struct{})
 	for _, item := range postEntities {
 		if item == nil {
 			continue
 		}
-		author := authorPayload(item.UserId)
+		author := relations.author(item.UserId)
 		postservice.EnsureRenderedHTML(item)
 		replyToName, replyToUserID := "", uint64(0)
 		if item.ReplyToPostId > 0 {
 			if parent, ok := postMap[item.ReplyToPostId]; ok && parent != nil && parent.TopicId == item.TopicId && (parent.ProcessStatus == 0 || canModerate) {
-				parentAuthor := authorPayload(parent.UserId)
+				parentAuthor := relations.author(parent.UserId)
 				replyToName = parentAuthor.Username
 				replyToUserID = parentAuthor.ID
 			}
 			if _, seen := seenReplyTargets[item.ReplyToPostId]; !seen {
 				seenReplyTargets[item.ReplyToPostId] = struct{}{}
-				replyTargets = append(replyTargets, buildReplyTargetPayload(item.TopicId, item.ReplyToPostId, postMap, userMap, wornBadges, canModerate))
+				replyTargets = append(replyTargets, buildReplyTargetPayload(item.TopicId, item.ReplyToPostId, postMap, relations.authors, relations.badges, canModerate))
 			}
 		}
 		files := item.Attachments
@@ -1418,7 +1384,7 @@ func buildPostPayloads(topic *topics.Entity, postEntities []*posts.Entity, userM
 	return res, replyTargets
 }
 
-func buildReplyTargetPayload(topicID, postID uint64, postMap map[uint64]*posts.Entity, userMap map[uint64]*users.EntityComplete, wornBadges map[uint64]*badgeservice.UserBadge, canModerate bool) ReplyTargetPayload {
+func buildReplyTargetPayload(topicID, postID uint64, postMap map[uint64]*posts.Entity, userMap map[uint64]*users.TopicAuthor, wornBadges map[uint64]*badgeservice.UserBadge, canModerate bool) ReplyTargetPayload {
 	target := ReplyTargetPayload{ID: postID, Unavailable: true}
 	parent, ok := postMap[postID]
 	if !ok || parent == nil || parent.TopicId != topicID {
@@ -1462,25 +1428,16 @@ func buildTopicHotTopics(c *gin.Context, currentTopicID uint64) []TopicPayload {
 	return buildTopicPayloads(filtered)
 }
 
-func buildTopicDetailPayload(c *gin.Context, topic *topics.Entity, firstPost *posts.Entity, userMap map[uint64]*users.EntityComplete, wornBadges map[uint64]*badgeservice.UserBadge) TopicDetailPayload {
-	authorPayload := func(userID uint64) TopicAuthorPayload {
-		return userPayloadWithWornBadge(userID, userMap, wornBadges[userID])
-	}
-	participants := make([]TopicAuthorPayload, 0, len(userMap))
-	seen := map[uint64]bool{}
-	addParticipant := func(userID uint64) {
-		if userID == 0 || seen[userID] {
-			return
+func buildTopicDetailPayload(c *gin.Context, topic *topics.Entity, firstPost *posts.Entity, relations postRelations) TopicDetailPayload {
+	participants := make([]TopicAuthorPayload, 0, min(12, len(relations.participants)))
+	for _, id := range relations.participants {
+		if id != topic.UserId && relations.authors[id] == nil {
+			continue
 		}
-		seen[userID] = true
-		participants = append(participants, authorPayload(userID))
-	}
-	addParticipant(topic.UserId)
-	for userID := range userMap {
-		addParticipant(userID)
-	}
-	if len(participants) > 12 {
-		participants = participants[:12]
+		participants = append(participants, relations.author(id))
+		if len(participants) == 12 {
+			break
+		}
 	}
 
 	currentUserID := component.LoginUserId(c)
@@ -1517,7 +1474,7 @@ func buildTopicDetailPayload(c *gin.Context, topic *topics.Entity, firstPost *po
 		ProcessStatus:            topic.ProcessStatus,
 		DiscussionClosed:         topic.DiscussionState != topics.DiscussionOpen,
 		DiscussionClosedByAuthor: topic.DiscussionState == topics.DiscussionClosedByAuthor,
-		Author:                   authorPayload(topic.UserId),
+		Author:                   relations.author(topic.UserId),
 		Participants:             participants,
 		Categories:               categoryPayloads(topic.CategoryIds, categoryMap),
 		ReplyCount:               topic.ReplyCount,
@@ -1558,10 +1515,10 @@ func userPayload(userID uint64, userMap map[uint64]*users.EntityComplete) TopicA
 	if !ok || user == nil {
 		return TopicAuthorPayload{ID: userID, Username: "匿名用户", AvatarURL: urlconfig.GetDefaultAvatar()}
 	}
-	return userPayloadWithWornBadge(userID, userMap, badgeservice.GetWornBadge(userID, user.WornBadgeCode))
+	return TopicAuthorPayload{ID: userID, Username: user.Username, Nickname: user.Nickname, AvatarURL: user.GetWebAvatarUrl(), WornBadge: badgeservice.GetWornBadge(userID, user.WornBadgeCode)}
 }
 
-func userPayloadWithWornBadge(userID uint64, userMap map[uint64]*users.EntityComplete, wornBadge *badgeservice.UserBadge) TopicAuthorPayload {
+func userPayloadWithWornBadge(userID uint64, userMap map[uint64]*users.TopicAuthor, wornBadge *badgeservice.UserBadge) TopicAuthorPayload {
 	user, ok := userMap[userID]
 	if !ok || user == nil {
 		return TopicAuthorPayload{ID: userID, Username: "匿名用户", AvatarURL: urlconfig.GetDefaultAvatar()}
@@ -1748,11 +1705,14 @@ func firstString(values []string) string {
 }
 
 func truncateSEOText(value string, limit int) string {
-	runes := []rune(strings.TrimSpace(value))
-	if len(runes) <= limit {
-		return string(runes)
+	value = strings.TrimSpace(value)
+	for i := range value {
+		if limit == 0 {
+			return value[:i]
+		}
+		limit--
 	}
-	return string(runes[:limit])
+	return value
 }
 
 func parsePayloadTime(value string) time.Time {

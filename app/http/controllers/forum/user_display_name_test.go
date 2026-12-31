@@ -8,8 +8,8 @@ import (
 )
 
 func TestTopicUserNamesPreserveAccountIdentity(t *testing.T) {
-	user := &users.EntityComplete{Id: 7, Username: "account", Nickname: " Display name "}
-	author := userPayloadWithWornBadge(7, map[uint64]*users.EntityComplete{7: user}, nil)
+	user := &users.TopicAuthor{Id: 7, Username: "account", Nickname: " Display name "}
+	author := userPayloadWithWornBadge(7, map[uint64]*users.TopicAuthor{7: user}, nil)
 	if author.Username != "account" || author.Nickname != user.Nickname || author.DisplayName() != "Display name" {
 		t.Fatalf("author identity = %#v", author)
 	}

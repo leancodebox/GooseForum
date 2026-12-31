@@ -30,7 +30,7 @@ func TestTopicsWithUser2VoMapsListPayload(t *testing.T) {
 	categoryMap := map[uint64]*category.Entity{
 		3: {Id: 3, Name: "General"},
 	}
-	userMap := map[uint64]*users.EntityComplete{
+	userMap := map[uint64]*users.TopicAuthor{
 		1: {Id: 1, Username: "author", AvatarUrl: "/static/pic/author.webp"},
 		2: {Id: 2, Username: "replyer", AvatarUrl: "/static/pic/replyer.webp"},
 	}

@@ -240,6 +240,7 @@ func TestBuildTopicDetailPropsReadsTopicPostTables(t *testing.T) {
 	conn.Create(&topic)
 	firstPost := posts.Entity{Id: firstPostID, TopicId: topicID, PostNo: 1, UserId: authorID, Content: "first", RenderedHTML: "<p>first</p>", RenderedVersion: 1, CreatedAt: now, UpdatedAt: firstPostEditedAt}
 	conn.Create(&firstPost)
+	topic.FirstPostId = firstPost.Id
 	conn.Model(&topics.Entity{}).Where("id = ?", topicID).Update("first_post_id", firstPost.Id)
 	conn.Create(&posts.Entity{Id: replyPostID, TopicId: topicID, PostNo: 2, UserId: replyerID, ReplyToPostId: firstPostID, Content: "reply", RenderedHTML: "<p>reply</p>", RenderedVersion: 1, CreatedAt: now.Add(time.Minute), UpdatedAt: now.Add(time.Minute)})
 	conn.Create(&posts.Entity{Id: secondReplyPostID, TopicId: topicID, PostNo: 3, UserId: replyerID, ReplyToPostId: firstPostID, Content: "second reply", RenderedHTML: "<p>second reply</p>", RenderedVersion: 1, CreatedAt: lastPostedAt, UpdatedAt: lastPostedAt})
@@ -249,7 +250,7 @@ func TestBuildTopicDetailPropsReadsTopicPostTables(t *testing.T) {
 	c, _ := gin.CreateTestContext(nil)
 	c.Request = httptest.NewRequest(http.MethodGet, "/p/post/990010", nil)
 	var props TopicDetailProps
-	if total, qa := measureReads(t, "ordinary detail", func() { props = buildTopicDetailProps(c, &topic, &firstPost, 0) }); total > 3 || qa != 0 {
+	if total, qa := measureReads(t, "ordinary detail", func() { props = buildTopicDetailProps(c, &topic, loadTopicWindow(&topic, 0)) }); total > 3 || qa != 0 {
 		t.Fatalf("ordinary detail: got %d SELECTs (%d on Q&A tables)", total, qa)
 	}
 
@@ -281,8 +282,19 @@ func TestBuildTopicDetailPropsReadsTopicPostTables(t *testing.T) {
 		t.Fatalf("post stream cursor mismatch: %#v", props.PostStream)
 	}
 
+	// Loading an off-window reply must not add its author to participants.
+	var relations postRelations
+	if total, _ := measureReads(t, "off-window reply", func() {
+		relations = loadPostRelations([]*posts.Entity{
+			{Id: replyPostID, UserId: replyerID, ReplyToPostId: firstPostID},
+			{Id: secondReplyPostID, UserId: replyerID, ReplyToPostId: firstPostID},
+		}, 0)
+	}); total != 2 || len(relations.authors) != 2 || len(relations.participants) != 1 || relations.participants[0] != replyerID {
+		t.Fatalf("off-window author lookup: %d reads, %d authors, participants %v", total, len(relations.authors), relations.participants)
+	}
+
 	var anchoredProps TopicDetailProps
-	if total, qa := measureReads(t, "ordinary anchored detail", func() { anchoredProps = buildTopicDetailProps(c, &topic, &firstPost, 3) }); total > 3 || qa != 0 {
+	if total, qa := measureReads(t, "ordinary anchored detail", func() { anchoredProps = buildTopicDetailProps(c, &topic, loadTopicWindow(&topic, 3)) }); total > 3 || qa != 0 {
 		t.Fatalf("ordinary anchored detail: got %d SELECTs (%d on Q&A tables)", total, qa)
 	}
 	if anchoredProps.Topic.Author.ID != authorID || anchoredProps.Topic.Author.Username != "author" {
@@ -293,7 +305,7 @@ func TestBuildTopicDetailPropsReadsTopicPostTables(t *testing.T) {
 	}
 	c.Set("userId", authorID)
 	c.Set("authenticatedAccount", users.AccountState{Id: authorID, IsActivated: users.ActivationSuccess})
-	if total, qa := measureReads(t, "ordinary author detail", func() { buildTopicDetailProps(c, &topic, &firstPost, 0) }); total > 4 || qa != 0 {
+	if total, qa := measureReads(t, "ordinary author detail", func() { buildTopicDetailProps(c, &topic, loadTopicWindow(&topic, 0)) }); total > 4 || qa != 0 {
 		t.Fatalf("ordinary author detail: got %d SELECTs (%d on Q&A tables)", total, qa)
 	}
 	if err := conn.AutoMigrate(&solutions.Solution{}, &solutions.Answer{}); err != nil {
@@ -314,7 +326,7 @@ func TestBuildTopicDetailPropsReadsTopicPostTables(t *testing.T) {
 		t.Fatal(err)
 	}
 	hotdataserve.ClearCategoryCache()
-	if _, qa := measureReads(t, "question anchored detail", func() { anchoredProps = buildTopicDetailProps(c, &topic, &firstPost, 3) }); qa != 1 {
+	if _, qa := measureReads(t, "question anchored detail", func() { anchoredProps = buildTopicDetailProps(c, &topic, loadTopicWindow(&topic, 3)) }); qa != 1 {
 		t.Fatalf("question detail used %d answer queries", qa)
 	}
 	if len(anchoredProps.Answers) != 2 || anchoredProps.Answers[1].PostNo != 3 || anchoredProps.Answers[0].PostNo != 2 || anchoredProps.Answers[0].Excerpt != "reply" {
@@ -324,7 +336,7 @@ func TestBuildTopicDetailPropsReadsTopicPostTables(t *testing.T) {
 		t.Fatal(err)
 	}
 	hotdataserve.ClearCategoryCache()
-	if _, qa := measureReads(t, "ordinary detail with retained answer", func() { props = buildTopicDetailProps(c, &topic, &firstPost, 0) }); qa != 0 || props.Topic.IsQuestion || len(props.Answers) != 0 || props.Permissions.CanManageAnswers {
+	if _, qa := measureReads(t, "ordinary detail with retained answer", func() { props = buildTopicDetailProps(c, &topic, loadTopicWindow(&topic, 0)) }); qa != 0 || props.Topic.IsQuestion || len(props.Answers) != 0 || props.Permissions.CanManageAnswers {
 		t.Fatalf("ordinary category exposed retained answer: reads=%d answers=%v", qa, props.Answers)
 	}
 }
@@ -335,7 +347,7 @@ func TestBuildReplyTargetPayloadHidesUnavailablePostMetadata(t *testing.T) {
 		1,
 		parent.Id,
 		map[uint64]*posts.Entity{parent.Id: parent},
-		map[uint64]*users.EntityComplete{parent.UserId: {Id: parent.UserId, Username: "hidden-author"}},
+		map[uint64]*users.TopicAuthor{parent.UserId: {Id: parent.UserId, Username: "hidden-author"}},
 		map[uint64]*badgeservice.UserBadge{},
 		false,
 	)
@@ -516,7 +528,7 @@ func TestPostWindowAnchorPostNoFallsForwardAcrossDeletedReplies(t *testing.T) {
 	}
 }
 
-func ensureForumTestAccessCategory(t *testing.T, categoryID uint64) {
+func ensureForumTestAccessCategory(t testing.TB, categoryID uint64) {
 	t.Helper()
 	conn := dbconnect.Connect()
 	if err := conn.AutoMigrate(
@@ -596,6 +608,32 @@ func TestAnchoredTopicPostsFillsEdgesAndDeletedFloors(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	foreign := posts.Entity{TopicId: topic.Id + 1, PostNo: 1}
+	if err := conn.Create(&foreign).Error; err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { conn.Unscoped().Delete(&foreign) })
+	for _, id := range []uint64{0, foreign.Id} {
+		topic.FirstPostId = id
+		if first := loadTopicWindow(&topic, 50).first; first.Id != rows[0].Id {
+			t.Fatalf("invalid first post reference %d returned post %d", id, first.Id)
+		}
+	}
+	topic.FirstPostId = rows[0].Id
+	for _, tc := range []struct {
+		anchor uint64
+		reads  int
+	}{{0, 1}, {2, 1}, {50, 2}} {
+		total, _ := measureReads(t, "topic window with first post", func() {
+			w := loadTopicWindow(&topic, tc.anchor)
+			if w.first.Id != topic.FirstPostId || (tc.reads == 1 && w.first != w.items[0]) {
+				t.Fatalf("wrong opening post for anchor %d", tc.anchor)
+			}
+		})
+		if total != tc.reads {
+			t.Fatalf("anchor %d: got %d reads, want %d", tc.anchor, total, tc.reads)
+		}
+	}
 	check := func(target, first, last uint64, hasBefore, hasAfter bool, queries int) {
 		t.Helper()
 		total, _ := measureReads(t, "anchored window", func() {

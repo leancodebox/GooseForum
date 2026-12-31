@@ -15,55 +15,122 @@ type Result struct {
 	Reason       string
 }
 
-// Published dictionaries are immutable; readers share the slice without copying it.
+// Published dictionaries are immutable; readers share the index without copying it.
 var dictionary struct {
 	sync.Mutex
-	loaded bool
-	words  []sensitiveWord.Entity
+	index *wordIndex
 }
 
 func Refresh() error {
 	dictionary.Lock()
 	defer dictionary.Unlock()
-	list, err := loadWords()
-	dictionary.loaded = err == nil
-	if err != nil {
-		return err
-	}
-	dictionary.words = list
-	return nil
+	index, err := loadWords()
+	dictionary.index = index
+	return err
 }
 
-func loadWords() ([]sensitiveWord.Entity, error) {
+func loadWords() (*wordIndex, error) {
 	list, err := sensitiveWord.LoadEnabled()
 	if err != nil {
 		return nil, err
 	}
 	sort.SliceStable(list, func(i, j int) bool { return len(list[i].Word) > len(list[j].Word) })
-	return list, nil
+	return buildIndex(list), nil
 }
 
 func Check(content string) Result {
 	dictionary.Lock()
-	if !dictionary.loaded {
-		list, err := loadWords()
+	if dictionary.index == nil {
+		loaded, err := loadWords()
 		if err != nil {
 			dictionary.Unlock()
 			return Result{Passed: false, Content: content, Reason: "sensitive word dictionary unavailable"}
 		}
-		dictionary.words = list
-		dictionary.loaded = true
+		dictionary.index = loaded
 	}
-	list := dictionary.words
+	index := dictionary.index
 	dictionary.Unlock()
-	return check(content, list)
+	return index.check(content)
 }
 
-func check(content string, list []sensitiveWord.Entity) Result {
+type wordIndex struct {
+	words []sensitiveWord.Entity
+	first *[256]*node
+}
+
+type node struct {
+	next  map[byte]*node
+	rules []int
+}
+
+func buildIndex(words []sensitiveWord.Entity) *wordIndex {
+	idx := &wordIndex{words: words}
+	// Small dictionaries benefit from the optimized strings.Contains scan.
+	if len(words) < 32 {
+		return idx
+	}
+	idx.first = new([256]*node)
+	for i, rule := range words {
+		w := rule.Word
+		if w == "" {
+			continue
+		}
+		if idx.first[w[0]] == nil {
+			idx.first[w[0]] = &node{}
+		}
+		n := idx.first[w[0]]
+		for j := 1; j < len(w); j++ {
+			if n.next == nil {
+				n.next = make(map[byte]*node)
+			}
+			if n.next[w[j]] == nil {
+				n.next[w[j]] = &node{}
+			}
+			n = n.next[w[j]]
+		}
+		n.rules = append(n.rules, i)
+	}
+	return idx
+}
+
+func (idx *wordIndex) matches(content string) []bool {
+	// Start at every byte to include overlapping matches. Apply each rule
+	// once in dictionary order, regardless of where it first appeared.
+	var matched []bool
+	for i := 0; i < len(content); i++ {
+		n := idx.first[content[i]]
+		for j := i + 1; n != nil; j++ {
+			for _, id := range n.rules {
+				if matched == nil {
+					matched = make([]bool, len(idx.words))
+				}
+				matched[id] = true
+			}
+			if j == len(content) || n.next == nil {
+				break
+			}
+			n = n.next[content[j]]
+		}
+	}
+	return matched
+}
+
+func (idx *wordIndex) check(content string) Result {
 	result := Result{Passed: true, Content: content}
-	replacements := make([]string, 0)
-	for _, word := range list {
-		if word.Word == "" || !strings.Contains(content, word.Word) {
+	var matched []bool
+	if idx.first != nil {
+		matched = idx.matches(content)
+		if matched == nil {
+			return result
+		}
+	}
+	var replacements []string
+	for i, word := range idx.words {
+		if matched != nil {
+			if !matched[i] {
+				continue
+			}
+		} else if word.Word == "" || !strings.Contains(content, word.Word) {
 			continue
 		}
 		result.MatchedWords = append(result.MatchedWords, word.Word)

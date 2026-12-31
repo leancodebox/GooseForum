@@ -213,6 +213,29 @@ func PublicPage(q PublicPageQuery) PublicPageResult {
 	return PublicPageResult{HasPrevious: q.BeforeID > 0 && len(list) > 0, HasNext: hasExtra, Data: list}
 }
 
+type TopicAuthor struct {
+	Id                uint64
+	Username          string
+	Nickname          string
+	AvatarUrl         string
+	WornBadgeCode     string
+	RestrictionStatus string
+	RestrictionUntil  *time.Time
+}
+
+func (author *TopicAuthor) GetWebAvatarUrl() string {
+	return webAvatarURL(author.AvatarUrl, author.RestrictionStatus, author.RestrictionUntil)
+}
+
+func TopicAuthors(ids []uint64) ([]*TopicAuthor, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	var rows []*TopicAuthor
+	err := builder().Model(&EntityComplete{}).Where(queryopt.In(pid, ids)).Find(&rows).Error
+	return rows, err
+}
+
 func GetByIds(userIds []uint64) (entities []*EntityComplete) {
 	if len(userIds) == 0 {
 		return

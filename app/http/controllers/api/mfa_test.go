@@ -36,7 +36,11 @@ func mfaAPIContext(body string, cookie *http.Cookie) (*gin.Context, *httptest.Re
 
 func TestMFAAPIChallengeRequiresCookieAndDoesNotIssueSessionEarly(t *testing.T) {
 	useMailSettings(t, pageConfig.MailSettingsConfig{EnableMail: true, SmtpHost: "smtp.example.com", SmtpPort: 587, FromEmail: "forum@example.com"})
-	oldKey := preferences.Get("app.secretKey")
+	// Preserve an unset key so SecretKey can still fall back to app.signingKey.
+	var oldKey any
+	if preferences.IsSet("app.secretKey") {
+		oldKey = preferences.Get("app.secretKey")
+	}
 	preferences.Set("app.secretKey", base64.RawURLEncoding.EncodeToString(make([]byte, 32)))
 	t.Cleanup(func() { preferences.Set("app.secretKey", oldKey) })
 	db := dbconnect.Connect()

@@ -1,6 +1,7 @@
 package transform
 
 import (
+	"log/slog"
 	"time"
 
 	"github.com/leancodebox/GooseForum/app/http/controllers/vo"
@@ -10,6 +11,19 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/badgeservice"
 	"github.com/leancodebox/GooseForum/app/service/urlconfig"
 )
+
+func TopicAuthorMap(ids []uint64) map[uint64]*users.TopicAuthor {
+	rows, err := users.TopicAuthors(ids)
+	if err != nil {
+		slog.Error("load topic authors", "err", err)
+		return map[uint64]*users.TopicAuthor{}
+	}
+	authors := make(map[uint64]*users.TopicAuthor, len(rows))
+	for _, author := range rows {
+		authors[author.Id] = author
+	}
+	return authors
+}
 
 func Topics2Vo(data []*topics.Entity, categoryMap map[uint64]*category.Entity) []*vo.TopicsSimpleVo {
 	userIDs := make([]uint64, 0, len(data)*2)
@@ -30,12 +44,23 @@ func Topics2Vo(data []*topics.Entity, categoryMap map[uint64]*category.Entity) [
 			userIDs = append(userIDs, poster.UserID)
 		}
 	}
-	userMap := users.GetMapByIds(userIDs)
+	userMap := TopicAuthorMap(userIDs)
 	return TopicsWithUser2Vo(data, categoryMap, userMap)
 }
 
-func TopicsWithUser2Vo(data []*topics.Entity, categoryMap map[uint64]*category.Entity, userMap map[uint64]*users.EntityComplete) []*vo.TopicsSimpleVo {
+func TopicsWithUser2Vo(data []*topics.Entity, categoryMap map[uint64]*category.Entity, userMap map[uint64]*users.TopicAuthor) []*vo.TopicsSimpleVo {
 	wornBadges := badgeservice.GetWornBadges(SelectedWornBadgeCodes(userMap))
+	posterFor := func(id uint64) vo.PosterVo {
+		poster := vo.PosterVo{Id: id, WornBadge: wornBadges[id]}
+		if user := userMap[id]; user != nil {
+			poster.Username = user.Username
+			poster.Nickname = user.Nickname
+			poster.AvatarUrl = user.GetWebAvatarUrl()
+		} else {
+			poster.AvatarUrl = urlconfig.GetDefaultAvatar()
+		}
+		return poster
+	}
 	res := make([]*vo.TopicsSimpleVo, 0, len(data))
 	for _, t := range data {
 		if t == nil {
@@ -51,33 +76,11 @@ func TopicsWithUser2Vo(data []*topics.Entity, categoryMap map[uint64]*category.E
 			categoryNames = append(categoryNames, "")
 		}
 
-		username := ""
-		nickname := ""
-		avatarUrl := urlconfig.GetDefaultAvatar()
-		if user, ok := userMap[t.UserId]; ok {
-			username = user.Username
-			nickname = user.Nickname
-			avatarUrl = user.GetWebAvatarUrl()
-		}
-
+		author := posterFor(t.UserId)
 		posters := t.GetPosters()
 		postersVo := make([]vo.PosterVo, 0, len(posters))
 		for _, poster := range posters {
-			posterUsername := ""
-			posterNickname := ""
-			posterAvatarUrl := urlconfig.GetDefaultAvatar()
-			if user, ok := userMap[poster.UserID]; ok {
-				posterUsername = user.Username
-				posterNickname = user.Nickname
-				posterAvatarUrl = user.GetWebAvatarUrl()
-			}
-			postersVo = append(postersVo, vo.PosterVo{
-				Id:        poster.UserID,
-				Username:  posterUsername,
-				Nickname:  posterNickname,
-				AvatarUrl: posterAvatarUrl,
-				WornBadge: wornBadges[poster.UserID],
-			})
+			postersVo = append(postersVo, posterFor(poster.UserID))
 		}
 
 		res = append(res, &vo.TopicsSimpleVo{
@@ -88,10 +91,10 @@ func TopicsWithUser2Vo(data []*topics.Entity, categoryMap map[uint64]*category.E
 			LastUpdateTime:   t.UpdatedAt.Format(time.DateTime),
 			CreateTime:       t.CreatedAt.Format(time.DateTime),
 			AuthorId:         t.UserId,
-			Username:         username,
-			Nickname:         nickname,
-			AvatarUrl:        avatarUrl,
-			WornBadge:        wornBadges[t.UserId],
+			Username:         author.Username,
+			Nickname:         author.Nickname,
+			AvatarUrl:        author.AvatarUrl,
+			WornBadge:        author.WornBadge,
 			ViewCount:        t.ViewCount,
 			CommentCount:     t.ReplyCount,
 			PinWeight:        t.PinWeight,
@@ -110,7 +113,7 @@ func TopicsWithUser2Vo(data []*topics.Entity, categoryMap map[uint64]*category.E
 
 // SelectedWornBadgeCodes keeps the badge lookup input consistent across
 // topic list and topic detail payload assembly.
-func SelectedWornBadgeCodes(userMap map[uint64]*users.EntityComplete) map[uint64]string {
+func SelectedWornBadgeCodes(userMap map[uint64]*users.TopicAuthor) map[uint64]string {
 	selected := make(map[uint64]string, len(userMap))
 	for userID, user := range userMap {
 		if user != nil && user.WornBadgeCode != "" {

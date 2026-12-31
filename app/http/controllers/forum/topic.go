@@ -9,12 +9,10 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
-	"github.com/leancodebox/GooseForum/app/http/controllers/transform"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/service/accesscontrol"
-	"github.com/leancodebox/GooseForum/app/service/badgeservice"
 	"github.com/leancodebox/GooseForum/app/service/postservice"
 	"github.com/leancodebox/GooseForum/app/service/topicunseenservice"
 	"github.com/leancodebox/GooseForum/app/service/topicviewservice"
@@ -56,12 +54,9 @@ func TopicDetail(c *gin.Context) {
 	requestedPostNo := cast.ToUint64(c.Param("postNo"))
 	postNo := min(requestedPostNo, topic.PostSeq)
 
-	firstPost := posts.Get(topic.FirstPostId)
-	if firstPost.Id == 0 {
-		firstPost, _ = posts.GetByTopicPostNoAtOrAfter(topic.Id, 1)
-	}
-	postservice.EnsureRenderedHTML(&firstPost)
-	if loginUser.UserId > 0 && topic.UserId != loginUser.UserId && topic.IsPublished() && firstPost.Id > 0 && c.Request.Method == http.MethodGet && !strings.Contains(c.GetHeader("Purpose"), "prefetch") && !strings.Contains(c.GetHeader("Sec-Purpose"), "prefetch") {
+	window := loadTopicWindow(&topic, postNo)
+	postservice.EnsureRenderedHTML(window.first)
+	if loginUser.UserId > 0 && topic.UserId != loginUser.UserId && topic.IsPublished() && window.first.Id > 0 && c.Request.Method == http.MethodGet && !strings.Contains(c.GetHeader("Purpose"), "prefetch") && !strings.Contains(c.GetHeader("Sec-Purpose"), "prefetch") {
 		account := component.AuthenticatedAccount(c, loginUser.UserId)
 		if account.Id == 0 {
 			account, _ = users.GetAccountState(loginUser.UserId)
@@ -83,7 +78,7 @@ func TopicDetail(c *gin.Context) {
 			return
 		}
 	}
-	props := buildTopicDetailProps(c, &topic, &firstPost, postNo)
+	props := buildTopicDetailProps(c, &topic, window)
 	meta := buildTopicMeta(c, props.Topic, props.PostStream.Posts)
 	guest := snapshot
 	if loginUser.UserId != 0 {
@@ -107,6 +102,42 @@ func TopicDetail(c *gin.Context) {
 	if shouldCountTopicView(&topic) {
 		topicviewservice.RecordView(topic.Id)
 	}
+}
+
+type topicWindow struct {
+	first               *posts.Entity
+	items               []*posts.Entity
+	anchorPostNo        uint64
+	hasBefore, hasAfter bool
+}
+
+func loadTopicWindow(topic *topics.Entity, anchorPostNo uint64) topicWindow {
+	w := topicWindow{anchorPostNo: anchorPostNo}
+	if anchorPostNo <= 1 {
+		w.items = posts.GetFirstPageByTopicId(topic.Id)
+		w.hasAfter = topic.PostSeq > uint64(len(w.items))
+	} else {
+		w.items, w.hasBefore, w.hasAfter = anchoredTopicPosts(topic, anchorPostNo, postWindowLimit)
+	}
+	// The opening post usually belongs to the requested window.
+	for _, post := range w.items {
+		if post.Id == topic.FirstPostId {
+			w.first = post
+			return w
+		}
+	}
+	var first posts.Entity
+	if topic.FirstPostId != 0 {
+		first = posts.Get(topic.FirstPostId)
+	}
+	if first.Id == 0 || first.TopicId != topic.Id {
+		first, _ = posts.GetByTopicPostNoAtOrAfter(topic.Id, 1)
+	}
+	w.first = &first
+	if anchorPostNo <= 1 && len(w.items) == 0 && first.Id != 0 {
+		w.items = append(w.items, w.first)
+	}
+	return w
 }
 
 type PostWindowReq struct {
@@ -188,21 +219,6 @@ func PostWindow(req component.BetterRequest[PostWindowReq]) component.Response {
 		}
 	}
 
-	userIDs := make([]uint64, 0, len(postEntities))
-	seenUserIDs := make(map[uint64]struct{}, len(postEntities))
-	for _, item := range postEntities {
-		if item == nil {
-			continue
-		}
-		if _, seen := seenUserIDs[item.UserId]; seen {
-			continue
-		}
-		seenUserIDs[item.UserId] = struct{}{}
-		userIDs = append(userIDs, item.UserId)
-	}
-	userMap := users.GetMapByIds(userIDs)
-	selectedBadges := transform.SelectedWornBadgeCodes(userMap)
-	wornBadges := badgeservice.GetWornBadges(selectedBadges)
 	canModeratePosts := accesscontrol.CanUserManageAnyCategory(req.UserId, topicEntity.CategoryIds)
 	maxPostNo := uint64(0)
 	if topicEntity.PostSeq > 0 {
@@ -218,9 +234,7 @@ func PostWindow(req component.BetterRequest[PostWindowReq]) component.Response {
 	return component.SuccessResponse(buildPostWindowPayloadFromEntities(
 		&topicEntity,
 		postEntities,
-		userMap,
-		selectedBadges,
-		wornBadges,
+		loadPostRelations(postEntities, 0),
 		req.UserId,
 		canModeratePosts,
 		hasBefore,

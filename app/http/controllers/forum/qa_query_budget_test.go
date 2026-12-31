@@ -24,7 +24,7 @@ func (r *qaSQLRecorder) Trace(ctx context.Context, start time.Time, fc func() (s
 		}
 	}
 }
-func measureReads(t *testing.T, name string, run func()) (int, int) {
+func measureReads(t testing.TB, name string, run func()) (int, int) {
 	t.Helper()
 	db := dbconnect.Connect()
 	previous := db.Logger
