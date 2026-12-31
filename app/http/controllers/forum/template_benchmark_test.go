@@ -193,15 +193,24 @@ func TestConcurrentTemplateReload(t *testing.T) {
 
 func TestFailedReloadKeepsPreviousRegistry(t *testing.T) {
 	before := currentRegistry.Load()
-	files := fstest.MapFS{
-		"templates/layout/app.gohtml":      {Data: []byte("layout")},
-		"templates/partials/shared.gohtml": {Data: []byte("partial")},
-		"templates/pages/home.gohtml":      {Data: []byte("{{if .Topics}}")},
-	}
-	if err := reloadTemplates(files); err == nil {
-		t.Fatal("invalid template accepted")
-	}
-	if currentRegistry.Load() != before {
-		t.Fatal("failed reload replaced the active registry")
+	for name, page := range map[string]string{
+		"syntax":          `{{if .Topics}}`,
+		"missing partial": `{{template "missing.gohtml" .}}`,
+		"unclosed URL":    `<a href="`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Cleanup(func() { currentRegistry.Store(before) })
+			files := fstest.MapFS{
+				"templates/layout/app.gohtml":      {Data: []byte("layout")},
+				"templates/partials/shared.gohtml": {Data: []byte("partial")},
+				"templates/pages/home.gohtml":      {Data: []byte(page)},
+			}
+			if err := reloadTemplates(files); err == nil {
+				t.Error("invalid template accepted")
+			}
+			if currentRegistry.Load() != before {
+				t.Error("failed reload replaced the active registry")
+			}
+		})
 	}
 }

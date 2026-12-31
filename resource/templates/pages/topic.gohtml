@@ -17,8 +17,12 @@
             {{end}}
             {{end}}
             <a href="/u/{{$topic.Author.ID}}">{{$topic.Author.DisplayName}}</a>
-            <time datetime="{{.Payload.Meta.OpenGraph.PublishedTime}}">{{$topic.CreatedAt}}</time>
-            {{with .Payload.Meta.OpenGraph.ModifiedTime}}<time datetime="{{.}}">{{ t $.Lang "updatedAt" }} {{$topic.UpdatedAt}}</time>{{end}}
+            {{with .Payload.Meta.OpenGraph -}}
+            <time{{with .PublishedTime}} datetime="{{.}}"{{end}}>{{$topic.CreatedAt}}</time>
+            {{with .ModifiedTime}}<time datetime="{{.}}">{{ t $.Lang "updatedAt" }} {{$topic.UpdatedAt}}</time>{{end}}
+            {{- else -}}
+            <time>{{$topic.CreatedAt}}</time>
+            {{- end}}
             <span>{{$topic.ReplyCount}} {{ t .Lang "replies" }}</span>
             <span>{{$topic.LikeCount}} {{ t .Lang "likes" }}</span>
             <span>{{$topic.ViewCount}} {{ t .Lang "views" }}</span>

@@ -3,6 +3,7 @@ package forum
 import (
 	"fmt"
 	"html/template"
+	"io"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -79,6 +80,9 @@ func newRegistry(fileSystem fs.FS) (*templateRegistry, error) {
 		if _, err := tmpl.ParseFS(fileSystem, path); err != nil {
 			return err
 		}
+		if err := validatePageTemplate(tmpl, d.Name()); err != nil {
+			return fmt.Errorf("validate %s: %w", path, err)
+		}
 		registry.templates[d.Name()] = tmpl
 		return nil
 	})
@@ -86,6 +90,16 @@ func newRegistry(fileSystem fs.FS) (*templateRegistry, error) {
 		return nil, err
 	}
 	return registry, nil
+}
+
+// html/template checks references and escaping on first execution. It checks
+// both branches, so a false condition avoids evaluating page data and helpers.
+func validatePageTemplate(tmpl *template.Template, name string) error {
+	check, err := tmpl.New("__goose_validate_page").Parse(fmt.Sprintf(`{{if .}}{{template %q .}}{{end}}`, name))
+	if err != nil {
+		return err
+	}
+	return check.Execute(io.Discard, nil)
 }
 
 func templateFiles(fileSystem fs.FS, roots ...string) ([]string, error) {

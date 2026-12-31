@@ -228,7 +228,7 @@ func TestTopicTemplateRendersPostStreamNoscript(t *testing.T) {
 				},
 			},
 		},
-		Meta: PageMeta{OpenGraph: &OpenGraphMeta{}},
+		Meta: PageMeta{OpenGraph: &OpenGraphMeta{PublishedTime: "2026-07-08T10:00:00Z", ModifiedTime: "2026-07-08T10:05:00Z"}},
 	}
 
 	response := httptest.NewRecorder()
@@ -236,6 +236,9 @@ func TestTopicTemplateRendersPostStreamNoscript(t *testing.T) {
 		t.Fatalf("render topic template: %v", err)
 	}
 	out := response.Body.String()
+	if !strings.Contains(out, `<time datetime="2026-07-08T10:00:00Z">`) || !strings.Contains(out, `<time datetime="2026-07-08T10:05:00Z">`) {
+		t.Fatal("missing public topic timestamps")
+	}
 	if !strings.Contains(out, "<p>first post</p>") || !strings.Contains(out, "reply body") {
 		t.Fatalf("topic noscript did not render post stream content: %s", out)
 	}
@@ -252,6 +255,17 @@ func TestTopicTemplateRendersPostStreamNoscript(t *testing.T) {
 	}
 	if !strings.Contains(out, "gf-crawler-post-body img") || !strings.Contains(out, "max-height: 560px") {
 		t.Fatalf("topic noscript should constrain post images in crawler styles: %s", out)
+	}
+
+	// TopicDetail omits sharing metadata for unpublished and members-only topics.
+	payload.Meta.OpenGraph = nil
+	response = httptest.NewRecorder()
+	if err := reg.render(response, "topic.gohtml", templateData{Payload: payload, Lang: "en"}); err != nil {
+		t.Fatalf("render topic without OpenGraph: %v", err)
+	}
+	out = response.Body.String()
+	if !strings.Contains(out, "<time>2026-07-08 10:00:00</time>") || !strings.Contains(out, "<strong>reply body</strong>") || !strings.Contains(out, "</html>") {
+		t.Fatal("incomplete topic page without OpenGraph")
 	}
 }
 
