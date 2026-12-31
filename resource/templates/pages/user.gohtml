@@ -5,24 +5,25 @@
 {{end}}
 
 {{define "page"}}
+{{- $user := .Payload.Props.User}}
 <main class="gf-crawler-user-page">
     <header class="gf-crawler-user-head">
-        {{if .Payload.Props.User.AvatarUrl}}<img class="gf-crawler-user-avatar" src="{{.Payload.Props.User.AvatarUrl}}" alt="{{.Payload.Props.User.Username}}" width="96" height="96">{{else}}
-            <span aria-hidden="true" class="gf-avatar-initial" {{if .Payload.Props.User.UserId}}data-avatar-tone="{{mod .Payload.Props.User.UserId 8}}"{{end}}>{{or .Payload.Props.User.Nickname .Payload.Props.User.Username}}</span>
+        {{with $user.AvatarUrl}}<img class="gf-crawler-user-avatar" src="{{.}}" alt="{{$user.Username}}" width="96" height="96">{{else}}
+            <span aria-hidden="true" class="gf-avatar-initial" {{if $user.UserId}}data-avatar-tone="{{mod $user.UserId 8}}"{{end}}>{{or $user.Nickname $user.Username}}</span>
             {{end}}
         <div>
-            <h1>{{.Payload.Props.User.Nickname}}</h1>
-            <p class="gf-crawler-user-meta">@{{.Payload.Props.User.Username}}</p>
-            {{if .Payload.Props.User.Bio}}<p class="gf-crawler-user-bio">{{.Payload.Props.User.Bio}}</p>{{end}}
+            <h1>{{$user.Nickname}}</h1>
+            <p class="gf-crawler-user-meta">@{{$user.Username}}</p>
+            {{with $user.Bio}}<p class="gf-crawler-user-bio">{{.}}</p>{{end}}
         </div>
     </header>
 
     <section class="gf-crawler-user-stats" aria-label="{{ t .Lang "profileStats" }}">
         <dl>
-            <div><dt>{{ t .Lang "topics" }}</dt><dd>{{.Payload.Props.User.TopicCount}}</dd></div>
-            <div><dt>{{ t .Lang "repliesTitle" }}</dt><dd>{{.Payload.Props.User.ReplyCount}}</dd></div>
-            <div><dt>{{ t .Lang "likesReceived" }}</dt><dd>{{.Payload.Props.User.LikeReceivedCount}}</dd></div>
-            <div><dt>{{ t .Lang "followers" }}</dt><dd>{{.Payload.Props.User.FollowerCount}}</dd></div>
+            <div><dt>{{ t .Lang "topics" }}</dt><dd>{{$user.TopicCount}}</dd></div>
+            <div><dt>{{ t .Lang "repliesTitle" }}</dt><dd>{{$user.ReplyCount}}</dd></div>
+            <div><dt>{{ t .Lang "likesReceived" }}</dt><dd>{{$user.LikeReceivedCount}}</dd></div>
+            <div><dt>{{ t .Lang "followers" }}</dt><dd>{{$user.FollowerCount}}</dd></div>
         </dl>
     </section>
 
@@ -37,7 +38,7 @@
             {{range .Payload.Props.Activities}}
             <li class="gf-crawler-activity">
                 {{if .URL}}<a href="{{.URL}}">{{.Label}}</a>{{else}}{{.Label}}{{end}}
-                {{if .ContentPreview}}：{{.ContentPreview}}{{end}}
+                {{with .ContentPreview}}：{{.}}{{end}}
                 <time>{{.CreatedAt}}</time>
             </li>
             {{end}}

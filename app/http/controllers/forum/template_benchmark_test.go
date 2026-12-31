@@ -10,6 +10,7 @@ import (
 	"testing/fstest"
 
 	"github.com/leancodebox/GooseForum/app/bundles/jsonopt"
+	"github.com/leancodebox/GooseForum/app/http/controllers/vo"
 	"github.com/leancodebox/GooseForum/resource"
 )
 
@@ -28,11 +29,19 @@ func templateFixtures() map[string]templateData {
 		return templateData{Payload: p, Lang: "en"}
 	}
 	var home HomeProps
+	var members MembersPageProps
+	categories := CategoriesPageProps{Total: 20}
 	var detail TopicDetailProps
 	detail.Topic = TopicDetailPayload{ID: 123, Title: "Performance & rendering", Author: TopicAuthorPayload{ID: 1, Username: "author"}, ReplyCount: 19}
 	for i := 1; i <= 20; i++ {
 		id := uint64(i)
 		author := TopicAuthorPayload{ID: id, Username: fmt.Sprintf("user%d", i), Nickname: "论坛用户"}
+		members.Members = append(members.Members, MemberDirectoryPayload{
+			ID: id, Username: author.Username, Nickname: author.Nickname, Bio: "Go & HTML", TopicCount: uint(i), ReplyCount: uint(i * 10),
+		})
+		categories.Categories = append(categories.Categories, CategoryDirectoryPayload{
+			ID: id, Name: fmt.Sprintf("Category %d", i), URL: fmt.Sprintf("/c/general/%d", i), Description: "Go & HTML", TopicCount: int64(i),
+		})
 		date := "2026-01-01 12:00:00"
 		home.Topics = append(home.Topics, TopicPayload{
 			ID:             id,
@@ -56,10 +65,13 @@ func templateFixtures() map[string]templateData {
 		})
 	}
 	return map[string]templateData{
-		"category.gohtml":  page(CategoryPageProps{Topics: home.Topics}),
-		"home.gohtml":      page(home),
-		"topic.gohtml":     page(detail),
-		"app_shell.gohtml": page(nil),
+		"user.gohtml":       page(UserProfileProps{User: &vo.UserCard{Username: "author", Nickname: "作者"}, Topics: home.Topics}),
+		"members.gohtml":    page(members),
+		"categories.gohtml": page(categories),
+		"category.gohtml":   page(CategoryPageProps{Topics: home.Topics}),
+		"home.gohtml":       page(home),
+		"topic.gohtml":      page(detail),
+		"app_shell.gohtml":  page(nil),
 	}
 }
 

@@ -111,6 +111,13 @@ func lookup(lang, key string) (string, bool) {
 }
 
 func interpolate(template string, args []any) string {
+	if len(args) == 2 {
+		name, ok := args[0].(string)
+		if !ok {
+			return template
+		}
+		return strings.ReplaceAll(template, "{"+name+"}", toString(args[1]))
+	}
 	replacements := make([]string, 0, len(args))
 	for i := 0; i+1 < len(args); i += 2 {
 		name, ok := args[i].(string)

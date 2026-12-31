@@ -22,11 +22,11 @@
                 {{range .Categories}}<a href="{{.URL}}" rel="tag">{{.Name}}</a> {{end}}
             </p>
             {{end}}
-            {{if .Description}}<p class="gf-crawler-topic-excerpt">{{.Description}}</p>{{end}}
+            {{with .Description}}<p class="gf-crawler-topic-excerpt">{{.}}</p>{{end}}
         </article>
         <div class="gf-crawler-topic-number"><span class="gf-crawler-visually-hidden">{{$replies}}: </span>{{.ReplyCount}}</div>
         <div class="gf-crawler-topic-number"><span class="gf-crawler-visually-hidden">{{$views}}: </span>{{.ViewCount}}</div>
-        <div class="gf-crawler-topic-activity"><span class="gf-crawler-visually-hidden">{{$activity}}: </span>{{if .LastUpdateTime}}<time>{{.LastUpdateTime}}</time>{{else if .ActivityText}}<time>{{.ActivityText}}</time>{{end}}</div>
+        <div class="gf-crawler-topic-activity"><span class="gf-crawler-visually-hidden">{{$activity}}: </span>{{with .LastUpdateTime}}<time>{{.}}</time>{{else with .ActivityText}}<time>{{.}}</time>{{end}}</div>
     </li>
     {{end}}
     </ol>

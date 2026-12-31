@@ -91,3 +91,20 @@ func TestNewLocalesHaveCompleteDictionaries(t *testing.T) {
 		}
 	}
 }
+
+func TestInterpolatePlaceholders(t *testing.T) {
+	const format = "{a} {b} {a}"
+	for _, tc := range []struct {
+		args []any
+		want string
+	}{
+		{[]any{"a", "{a}&"}, "{a}& {b} {a}&"},
+		{[]any{"a", "{b}", "b", 3}, "{b} 3 {b}"},
+		{[]any{1, "invalid"}, format},
+		{[]any{"missing", 1}, format},
+	} {
+		if got := interpolate(format, tc.args); got != tc.want {
+			t.Errorf("interpolate(%v) = %q, want %q", tc.args, got, tc.want)
+		}
+	}
+}

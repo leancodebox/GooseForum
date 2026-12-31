@@ -5,41 +5,43 @@
 {{end}}
 
 {{define "page"}}
+{{- $topic := .Payload.Props.Topic}}
 <main class="gf-crawler-topic-page">
     <article class="gf-crawler-topic-head">
-        <h1>{{.Payload.Props.Topic.Title}}</h1>
-        {{if .Payload.Props.Topic.Description}}<p class="gf-crawler-topic-summary">{{.Payload.Props.Topic.Description}}</p>{{end}}
+        <h1>{{$topic.Title}}</h1>
+        {{with $topic.Description}}<p class="gf-crawler-topic-summary">{{.}}</p>{{end}}
         <p class="gf-crawler-post-meta">
-            {{if .Payload.Props.Topic.Categories}}
-            {{range .Payload.Props.Topic.Categories}}
+            {{with $topic.Categories}}
+            {{range .}}
             <a href="{{.URL}}" rel="tag">{{.Name}}</a>
             {{end}}
             {{end}}
-            <a href="/u/{{.Payload.Props.Topic.Author.ID}}">{{.Payload.Props.Topic.Author.DisplayName}}</a>
-            <time datetime="{{.Payload.Meta.OpenGraph.PublishedTime}}">{{.Payload.Props.Topic.CreatedAt}}</time>
-            {{if .Payload.Meta.OpenGraph.ModifiedTime}}<time datetime="{{.Payload.Meta.OpenGraph.ModifiedTime}}">{{ t .Lang "updatedAt" }} {{.Payload.Props.Topic.UpdatedAt}}</time>{{end}}
-            <span>{{.Payload.Props.Topic.ReplyCount}} {{ t .Lang "replies" }}</span>
-            <span>{{.Payload.Props.Topic.LikeCount}} {{ t .Lang "likes" }}</span>
-            <span>{{.Payload.Props.Topic.ViewCount}} {{ t .Lang "views" }}</span>
+            <a href="/u/{{$topic.Author.ID}}">{{$topic.Author.DisplayName}}</a>
+            <time datetime="{{.Payload.Meta.OpenGraph.PublishedTime}}">{{$topic.CreatedAt}}</time>
+            {{with .Payload.Meta.OpenGraph.ModifiedTime}}<time datetime="{{.}}">{{ t $.Lang "updatedAt" }} {{$topic.UpdatedAt}}</time>{{end}}
+            <span>{{$topic.ReplyCount}} {{ t .Lang "replies" }}</span>
+            <span>{{$topic.LikeCount}} {{ t .Lang "likes" }}</span>
+            <span>{{$topic.ViewCount}} {{ t .Lang "views" }}</span>
         </p>
     </article>
 
-    {{if .Payload.Props.PostStream.Posts}}
-    <section class="gf-crawler-post-list" aria-label="{{ t .Lang "posts" }}">
-        <h2>{{ t .Lang "posts" }}</h2>
+    {{with .Payload.Props.PostStream.Posts}}
+    {{- $posts := t $.Lang "posts"}}
+    <section class="gf-crawler-post-list" aria-label="{{$posts}}">
+        <h2>{{$posts}}</h2>
         <ol>
-            {{range .Payload.Props.PostStream.Posts}}
+            {{range .}}
             <li id="post-{{.ID}}" class="gf-crawler-post">
                 <article>
                     <p class="gf-crawler-post-meta">
-                        <a href="/p/post/{{$.Payload.Props.Topic.ID}}{{if gt .PostNo 1}}/{{.PostNo}}{{end}}">#{{.PostNo}}</a>
+                        <a href="/p/post/{{$topic.ID}}{{if gt .PostNo 1}}/{{.PostNo}}{{end}}">#{{.PostNo}}</a>
                         <a href="/u/{{.Author.ID}}">{{.Author.DisplayName}}</a>
                         <time>{{.CreatedAt}}</time>
                     </p>
-                    {{if .ReplyToUsername}}<p>{{ t $.Lang "replyTo" }} @{{.ReplyToUsername}}</p>{{end}}
+                    {{with .ReplyToUsername}}<p>{{ t $.Lang "replyTo" }} @{{.}}</p>{{end}}
                     <div class="gf-crawler-post-body">
-                    {{if .RenderedContent}}
-                    {{SafeHTML .RenderedContent}}
+                    {{with .RenderedContent}}
+                    {{SafeHTML .}}
                     {{else}}
                     <p>{{Nl2br .Content}}</p>
                     {{end}}

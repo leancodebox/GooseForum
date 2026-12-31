@@ -14,7 +14,7 @@
         {{range .Payload.Props.Categories}}
         <li>
             <h2><a href="{{.URL}}">{{.Name}}</a></h2>
-            {{if .Description}}<p>{{.Description}}</p>{{end}}
+            {{with .Description}}<p>{{.}}</p>{{end}}
             <p>{{ t $.Lang "categoryTopicCount" "count" .TopicCount }}</p>
         </li>
         {{else}}
