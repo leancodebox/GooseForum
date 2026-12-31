@@ -27,7 +27,7 @@ func assertRouter(ginApp *gin.Engine) {
 	staticRoute := ginApp.Group("/")
 	if gzipEnabled() {
 		staticRoute.Use(middleware.CacheMiddleware)
-		staticRoute.Use(gzip.Gzip(gzip.DefaultCompression))
+		staticRoute.Use(middleware.StaticGzip())
 		slog.Info("static assets gzip enabled", "cache", true)
 	} else {
 		slog.Info("static assets gzip disabled", "cache", false)

@@ -39,9 +39,8 @@ func (m memory) cleanup(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			for _, pool := range m.ringStore {
-				pool.channels.DeleteExpired()
-			}
+			m.ringStore[UserKind].channels.DeleteExpired()
+			m.ringStore[CategoryKind].channels.DeleteExpired()
 		}
 	}
 }

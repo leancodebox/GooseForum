@@ -75,7 +75,7 @@ func TestTopicRepositoryParity(t *testing.T) {
 	if err := conn.AutoMigrate(&Entity{}, &topicCategoryIndex.Entity{}); err != nil {
 		t.Fatalf("migrate topic repository tables: %v", err)
 	}
-	conn.Where("1 = 1").Delete(&Entity{})
+	conn.Unscoped().Where("1 = 1").Delete(&Entity{})
 	conn.Where("1 = 1").Delete(&topicCategoryIndex.Entity{})
 
 	now := time.Date(2026, 7, 7, 12, 0, 0, 0, time.UTC)

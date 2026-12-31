@@ -97,6 +97,8 @@ type ringStore map[ScopeKind]*ringPool
 
 type ringPool struct {
 	mu            sync.Mutex
+	site          *ring
+	siteCursor    string
 	reportVersion string
 	channels      *ttlcache.Cache[Scope, *ring]
 }
@@ -104,7 +106,7 @@ type ringPool struct {
 func newRingStore() ringStore {
 	limits := cacheconfig.Current()
 	return ringStore{
-		SiteKind:     newRingPool(1),
+		SiteKind:     {},
 		UserKind:     newRingPool(limits.UserEventChannels),
 		CategoryKind: newRingPool(limits.CategoryEventChannels),
 	}
@@ -115,6 +117,18 @@ func newRingPool(capacity uint64) *ringPool {
 		ttlcache.WithCapacity[Scope, *ring](capacity),
 		ttlcache.WithDisableTouchOnHit[Scope, *ring](),
 	)}
+}
+
+// The site has just one non-expiring history shared by every poll.
+// Only user and category histories need eviction. Caller holds p.mu.
+func (p *ringPool) lookup(scope Scope) *ring {
+	if scope.Kind == SiteKind {
+		return p.site
+	}
+	if entry := p.channels.Get(scope); entry != nil {
+		return entry.Value()
+	}
+	return nil
 }
 
 func (store ringStore) Append(ctx context.Context, scope Scope, kind Kind) error {
@@ -128,14 +142,17 @@ func (store ringStore) Append(ctx context.Context, scope Scope, kind Kind) error
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	var r *ring
-	if entry := m.channels.Get(scope); entry != nil {
-		r = entry.Value()
-	} else {
+	r := m.lookup(scope)
+	if r == nil {
 		r = &ring{epoch: uuid.NewString(), slots: make([]Kind, policy.size)}
 	}
 	r.slots[r.seq%uint64(len(r.slots))] = kind
 	r.seq++
+	if scope.Kind == SiteKind {
+		m.site = r
+		m.siteCursor = r.id(r.seq)
+		return nil
+	}
 	m.channels.Set(scope, r, policy.ttl)
 	if scope.Kind == CategoryKind {
 		m.reportVersion = newReportVersion()
@@ -155,12 +172,14 @@ func (store ringStore) Read(ctx context.Context, scope Scope, after string) (Bat
 	if err := ctx.Err(); err != nil {
 		return Batch{}, err
 	}
-	entry := m.channels.Get(scope)
-	if entry == nil {
+	r := m.lookup(scope)
+	if r == nil {
 		return emptyBatch(after), nil
 	}
-	r := entry.Value()
-	b := Batch{Cursor: r.id(r.seq)}
+	b := Batch{Cursor: m.siteCursor}
+	if scope.Kind != SiteKind {
+		b.Cursor = r.id(r.seq)
+	}
 	if after == "" || after == b.Cursor {
 		return b, nil
 	}
@@ -180,7 +199,11 @@ func (store ringStore) Read(ctx context.Context, scope Scope, after string) (Bat
 	}
 	b.Changes = make([]Change, 0, r.seq-start)
 	for i := start; i < r.seq; i++ {
-		b.Changes = append(b.Changes, Change{r.id(i + 1), r.slots[i%uint64(len(r.slots))]})
+		id := b.Cursor
+		if i+1 != r.seq {
+			id = r.id(i + 1)
+		}
+		b.Changes = append(b.Changes, Change{id, r.slots[i%uint64(len(r.slots))]})
 	}
 	return b, nil
 }

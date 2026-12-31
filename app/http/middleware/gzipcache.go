@@ -1,93 +1,84 @@
 package middleware
 
 import (
-	"bytes"
 	"net/http"
 	"strings"
-	"sync"
 
+	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
+	"github.com/jellydator/ttlcache/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/setting"
 )
 
-var gzipCache sync.Map
-var bufferPool = sync.Pool{
-	New: func() any {
-		return bytes.NewBuffer(nil)
-	},
-}
+// Only immutable, embedded static files use this cache. Charge backing arrays
+// and reserve space for headers so that even tiny responses have a cost.
+const maxCachedAsset = 1 << 20
+
+var gzipCache = ttlcache.New(ttlcache.WithMaxCost(16<<20, func(item ttlcache.CostItem[string, cachedResponse]) uint64 {
+	return uint64(cap(item.Value.body) + len(item.Key) + 1024)
+}))
 
 type cachedResponse struct {
-	statusCode int
-	headers    http.Header
-	body       []byte
+	headers http.Header
+	body    []byte
 }
+
 type cachingResponseWriter struct {
 	gin.ResponseWriter
-	statusCode int
-	body       *bytes.Buffer
-}
-
-func (w *cachingResponseWriter) WriteHeader(code int) {
-	w.statusCode = code
-	w.ResponseWriter.WriteHeader(code)
-}
-
-func (w *cachingResponseWriter) resetAndPut() {
-	w.body.Reset()
-	bufferPool.Put(w.body)
+	body []byte
+	skip bool
 }
 
 func (w *cachingResponseWriter) Write(data []byte) (int, error) {
-	w.body.Write(data)
-	return w.ResponseWriter.Write(data)
+	n, err := w.ResponseWriter.Write(data)
+	if !w.skip {
+		if err != nil || n != len(data) || len(w.body)+n > maxCachedAsset {
+			w.skip = true
+			w.body = nil
+		} else {
+			w.body = append(w.body, data...)
+		}
+	}
+	return n, err
 }
+
+// StaticGzip preserves the file server's byte offsets for partial responses.
+func StaticGzip() gin.HandlerFunc {
+	compress := gzip.Gzip(gzip.DefaultCompression)
+	return func(c *gin.Context) {
+		if c.GetHeader("Range") == "" {
+			compress(c)
+		}
+	}
+}
+
 func CacheMiddleware(c *gin.Context) {
-	if !setting.IsProduction() {
-		c.Next()
+	r := c.Request
+	if !setting.IsProduction() || r.Method != http.MethodGet || !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
 		return
 	}
-	if c.Request.Method != http.MethodGet {
-		c.Next()
+	// Let the file server handle conditional and partial requests. gin-contrib
+	// also reflects request ETags, which must never enter the shared cache.
+	for _, key := range []string{"Range", "ETag", "If-Range", "If-Match", "If-None-Match", "If-Modified-Since", "If-Unmodified-Since", "Upgrade"} {
+		if r.Header.Get(key) != "" {
+			return
+		}
+	}
+	key := r.URL.Path
+	if item := gzipCache.Get(key); item != nil {
+		cached := item.Value()
+		for k, values := range cached.headers {
+			c.Writer.Header()[k] = append([]string(nil), values...)
+		}
+		c.Data(http.StatusOK, cached.headers.Get("Content-Type"), cached.body)
+		c.Abort()
 		return
 	}
-	// 如果浏览器支持 Gzip 那么就开启缓存，否则就直接执行下个中间件
-	if strings.Contains(c.Request.Header.Get("Accept-Encoding"), "gzip") {
-		key := c.Request.Method + ":" + c.Request.URL.EscapedPath()
-		// 检查缓存
-		if val, ok := gzipCache.Load(key); ok {
-			if cachedResp, ok := val.(cachedResponse); ok {
-				// 恢复响应头和状态码
-				for k, vv := range cachedResp.headers {
-					for _, v := range vv {
-						c.Header(k, v)
-					}
-				}
-				c.Data(cachedResp.statusCode, cachedResp.headers.Get("Content-Type"), cachedResp.body)
-				c.Abort()
-				return
-			}
-		}
 
-		// 使用自定义ResponseWriter
-		writer := &cachingResponseWriter{
-			ResponseWriter: c.Writer,
-			statusCode:     http.StatusOK,
-			body:           bufferPool.Get().(*bytes.Buffer),
-		}
-		c.Writer = writer
-		c.Next()
-
-		// 缓存响应
-		if writer.statusCode == http.StatusOK {
-			gzipCache.Store(key, cachedResponse{
-				statusCode: writer.statusCode,
-				headers:    writer.Header().Clone(),
-				body:       append([]byte(nil), writer.body.Bytes()...),
-			})
-		}
-		writer.resetAndPut()
-	} else {
-		c.Next()
+	writer := &cachingResponseWriter{ResponseWriter: c.Writer}
+	c.Writer = writer
+	c.Next()
+	if !writer.skip && writer.Status() == http.StatusOK && writer.Size() == len(writer.body) && writer.Header().Get("Content-Encoding") == "gzip" {
+		gzipCache.Set(strings.Clone(key), cachedResponse{headers: writer.Header().Clone(), body: writer.body}, ttlcache.NoTTL)
 	}
 }

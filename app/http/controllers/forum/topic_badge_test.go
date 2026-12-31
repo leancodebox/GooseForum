@@ -28,3 +28,14 @@ func TestBuildParticipantsPreservesWornBadges(t *testing.T) {
 		t.Fatalf("author worn badge = %#v", participants[1].WornBadge)
 	}
 }
+
+func TestBuildParticipantsKeepsFirstFourDistinctPosters(t *testing.T) {
+	topic := &vo.TopicsSimpleVo{AuthorId: 8, Posters: []vo.PosterVo{{Id: 0}, {Id: 3}, {Id: 3}, {Id: 2}, {Id: 8}, {Id: 4}, {Id: 5}}}
+	got := buildParticipants(topic)
+	if len(got) != 4 || got[0].ID != 3 || got[1].ID != 2 || got[2].ID != 8 || got[3].ID != 4 {
+		t.Fatal(got)
+	}
+	if got := buildParticipants(&vo.TopicsSimpleVo{}); got == nil || len(got) != 0 {
+		t.Fatal("empty participants must serialize as []")
+	}
+}

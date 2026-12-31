@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"slices"
-	"sort"
 	"time"
 
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
@@ -12,7 +11,6 @@ import (
 	"github.com/leancodebox/GooseForum/app/bundles/pageutil"
 	"github.com/leancodebox/GooseForum/app/bundles/queryopt"
 	"github.com/leancodebox/GooseForum/app/models/forum/category"
-	"github.com/leancodebox/GooseForum/app/models/forum/topicCategoryIndex"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicrank"
 	"gorm.io/gorm"
 )
@@ -275,7 +273,21 @@ func Page(q PageQuery) (TopicPage, error) {
 	return PageWithDB(dbconnect.Connect(), q)
 }
 
+// ListPage projects the fields consumed by the public list transformer.
+// Keep Page and PageWithDB returning complete entities for other callers.
+func ListPage(q PageQuery) (TopicPage, error) {
+	const fields = "topics.id, topics.title, topics.category_id, topics.main_category_id, topics.user_id, " +
+		"topics.process_status, topics.discussion_state, topics.view_count, topics.reply_count, " +
+		"topics.last_post_id, topics.last_posted_at, topics.pin_weight, topics.excerpt, " +
+		"topics.first_image_url, topics.posters, topics.created_at, topics.updated_at"
+	return pageWithColumns(dbconnect.Connect(), q, fields)
+}
+
 func PageWithDB(conn *gorm.DB, q PageQuery) (TopicPage, error) {
+	return pageWithColumns(conn, q, "topics.*")
+}
+
+func pageWithColumns(conn *gorm.DB, q PageQuery, columns string) (TopicPage, error) {
 	var list []Entity
 	q.Page = max(q.Page-1, 0)
 	q.PageSize = pageutil.BoundPageSize(q.PageSize)
@@ -286,7 +298,7 @@ func PageWithDB(conn *gorm.DB, q PageQuery) (TopicPage, error) {
 	if q.FilterAudience && len(q.ReadableCategoryIds) == 0 {
 		return TopicPage{Page: q.Page + 1, PageSize: q.PageSize, Data: []Entity{}}, nil
 	}
-	b := conn.Table(tableName)
+	b := conn.Table(tableName).Select(columns)
 	const questionCategories = "(SELECT id FROM category WHERE category_type = ?)"
 	switch q.QuestionFilter {
 	case "discussion":
@@ -301,15 +313,23 @@ func PageWithDB(conn *gorm.DB, q PageQuery) (TopicPage, error) {
 		}
 	}
 	if q.CategoryId != 0 {
-		topicIDs, complete, err := topicCategoryIndex.ActiveTopicIDsByCategoryWithDB(conn, q.CategoryId, 256)
-		if err == nil && complete {
-			return pageSparseCategoryTopics(b, q, topicIDs)
-		} else {
-			b = b.Joins(
-				`JOIN topic_category_index category_idx ON category_idx.topic_id = topics.id AND category_idx.category_id = ? AND category_idx.effective = ?`,
-				q.CategoryId, 1,
-			)
+		if conn.Dialector.Name() == "sqlite" {
+			// SQLite may scan the entire ordered topic index to find a handful
+			// of matches. Probe one covering-index entry before choosing the plan.
+			var exists int
+			probe := conn.Raw("SELECT 1 FROM topic_category_index WHERE effective = 1 AND category_id = ? LIMIT 1 OFFSET 256", q.CategoryId).Scan(&exists)
+			if probe.Error != nil {
+				return TopicPage{}, probe.Error
+			}
+			if exists == 0 {
+				// Preserve primary-key lookups, sort only matching rows.
+				b = b.Table("topics AS topics NOT INDEXED")
+			}
 		}
+		b = b.Joins(
+			`JOIN topic_category_index category_idx ON category_idx.topic_id = topics.id AND category_idx.category_id = ? AND category_idx.effective = ?`,
+			q.CategoryId, 1,
+		)
 	}
 	b = applyTopicPageFilters(b, q)
 	if q.FilterAudience {
@@ -335,76 +355,6 @@ func applyTopicPageFilters(query *gorm.DB, q PageQuery) *gorm.DB {
 		query = query.Where(queryopt.Eq("topics.process_status", 0))
 	}
 	return query
-}
-
-func pageSparseCategoryTopics(query *gorm.DB, q PageQuery, topicIDs []uint64) (TopicPage, error) {
-	if len(topicIDs) == 0 {
-		return TopicPage{Page: q.Page + 1, PageSize: q.PageSize, Data: []Entity{}}, nil
-	}
-	query = query.Where("topics.id IN ?", topicIDs)
-	if q.Search != "" {
-		// Keep LIKE behavior (including database collation and wildcard semantics)
-		// consistent with the regular path while the primary-key candidate set is
-		// still bounded by the sparse-category threshold.
-		query = query.Where(queryopt.Like("topics.title", q.Search))
-	}
-	var list []Entity
-	if err := query.Find(&list).Error; err != nil {
-		return TopicPage{}, err
-	}
-	list = slices.DeleteFunc(list, func(topic Entity) bool {
-		if q.FilterStatus && (topic.Status != 1 || topic.ProcessStatus != 0) {
-			return true
-		}
-		if q.UserId != 0 && topic.UserId != q.UserId {
-			return true
-		}
-		return false
-	})
-	if q.FilterAudience {
-		readable := make(map[uint64]struct{}, len(q.ReadableCategoryIds))
-		for _, categoryID := range q.ReadableCategoryIds {
-			readable[categoryID] = struct{}{}
-		}
-		list = slices.DeleteFunc(list, func(topic Entity) bool {
-			_, ok := readable[topic.MainCategoryId]
-			return !ok
-		})
-	}
-	sortTopicPageEntities(list, q.Sort)
-	start := min(q.Page*q.PageSize, len(list))
-	end := min(start+q.PageSize+1, len(list))
-	list = list[start:end]
-	list, hasNext := pageutil.TrimPage(list, q.PageSize)
-	return TopicPage{Page: q.Page + 1, PageSize: q.PageSize, Data: list, HasNext: hasNext}, nil
-}
-
-func sortTopicPageEntities(list []Entity, sortKey string) {
-	sort.Slice(list, func(i, j int) bool {
-		left, right := list[i], list[j]
-		switch sortKey {
-		case "hot":
-			if left.RankScore != right.RankScore {
-				return left.RankScore > right.RankScore
-			}
-		case "popular":
-			if left.ViewCount != right.ViewCount {
-				return left.ViewCount > right.ViewCount
-			}
-		case "new":
-			if !left.CreatedAt.Equal(right.CreatedAt) {
-				return left.CreatedAt.After(right.CreatedAt)
-			}
-		default:
-			if left.PinWeight != right.PinWeight {
-				return left.PinWeight > right.PinWeight
-			}
-			if !left.UpdatedAt.Equal(right.UpdatedAt) {
-				return left.UpdatedAt.After(right.UpdatedAt)
-			}
-		}
-		return left.Id > right.Id
-	})
 }
 
 func PageForAdmin(q AdminPageQuery) struct {
@@ -515,12 +465,22 @@ func DecrementLike(topicID uint64) int64 {
 }
 
 func IncrementViews(counts map[uint64]uint64) error {
-	for topicID, count := range counts {
-		if topicID == 0 || count == 0 {
-			continue
+	// Group identical deltas so each statement remains an atomic increment.
+	// Bound the number of parameters and locks held by a single statement.
+	groups := make(map[uint64][]uint64)
+	for id, count := range counts {
+		if id != 0 && count != 0 {
+			if len(counts) == 1 {
+				return builder().Exec("UPDATE topics SET view_count = view_count + ? WHERE id = ?", count, id).Error
+			}
+			groups[count] = append(groups[count], id)
 		}
-		if err := builder().Exec("UPDATE topics SET view_count = view_count + ? WHERE id = ?", count, topicID).Error; err != nil {
-			return err
+	}
+	for count, ids := range groups {
+		for batch := range slices.Chunk(ids, 256) {
+			if err := builder().Exec("UPDATE topics SET view_count = view_count + ? WHERE id IN ?", count, batch).Error; err != nil {
+				return err
+			}
 		}
 	}
 	return nil

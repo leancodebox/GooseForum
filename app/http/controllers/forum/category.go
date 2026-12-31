@@ -32,7 +32,7 @@ func Category(c *gin.Context) {
 	}
 
 	sort, _ := lo.Coalesce(c.Param("sort"), "latest")
-	page := lo.Ternary(cast.ToInt(c.Query("page")) <= 0, 1, cast.ToInt(c.Query("page")))
+	page := max(1, cast.ToInt(c.Query("page")))
 	audience, cacheable := snapshot.ListCacheAudience()
 	filter := questionFilter(c)
 	topicPage, err := hotdataserve.GetTopicsByCategorySimpleVo(

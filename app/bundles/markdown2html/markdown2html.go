@@ -45,27 +45,31 @@ func ParseExtended(content string) ([]byte, ast.Node) {
 	return source, mdExtended.Parser().Parse(text.NewReader(source))
 }
 
-func PostMarkdownToHTMLVersion(content string, version uint8) string {
-	if version == 0 {
-		return PostMarkdownToHTML(content)
+func parsePost(content string, version uint8) ([]byte, ast.Node) {
+	if version > 0 {
+		return ParseExtended(content)
 	}
-	source, doc := ParseExtended(content)
-	return renderExtended(source, doc)
+	return parseMarkdown(content)
 }
 
-func renderExtended(source []byte, doc ast.Node) string {
+func PostMarkdownToHTMLVersion(content string, version uint8) string {
+	source, doc := parsePost(content, version)
+	return renderPost(source, doc, version)
+}
+
+func renderPost(source []byte, doc ast.Node, version uint8) string {
 	markOneboxParagraphs(source, doc)
-	var buffer bytes.Buffer
-	if err := mdExtended.Renderer().Render(&buffer, source, doc); err != nil {
-		slog.Error("render extensions failed", "error", err)
+	renderer := md
+	if version > 0 {
+		renderer = mdExtended
 	}
-	return normalizePostHTML(buffer.String())
+	return normalizePostHTML(renderMarkdown(renderer, source, doc))
 }
 
 // MarkdownToHTML renders Markdown to HTML with the shared server parser.
 func MarkdownToHTML(markdown string) string {
 	source, doc := parseMarkdown(markdown)
-	return renderMarkdown(source, doc)
+	return renderMarkdown(md, source, doc)
 }
 
 func parseMarkdown(markdown string) ([]byte, ast.Node) {
@@ -75,9 +79,9 @@ func parseMarkdown(markdown string) ([]byte, ast.Node) {
 	return source, doc
 }
 
-func renderMarkdown(source []byte, doc ast.Node) string {
+func renderMarkdown(renderer goldmark.Markdown, source []byte, doc ast.Node) string {
 	var buf bytes.Buffer
-	if err := md.Renderer().Render(&buf, source, doc); err != nil {
+	if err := renderer.Renderer().Render(&buf, source, doc); err != nil {
 		slog.Error("转化失败", "err", err)
 	}
 	return buf.String()
@@ -85,9 +89,7 @@ func renderMarkdown(source []byte, doc ast.Node) string {
 
 // PostMarkdownToHTML renders public user content and applies UGC link/image policies.
 func PostMarkdownToHTML(markdown string) string {
-	source, doc := parseMarkdown(markdown)
-	markOneboxParagraphs(source, doc)
-	return normalizePostHTML(renderMarkdown(source, doc))
+	return PostMarkdownToHTMLVersion(markdown, 0)
 }
 
 // Only Linkify sees bare URLs. Goldmark's other AutoLinks (notably <url>)
@@ -155,16 +157,18 @@ func AnalyzeContentVersion(content string, maxDescriptionLength int, version uin
 
 // AnalyzeTopicContentVersion reuses one AST for metadata and optional rendered HTML.
 func AnalyzeTopicContentVersion(content string, maxDescriptionLength int, version uint8, render bool) ContentAnalysis {
-	var source []byte
-	var doc ast.Node
-	if version > 0 {
-		source, doc = ParseExtended(content)
-	} else {
-		source, doc = parseMarkdown(content)
+	source, doc := parsePost(content, version)
+	imageURLs := extractImageURLs(doc)
+	result := ContentAnalysis{ImageURLs: imageURLs}
+	if len(imageURLs) > 0 {
+		result.FirstImageURL = imageURLs[0]
 	}
-	result := analyzeDocument(source, doc, maxDescriptionLength, render && version == 0)
-	if render && version > 0 {
-		result.RenderedHTML = renderExtended(source, doc)
+	if maxDescriptionLength > 0 {
+		result.PlainText = descriptionText(source, doc)
+		result.Description = truncateDescription(result.PlainText, maxDescriptionLength)
+	}
+	if render {
+		result.RenderedHTML = renderPost(source, doc, version)
 	}
 	return result
 }
@@ -178,24 +182,18 @@ func AnalyzePostContentVersion(content string, version uint8) ContentAnalysis {
 	return AnalyzeTopicContentVersion(content, 0, version, true)
 }
 
-func analyzeDocument(source []byte, doc ast.Node, maxDescriptionLength int, render bool) ContentAnalysis {
-	imageURLs := extractImageURLs(doc)
-	result := ContentAnalysis{ImageURLs: imageURLs}
-	if len(imageURLs) > 0 {
-		result.FirstImageURL = imageURLs[0]
+func normalizePostHTML(raw string) string {
+	// Goldmark already emitted a complete paragraph. Only plain text that
+	// survives HTML parsing and escaping byte-for-byte can skip the DOM pass.
+	if body, ok := strings.CutPrefix(raw, "<p>"); ok {
+		if text, ok := strings.CutSuffix(body, "</p>\n"); ok && !strings.ContainsAny(text, "<>&'\"\r\x00") {
+			return raw
+		}
 	}
-	if maxDescriptionLength > 0 {
-		result.PlainText = descriptionText(source, doc)
-		result.Description = truncateDescription(result.PlainText, maxDescriptionLength)
-	}
-	if render {
-		markOneboxParagraphs(source, doc)
-		result.RenderedHTML = normalizePostHTML(renderMarkdown(source, doc))
-	}
-	return result
+	return normalizePostDOM(raw)
 }
 
-func normalizePostHTML(raw string) string {
+func normalizePostDOM(raw string) string {
 	root, err := nethtml.Parse(strings.NewReader("<div>" + raw + "</div>"))
 	if err != nil {
 		return raw
@@ -297,11 +295,7 @@ func ExtractImageURLs(content string) []string {
 }
 
 func ExtractImageURLsVersion(content string, version uint8) []string {
-	if version > 0 {
-		_, doc := ParseExtended(content)
-		return extractImageURLs(doc)
-	}
-	_, doc := parseMarkdown(content)
+	_, doc := parsePost(content, version)
 	return extractImageURLs(doc)
 }
 
@@ -347,13 +341,7 @@ func ExtractDescriptionVersion(content string, maxLength int, version uint8) str
 	if maxLength <= 0 {
 		maxLength = 200
 	}
-	var source []byte
-	var doc ast.Node
-	if version > 0 {
-		source, doc = ParseExtended(content)
-	} else {
-		source, doc = parseMarkdown(content)
-	}
+	source, doc := parsePost(content, version)
 	return truncateDescription(descriptionText(source, doc), maxLength)
 }
 
@@ -410,13 +398,7 @@ func ExtractPreviewVersion(content string, maxLength int, version uint8) string 
 		return ""
 	}
 
-	reader := text.NewReader([]byte(content))
-	var doc ast.Node
-	if version > 0 {
-		_, doc = ParseExtended(content)
-	} else {
-		doc = GetParser().Parser().Parse(reader)
-	}
+	source, doc := parsePost(content, version)
 	var builder strings.Builder
 	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if !entering {
@@ -424,9 +406,9 @@ func ExtractPreviewVersion(content string, maxLength int, version uint8) string 
 		}
 		switch node := n.(type) {
 		case *markdownext.Node:
-			builder.Write(node.Text(reader.Source()))
+			builder.Write(node.Text(source))
 		case *ast.Text:
-			builder.Write(node.Segment.Value(reader.Source()))
+			builder.Write(node.Segment.Value(source))
 			if node.SoftLineBreak() || node.HardLineBreak() {
 				builder.WriteByte(' ')
 			}
@@ -443,12 +425,28 @@ func ExtractPreviewVersion(content string, maxLength int, version uint8) string 
 		return ast.WalkContinue, nil
 	})
 
-	preview := strings.Join(strings.Fields(builder.String()), " ")
-	runes := []rune(preview)
-	if len(runes) > maxLength {
-		preview = string(runes[:maxLength])
+	// Stop normalizing once the requested prefix is complete. Do not
+	// retain the entire post through a substring of a large field.
+	var preview strings.Builder
+	for field := range strings.FieldsSeq(builder.String()) {
+		if preview.Len() > 0 {
+			if maxLength == 0 {
+				return string([]rune(preview.String()))
+			}
+			preview.WriteByte(' ')
+			maxLength--
+		}
+		for i := range field {
+			if maxLength == 0 {
+				preview.WriteString(field[:i])
+				// As before, only truncated previews replace invalid UTF-8.
+				return string([]rune(preview.String()))
+			}
+			maxLength--
+		}
+		preview.WriteString(field)
 	}
-	return preview
+	return preview.String()
 }
 
 func extractDescriptionBlockText(node ast.Node, source []byte) string {

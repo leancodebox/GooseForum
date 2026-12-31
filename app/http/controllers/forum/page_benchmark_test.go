@@ -95,3 +95,65 @@ func BenchmarkForumPages(b *testing.B) {
 		}
 	}
 }
+
+func BenchmarkCategoryMiss(b *testing.B) {
+	gin.SetMode(gin.TestMode)
+	const cid = 997301
+	ensureForumTestAccessCategory(b, cid)
+	db := dbconnect.Connect()
+	if err := db.AutoMigrate(&users.EntityComplete{}, &pageConfig.Entity{}, &topicCategoryIndex.Entity{}, &userBadges.Entity{}); err != nil {
+		b.Fatal(err)
+	}
+	author := users.EntityComplete{Username: "categoryreader"}
+	if err := db.Create(&author).Error; err != nil {
+		b.Fatal(err)
+	}
+	b.Cleanup(func() {
+		db.Unscoped().Delete(&author)
+		hotdataserve.ClearTopicCategoryCache()
+	})
+	r := gin.New()
+	r.GET("/c/:id", Category)
+	for _, size := range []int{10, 256} {
+		b.Run(fmt.Sprint(size), func(b *testing.B) {
+			rows := make([]topics.Entity, size)
+			for i := range rows {
+				rows[i] = topics.Entity{Title: fmt.Sprintf("Category sample %d", i), CategoryIds: []uint64{cid}, MainCategoryId: cid, UserId: author.Id, Status: 1}
+			}
+			if err := db.Create(&rows).Error; err != nil {
+				b.Fatal(err)
+			}
+			b.Cleanup(func() { db.Unscoped().Delete(&rows) })
+			links := make([]topicCategoryIndex.Entity, size)
+			for i, row := range rows {
+				links[i] = topicCategoryIndex.Entity{TopicId: row.Id, CategoryId: cid, Effective: 1}
+			}
+			if err := db.Create(&links).Error; err != nil {
+				b.Fatal(err)
+			}
+			b.Cleanup(func() { db.Delete(&links) })
+			hotdataserve.ClearTopicCategoryCache()
+			req := httptest.NewRequest("GET", "/c/997301", nil)
+			req.Header.Set("X-Goose-Page", "true")
+			run := func() *httptest.ResponseRecorder {
+				hotdataserve.ClearTopicListRows()
+				w := httptest.NewRecorder()
+				r.ServeHTTP(w, req)
+				if w.Code != 200 {
+					b.Fatal(w.Code)
+				}
+				return w
+			}
+			w := run()
+			if !strings.Contains(w.Body.String(), fmt.Sprintf("Category sample %d", size-1)) {
+				b.Fatal("missing topic")
+			}
+			reads, _ := measureReads(b, "category", func() { run() })
+			for b.Loop() {
+				run()
+			}
+			b.ReportMetric(float64(reads), "SELECTs/op")
+			b.ReportMetric(float64(w.Body.Len()), "response-B/op")
+		})
+	}
+}

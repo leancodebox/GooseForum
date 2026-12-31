@@ -1103,23 +1103,28 @@ func buildTopicPayloads(topics []*vo.TopicsSimpleVo) []TopicPayload {
 }
 
 func buildParticipants(topic *vo.TopicsSimpleVo) []TopicAuthorPayload {
-	participants := make([]TopicAuthorPayload, 0, len(topic.Posters)+1)
-	seen := map[uint64]bool{}
+	const limit = 4
+	var unique [limit]TopicAuthorPayload
+	participants := unique[:0]
 	add := func(user TopicAuthorPayload) {
-		if user.ID == 0 || seen[user.ID] {
+		if user.ID == 0 {
 			return
 		}
-		seen[user.ID] = true
+		for i := range participants {
+			if participants[i].ID == user.ID {
+				return
+			}
+		}
 		participants = append(participants, user)
 	}
 	for _, poster := range topic.Posters {
 		add(TopicAuthorPayload{ID: poster.Id, Username: poster.Username, Nickname: poster.Nickname, AvatarURL: poster.AvatarUrl, WornBadge: poster.WornBadge})
+		if len(participants) == limit {
+			return slices.Clone(participants)
+		}
 	}
 	add(TopicAuthorPayload{ID: topic.AuthorId, Username: topic.Username, Nickname: topic.Nickname, AvatarURL: topic.AvatarUrl, WornBadge: topic.WornBadge})
-	if len(participants) > 4 {
-		return participants[:4]
-	}
-	return participants
+	return slices.Clone(participants)
 }
 
 func buildHomePageURL(sort string, page int) string {

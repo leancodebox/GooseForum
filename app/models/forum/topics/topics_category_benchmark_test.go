@@ -74,7 +74,7 @@ func benchmarkCategoryTopicQuery(b *testing.B, conn *gorm.DB, categoryID uint64,
 	reportCategoryBenchmarkP95(b, samples)
 }
 
-func openCategoryBenchmarkDB(b *testing.B, dsn string) *gorm.DB {
+func openCategoryBenchmarkDB(b testing.TB, dsn string) *gorm.DB {
 	b.Helper()
 	conn, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
 	if err != nil {

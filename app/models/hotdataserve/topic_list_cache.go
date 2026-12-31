@@ -95,7 +95,7 @@ func shouldCacheTopicPage(page int) bool {
 }
 
 func loadTopicPage(categoryId uint64, sort string, page int, readableCategoryIDs []uint64, filterAudience bool, filter string) (TopicSimpleVoPage, error) {
-	res, err := topics.Page(topics.PageQuery{
+	res, err := topics.ListPage(topics.PageQuery{
 		Page:                page,
 		PageSize:            20,
 		CategoryId:          categoryId,

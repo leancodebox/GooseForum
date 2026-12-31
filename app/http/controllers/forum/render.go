@@ -53,9 +53,20 @@ func reloadTemplates(files fs.FS) error {
 }
 
 func newRegistry(fileSystem fs.FS) (*templateRegistry, error) {
+	// Clone only the helpers used by the bundled pages. Keep Sprig's
+	// override of the built-in slice function even for custom templates.
+	all := sprig.FuncMap()
+	registry, err := parseRegistry(fileSystem, template.FuncMap{"dict": all["dict"], "mod": all["mod"], "slice": all["slice"]})
+	if err != nil && strings.Contains(err.Error(), "not defined") {
+		return parseRegistry(fileSystem, all)
+	}
+	return registry, err
+}
+
+func parseRegistry(fileSystem fs.FS, helpers template.FuncMap) (*templateRegistry, error) {
 	base := template.New("goose_resource").
 		Funcs(templateFuncs()).
-		Funcs(sprig.FuncMap())
+		Funcs(helpers)
 
 	sharedFiles, err := templateFiles(fileSystem, "templates/layout", "templates/partials")
 	if err != nil {

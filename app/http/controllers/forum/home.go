@@ -13,7 +13,7 @@ import (
 
 func Home(c *gin.Context) {
 	sort, _ := lo.Coalesce(c.Query("sort"), "latest")
-	page := lo.Ternary(cast.ToInt(c.Query("page")) <= 0, 1, cast.ToInt(c.Query("page")))
+	page := max(1, cast.ToInt(c.Query("page")))
 
 	snapshot, ok := requestAccessSnapshot(c)
 	if !ok {
