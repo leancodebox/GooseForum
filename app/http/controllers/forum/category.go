@@ -32,7 +32,10 @@ func Category(c *gin.Context) {
 	}
 
 	sort, _ := lo.Coalesce(c.Param("sort"), "latest")
-	page := max(1, cast.ToInt(c.Query("page")))
+	page, ok := requestTopicListPage(c)
+	if !ok {
+		return
+	}
 	audience, cacheable := snapshot.ListCacheAudience()
 	filter := questionFilter(c)
 	topicPage, err := hotdataserve.GetTopicsByCategorySimpleVo(
@@ -55,7 +58,7 @@ func Category(c *gin.Context) {
 	payload := PagePayload{
 		Component: PageComponentCategory,
 		Props:     props,
-		Meta:      buildCategoryMeta(c, category, page, sort, topicPage.HasNext),
+		Meta:      buildCategoryMeta(c, category, page, sort, props.Pagination.HasNext),
 		Layout:    buildLayout(c, "category_"+cast.ToString(category.Id)),
 		URL:       buildPageURL(c),
 		Version:   payloadVersion,

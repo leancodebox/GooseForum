@@ -935,6 +935,10 @@ func buildPagePagination(page int, hasNext bool, nextURL func(int) string) Pagin
 	}
 }
 
+func buildTopicListPagination(page int, hasNext bool, nextURL func(int) string) PaginationPayload {
+	return buildPagePagination(page, hasNext && page < maxTopicListPage, nextURL)
+}
+
 func buildHomeProps(userID uint64, page int, sort string, topics []*vo.TopicsSimpleVo, hasNext bool) HomeProps {
 
 	announcement := hotdataserve.GetAnnouncementConfigCache()
@@ -950,7 +954,7 @@ func buildHomeProps(userID uint64, page int, sort string, topics []*vo.TopicsSim
 		Sort:   sort,
 		Tabs:   buildHomeTabs(sort),
 		Topics: buildTrackedTopicPayloads(userID, topics),
-		Pagination: buildPagePagination(page, hasNext, func(nextPage int) string {
+		Pagination: buildTopicListPagination(page, hasNext, func(nextPage int) string {
 			return buildHomePageURL(sort, nextPage)
 		}),
 		Announcement: AnnouncementPayload{
@@ -2089,7 +2093,7 @@ func buildCategoryPageProps(userID uint64, category *category.Entity, page int, 
 		Sort:   sort,
 		Tabs:   buildCategoryTabs(category, sort),
 		Topics: buildTrackedTopicPayloads(userID, topics),
-		Pagination: buildPagePagination(page, hasNext, func(nextPage int) string {
+		Pagination: buildTopicListPagination(page, hasNext, func(nextPage int) string {
 			return buildCategoryPageURL(category, sort, nextPage)
 		}),
 	}

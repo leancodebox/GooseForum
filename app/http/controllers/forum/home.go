@@ -3,17 +3,32 @@ package forum
 import (
 	"log/slog"
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/samber/lo"
-	"github.com/spf13/cast"
 )
+
+const maxTopicListPage = 9999
+
+func requestTopicListPage(c *gin.Context) (int, bool) {
+	// ParseInt saturates on overflow, so oversized positive pages also hit the limit.
+	page, _ := strconv.ParseInt(c.Query("page"), 10, 64)
+	if page > maxTopicListPage {
+		renderNotFound(c)
+		return 0, false
+	}
+	return int(max(1, page)), true
+}
 
 func Home(c *gin.Context) {
 	sort, _ := lo.Coalesce(c.Query("sort"), "latest")
-	page := max(1, cast.ToInt(c.Query("page")))
+	page, ok := requestTopicListPage(c)
+	if !ok {
+		return
+	}
 
 	snapshot, ok := requestAccessSnapshot(c)
 	if !ok {
@@ -46,7 +61,7 @@ func Home(c *gin.Context) {
 	payload := PagePayload{
 		Component: PageComponentHome,
 		Props:     props,
-		Meta:      buildHomeMeta(c, page, sort, topicPage.HasNext),
+		Meta:      buildHomeMeta(c, page, sort, props.Pagination.HasNext),
 		Layout:    buildLayout(c, activeKeyForHome(sort)),
 		URL:       buildPageURL(c),
 		Version:   payloadVersion,
