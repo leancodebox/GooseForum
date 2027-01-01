@@ -71,14 +71,18 @@ func TestFrameLifetime(t *testing.T) {
 	check("/static/frames/goose.svg")
 	crown := give("crown")
 	must(Wear(uid, crown.ID))
+	check("/static/frames/crown.svg")
+	must(conn.Model(&Frame{}).Where("code = ?", "crown").Update("url", "/static/frames/crown.webp").Error)
 	check("/static/frames/crown.webp")
+	must(Seed(conn))
+	check("/static/frames/crown.svg")
 	foreign := Grant{UserID: uid + 1, Code: "goose", GrantedAt: time.Now()}
 	must(conn.Create(&foreign).Error)
 	t.Cleanup(func() { conn.Delete(&foreign) })
 	if Wear(uid, foreign.ID) == nil {
 		t.Fatal("not owned")
 	}
-	check("/static/frames/crown.webp")
+	check("/static/frames/crown.svg")
 	must(conn.Model(&crown).Update("expires_at", time.Now().Add(-time.Hour)).Error)
 	check("")
 	if Wear(uid, crown.ID) == nil {

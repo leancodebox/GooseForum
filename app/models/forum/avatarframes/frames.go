@@ -37,10 +37,10 @@ type Grant struct {
 func (Grant) TableName() string { return "user_avatar_frames" }
 
 func Seed(conn *gorm.DB) error {
-	const gooseURL = "/static/frames/goose.svg"
-	frames := []Frame{
-		{Code: "goose", Name: "goose", URL: gooseURL, Enabled: true},
-		{Code: "crown", Name: "crown", URL: "/static/frames/crown.webp", Enabled: true},
+	staticCodes := []string{"goose", "crown"}
+	var frames []Frame
+	for _, code := range staticCodes {
+		frames = append(frames, Frame{Code: code, Name: code, URL: "/static/frames/" + code + ".svg", Enabled: true})
 	}
 	for _, code := range []string{"peek", "comet"} {
 		frames = append(frames, Frame{Code: code, Name: code, URL: "/static/frames/motion/" + code + ".svg", Enabled: true})
@@ -48,8 +48,14 @@ func Seed(conn *gorm.DB) error {
 	if err := conn.Clauses(clause.OnConflict{DoNothing: true}).Create(&frames).Error; err != nil {
 		return err
 	}
-	return conn.Model(&Frame{}).Where("code = ? AND url = ?", "goose", "/static/frames/goose.webp").
-		Update("url", gooseURL).Error
+	for _, code := range staticCodes {
+		base := "/static/frames/" + code
+		if err := conn.Model(&Frame{}).Where("code = ? AND url = ?", code, base+".webp").
+			Update("url", base+".svg").Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func List() ([]Frame, error) {

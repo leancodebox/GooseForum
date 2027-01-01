@@ -2331,7 +2331,7 @@ test('keeps the avatar edit overlay below the worn badge', async ({ page }, test
   })
   const frames = [
     { code: 'goose', name: 'goose', url: '/static/frames/goose.svg', enabled: true },
-    { code: 'crown', name: 'crown', url: '/static/frames/crown.webp', enabled: true },
+    { code: 'crown', name: 'crown', url: '/static/frames/crown.svg', enabled: true },
   ]
   const motionCodes = ['peek', 'comet']
   frames.push(...motionCodes.map(code => ({ code, name: code, url: '/static/frames/motion/' + code + '.svg', enabled: true })))
@@ -2362,6 +2362,8 @@ test('keeps the avatar edit overlay below the worn badge', async ({ page }, test
     const parent = el.closest('section')!.getBoundingClientRect()
     return [rect.x-parent.x,rect.y-parent.y,rect.width,rect.height]
   })
+  const crown = picker.locator('img[src*="/frames/crown.svg"]').first()
+  await expect.poll(() => crown.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
   const animations = picker.locator('img[src*="/frames/motion/"]')
   const loaded = (motion: boolean) => animations.evaluateAll((items, play) =>
     items.filter(item => item instanceof HTMLImageElement && item.naturalWidth > 0 && /\?v=[a-f0-9]{12}(&motion#play)?$/.test(item.currentSrc) && item.currentSrc.endsWith('#play') === play).length, motion)

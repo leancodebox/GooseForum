@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-69 -73 1462 1462">
+  <title>加冕</title>
+  <defs>
+    <linearGradient id="gold" x2="1" y2=".16">
+      <stop stop-color="#b45b12"/><stop offset=".13" stop-color="#ffcb52"/>
+      <stop offset=".24" stop-color="#fff8d6"/><stop offset=".34" stop-color="#ffcd59"/>
+      <stop offset=".51" stop-color="#d57b16"/><stop offset=".66" stop-color="#ffcd59"/>
+      <stop offset=".76" stop-color="#fffce9"/><stop offset=".88" stop-color="#ffca54"/>
+      <stop offset="1" stop-color="#a84a08"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".23" y2="1">
+      <stop stop-color="#f9bc42"/><stop offset=".23" stop-color="#c67217"/>
+      <stop offset=".35" stop-color="#fffad7"/><stop offset=".44" stop-color="#ffca57"/>
+      <stop offset=".64" stop-color="#ffdd85"/><stop offset=".7" stop-color="#fffdf0"/>
+      <stop offset=".8" stop-color="#cd7218"/><stop offset="1" stop-color="#ffe495"/>
+    </linearGradient>
+    <linearGradient id="silk" x2="1" y2="-.16">
+      <stop stop-color="#79031e"/><stop offset=".26" stop-color="#d60931"/>
+      <stop offset=".49" stop-color="#ff7681"/><stop offset=".58" stop-color="#f72445"/>
+      <stop offset=".82" stop-color="#b0062b"/><stop offset="1" stop-color="#710418"/>
+    </linearGradient>
+    <linearGradient id="ivory" x2=".29" y2="1">
+      <stop stop-color="#fffdf7"/><stop offset=".42" stop-color="#fff6ef"/>
+      <stop offset=".77" stop-color="#f0d2ba"/><stop offset="1" stop-color="#c28c69"/>
+    </linearGradient>
+    <radialGradient id="pearl" cx=".38" cy=".28" r=".76">
+      <stop stop-color="#fff"/><stop offset=".6" stop-color="#e3c7b8"/><stop offset=".87" stop-color="#fff8e9"/><stop offset="1" stop-color="#ecae4d"/>
+    </radialGradient>
+    <g id="orb">
+      <circle r="35" fill="url(#gold)" stroke="#8e4911" stroke-width="5"/>
+      <circle r="29" fill="url(#pearl)"/><circle cx="-10" cy="-12" r="10" fill="white"/>
+    </g>
+    <g id="star" stroke-linejoin="round">
+      <path d="M0-70 20-20 69 0 20 20 0 70-20 20-69 0-20-20Z" fill="url(#gold)" stroke="#9b500d" stroke-width="6"/>
+      <path d="M0-60V0L-15-16ZM60 0H0L16-15ZM0 60V0L15 16ZM-60 0H0L-16 15Z" fill="#fffbe4"/>
+    </g>
+    <g id="side" stroke-linejoin="round">
+      <g fill="url(#ivory)" stroke="#804222" stroke-width="6">
+        <path d="M434 277C285 349 246 428 213 428Q148 457 135 509C79 456 158 358 241 325L398 227Z"/>
+        <path d="M413 250C299 371 260 397 224 389C171 376 219 332 265 310C230 331 135 430 98 343C87 317 136 329 209 301L364 225Z"/>
+        <path d="M448 273C393 319 370 277 407 258C353 239 364 369 310 367Q285 365 307 319C238 363 206 352 244 306C168 317 152 186 188 217C262 284 309 211 371 202C436 192 474 241 448 273Z"/>
+      </g>
+      <path fill="#d3976f" d="M222 308Q266 307 323 250Q287 306 222 308M299 328Q351 251 382 248Q350 260 299 328M135 496Q127 434 207 392Q152 434 135 496"/>
+      <path fill="none" stroke="#fff" stroke-linecap="round" stroke-width="14" d="M209 239Q248 272 291 251M343 234Q380 203 418 226M128 345Q159 363 201 339M246 323Q263 323 282 307"/>
+      <path fill="none" stroke="#c98c59" stroke-width="7" d="M433 260C433 238 391 244 397 270Q405 297 440 280"/>
+      <use xlink:href="#star" transform="translate(281 169) scale(.56)"/>
+      <g stroke="#821925" stroke-width="5" fill="url(#silk)">
+        <path d="M172 948C213 1039 319 955 368 1118C315 1063 248 1094 210 1041Q185 1005 172 948Z"/>
+        <path d="M310 1118C387 1152 444 1064 618 1180C518 1151 458 1227 370 1172Q338 1151 310 1118Z"/>
+      </g>
+      <path d="M176 954C216 1032 316 970 359 1096M316 1120C393 1154 450 1069 598 1170" fill="none" stroke="#ffdd86" stroke-width="6"/>
+      <path d="M213 990Q257 1006 284 1007M396 1127Q450 1114 487 1122" fill="none" stroke="#fff4e1" stroke-width="5" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <g fill="none">
+    <circle cx="640" cy="720" r="500" stroke="#8b400e" stroke-width="45"/>
+    <circle cx="640" cy="720" r="500" stroke="url(#rim)" stroke-width="37"/>
+    <circle cx="640" cy="720" r="513" stroke="#fff3ba" stroke-width="4"/>
+    <circle cx="640" cy="720" r="486" stroke="#fff6cf" stroke-width="3"/>
+  </g>
+  <g stroke-linejoin="round">
+    <path d="M422 112Q570 258 640 47Q710 258 858 112Q823 197 836 283Q640 199 444 283Q457 197 422 112Z" fill="url(#gold)" stroke="#93480e" stroke-width="7"/>
+    <path d="M439 141Q574 270 640 80Q706 270 841 141" stroke="#fff1b0" stroke-width="9" fill="none"/>
+    <path d="M445 248Q640 172 835 248L836 283Q640 199 444 283Z" fill="url(#gold)" stroke="#98480b" stroke-width="5"/>
+    <path d="M455 256Q640 183 825 256" stroke="#ffffeb" stroke-width="6" fill="none"/>
+    <path d="M640 95 694 163 640 232 586 163Z" fill="url(#gold)" stroke="#a45009" stroke-width="5"/>
+    <path d="M640 109 681 163 640 217 599 163Z" fill="#f20b27" stroke="#7e0013" stroke-width="5"/>
+    <path d="M601 163 640 112V146L625 163Z" fill="#ff98a4"/>
+    <path d="M601 163H625L640 180V214Z" fill="#9d0019"/>
+    <path d="M640 146 655 163 640 180 625 163Z" fill="#c50018"/>
+    <path d="M603 163 640 114V146L655 163H676" fill="none" stroke="white" stroke-width="4"/>
+    <use xlink:href="#orb" x="432" y="114"/><use xlink:href="#orb" x="848" y="114"/>
+    <use xlink:href="#orb" x="640" y="50"/>
+  </g>
+  <use xlink:href="#side"/><use xlink:href="#side" transform="translate(1280 0) scale(-1 1)"/>
+  <use xlink:href="#star" x="640" y="1204"/>
+</svg>
