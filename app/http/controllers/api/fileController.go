@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/http/httputil"
 	"github.com/leancodebox/GooseForum/app/service/attachmentservice"
@@ -15,10 +15,10 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/imageuploadservice"
 )
 
-func GetFileByFileName(c *gin.Context) {
-	filename := c.Param("filename")
+func GetFileByFileName(c fiber.Ctx) {
+	filename := c.Params("*")
 	if filename == "" {
-		c.JSON(http.StatusBadRequest, gin.H{
+		c.Status(http.StatusBadRequest).JSON(fiber.Map{
 			"error":       "Invalid filename",
 			"messageCode": component.MessageRequestInvalidParams,
 		})
@@ -30,9 +30,9 @@ func GetFileByFileName(c *gin.Context) {
 		c.Status(http.StatusNotFound)
 		return
 	}
-	metadata, err := filestorage.Stat(c.Request.Context(), filename)
+	metadata, err := filestorage.Stat(c.Context(), filename)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{
+		c.Status(http.StatusNotFound).JSON(fiber.Map{
 			"error":       "File not found",
 			"messageCode": component.MessagePageNotFound,
 		})
@@ -40,39 +40,40 @@ func GetFileByFileName(c *gin.Context) {
 	}
 	decision, err := fileaccessservice.Resolve(component.LoginUserId(c), filename, metadata.UserId)
 	if err != nil || !decision.Allowed {
-		c.JSON(http.StatusNotFound, gin.H{
+		c.Status(http.StatusNotFound).JSON(fiber.Map{
 			"error":       "File not found",
 			"messageCode": component.MessagePageNotFound,
 		})
 		return
 	}
-	object, err := filestorage.Open(c.Request.Context(), filename)
+	object, err := filestorage.Open(c.Context(), filename)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "File not found", "messageCode": component.MessagePageNotFound})
+		c.Status(http.StatusNotFound).JSON(fiber.Map{"error": "File not found", "messageCode": component.MessagePageNotFound})
 		return
 	}
-	defer func() { _ = object.Body.Close() }()
-	c.Header("Content-Disposition", "inline")
+
+	c.Set("Content-Disposition", "inline")
 	if decision.Public {
 		httputil.SetLongPublic(c)
 	} else {
-		c.Header("Cache-Control", "private, max-age=300")
-		c.Header("Vary", "Cookie, Authorization")
+		c.Set("Cache-Control", "private, max-age=300")
+		c.Set("Vary", "Cookie, Authorization")
 	}
-	c.DataFromReader(http.StatusOK, object.Metadata.Size, object.Metadata.ContentType, object.Body, nil)
+	c.Set("Content-Type", object.Metadata.ContentType)
+	c.SendStream(object.Body, int(object.Metadata.Size))
 }
 
-// SaveImgByGinContext handles image uploads with size and content checks.
-func SaveImgByGinContext(c *gin.Context) {
-	saveImgByGinContext(c, false)
+// SaveImg handles image uploads with size and content checks.
+func SaveImg(c fiber.Ctx) {
+	saveImg(c, false)
 }
 
-func SaveAdminImgByGinContext(c *gin.Context) {
-	saveImgByGinContext(c, true)
+func SaveAdminImg(c fiber.Ctx) {
+	saveImg(c, true)
 }
 
-func saveImgByGinContext(c *gin.Context, adminUpload bool) {
-	userId := c.GetUint64(`userId`)
+func saveImg(c fiber.Ctx, adminUpload bool) {
+	userId := fiber.Locals[uint64](c, `userId`)
 	var policy *imageUploadPolicy
 	var failure *imageUploadFailure
 	if adminUpload {
@@ -81,56 +82,56 @@ func saveImgByGinContext(c *gin.Context, adminUpload bool) {
 		policy, failure = resolveImageUploadPolicy(userId)
 	}
 	if failure != nil {
-		c.JSON(failure.Status, failure.Data)
+		c.Status(failure.Status).JSON(failure.Data)
 		return
 	}
 
 	file, err := c.FormFile("file")
 	if err != nil {
-		c.JSON(http.StatusBadRequest, component.FailDataCode(component.MessageUploadFileMissing, nil))
+		c.Status(http.StatusBadRequest).JSON(component.FailDataCode(component.MessageUploadFileMissing, nil))
 		return
 	}
 
 	contentType, failure := policy.Validate(file.Filename, file.Size, "")
 	if failure != nil {
-		c.JSON(failure.Status, failure.Data)
+		c.Status(failure.Status).JSON(failure.Data)
 		return
 	}
 
 	src, err := file.Open()
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, component.FailDataCode(component.MessageUploadReadFailed, nil))
+		c.Status(http.StatusInternalServerError).JSON(component.FailDataCode(component.MessageUploadReadFailed, nil))
 		return
 	}
 	defer func() { _ = src.Close() }()
 
 	fileData, err := io.ReadAll(io.LimitReader(src, policy.MaxSize+1))
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, component.FailDataCode(component.MessageUploadContentReadFailed, nil))
+		c.Status(http.StatusInternalServerError).JSON(component.FailDataCode(component.MessageUploadContentReadFailed, nil))
 		return
 	}
 	if int64(len(fileData)) > policy.MaxSize {
-		c.JSON(http.StatusBadRequest, component.FailDataCode(
+		c.Status(http.StatusBadRequest).JSON(component.FailDataCode(
 			component.MessageUploadFileTooLarge,
 
 			component.MessageParams{"maxSizeKb": policy.MaxSize / 1024}))
 		return
 	}
 	if err := validateUploadedImage(bytes.NewReader(fileData), contentType); err != nil {
-		c.JSON(http.StatusBadRequest, component.FailDataCode(component.MessageUploadInvalidImage, nil))
+		c.Status(http.StatusBadRequest).JSON(component.FailDataCode(component.MessageUploadInvalidImage, nil))
 		return
 	}
 
-	entity, err := imageuploadservice.Save(c.Request.Context(), userId, fileData, file.Filename, adminUpload)
+	entity, err := imageuploadservice.Save(c.Context(), userId, fileData, file.Filename, adminUpload)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, component.FailDataCode(
+		c.Status(http.StatusInternalServerError).JSON(component.FailDataCode(
 			component.MessageUploadSaveFailed,
 
 			component.MessageParams{"error": err.Error()}))
 		return
 	}
 
-	c.JSON(http.StatusOK, component.SuccessDataCode(map[string]any{
+	c.Status(http.StatusOK).JSON(component.SuccessDataCode(map[string]any{
 		"url":             entity.GetAccessPath(),
 		"filename":        file.Filename,
 		"objectName":      entity.Name,

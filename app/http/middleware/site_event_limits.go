@@ -4,44 +4,45 @@ import (
 	"net/http"
 	"sync/atomic"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 )
 
 // LimitSiteEventRequests runs before session lookup. Saturated requests do not
 // queue or retain authentication state while waiting for a slot.
-func LimitSiteEventRequests(maxConcurrent func() int) gin.HandlerFunc {
+func LimitSiteEventRequests(maxConcurrent func() int) fiber.Handler {
 	var active atomic.Int64
-	return func(c *gin.Context) {
-		c.Header("Cache-Control", "private, no-store")
+	return func(c fiber.Ctx) error {
+		c.Set("Cache-Control", "private, no-store")
 		// The protocol accepts three scalar fields, including one uint64.
-		if len(c.Request.URL.RawQuery) > 1024 {
-			c.AbortWithStatus(http.StatusRequestURITooLong)
-			return
+		if len(c.Request().URI().QueryString()) > 1024 {
+			c.Status(http.StatusRequestURITooLong)
+			return nil
 		}
 		// Limit the headers retained by each waiting request (including cookies).
-		headerBytes := len(c.Request.Host)
-		for name, values := range c.Request.Header {
-			for _, value := range values {
-				headerBytes += len(name) + len(value) + 4
-			}
+		headerBytes := 0
+		for name, value := range c.Request().Header.All() {
+			headerBytes += len(name) + len(value) + 4
 		}
 		if headerBytes > 32<<10 {
-			c.AbortWithStatus(http.StatusRequestHeaderFieldsTooLarge)
-			return
+			c.Status(http.StatusRequestHeaderFieldsTooLarge)
+			return nil
 		}
 		limit := int64(maxConcurrent())
 		for {
 			current := active.Load()
 			if current >= limit {
-				c.Header("Retry-After", "2")
-				c.AbortWithStatus(http.StatusServiceUnavailable)
-				return
+				c.Set("Retry-After", "2")
+				c.Status(http.StatusServiceUnavailable)
+				return nil
 			}
 			if active.CompareAndSwap(current, current+1) {
 				break
 			}
 		}
 		defer active.Add(-1)
-		c.Next()
+		ctx, cancel := pollContext(c.Context(), c.RequestCtx().Conn())
+		defer cancel()
+		c.SetContext(ctx)
+		return c.Next()
 	}
 }

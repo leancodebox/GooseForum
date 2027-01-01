@@ -7,30 +7,32 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/adaptor"
+	"github.com/leancodebox/GooseForum/app/http/routegroup"
 	"github.com/spf13/cobra"
 )
 
 func TestRouteGroups(t *testing.T) {
 	var r Registry
-	engine := gin.New()
+	engine := fiber.New(fiber.Config{DisableHeadAutoRegister: true})
 	r.MountRoutes(engine)
-	if len(engine.Routes()) != 0 {
+	if len(engine.GetRoutes(true)) != 0 {
 		t.Fatal("empty registry added routes")
 	}
-	ok := func(c *gin.Context) { c.Status(http.StatusNoContent) }
-	engine.GET("/ping", ok)
-	r.RegisterRoutes(func(g *gin.RouterGroup) {
-		g.Use(func(c *gin.Context) { c.AbortWithStatus(http.StatusUnauthorized) })
-		g.GET("/private", ok)
+	ok := func(c fiber.Ctx) { c.Status(http.StatusNoContent) }
+	engine.Get("/ping", ok)
+	r.RegisterRoutes(func(g *routegroup.Group) {
+		g.Use(func(c fiber.Ctx) { c.Status(http.StatusUnauthorized) })
+		g.Get("/private", ok)
 	})
-	r.RegisterRoutes(func(g *gin.RouterGroup) { g.GET("/ping", ok) })
+	r.RegisterRoutes(func(g *routegroup.Group) { g.Get("/ping", ok) })
 	r.MountRoutes(engine)
 	for path, want := range map[string]int{
 		"/ping": 204, "/private": 404, "/api/shadow/private": 401, "/api/shadow/ping": 204,
 	} {
 		w := httptest.NewRecorder()
-		engine.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
+		adaptor.FiberApp(engine)(w, httptest.NewRequest(http.MethodGet, path, nil))
 		if w.Code != want {
 			t.Errorf("GET %s: got %d, want %d", path, w.Code, want)
 		}

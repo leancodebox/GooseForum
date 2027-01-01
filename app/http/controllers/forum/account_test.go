@@ -4,7 +4,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"github.com/leancodebox/GooseForum/app/bundles/ftest"
 )
 
 func TestLoginInitialMode(t *testing.T) {
@@ -20,11 +20,9 @@ func TestLoginInitialMode(t *testing.T) {
 		{name: "legacy model", url: "/login?model=register", want: "register"},
 	}
 
-	gin.SetMode(gin.TestMode)
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			context, _ := gin.CreateTestContext(httptest.NewRecorder())
-			context.Request = httptest.NewRequest("GET", test.url, nil)
+			context, _ := ftest.New(httptest.NewRequest("GET", test.url, nil))
 			if got := loginInitialMode(context); got != test.want {
 				t.Fatalf("loginInitialMode() = %q, want %q", got, test.want)
 			}

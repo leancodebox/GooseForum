@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"net"
 	"testing"
 	"time"
 
@@ -43,7 +44,7 @@ func TestInvalidRegistrationCaptchaCannotExhaustSignupQuota(t *testing.T) {
 		context, response := mfaAPIContext(body, nil)
 		Register(context)
 		var result component.ResultStruct
-		if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
+		if err := json.Unmarshal(response.Body(), &result); err != nil {
 			t.Fatal(err)
 		}
 		return result
@@ -93,7 +94,7 @@ func TestRegistrationUsesServerCaptchaPolicy(t *testing.T) {
 			req, rec := mfaAPIContext(fmt.Sprintf(`{"accepted":true,"userName":%q,"email":%q,"passWord":"password123","provider":"none"}`, user.Username, user.Email), nil)
 			Register(req)
 			var result component.ResultStruct
-			if err := json.Unmarshal(rec.Body.Bytes(), &result); err != nil {
+			if err := json.Unmarshal(rec.Body(), &result); err != nil {
 				t.Fatal(err)
 			}
 			if result.MessageCode != tc.want {
@@ -110,10 +111,14 @@ func TestPasswordLoginCaptchaAndAttemptLimit(t *testing.T) {
 	attempt := func(peer, encrypted string) component.ResultStruct {
 		t.Helper()
 		c, w := mfaAPIContext(fmt.Sprintf(`{"username":"login-cap-test","encryptedPassword":%q}`, encrypted), nil)
-		c.Request.RemoteAddr = peer
+		addr, err := net.ResolveTCPAddr("tcp", peer)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c.RequestCtx().SetRemoteAddr(addr)
 		Login(c)
 		var result component.ResultStruct
-		if err := json.Unmarshal(w.Body.Bytes(), &result); err != nil {
+		if err := json.Unmarshal(w.Body(), &result); err != nil {
 			t.Fatal(err)
 		}
 		return result
@@ -163,7 +168,7 @@ func TestForgotPasswordUsesConfiguredCaptcha(t *testing.T) {
 		hotdataserve.ClearSecuritySettingsConfigCache()
 	}
 	ctx, _ := mfaAPIContext("", nil)
-	req := component.BetterRequest[ForgotPasswordReq]{GinContext: ctx, Params: ForgotPasswordReq{Email: fmt.Sprintf("absent-%d@example.com", time.Now().UnixNano())}}
+	req := component.BetterRequest[ForgotPasswordReq]{Ctx: ctx, Params: ForgotPasswordReq{Email: fmt.Sprintf("absent-%d@example.com", time.Now().UnixNano())}}
 	setProvider("none")
 	if got := ForgotPassword(req).Data.MessageCode; got != component.MessageAuthCaptchaInvalid {
 		t.Fatalf("missing recovery image: %s", got)

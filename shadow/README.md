@@ -9,14 +9,15 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
+	"github.com/leancodebox/GooseForum/app/http/routegroup"
 	"github.com/spf13/cobra"
 )
 
 func init() {
-	RegisterRoutes(func(group *gin.RouterGroup) {
-		group.GET("/ping", func(c *gin.Context) {
-			c.String(200, "pong")
+	RegisterRoutes(func(group *routegroup.Group) {
+		group.Get("/ping", func(c fiber.Ctx) {
+			c.Status(200).SendString("pong")
 		})
 	})
 	RegisterCommand(&cobra.Command{

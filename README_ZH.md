@@ -96,7 +96,7 @@ path = "./storage/database/sqlite.db"
 
 ## 本地开发
 
-后端使用 Go、Gin 和 GORM。主站与管理后台使用 React、TypeScript、Vite 和 Tailwind CSS，Go 同时提供页面数据及 HTML。
+后端使用 Go、Fiber v3 和 GORM。主站与管理后台使用 React、TypeScript、Vite 和 Tailwind CSS，Go 同时提供页面数据及 HTML。
 
 安装前端依赖后，在全新检出的仓库中运行 `go run . --help` 生成 `config.toml`，然后将 `[app]` 下的 `env` 设为 `"local"`。在仓库根目录分别打开两个终端运行。
 

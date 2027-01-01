@@ -7,17 +7,18 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/adaptor"
 )
 
 func TestPublicWebManifest(t *testing.T) {
-	router := gin.New()
+	router := fiber.New()
 	siteInfoRoute(router)
-	assertRouter(router)
+	assetRoutes(router)
 	get := func(path string) *httptest.ResponseRecorder {
 		t.Helper()
 		response := httptest.NewRecorder()
-		router.ServeHTTP(response, httptest.NewRequest("GET", path, nil))
+		adaptor.FiberApp(router)(response, httptest.NewRequest("GET", path, nil))
 		if response.Code != 200 {
 			t.Fatalf("%s returned %d", path, response.Code)
 		}

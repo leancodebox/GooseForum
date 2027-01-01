@@ -6,8 +6,10 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/adaptor"
 	"github.com/leancodebox/GooseForum/app/bundles/clientbroadcast"
+	"github.com/leancodebox/GooseForum/app/bundles/webctx"
 )
 
 func TestCategorySubscriptionBound(t *testing.T) {
@@ -27,14 +29,14 @@ func TestCategorySubscriptionBound(t *testing.T) {
 }
 
 func TestSiteEventsRejectsStaleViewer(t *testing.T) {
-	router := gin.New()
-	router.GET("/events", func(c *gin.Context) {
-		c.Set("userId", uint64(7))
+	router := fiber.New(fiber.Config{StructValidator: webctx.BindingValidator{}})
+	router.Get("/events", func(c fiber.Ctx) {
+		c.Locals("userId", uint64(7))
 		(SiteEventsController{}).GetSiteEvents(c)
 	})
 	for _, path := range []string{"/events?viewerId=0", "/events?viewerId=8&notifications=false"} {
 		response := httptest.NewRecorder()
-		router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, path, nil))
+		adaptor.FiberApp(router)(response, httptest.NewRequest(http.MethodGet, path, nil))
 		if response.Code != http.StatusConflict || response.Body.Len() != 0 {
 			t.Fatalf("%s: got status %d with body %q", path, response.Code, response.Body.String())
 		}

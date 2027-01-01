@@ -1,8 +1,12 @@
 package redirectopt
 
 import (
-	"net/http/httptest"
+	"net"
+	"net/url"
 	"testing"
+
+	"github.com/gofiber/fiber/v3"
+	"github.com/valyala/fasthttp"
 )
 
 func TestLocal(t *testing.T) {
@@ -28,10 +32,19 @@ func TestSameOrigin(t *testing.T) {
 		{"http://example.org/oauth", "https://example.org", "https", true},
 		{"https://example.org/oauth", "", "", false},
 	} {
-		req := httptest.NewRequest("POST", tc.target, nil)
+		target, _ := url.Parse(tc.target)
+		app := fiber.New(fiber.Config{TrustProxy: true, TrustProxyConfig: fiber.TrustProxyConfig{Loopback: true}})
+		c := app.AcquireCtx(new(fasthttp.RequestCtx))
+		defer app.ReleaseCtx(c)
+		c.RequestCtx().SetRemoteAddr(&net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)})
+		req := c.Request()
+		req.Header.SetHost(target.Host)
+		if tc.proto == "" {
+			tc.proto = target.Scheme
+		}
 		req.Header.Set("Origin", tc.origin)
 		req.Header.Set("X-Forwarded-Proto", tc.proto)
-		if got := SameOrigin(req); got != tc.want {
+		if got := SameOrigin(c); got != tc.want {
 			t.Errorf("SameOrigin(%s,%s,%s) = %v", tc.target, tc.origin, tc.proto, got)
 		}
 	}

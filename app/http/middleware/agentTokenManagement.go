@@ -1,32 +1,33 @@
 package middleware
 
 import (
-	"mime"
 	"net/http"
 	"net/url"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 	"github.com/leancodebox/GooseForum/app/bundles/setting"
+	"github.com/leancodebox/GooseForum/app/bundles/webctx"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 )
 
 // Token management accepts same-origin JSON commands, never cross-site forms.
-func AgentTokenManagement(c *gin.Context) {
-	c.Header("Cache-Control", "private, no-store")
-	mediaType, _, err := mime.ParseMediaType(c.GetHeader("Content-Type"))
-	origin := c.GetHeader("Origin")
+func AgentTokenManagement(c fiber.Ctx) error {
+	c.Set("Cache-Control", "private, no-store")
+	mediaType := webctx.MediaType(c)
+	origin := c.Get("Origin")
 	allowed := origin == ""
 	if parsed, parseErr := url.Parse(origin); origin != "" && parseErr == nil {
-		allowed = (parsed.Scheme == "https" || parsed.Scheme == "http") && parsed.Host == c.Request.Host && parsed.Path == "" && parsed.RawQuery == "" && parsed.Fragment == ""
+		allowed = (parsed.Scheme == "https" || parsed.Scheme == "http") && parsed.Host == c.Get("Host") && parsed.Path == "" && parsed.RawQuery == "" && parsed.Fragment == ""
 		if setting.IsLocal() && origin == preferences.GetString("resource.reactDevServer") {
 			allowed = true
 		}
 	}
-	if err != nil || mediaType != "application/json" || !allowed || c.GetHeader("Sec-Fetch-Site") == "cross-site" {
-		c.AbortWithStatusJSON(http.StatusForbidden, component.FailDataCode(component.MessagePermissionDenied, nil))
-		return
+	if mediaType != fiber.MIMEApplicationJSON || !allowed || c.Get("Sec-Fetch-Site") == "cross-site" {
+		c.Status(http.StatusForbidden).JSON(component.FailDataCode(component.MessagePermissionDenied, nil))
+		return nil
 	}
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1<<16)
-	c.Next()
+	return limitAgentCommand(c)
 }
+
+var limitAgentCommand = LimitJSONBody(1 << 16)

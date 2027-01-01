@@ -4,13 +4,15 @@ import (
 	"bytes"
 	jsonv2 "encoding/json/v2"
 	"errors"
-	"io"
 	"log/slog"
+	"mime/multipart"
 	"net/http"
+	"net/url"
 	"path"
 	"strconv"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
+	"github.com/leancodebox/GooseForum/app/bundles/webctx"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/forum/themecatalog"
 	"github.com/leancodebox/GooseForum/app/service/cluster"
@@ -18,60 +20,76 @@ import (
 )
 
 func ResyncThemes(req component.BetterRequest[component.Null]) component.Response {
-	if err := sitebundle.Resync(req.GinContext.Request.Context()); err != nil {
+	if err := sitebundle.Resync(req.Ctx.Context()); err != nil {
 		return component.FailResponse()
 	}
 	return component.SuccessResponse(sitebundle.Site.AdminCatalog(sitebundle.Site.Overview()))
 }
 
-func ThemeOverview(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	c.JSON(http.StatusOK, component.SuccessData(sitebundle.Site.AdminCatalog(sitebundle.Site.Overview())))
+func ThemeOverview(c fiber.Ctx) {
+	c.Set("Cache-Control", "no-store")
+	c.Status(http.StatusOK).JSON(component.SuccessData(sitebundle.Site.AdminCatalog(sitebundle.Site.Overview())))
 }
 
-func InspectTheme(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, sitebundle.MaxSize+(1<<20))
-	file, _, err := c.Request.FormFile("file")
+func themeArchive(c fiber.Ctx) (multipart.File, url.Values, func(), error) {
+	form, err := webctx.ReadForm(c, sitebundle.MaxSize+(1<<20), 1<<20)
 	if err != nil {
-		c.JSON(400, component.FailDataCode(component.MessageRequestInvalidParams, nil))
+		return nil, nil, nil, err
+	}
+	files := form.File["file"]
+	if len(files) == 0 {
+		form.RemoveAll()
+		return nil, nil, nil, http.ErrMissingFile
+	}
+	file, err := files[0].Open()
+	if err != nil {
+		form.RemoveAll()
+		return nil, nil, nil, err
+	}
+	return file, form.Value, func() { file.Close(); form.RemoveAll() }, nil
+}
+
+func InspectTheme(c fiber.Ctx) {
+	c.Set("Cache-Control", "no-store")
+	file, fields, cleanup, err := themeArchive(c)
+	if err != nil {
+		c.Status(400).JSON(component.FailDataCode(component.MessageRequestInvalidParams, nil))
 		return
 	}
-	defer file.Close()
+	defer cleanup()
 	data, err := sitebundle.ReadArchive(file, "")
 	var result sitebundle.Inspection
 	if err == nil {
-		result, err = sitebundle.Site.Inspect(c.PostForm("kind"), c.PostForm("digest"), data)
+		result, err = sitebundle.Site.Inspect(fields.Get("kind"), fields.Get("digest"), data)
 	}
 	if err != nil {
 		res := themeResult(c, sitebundle.Catalog{}, err)
-		c.JSON(res.Code, res.Data)
+		c.Status(res.Code).JSON(res.Data)
 		return
 	}
-	c.JSON(200, component.SuccessData(result))
+	c.Status(200).JSON(component.SuccessData(result))
 }
 
-func InstallTheme(c *gin.Context) {
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, sitebundle.MaxSize+(1<<20))
-	file, _, err := c.Request.FormFile("file")
+func InstallTheme(c fiber.Ctx) {
+	file, fields, cleanup, err := themeArchive(c)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, component.FailDataCode(component.MessageRequestInvalidParams, nil))
+		c.Status(http.StatusBadRequest).JSON(component.FailDataCode(component.MessageRequestInvalidParams, nil))
 		return
 	}
-	defer file.Close()
-	gen, err := strconv.ParseUint(c.PostForm("generation"), 10, 64)
+	defer cleanup()
+	gen, err := strconv.ParseUint(fields.Get("generation"), 10, 64)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, component.FailDataCode(component.MessageRequestInvalidParams, nil))
+		c.Status(http.StatusBadRequest).JSON(component.FailDataCode(component.MessageRequestInvalidParams, nil))
 		return
 	}
-	data, err := sitebundle.ReadArchive(file, c.PostForm("expectedDigest"))
+	data, err := sitebundle.ReadArchive(file, fields.Get("expectedDigest"))
 	if err != nil {
-		c.JSON(422, component.FailDataCode(component.MessageRequestInvalidParams, nil))
+		c.Status(422).JSON(component.FailDataCode(component.MessageRequestInvalidParams, nil))
 		return
 	}
-	catalog, err := sitebundle.Change(c.Request.Context(), c.GetUint64("userId"), gen, "install", "", bytes.NewReader(data), nil)
+	catalog, err := sitebundle.Change(c.Context(), fiber.Locals[uint64](c, "userId"), gen, "install", "", bytes.NewReader(data), nil)
 	response := themeResult(c, catalog, err)
-	c.JSON(response.Code, response.Data)
+	c.Status(response.Code).JSON(response.Data)
 }
 
 type CheckThemeRequest struct {
@@ -81,8 +99,8 @@ type CheckThemeRequest struct {
 
 func CheckTheme(req component.BetterRequest[CheckThemeRequest]) component.Response {
 	p := req.Params
-	c := req.GinContext
-	c.Header("Cache-Control", "no-store")
+	c := req.Ctx
+	c.Set("Cache-Control", "no-store")
 	result, err := sitebundle.Site.Check(*p.Generation, p.Action, p.Digest, releaseCheck(c, p.Digest))
 	if err != nil {
 		return themeResult(c, sitebundle.Catalog{}, err)
@@ -96,8 +114,8 @@ type ChangeThemeRequest struct {
 }
 
 func ChangeTheme(req component.BetterRequest[ChangeThemeRequest]) component.Response {
-	c := req.GinContext
-	action := path.Base(c.FullPath())
+	c := req.Ctx
+	action := path.Base(c.Route().Path)
 	current := sitebundle.Site.Overview()
 	if current.Generation != *req.Params.Generation {
 		return themeResult(c, current, themecatalog.ErrConflict)
@@ -106,102 +124,101 @@ func ChangeTheme(req component.BetterRequest[ChangeThemeRequest]) component.Resp
 	if action != "remove" {
 		ready = releaseCheck(c, req.Params.Digest)
 	}
-	catalog, err := sitebundle.Change(c.Request.Context(), req.UserId, *req.Params.Generation, action, req.Params.Digest, nil, ready)
+	catalog, err := sitebundle.Change(c.Context(), req.UserId, *req.Params.Generation, action, req.Params.Digest, nil, ready)
 	return themeResult(c, catalog, err)
 }
 
-func releaseCheck(c *gin.Context, digest string) sitebundle.ReleaseReady {
-	return cluster.Nodes(c.Request.Context()).ReleaseReady
+func releaseCheck(c fiber.Ctx, digest string) sitebundle.ReleaseReady {
+	return cluster.Nodes(c.Context()).ReleaseReady
 }
 
-func ThemeProfile(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func ThemeProfile(c fiber.Ctx) {
+	c.Set("Cache-Control", "no-store")
 	p, err := sitebundle.Site.Profile(c.Query("digest"))
 	if err == nil {
-		c.JSON(200, component.SuccessData(p))
+		c.Status(200).JSON(component.SuccessData(p))
 		return
 	}
 	res := themeResult(c, sitebundle.Catalog{}, err)
-	c.JSON(res.Code, res.Data)
+	c.Status(res.Code).JSON(res.Data)
 }
-func SaveThemeProfile(c *gin.Context) {
+func SaveThemeProfile(c fiber.Ctx) {
 	var req struct {
 		Generation *uint64           `json:"generation"`
 		Digest     string            `json:"digest"`
 		Values     sitebundle.Values `json:"values"`
 	}
-	data, err := io.ReadAll(http.MaxBytesReader(c.Writer, c.Request.Body, 128<<10))
+	data, err := webctx.Body(c, 128<<10)
 	if err != nil || jsonv2.Unmarshal(data, &req, jsonv2.RejectUnknownMembers(true)) != nil || req.Generation == nil {
-		c.JSON(400, component.FailDataCode(component.MessageRequestInvalidParams, nil))
+		c.Status(400).JSON(component.FailDataCode(component.MessageRequestInvalidParams, nil))
 		return
 	}
 	current := sitebundle.Site.Overview()
 	if *req.Generation != current.Generation {
-		c.JSON(409, component.FailDataCode(component.MessageOperationFailed, nil))
+		c.Status(409).JSON(component.FailDataCode(component.MessageOperationFailed, nil))
 		return
 	}
 	ready := releaseCheck(c, current.Active)
-	catalog, err := sitebundle.SaveProfile(c.Request.Context(), c.GetUint64("userId"), *req.Generation, req.Digest, req.Values, ready)
+	catalog, err := sitebundle.SaveProfile(c.Context(), fiber.Locals[uint64](c, "userId"), *req.Generation, req.Digest, req.Values, ready)
 	result := themeResult(c, catalog, err)
-	c.JSON(result.Code, result.Data)
+	c.Status(result.Code).JSON(result.Data)
 }
 
-func ThemePlugins(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func ThemePlugins(c fiber.Ctx) {
+	c.Set("Cache-Control", "no-store")
 	var e sitebundle.PluginEdit
 	var view sitebundle.PluginView
 	var err error
-	if c.Request.Method == "GET" {
+	if c.Method() == "GET" {
 		e.Digest = c.Query("digest")
 		view, err = sitebundle.Site.Plugins(e)
 	} else {
 		var data []byte
-		if path.Base(c.FullPath()) == "install" {
-			c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, sitebundle.MaxSize+(1<<20))
-			file, _, openErr := c.Request.FormFile("file")
+		if path.Base(c.Route().Path) == "install" {
+			file, fields, cleanup, openErr := themeArchive(c)
 			if openErr != nil {
-				c.JSON(400, component.FailDataCode(component.MessageRequestInvalidParams, nil))
+				c.Status(400).JSON(component.FailDataCode(component.MessageRequestInvalidParams, nil))
 				return
 			}
-			defer file.Close()
-			e.Digest = c.PostForm("digest")
-			gen, parseErr := strconv.ParseUint(c.PostForm("generation"), 10, 64)
+			defer cleanup()
+			e.Digest = fields.Get("digest")
+			gen, parseErr := strconv.ParseUint(fields.Get("generation"), 10, 64)
 			if parseErr != nil {
-				c.JSON(400, component.FailDataCode(component.MessageRequestInvalidParams, nil))
+				c.Status(400).JSON(component.FailDataCode(component.MessageRequestInvalidParams, nil))
 				return
 			}
 			e.Generation = &gen
-			data, err = sitebundle.ReadArchive(file, c.PostForm("expectedDigest"))
+			data, err = sitebundle.ReadArchive(file, fields.Get("expectedDigest"))
 		} else {
-			err = jsonv2.UnmarshalRead(http.MaxBytesReader(c.Writer, c.Request.Body, 256<<10), &e, jsonv2.RejectUnknownMembers(true))
+			err = jsonv2.UnmarshalRead(webctx.LimitedBody(c, 256<<10), &e, jsonv2.RejectUnknownMembers(true))
 		}
 		if err != nil || e.Generation == nil {
-			c.JSON(400, component.FailDataCode(component.MessageRequestInvalidParams, nil))
+			c.Status(400).JSON(component.FailDataCode(component.MessageRequestInvalidParams, nil))
 			return
 		}
 		current := sitebundle.Site.Overview()
 		if current.Generation != *e.Generation {
-			c.JSON(409, component.FailDataCode(component.MessageOperationFailed, nil))
+			c.Status(409).JSON(component.FailDataCode(component.MessageOperationFailed, nil))
 			return
 		}
 		var ready sitebundle.ReleaseReady
 		if data == nil {
 			ready = releaseCheck(c, current.Active)
 		}
-		view, err = sitebundle.ChangePlugin(c.Request.Context(), c.GetUint64("userId"), e, data, ready)
+		view, err = sitebundle.ChangePlugin(c.Context(), fiber.Locals[uint64](c, "userId"), e, data, ready)
 		if err == nil {
-			slog.Info("theme plugin change", "user", c.GetUint64("userId"), "theme", e.Digest, "generation", view.Generation)
+			slog.Info("theme plugin change", "user", fiber.Locals[uint64](c, "userId"), "theme", e.Digest, "generation", view.Generation)
 		}
 	}
 	if err != nil {
 		response := themeResult(c, sitebundle.Catalog{}, err)
-		c.JSON(response.Code, response.Data)
+		c.Status(response.Code).JSON(response.Data)
 		return
 	}
-	c.JSON(200, component.SuccessData(sitebundle.Site.AdminPlugins(e.Digest, view)))
+	c.Status(200).JSON(component.SuccessData(sitebundle.Site.AdminPlugins(e.Digest, view)))
 }
 
-func themeResult(c *gin.Context, catalog sitebundle.Catalog, err error) component.Response {
+func themeResult(c fiber.Ctx, catalog sitebundle.Catalog, err error) component.Response {
 	var field *sitebundle.FieldError
 	switch {
 	case errors.Is(err, sitebundle.ErrPluginPending):
@@ -209,7 +226,7 @@ func themeResult(c *gin.Context, catalog sitebundle.Catalog, err error) componen
 	case errors.As(err, &field):
 		return component.BuildResponse(422, component.FailDataCode(component.MessageRequestInvalidParams, component.MessageParams{"path": field.Path, "code": field.Code}))
 	case err == nil:
-		slog.Info("site theme change", "action", c.FullPath(), "user", c.GetUint64("userId"), "generation", catalog.Generation, "active", catalog.Active)
+		slog.Info("site theme change", "action", c.Route().Path, "user", fiber.Locals[uint64](c, "userId"), "generation", catalog.Generation, "active", catalog.Active)
 		return component.SuccessResponse(sitebundle.Site.AdminCatalog(catalog))
 	case errors.Is(err, themecatalog.ErrConflict):
 		return component.BuildResponse(http.StatusConflict, component.FailDataCode(component.MessageOperationFailed, nil))

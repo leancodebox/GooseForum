@@ -96,7 +96,7 @@ For production, serve the forum over HTTPS behind a reverse proxy, set `server.u
 
 ## Local Development
 
-The backend uses Go, Gin, and GORM. The public site and admin console use React, TypeScript, Vite, and Tailwind CSS. Go serves both page data and HTML.
+The backend uses Go, Fiber v3, and GORM. The public site and admin console use React, TypeScript, Vite, and Tailwind CSS. Go serves both page data and HTML.
 
 Install the frontend dependencies first. On a fresh checkout, run `go run . --help` to generate `config.toml`, then set `env = "local"` under `[app]`. Run these commands from the repository root in separate terminals.
 

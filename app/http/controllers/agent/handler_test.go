@@ -13,10 +13,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/adaptor"
 	"github.com/google/uuid"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/db4fileconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
+	"github.com/leancodebox/GooseForum/app/bundles/ftest"
 	core "github.com/leancodebox/GooseForum/app/bundles/oidcprovider"
 	"github.com/leancodebox/GooseForum/app/models/filemodel/filedata"
 	"github.com/leancodebox/GooseForum/app/models/forum/accessGroups"
@@ -40,12 +42,10 @@ import (
 type testAccessStore struct{}
 
 func TestSearchRejectsInvalidSort(t *testing.T) {
-	recorder := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(recorder)
-	c.Request = httptest.NewRequest("GET", "/search?q=go&sort=invalid", nil)
+	c, recorder := ftest.New(httptest.NewRequest("GET", "/search?q=go&sort=invalid", nil))
 	New().search(c)
-	if recorder.Code != 400 || !strings.Contains(recorder.Body.String(), "sort must be") {
-		t.Fatalf("response = %d %s", recorder.Code, recorder.Body.String())
+	if recorder.Result().StatusCode != 400 || !strings.Contains(recorder.BodyString(), "sort must be") {
+		t.Fatalf("response = %d %s", recorder.Result().StatusCode, recorder.BodyString())
 	}
 }
 
@@ -61,7 +61,6 @@ func (testAccessStore) EnabledCategoryGrants(groupID uint64) ([]accesscontrol.Ca
 }
 
 func TestAuthorizationForumWritesAndIsolation(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	db := dbconnect.Connect()
 	fileDB := db4fileconnect.Connect()
 	if err := fileDB.AutoMigrate(&filedata.Entity{}); err != nil {
@@ -132,7 +131,7 @@ func TestAuthorizationForumWritesAndIsolation(t *testing.T) {
 	h := New()
 	h.Provider = func() (*core.Provider, error) { return provider, nil }
 	h.Resolve = resolver.Resolve
-	router := gin.New()
+	router := fiber.New(fiber.Config{DisableHeadAutoRegister: true})
 	h.Register(router)
 	call := func(method, path, token string, body any) (int, map[string]any) {
 		t.Helper()
@@ -143,7 +142,7 @@ func TestAuthorizationForumWritesAndIsolation(t *testing.T) {
 			req.Header.Set("Authorization", "Bearer "+token)
 		}
 		out := httptest.NewRecorder()
-		router.ServeHTTP(out, req)
+		adaptor.FiberApp(router)(out, req)
 		var result map[string]any
 		if err := json.Unmarshal(out.Body.Bytes(), &result); err != nil {
 			t.Fatalf("%s %s: %d %s", method, path, out.Code, out.Body.String())
@@ -498,9 +497,9 @@ func mustID(t *testing.T, value string) uint64 {
 
 func TestOpenAPIAndSkillRoutes(t *testing.T) {
 	doc := openAPIDocument("https://forum.example/prefix")
-	site := doc["components"].(gin.H)["schemas"].(gin.H)["Site"].(gin.H)
-	limits := site["properties"].(gin.H)["limits"].(gin.H)
-	properties := limits["properties"].(gin.H)
+	site := doc["components"].(fiber.Map)["schemas"].(fiber.Map)["Site"].(fiber.Map)
+	limits := site["properties"].(fiber.Map)["limits"].(fiber.Map)
+	properties := limits["properties"].(fiber.Map)
 	if properties["userLimitsEndpoint"] == nil || properties["maxDailyTopicsPerUser"] != nil || properties["newUserPostCooldownMinutes"] != nil {
 		t.Fatal("site schema must direct clients to user limits without legacy quotas")
 	}
@@ -509,10 +508,10 @@ func TestOpenAPIAndSkillRoutes(t *testing.T) {
 			t.Fatalf("required limit missing from properties: %s", field)
 		}
 	}
-	paths := doc["paths"].(gin.H)
-	router := gin.New()
+	paths := doc["paths"].(fiber.Map)
+	router := fiber.New(fiber.Config{DisableHeadAutoRegister: true})
 	New().Register(router)
-	for _, route := range router.Routes() {
+	for _, route := range router.GetRoutes(true) {
 		if !strings.HasPrefix(route.Path, "/api/agent/v1/") || strings.HasSuffix(route.Path, "openapi.json") || strings.HasSuffix(route.Path, "API.md") {
 			continue
 		}
@@ -520,7 +519,7 @@ func TestOpenAPIAndSkillRoutes(t *testing.T) {
 		for _, name := range []string{"topicId", "postId", "submissionId"} {
 			path = strings.ReplaceAll(path, ":"+name, "{"+name+"}")
 		}
-		methods, ok := paths[path].(gin.H)
+		methods, ok := paths[path].(fiber.Map)
 		if !ok || methods[strings.ToLower(route.Method)] == nil {
 			t.Errorf("missing operation %s %s", route.Method, path)
 		}
@@ -545,18 +544,18 @@ func TestOpenAPIAndSkillRoutes(t *testing.T) {
 		t.Fatalf("OpenAPI grew to %d bytes", len(encoded))
 	}
 	t.Logf("OpenAPI %d bytes; Markdown %d bytes", len(encoded), len(apiDocument))
-	responses := doc["components"].(gin.H)["responses"].(gin.H)
+	responses := doc["components"].(fiber.Map)["responses"].(fiber.Map)
 	for path, methods := range paths {
-		for method, value := range methods.(gin.H) {
-			op := value.(gin.H)
+		for method, value := range methods.(fiber.Map) {
+			op := value.(fiber.Map)
 			if op["description"] != nil {
 				t.Errorf("repeated operation prose: %s %s", method, path)
 			}
-			for status, value := range op["responses"].(gin.H) {
+			for status, value := range op["responses"].(fiber.Map) {
 				if status == "200" || status == "201" {
 					continue
 				}
-				ref := value.(gin.H)["$ref"].(string)
+				ref := value.(fiber.Map)["$ref"].(string)
 				if responses[strings.TrimPrefix(ref, "#/components/responses/")] == nil {
 					t.Errorf("missing response %s", ref)
 				}
@@ -574,13 +573,13 @@ func TestOpenAPIAndSkillRoutes(t *testing.T) {
 }
 
 func TestMarkdownReferencesArePublicAndCacheable(t *testing.T) {
-	router := gin.New()
+	router := fiber.New(fiber.Config{DisableHeadAutoRegister: true})
 	New().Register(router)
 	for path, document := range map[string][]byte{"/api/agent/SKILL.md": skillDocument, "/api/agent/v1/API.md": apiDocument} {
 		req := httptest.NewRequest("GET", path, nil)
 		req.Header.Set("Authorization", "Bearer invalid")
 		out := httptest.NewRecorder()
-		router.ServeHTTP(out, req)
+		adaptor.FiberApp(router)(out, req)
 		if out.Code != 200 || !bytes.Equal(out.Body.Bytes(), document) || !strings.HasPrefix(out.Header().Get("Content-Type"), "text/markdown") {
 			t.Fatalf("bad reference response: %s %d", path, out.Code)
 		}
@@ -591,7 +590,7 @@ func TestMarkdownReferencesArePublicAndCacheable(t *testing.T) {
 		req = httptest.NewRequest("GET", path, nil)
 		req.Header.Set("If-None-Match", etag)
 		out = httptest.NewRecorder()
-		router.ServeHTTP(out, req)
+		adaptor.FiberApp(router)(out, req)
 		if out.Code != 304 || out.Body.Len() != 0 {
 			t.Fatalf("cache validation failed: %s", path)
 		}

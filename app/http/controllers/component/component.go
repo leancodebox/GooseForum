@@ -4,7 +4,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 )
 
@@ -16,19 +16,13 @@ const (
 )
 
 type BetterRequest[T any] struct {
-	Params     T
-	UserId     uint64
-	userSet    bool
-	userInfo   users.EntityComplete
-	GinContext *gin.Context
+	Params   T
+	UserId   uint64
+	userSet  bool
+	userInfo users.EntityComplete
+	Ctx      fiber.Ctx
 }
-type Null struct {
-}
-type NullRequest BetterRequest[Null]
-
-func (r *BetterRequest[T]) GetParams() T {
-	return r.Params
-}
+type Null struct{}
 
 func (r *BetterRequest[T]) GetUser() (users.EntityComplete, error) {
 	if r.userSet {

@@ -4,14 +4,14 @@ import (
 	"math"
 	"strings"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 )
 
-func Search(c *gin.Context) {
+func Search(c fiber.Ctx) {
 	query := strings.TrimSpace(c.Query("q"))
-	page := parsePositiveInt(c.DefaultQuery("page", "1"), 1)
+	page := parsePositiveInt(c.Query("page", "1"), 1)
 	sort := c.Query("sort")
 	if sort != "new" && sort != "updated" {
 		sort = "relevance"
@@ -28,7 +28,7 @@ func Search(c *gin.Context) {
 	renderAppShell(c, payload)
 }
 
-func buildSearchMeta(c *gin.Context, query string) PageMeta {
+func buildSearchMeta(c fiber.Ctx, query string) PageMeta {
 	lang := requestLang(c)
 	title := i18n.T(lang, "search")
 	if query != "" {

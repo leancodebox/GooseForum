@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/http/httputil"
@@ -26,7 +26,7 @@ var activationTemplate = sync.OnceValues(func() (*template.Template, error) {
 })
 
 // ActivateAccount 激活处理函数
-func ActivateAccount(c *gin.Context) {
+func ActivateAccount(c fiber.Ctx) {
 	token := c.Query("token")
 	if token == "" {
 		renderActivationPage(c, false, "activationInvalidLink")
@@ -80,7 +80,7 @@ type ActivateAccountData struct {
 }
 
 // renderActivationPage 渲染账号激活结果页。messageKey 为 i18n 文案键。
-func renderActivationPage(c *gin.Context, success bool, messageKey string) {
+func renderActivationPage(c fiber.Ctx, success bool, messageKey string) {
 	lang := component.RequestLang(c)
 	tr := i18n.Func(lang)
 
@@ -94,7 +94,7 @@ func renderActivationPage(c *gin.Context, success bool, messageKey string) {
 	tmpl, err := activationTemplate()
 	if err != nil {
 		slog.Error("parse activation template failed", "err", err)
-		c.String(http.StatusInternalServerError, "activation page unavailable")
+		c.Status(http.StatusInternalServerError).SendString("activation page unavailable")
 		return
 	}
 
@@ -109,10 +109,10 @@ func renderActivationPage(c *gin.Context, success bool, messageKey string) {
 		contactURL = "mailto:" + url.PathEscape(address.Address)
 	}
 
-	httputil.SetDocumentSecurityHeaders(c.Writer.Header())
-	c.Header("Content-Type", "text/html; charset=utf-8")
-	c.Header("Referrer-Policy", "no-referrer")
-	if err = tmpl.Execute(c.Writer, struct {
+	httputil.SetDocumentSecurityHeaders(c)
+	c.Set("Content-Type", "text/html; charset=utf-8")
+	c.Set("Referrer-Policy", "no-referrer")
+	if err = tmpl.Execute(c, struct {
 		Data ActivateAccountData
 		T    func(string, ...any) string
 		Lang string

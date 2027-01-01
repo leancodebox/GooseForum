@@ -1,4 +1,4 @@
-// Package oidcprovider adapts the transport-neutral OIDC provider core to Gin.
+// Package oidcprovider adapts the transport-neutral OIDC provider core to Fiber.
 package oidcprovider
 
 import (
@@ -11,16 +11,16 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"mime"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	core "github.com/leancodebox/GooseForum/app/bundles/oidcprovider"
 	"github.com/leancodebox/GooseForum/app/bundles/redirectopt"
+	"github.com/leancodebox/GooseForum/app/bundles/webctx"
 	"github.com/leancodebox/GooseForum/app/models/forum/oidcProviderStore"
 )
 
@@ -33,7 +33,7 @@ const (
 // AuthenticationResolver supplies trusted GooseForum login state to the
 // authorization endpoint. AuthTime must be the actual authentication time;
 // resolvers that cannot prove it must return a zero Authentication value.
-type AuthenticationResolver func(*gin.Context) core.Authentication
+type AuthenticationResolver func(fiber.Ctx) core.Authentication
 
 type ProviderGetter func() (*core.Provider, error)
 
@@ -80,30 +80,30 @@ func (h *Handler) WithLoginPath(path string) *Handler {
 	return h
 }
 
-func (h *Handler) Discovery(c *gin.Context) {
+func (h *Handler) Discovery(c fiber.Ctx) {
 	setPublicJSON(c)
 	provider, ok := h.getProvider(c)
 	if !ok {
 		return
 	}
-	c.JSON(http.StatusOK, provider.Metadata())
+	c.Status(http.StatusOK).JSON(provider.Metadata())
 }
 
-func (h *Handler) JWKS(c *gin.Context) {
+func (h *Handler) JWKS(c fiber.Ctx) {
 	setPublicJSON(c)
 	provider, ok := h.getProvider(c)
 	if !ok {
 		return
 	}
-	keys, err := provider.PublicJWKS(c.Request.Context())
+	keys, err := provider.PublicJWKS(c.Context())
 	if err != nil {
 		writeOAuthError(c, err, false)
 		return
 	}
-	c.JSON(http.StatusOK, keys)
+	c.Status(http.StatusOK).JSON(keys)
 }
 
-func (h *Handler) Token(c *gin.Context) {
+func (h *Handler) Token(c fiber.Ctx) {
 	setNoStore(c)
 	provider, ok := h.getProvider(c)
 	if !ok {
@@ -133,14 +133,14 @@ func (h *Handler) Token(c *gin.Context) {
 		req.Code = form.Get("code")
 		req.RedirectURI = form.Get("redirect_uri")
 		req.CodeVerifier = form.Get("code_verifier")
-		result, err = provider.ExchangeCode(c.Request.Context(), req)
+		result, err = provider.ExchangeCode(c.Context(), req)
 	case "refresh_token":
 		if !rejectDuplicates(c, form, "refresh_token", "scope", "code", "redirect_uri", "code_verifier") {
 			return
 		}
 		req.RefreshToken = form.Get("refresh_token")
 		req.Scope = strings.Fields(form.Get("scope"))
-		result, err = provider.Refresh(c.Request.Context(), req)
+		result, err = provider.Refresh(c.Context(), req)
 	default:
 		err = core.NewOAuthError("unsupported_grant_type", "grant_type is not supported")
 	}
@@ -148,13 +148,13 @@ func (h *Handler) Token(c *gin.Context) {
 		writeOAuthError(c, err, true)
 		return
 	}
-	c.JSON(http.StatusOK, tokenJSON{
+	c.Status(http.StatusOK).JSON(tokenJSON{
 		AccessToken: result.AccessToken, TokenType: result.TokenType, ExpiresIn: result.ExpiresIn,
 		RefreshToken: result.RefreshToken, IDToken: result.IDToken, Scope: strings.Join(result.Scope, " "),
 	})
 }
 
-func (h *Handler) UserInfo(c *gin.Context) {
+func (h *Handler) UserInfo(c fiber.Ctx) {
 	setNoStore(c)
 	provider, ok := h.getProvider(c)
 	if !ok {
@@ -164,15 +164,15 @@ func (h *Handler) UserInfo(c *gin.Context) {
 	if !ok {
 		return
 	}
-	claims, err := provider.UserInfo(c.Request.Context(), raw)
+	claims, err := provider.UserInfo(c.Context(), raw)
 	if err != nil {
 		writeUserInfoError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, claims)
+	c.Status(http.StatusOK).JSON(claims)
 }
 
-func (h *Handler) Revoke(c *gin.Context) {
+func (h *Handler) Revoke(c fiber.Ctx) {
 	setNoStore(c)
 	provider, ok := h.getProvider(c)
 	if !ok {
@@ -189,7 +189,7 @@ func (h *Handler) Revoke(c *gin.Context) {
 	if !ok {
 		return
 	}
-	err := provider.Revoke(c.Request.Context(), core.TokenRevocationRequest{
+	err := provider.Revoke(c.Context(), core.TokenRevocationRequest{
 		Token: form.Get("token"), TokenTypeHint: form.Get("token_type_hint"),
 		ClientID: auth.id, ClientSecret: auth.secret, AuthMethod: auth.method,
 	})
@@ -200,7 +200,7 @@ func (h *Handler) Revoke(c *gin.Context) {
 	c.Status(http.StatusOK)
 }
 
-func (h *Handler) Authorize(c *gin.Context) {
+func (h *Handler) Authorize(c fiber.Ctx) {
 	setNoStore(c)
 	provider, ok := h.getProvider(c)
 	if !ok {
@@ -214,7 +214,7 @@ func (h *Handler) Authorize(c *gin.Context) {
 	if h.authenticate != nil {
 		auth = h.authenticate(c)
 	}
-	decision, err := provider.BeginAuthorization(c.Request.Context(), req, auth)
+	decision, err := provider.BeginAuthorization(c.Context(), req, auth)
 	if err != nil {
 		writeAuthorizationError(c, err, provider.Metadata().Issuer)
 		return
@@ -228,20 +228,20 @@ func (h *Handler) Authorize(c *gin.Context) {
 				return
 			}
 			resume := "/oauth2/authorize/resume?interaction=" + url.QueryEscape(interaction)
-			c.Redirect(http.StatusFound, h.loginPath+"?force=true&redirect="+url.QueryEscape(resume))
+			c.Redirect().Status(http.StatusFound).To(h.loginPath + "?force=true&redirect=" + url.QueryEscape(resume))
 			return
 		}
 		resume := authorizeResumeURI(req)
-		c.Redirect(http.StatusFound, h.loginPath+"?redirect="+url.QueryEscape(resume))
+		c.Redirect().Status(http.StatusFound).To(h.loginPath + "?redirect=" + url.QueryEscape(resume))
 	case core.AuthorizationNeedConsent:
 		interaction, createErr := h.createInteraction(c, req, auth, oidcProviderStore.InteractionPurposeConsent)
 		if createErr != nil {
 			writeOAuthError(c, core.NewOAuthError("server_error", "authorization interaction could not be created"), false)
 			return
 		}
-		c.Redirect(http.StatusFound, "/oauth2/consent?interaction="+url.QueryEscape(interaction))
+		c.Redirect().Status(http.StatusFound).To("/oauth2/consent?interaction=" + url.QueryEscape(interaction))
 	case core.AuthorizationReady:
-		result, authorizeErr := provider.Authorize(c.Request.Context(), req, auth, true)
+		result, authorizeErr := provider.Authorize(c.Context(), req, auth, true)
 		if authorizeErr != nil {
 			writeAuthorizationError(c, authorizeErr, provider.Metadata().Issuer)
 			return
@@ -251,7 +251,7 @@ func (h *Handler) Authorize(c *gin.Context) {
 			writeOAuthError(c, core.NewOAuthError("server_error", "authorization response could not be created"), false)
 			return
 		}
-		c.Redirect(http.StatusFound, location)
+		c.Redirect().Status(http.StatusFound).To(location)
 	default:
 		writeOAuthError(c, core.NewOAuthError("server_error", "invalid authorization decision"), false)
 	}
@@ -260,15 +260,15 @@ func (h *Handler) Authorize(c *gin.Context) {
 // ResumeAuthorization completes a trusted reauthentication interaction. The
 // browser supplies only an opaque handle; the authorization request is loaded
 // from the database and the handle is consumed exactly once.
-func (h *Handler) ResumeAuthorization(c *gin.Context) {
+func (h *Handler) ResumeAuthorization(c fiber.Ctx) {
 	setNoStore(c)
-	c.Header("Referrer-Policy", "no-referrer")
+	c.Set("Referrer-Policy", "no-referrer")
 	auth, ok := h.currentAuthentication(c)
 	if !ok {
 		return
 	}
 	if auth.AuthID == "" {
-		c.JSON(http.StatusUnauthorized, oauthErrorJSON{Error: "login_required", ErrorDescription: "a new authenticated session is required"})
+		c.Status(http.StatusUnauthorized).JSON(oauthErrorJSON{Error: "login_required", ErrorDescription: "a new authenticated session is required"})
 		return
 	}
 	hash, valid := interactionHash(c.Query("interaction"))
@@ -276,7 +276,7 @@ func (h *Handler) ResumeAuthorization(c *gin.Context) {
 		writeConsentInteractionError(c)
 		return
 	}
-	entity, err := h.interactions.ConsumeLoginInteraction(c.Request.Context(), hash, auth.AuthID, auth.AuthTime, h.now())
+	entity, err := h.interactions.ConsumeLoginInteraction(c.Context(), hash, auth.AuthID, auth.AuthTime, h.now())
 	if err != nil {
 		writeConsentStoreError(c, err)
 		return
@@ -291,7 +291,7 @@ func (h *Handler) ResumeAuthorization(c *gin.Context) {
 	if !ok {
 		return
 	}
-	decision, err := provider.BeginAuthorization(c.Request.Context(), req, auth)
+	decision, err := provider.BeginAuthorization(c.Context(), req, auth)
 	if err != nil {
 		writeAuthorizationError(c, err, provider.Metadata().Issuer)
 		return
@@ -303,9 +303,9 @@ func (h *Handler) ResumeAuthorization(c *gin.Context) {
 			writeOAuthError(c, core.NewOAuthError("server_error", "authorization interaction could not be created"), false)
 			return
 		}
-		c.Redirect(http.StatusFound, "/oauth2/consent?interaction="+url.QueryEscape(interaction))
+		c.Redirect().Status(http.StatusFound).To("/oauth2/consent?interaction=" + url.QueryEscape(interaction))
 	case core.AuthorizationReady:
-		result, authorizeErr := provider.Authorize(c.Request.Context(), req, auth, true)
+		result, authorizeErr := provider.Authorize(c.Context(), req, auth, true)
 		if authorizeErr != nil {
 			writeAuthorizationError(c, authorizeErr, provider.Metadata().Issuer)
 			return
@@ -315,7 +315,7 @@ func (h *Handler) ResumeAuthorization(c *gin.Context) {
 			writeOAuthError(c, core.NewOAuthError("server_error", "authorization response could not be created"), false)
 			return
 		}
-		c.Redirect(http.StatusFound, location)
+		c.Redirect().Status(http.StatusFound).To(location)
 	default:
 		writeOAuthError(c, core.NewOAuthError("invalid_request", "fresh authentication is required"), false)
 	}
@@ -338,9 +338,9 @@ type consentResultJSON struct {
 
 // ConsentDetails returns display-only data derived from the persisted trusted
 // authorization request. It never returns redirect_uri, state, nonce, or PKCE.
-func (h *Handler) ConsentDetails(c *gin.Context) {
+func (h *Handler) ConsentDetails(c fiber.Ctx) {
 	setNoStore(c)
-	c.Header("Referrer-Policy", "no-referrer")
+	c.Set("Referrer-Policy", "no-referrer")
 	auth, ok := h.currentAuthentication(c)
 	if !ok {
 		return
@@ -350,7 +350,7 @@ func (h *Handler) ConsentDetails(c *gin.Context) {
 		writeConsentInteractionError(c)
 		return
 	}
-	entity, err := h.interactions.GetInteraction(c.Request.Context(), hash, auth.UserID, h.now())
+	entity, err := h.interactions.GetInteraction(c.Context(), hash, auth.UserID, h.now())
 	if err != nil {
 		writeConsentStoreError(c, err)
 		return
@@ -364,20 +364,20 @@ func (h *Handler) ConsentDetails(c *gin.Context) {
 	if !ok {
 		return
 	}
-	decision, err := provider.BeginAuthorization(c.Request.Context(), req, storedAuthentication(entity))
+	decision, err := provider.BeginAuthorization(c.Context(), req, storedAuthentication(entity))
 	if err != nil {
 		writeAuthorizationError(c, err, provider.Metadata().Issuer)
 		return
 	}
-	c.JSON(http.StatusOK, consentDetailsJSON{Client: decision.Client, Scopes: decision.Scopes, ExpiresAt: entity.ExpiresAt})
+	c.Status(http.StatusOK).JSON(consentDetailsJSON{Client: decision.Client, Scopes: decision.Scopes, ExpiresAt: entity.ExpiresAt})
 }
 
 // ConsentDecision atomically consumes an interaction before acting on its
 // persisted request. The browser cannot replace any authorization parameter.
-func (h *Handler) ConsentDecision(c *gin.Context) {
+func (h *Handler) ConsentDecision(c fiber.Ctx) {
 	setNoStore(c)
-	c.Header("Referrer-Policy", "no-referrer")
-	if !redirectopt.SameOrigin(c.Request) {
+	c.Set("Referrer-Policy", "no-referrer")
+	if !redirectopt.SameOrigin(c) {
 		writeOAuthError(c, core.NewOAuthError("invalid_request", "request origin is not allowed"), false)
 		return
 	}
@@ -385,14 +385,8 @@ func (h *Handler) ConsentDecision(c *gin.Context) {
 	if !ok {
 		return
 	}
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxJSONBytes)
-	decoder := json.NewDecoder(c.Request.Body)
-	decoder.DisallowUnknownFields()
 	var input consentDecisionJSON
-	decodeErr := decoder.Decode(&input)
-	var trailing any
-	trailingErr := decoder.Decode(&trailing)
-	if c.ContentType() != "application/json" || decodeErr != nil || !errors.Is(trailingErr, io.EOF) || (input.Decision != "approve" && input.Decision != "deny") {
+	if webctx.MediaType(c) != fiber.MIMEApplicationJSON || webctx.StrictJSON(c, maxJSONBytes, &input) != nil || (input.Decision != "approve" && input.Decision != "deny") {
 		writeOAuthError(c, core.NewOAuthError("invalid_request", "a JSON interaction and approve or deny decision are required"), false)
 		return
 	}
@@ -401,7 +395,7 @@ func (h *Handler) ConsentDecision(c *gin.Context) {
 		writeConsentInteractionError(c)
 		return
 	}
-	entity, err := h.interactions.ConsumeInteraction(c.Request.Context(), hash, auth.UserID, h.now())
+	entity, err := h.interactions.ConsumeInteraction(c.Context(), hash, auth.UserID, h.now())
 	if err != nil {
 		writeConsentStoreError(c, err)
 		return
@@ -415,11 +409,11 @@ func (h *Handler) ConsentDecision(c *gin.Context) {
 	if !ok {
 		return
 	}
-	result, err := provider.Authorize(c.Request.Context(), req, storedAuthentication(entity), input.Decision == "approve")
+	result, err := provider.Authorize(c.Context(), req, storedAuthentication(entity), input.Decision == "approve")
 	if err != nil {
 		if input.Decision == "deny" {
 			if location, redirectErr := authorizationErrorRedirect(err, provider.Metadata().Issuer); redirectErr == nil {
-				c.JSON(http.StatusOK, consentResultJSON{RedirectURL: location})
+				c.Status(http.StatusOK).JSON(consentResultJSON{RedirectURL: location})
 				return
 			}
 		}
@@ -431,10 +425,10 @@ func (h *Handler) ConsentDecision(c *gin.Context) {
 		writeOAuthError(c, core.NewOAuthError("server_error", "authorization response could not be created"), false)
 		return
 	}
-	c.JSON(http.StatusOK, consentResultJSON{RedirectURL: location})
+	c.Status(http.StatusOK).JSON(consentResultJSON{RedirectURL: location})
 }
 
-func (h *Handler) createInteraction(c *gin.Context, req core.AuthorizeRequest, auth core.Authentication, purpose string) (string, error) {
+func (h *Handler) createInteraction(c fiber.Ctx, req core.AuthorizeRequest, auth core.Authentication, purpose string) (string, error) {
 	if h.interactions == nil {
 		return "", errors.New("interaction store is unavailable")
 	}
@@ -449,20 +443,20 @@ func (h *Handler) createInteraction(c *gin.Context, req core.AuthorizeRequest, a
 		return "", err
 	}
 	now := h.now()
-	return raw, h.interactions.CreateInteraction(c.Request.Context(), &oidcProviderStore.InteractionEntity{
+	return raw, h.interactions.CreateInteraction(c.Context(), &oidcProviderStore.InteractionEntity{
 		Hash: hashInteraction(raw), RequestJSON: payload, Purpose: purpose, UserID: auth.UserID,
 		AuthTime: auth.AuthTime, AuthFresh: auth.Fresh, PreviousAuthID: auth.AuthID,
 		StartedAt: now.Truncate(time.Second), ExpiresAt: now.Add(interactionTTL),
 	})
 }
 
-func (h *Handler) currentAuthentication(c *gin.Context) (core.Authentication, bool) {
+func (h *Handler) currentAuthentication(c fiber.Ctx) (core.Authentication, bool) {
 	auth := core.Authentication{}
 	if h.authenticate != nil {
 		auth = h.authenticate(c)
 	}
 	if auth.UserID == "" || auth.AuthTime.IsZero() {
-		c.JSON(http.StatusUnauthorized, oauthErrorJSON{Error: "login_required", ErrorDescription: "an authenticated user is required"})
+		c.Status(http.StatusUnauthorized).JSON(oauthErrorJSON{Error: "login_required", ErrorDescription: "an authenticated user is required"})
 		return core.Authentication{}, false
 	}
 	return auth, true
@@ -492,7 +486,7 @@ func hashInteraction(raw string) string {
 	return hex.EncodeToString(digest[:])
 }
 
-func writeConsentStoreError(c *gin.Context, err error) {
+func writeConsentStoreError(c fiber.Ctx, err error) {
 	if errors.Is(err, oidcProviderStore.ErrInteractionInvalid) {
 		writeConsentInteractionError(c)
 		return
@@ -500,15 +494,15 @@ func writeConsentStoreError(c *gin.Context, err error) {
 	writeOAuthError(c, core.NewOAuthError("server_error", "authorization interaction store failed"), false)
 }
 
-func writeConsentInteractionError(c *gin.Context) {
-	c.JSON(http.StatusBadRequest, oauthErrorJSON{Error: "invalid_request", ErrorDescription: "authorization interaction is invalid or expired"})
+func writeConsentInteractionError(c fiber.Ctx) {
+	c.Status(http.StatusBadRequest).JSON(oauthErrorJSON{Error: "invalid_request", ErrorDescription: "authorization interaction is invalid or expired"})
 }
 
-func (h *Handler) getProvider(c *gin.Context) (*core.Provider, bool) {
+func (h *Handler) getProvider(c fiber.Ctx) (*core.Provider, bool) {
 	provider, err := h.provider()
 	if err != nil || provider == nil {
 		setNoStore(c)
-		c.JSON(http.StatusServiceUnavailable, oauthErrorJSON{
+		c.Status(http.StatusServiceUnavailable).JSON(oauthErrorJSON{
 			Error:            "temporarily_unavailable",
 			ErrorDescription: "OIDC provider is unavailable",
 		})
@@ -537,21 +531,28 @@ type oauthErrorJSON struct {
 	ErrorURI         string `json:"error_uri,omitempty"`
 }
 
-func parseForm(c *gin.Context) (url.Values, bool) {
-	mediaType, _, err := mime.ParseMediaType(c.GetHeader("Content-Type"))
-	if err != nil || mediaType != "application/x-www-form-urlencoded" {
+func parseForm(c fiber.Ctx) (url.Values, bool) {
+	if webctx.MediaType(c) != fiber.MIMEApplicationForm {
 		writeOAuthError(c, core.NewOAuthError("invalid_request", "Content-Type must be application/x-www-form-urlencoded"), false)
 		return nil, false
 	}
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxFormBytes)
-	if err := c.Request.ParseForm(); err != nil {
+	// ParseQuery preserves duplicate keys and rejects malformed escapes, unlike PostArgs.
+	data, err := webctx.Body(c, maxFormBytes)
+	var form url.Values
+	if err == nil {
+		form, err = url.ParseQuery(string(data))
+	}
+	if err == nil && len(c.URI().QueryString()) != 0 {
+		_, err = url.ParseQuery(string(c.URI().QueryString()))
+	}
+	if err != nil {
 		writeOAuthError(c, core.NewOAuthError("invalid_request", "form body is invalid or too large"), false)
 		return nil, false
 	}
-	return c.Request.PostForm, true
+	return form, true
 }
 
-func requiredSingle(c *gin.Context, form url.Values, name string) (string, bool) {
+func requiredSingle(c fiber.Ctx, form url.Values, name string) (string, bool) {
 	values := form[name]
 	if len(values) != 1 || values[0] == "" {
 		writeOAuthError(c, core.NewOAuthError("invalid_request", name+" must occur exactly once"), false)
@@ -560,7 +561,7 @@ func requiredSingle(c *gin.Context, form url.Values, name string) (string, bool)
 	return values[0], true
 }
 
-func rejectDuplicates(c *gin.Context, form url.Values, names ...string) bool {
+func rejectDuplicates(c fiber.Ctx, form url.Values, names ...string) bool {
 	for _, name := range names {
 		if len(form[name]) > 1 {
 			writeOAuthError(c, core.NewOAuthError("invalid_request", name+" must not be repeated"), false)
@@ -570,18 +571,24 @@ func rejectDuplicates(c *gin.Context, form url.Values, names ...string) bool {
 	return true
 }
 
-func parseClientAuthentication(c *gin.Context, form url.Values) (clientAuthentication, bool) {
+func parseClientAuthentication(c fiber.Ctx, form url.Values) (clientAuthentication, bool) {
 	if !rejectDuplicates(c, form, "client_id", "client_secret") {
 		return clientAuthentication{}, false
 	}
-	authorization := c.GetHeader("Authorization")
+	authorization := c.Get("Authorization")
 	if authorization != "" {
 		if form.Get("client_id") != "" || form.Get("client_secret") != "" {
 			writeOAuthError(c, core.NewOAuthError("invalid_request", "multiple client authentication methods are not allowed"), false)
 			return clientAuthentication{}, false
 		}
-		username, password, ok := c.Request.BasicAuth()
-		if !ok {
+		scheme, encoded, found := strings.Cut(authorization, " ")
+		if !found || !strings.EqualFold(scheme, "Basic") {
+			writeInvalidClient(c, "HTTP Basic client credentials are invalid")
+			return clientAuthentication{}, false
+		}
+		decoded, err := base64.StdEncoding.DecodeString(encoded)
+		username, password, ok := strings.Cut(string(decoded), ":")
+		if err != nil || !ok {
 			writeInvalidClient(c, "HTTP Basic client credentials are invalid")
 			return clientAuthentication{}, false
 		}
@@ -604,20 +611,20 @@ func parseClientAuthentication(c *gin.Context, form url.Values) (clientAuthentic
 	return clientAuthentication{id: id, method: core.ClientAuthNone}, true
 }
 
-func bearerToken(c *gin.Context) (string, bool) {
-	header := c.GetHeader("Authorization")
+func bearerToken(c fiber.Ctx) (string, bool) {
+	header := c.Get("Authorization")
 	parts := strings.Fields(header)
 	if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") || parts[1] == "" {
-		c.Header("WWW-Authenticate", `Bearer error="invalid_token"`)
-		c.JSON(http.StatusUnauthorized, oauthErrorJSON{Error: "invalid_token", ErrorDescription: "a single Bearer access token is required"})
+		c.Set("WWW-Authenticate", `Bearer error="invalid_token"`)
+		c.Status(http.StatusUnauthorized).JSON(oauthErrorJSON{Error: "invalid_token", ErrorDescription: "a single Bearer access token is required"})
 		return "", false
 	}
 	return parts[1], true
 }
 
-func parseAuthorizeRequest(c *gin.Context) (core.AuthorizeRequest, bool) {
-	query := c.Request.URL.Query()
-	if c.Request.Method == http.MethodPost {
+func parseAuthorizeRequest(c fiber.Ctx) (core.AuthorizeRequest, bool) {
+	query, _ := url.ParseQuery(string(c.URI().QueryString()))
+	if c.Method() == http.MethodPost {
 		form, ok := parseForm(c)
 		if !ok {
 			return core.AuthorizeRequest{}, false
@@ -688,9 +695,9 @@ func authorizationRedirect(result *core.AuthorizeResult) (string, error) {
 	return redirect.String(), nil
 }
 
-func writeAuthorizationError(c *gin.Context, err error, issuer string) {
+func writeAuthorizationError(c fiber.Ctx, err error, issuer string) {
 	if location, redirectErr := authorizationErrorRedirect(err, issuer); redirectErr == nil {
-		c.Redirect(http.StatusFound, location)
+		c.Redirect().Status(http.StatusFound).To(location)
 		return
 	}
 	writeOAuthError(c, err, false)
@@ -723,22 +730,22 @@ func authorizationErrorRedirect(err error, issuer string) (string, error) {
 	return redirect.String(), nil
 }
 
-func writeUserInfoError(c *gin.Context, err error) {
+func writeUserInfoError(c fiber.Ctx, err error) {
 	var oauthErr *core.OAuthError
 	if errors.As(err, &oauthErr) && oauthErr.Code == "invalid_token" {
-		c.Header("WWW-Authenticate", fmt.Sprintf(`Bearer error="invalid_token", error_description=%q`, oauthErr.Description))
-		c.JSON(http.StatusUnauthorized, oauthErrorJSON{Error: oauthErr.Code, ErrorDescription: oauthErr.Description, ErrorURI: oauthErr.URI})
+		c.Set("WWW-Authenticate", fmt.Sprintf(`Bearer error="invalid_token", error_description=%q`, oauthErr.Description))
+		c.Status(http.StatusUnauthorized).JSON(oauthErrorJSON{Error: oauthErr.Code, ErrorDescription: oauthErr.Description, ErrorURI: oauthErr.URI})
 		return
 	}
 	writeOAuthError(c, err, false)
 }
 
-func writeInvalidClient(c *gin.Context, description string) {
-	c.Header("WWW-Authenticate", `Basic realm="oauth2/token"`)
-	c.JSON(http.StatusUnauthorized, oauthErrorJSON{Error: "invalid_client", ErrorDescription: description})
+func writeInvalidClient(c fiber.Ctx, description string) {
+	c.Set("WWW-Authenticate", `Basic realm="oauth2/token"`)
+	c.Status(http.StatusUnauthorized).JSON(oauthErrorJSON{Error: "invalid_client", ErrorDescription: description})
 }
 
-func writeOAuthError(c *gin.Context, err error, tokenEndpoint bool) {
+func writeOAuthError(c fiber.Ctx, err error, tokenEndpoint bool) {
 	setNoStore(c)
 	oauthErr := &core.OAuthError{Code: "server_error", Description: "the authorization server encountered an unexpected condition"}
 	if !errors.As(err, &oauthErr) {
@@ -749,16 +756,16 @@ func writeOAuthError(c *gin.Context, err error, tokenEndpoint bool) {
 		status = http.StatusInternalServerError
 	} else if tokenEndpoint && oauthErr.Code == "invalid_client" {
 		status = http.StatusUnauthorized
-		c.Header("WWW-Authenticate", `Basic realm="oauth2/token"`)
+		c.Set("WWW-Authenticate", `Basic realm="oauth2/token"`)
 	}
-	c.JSON(status, oauthErrorJSON{Error: oauthErr.Code, ErrorDescription: oauthErr.Description, ErrorURI: oauthErr.URI})
+	c.Status(status).JSON(oauthErrorJSON{Error: oauthErr.Code, ErrorDescription: oauthErr.Description, ErrorURI: oauthErr.URI})
 }
 
-func setNoStore(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	c.Header("Pragma", "no-cache")
+func setNoStore(c fiber.Ctx) {
+	c.Set("Cache-Control", "no-store")
+	c.Set("Pragma", "no-cache")
 }
 
-func setPublicJSON(c *gin.Context) {
-	c.Header("Cache-Control", "public, max-age=300")
+func setPublicJSON(c fiber.Ctx) {
+	c.Set("Cache-Control", "public, max-age=300")
 }

@@ -32,7 +32,7 @@ func TestBudgetUpdatesPreserveDeadline(t *testing.T) {
 func TestBusyChallengeCannotBeConsumedConcurrently(t *testing.T) {
 	raw := "12345:busy-regression"
 	c, _ := testContext(&http.Cookie{Name: challengeCookie, Value: raw})
-	item := challenge{UserID: 12345, IP: c.ClientIP(), UA: c.Request.UserAgent(), Attempts: 1, Busy: true, Expires: time.Now().Add(time.Minute)}
+	item := challenge{UserID: 12345, IP: c.IP(), UA: c.Get("User-Agent"), Attempts: 1, Busy: true, Expires: time.Now().Add(time.Minute)}
 	if err := challenges.Set(t.Context(), raw, item, time.Minute); err != nil {
 		t.Fatal(err)
 	}

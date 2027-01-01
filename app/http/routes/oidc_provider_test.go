@@ -6,7 +6,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/adaptor"
 	core "github.com/leancodebox/GooseForum/app/bundles/oidcprovider"
 	oidchttp "github.com/leancodebox/GooseForum/app/http/controllers/oidcprovider"
 )
@@ -16,8 +17,8 @@ func TestOIDCProviderRoutesAreRegistered(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+
+	engine := fiber.New(fiber.Config{DisableHeadAutoRegister: true})
 	RegisterOIDCProvider(engine, handler)
 	want := map[string]bool{
 		"GET /oauth2/.well-known/openid-configuration": false,
@@ -31,7 +32,7 @@ func TestOIDCProviderRoutesAreRegistered(t *testing.T) {
 		"GET /oauth2/jwks.json":                        false,
 		"POST /oauth2/revoke":                          false,
 	}
-	for _, route := range engine.Routes() {
+	for _, route := range engine.GetRoutes(true) {
 		key := route.Method + " " + route.Path
 		if _, exists := want[key]; exists {
 			want[key] = true
@@ -44,7 +45,7 @@ func TestOIDCProviderRoutesAreRegistered(t *testing.T) {
 	}
 
 	response := httptest.NewRecorder()
-	engine.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/oauth2/jwks.json", nil))
+	adaptor.FiberApp(engine)(response, httptest.NewRequest(http.MethodGet, "/oauth2/jwks.json", nil))
 	if response.Code != http.StatusServiceUnavailable {
 		t.Fatalf("registered handler status=%d", response.Code)
 	}

@@ -12,8 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/adaptor"
 	core "github.com/leancodebox/GooseForum/app/bundles/oidcprovider"
 	oidchttp "github.com/leancodebox/GooseForum/app/http/controllers/oidcprovider"
 	"github.com/leancodebox/GooseForum/app/models/forum/oidcProviderStore"
@@ -53,7 +54,7 @@ func (signer) PublicKeys(context.Context) ([]core.JWK, error) {
 	return []core.JWK{{KTY: "RSA", Kid: "test", Use: "sig", Alg: "RS256", N: "n", E: "AQAB"}}, nil
 }
 
-func newFixture(t *testing.T, method core.ClientAuthenticationMethod) (*core.Provider, *core.MemoryStore, time.Time) {
+func newFixture(t testing.TB, method core.ClientAuthenticationMethod) (*core.Provider, *core.MemoryStore, time.Time) {
 	t.Helper()
 	store := core.NewMemoryStore()
 	client := &core.Client{
@@ -78,20 +79,20 @@ func newFixture(t *testing.T, method core.ClientAuthenticationMethod) (*core.Pro
 	return provider, store, now
 }
 
-func newEngine(t *testing.T, provider *core.Provider, resolver oidchttp.AuthenticationResolver) *gin.Engine {
+func newEngine(t *testing.T, provider *core.Provider, resolver oidchttp.AuthenticationResolver) *fiber.App {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
+
 	handler, err := oidchttp.New(func() (*core.Provider, error) { return provider, nil }, resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
-	router := gin.New()
-	router.GET("/.well-known/openid-configuration", handler.Discovery)
-	router.GET("/authorize", handler.Authorize)
-	router.POST("/token", handler.Token)
-	router.GET("/userinfo", handler.UserInfo)
-	router.POST("/revoke", handler.Revoke)
-	router.GET("/jwks.json", handler.JWKS)
+	router := fiber.New()
+	router.Get("/.well-known/openid-configuration", handler.Discovery)
+	router.Get("/authorize", handler.Authorize)
+	router.Post("/token", handler.Token)
+	router.Get("/userinfo", handler.UserInfo)
+	router.Post("/revoke", handler.Revoke)
+	router.Get("/jwks.json", handler.JWKS)
 	return router
 }
 
@@ -101,7 +102,7 @@ func TestDiscoveryAndJWKSUseStandardDocuments(t *testing.T) {
 
 	for _, path := range []string{"/.well-known/openid-configuration", "/jwks.json"} {
 		response := httptest.NewRecorder()
-		router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, path, nil))
+		adaptor.FiberApp(router)(response, httptest.NewRequest(http.MethodGet, path, nil))
 		if response.Code != http.StatusOK || !strings.HasPrefix(response.Header().Get("Content-Type"), "application/json") {
 			t.Fatalf("%s returned status=%d content-type=%q", path, response.Code, response.Header().Get("Content-Type"))
 		}
@@ -144,7 +145,7 @@ func TestTokenUserInfoAndRevocationFlow(t *testing.T) {
 	userinfoRequest := httptest.NewRequest(http.MethodGet, "/userinfo", nil)
 	userinfoRequest.Header.Set("Authorization", "Bearer "+token.AccessToken)
 	userinfo := httptest.NewRecorder()
-	router.ServeHTTP(userinfo, userinfoRequest)
+	adaptor.FiberApp(router)(userinfo, userinfoRequest)
 	if userinfo.Code != http.StatusOK || !strings.Contains(userinfo.Body.String(), `"sub":"user-1"`) {
 		t.Fatalf("userinfo status=%d body=%s", userinfo.Code, userinfo.Body.String())
 	}
@@ -156,7 +157,7 @@ func TestTokenUserInfoAndRevocationFlow(t *testing.T) {
 		t.Fatalf("revoke status=%d body=%s", revocation.Code, revocation.Body.String())
 	}
 	userinfo = httptest.NewRecorder()
-	router.ServeHTTP(userinfo, userinfoRequest)
+	adaptor.FiberApp(router)(userinfo, userinfoRequest)
 	if userinfo.Code != http.StatusUnauthorized || !strings.HasPrefix(userinfo.Header().Get("WWW-Authenticate"), "Bearer ") {
 		t.Fatalf("revoked userinfo status=%d authenticate=%q", userinfo.Code, userinfo.Header().Get("WWW-Authenticate"))
 	}
@@ -169,7 +170,7 @@ func TestTokenRequiresFormAndRejectsDuplicateParameters(t *testing.T) {
 	request := httptest.NewRequest(http.MethodPost, "/token", strings.NewReader(`{"grant_type":"authorization_code"}`))
 	request.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
-	router.ServeHTTP(response, request)
+	adaptor.FiberApp(router)(response, request)
 	assertOAuthError(t, response, http.StatusBadRequest, "invalid_request")
 	if response.Header().Get("Cache-Control") != "no-store" {
 		t.Fatal("error response is cacheable")
@@ -195,7 +196,7 @@ func TestBasicAuthenticationAndMixedMethods(t *testing.T) {
 	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	request.SetBasicAuth("client", "secret")
 	response := httptest.NewRecorder()
-	router.ServeHTTP(response, request)
+	adaptor.FiberApp(router)(response, request)
 	if response.Code != http.StatusOK {
 		t.Fatalf("basic token status=%d body=%s", response.Code, response.Body.String())
 	}
@@ -204,24 +205,24 @@ func TestBasicAuthenticationAndMixedMethods(t *testing.T) {
 	mixed.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	mixed.SetBasicAuth("client", "secret")
 	response = httptest.NewRecorder()
-	router.ServeHTTP(response, mixed)
+	adaptor.FiberApp(router)(response, mixed)
 	assertOAuthError(t, response, http.StatusBadRequest, "invalid_request")
 }
 
 func TestAuthorizeReauthenticatesLegacySessionWithoutAuthenticationTime(t *testing.T) {
 	provider, _, now := newFixture(t, core.ClientSecretPost)
-	handler, err := oidchttp.New(func() (*core.Provider, error) { return provider, nil }, func(*gin.Context) core.Authentication {
+	handler, err := oidchttp.New(func() (*core.Provider, error) { return provider, nil }, func(fiber.Ctx) core.Authentication {
 		return core.Authentication{UserID: "1", AuthID: "legacy-auth"}
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	handler.WithInteractions(newInteractionStore(t), func() time.Time { return now }, nil)
-	router := gin.New()
-	router.GET("/authorize", handler.Authorize)
+	router := fiber.New()
+	router.Get("/authorize", handler.Authorize)
 	requestTarget := "/authorize?client_id=client&redirect_uri=https%3A%2F%2Fclient.example%2Fcallback&response_type=code&scope=openid&state=s"
 	response := httptest.NewRecorder()
-	router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, requestTarget, nil))
+	adaptor.FiberApp(router)(response, httptest.NewRequest(http.MethodGet, requestTarget, nil))
 	if response.Code != http.StatusFound || !strings.HasPrefix(response.Header().Get("Location"), "/login?force=true&redirect=") {
 		t.Fatalf("authorize status=%d location=%q", response.Code, response.Header().Get("Location"))
 	}
@@ -256,18 +257,18 @@ func TestPromptLoginAndMaxAgeRequireTrustedReauthentication(t *testing.T) {
 			if tc.initial {
 				auth = core.Authentication{}
 			}
-			handler, err := oidchttp.New(func() (*core.Provider, error) { return provider, nil }, func(*gin.Context) core.Authentication { return auth })
+			handler, err := oidchttp.New(func() (*core.Provider, error) { return provider, nil }, func(fiber.Ctx) core.Authentication { return auth })
 			if err != nil {
 				t.Fatal(err)
 			}
 			handler.WithInteractions(interactions, func() time.Time { return now }, nil)
-			router := gin.New()
-			router.GET("/authorize", handler.Authorize)
-			router.GET("/oauth2/authorize/resume", handler.ResumeAuthorization)
+			router := fiber.New()
+			router.Get("/authorize", handler.Authorize)
+			router.Get("/oauth2/authorize/resume", handler.ResumeAuthorization)
 
 			requestTarget := "/authorize?client_id=client&redirect_uri=https%3A%2F%2Fclient.example%2Fcallback&response_type=code&scope=openid&state=s" + tc.query
 			response := httptest.NewRecorder()
-			router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, requestTarget, nil))
+			adaptor.FiberApp(router)(response, httptest.NewRequest(http.MethodGet, requestTarget, nil))
 			location, parseErr := url.Parse(response.Header().Get("Location"))
 			if response.Code != http.StatusFound || parseErr != nil || location.Path != "/login" || location.Query().Get("force") != "true" {
 				t.Fatalf("reauth redirect status=%d location=%q err=%v", response.Code, response.Header().Get("Location"), parseErr)
@@ -278,7 +279,7 @@ func TestPromptLoginAndMaxAgeRequireTrustedReauthentication(t *testing.T) {
 			}
 
 			oldAttempt := httptest.NewRecorder()
-			router.ServeHTTP(oldAttempt, httptest.NewRequest(http.MethodGet, resume.String(), nil))
+			adaptor.FiberApp(router)(oldAttempt, httptest.NewRequest(http.MethodGet, resume.String(), nil))
 			if tc.initial {
 				assertOAuthError(t, oldAttempt, http.StatusUnauthorized, "login_required")
 			} else {
@@ -288,19 +289,19 @@ func TestPromptLoginAndMaxAgeRequireTrustedReauthentication(t *testing.T) {
 			// An OAuth callback can establish a new session but cannot prove reauthentication.
 			auth = core.Authentication{UserID: "1", AuthTime: now}
 			oauthAttempt := httptest.NewRecorder()
-			router.ServeHTTP(oauthAttempt, httptest.NewRequest(http.MethodGet, resume.String(), nil))
+			adaptor.FiberApp(router)(oauthAttempt, httptest.NewRequest(http.MethodGet, resume.String(), nil))
 			assertOAuthError(t, oauthAttempt, http.StatusUnauthorized, "login_required")
 
 			auth = core.Authentication{UserID: "1", AuthTime: now, AuthID: "new-auth"}
 			completed := httptest.NewRecorder()
-			router.ServeHTTP(completed, httptest.NewRequest(http.MethodGet, resume.String(), nil))
+			adaptor.FiberApp(router)(completed, httptest.NewRequest(http.MethodGet, resume.String(), nil))
 			callback, parseErr := url.Parse(completed.Header().Get("Location"))
 			if completed.Code != http.StatusFound || parseErr != nil || callback.Host != "client.example" || callback.Query().Get("code") == "" || callback.Query().Get("state") != "s" {
 				t.Fatalf("completed status=%d location=%q err=%v", completed.Code, completed.Header().Get("Location"), parseErr)
 			}
 
 			replay := httptest.NewRecorder()
-			router.ServeHTTP(replay, httptest.NewRequest(http.MethodGet, resume.String(), nil))
+			adaptor.FiberApp(router)(replay, httptest.NewRequest(http.MethodGet, resume.String(), nil))
 			assertOAuthError(t, replay, http.StatusBadRequest, "invalid_request")
 		})
 	}
@@ -310,15 +311,15 @@ func TestConsentInteractionApproveDenyAndReplay(t *testing.T) {
 	provider, _, now := newFixture(t, core.ClientSecretPost)
 	store := newInteractionStore(t)
 	auth := core.Authentication{UserID: "1", AuthTime: now.Add(-time.Minute), Fresh: true}
-	handler, err := oidchttp.New(func() (*core.Provider, error) { return provider, nil }, func(*gin.Context) core.Authentication { return auth })
+	handler, err := oidchttp.New(func() (*core.Provider, error) { return provider, nil }, func(fiber.Ctx) core.Authentication { return auth })
 	if err != nil {
 		t.Fatal(err)
 	}
 	handler.WithInteractions(store, func() time.Time { return now }, nil)
-	router := gin.New()
-	router.GET("/authorize", handler.Authorize)
-	router.GET("/oauth2/consent/details", handler.ConsentDetails)
-	router.POST("/oauth2/consent", handler.ConsentDecision)
+	router := fiber.New()
+	router.Get("/authorize", handler.Authorize)
+	router.Get("/oauth2/consent/details", handler.ConsentDetails)
+	router.Post("/oauth2/consent", handler.ConsentDecision)
 
 	start := func(prompt string) string {
 		t.Helper()
@@ -330,7 +331,7 @@ func TestConsentInteractionApproveDenyAndReplay(t *testing.T) {
 			query.Set("prompt", prompt)
 		}
 		response := httptest.NewRecorder()
-		router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/authorize?"+query.Encode(), nil))
+		adaptor.FiberApp(router)(response, httptest.NewRequest(http.MethodGet, "/authorize?"+query.Encode(), nil))
 		if response.Code != http.StatusFound {
 			t.Fatalf("authorize status=%d body=%s", response.Code, response.Body.String())
 		}
@@ -343,7 +344,7 @@ func TestConsentInteractionApproveDenyAndReplay(t *testing.T) {
 
 	interaction := start("")
 	details := httptest.NewRecorder()
-	router.ServeHTTP(details, httptest.NewRequest(http.MethodGet, "/oauth2/consent/details?interaction="+url.QueryEscape(interaction), nil))
+	adaptor.FiberApp(router)(details, httptest.NewRequest(http.MethodGet, "/oauth2/consent/details?interaction="+url.QueryEscape(interaction), nil))
 	if details.Code != http.StatusOK || !strings.Contains(details.Body.String(), `"name":"Client"`) || !strings.Contains(details.Body.String(), `"scopes":["openid","profile"]`) || strings.Contains(details.Body.String(), "redirect_uri") || strings.Contains(details.Body.String(), "original-state") {
 		t.Fatalf("details status=%d body=%s", details.Code, details.Body.String())
 	}
@@ -389,30 +390,30 @@ func TestUnavailableProviderReturnsServiceUnavailable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	router := gin.New()
-	router.GET("/discovery", handler.Discovery)
+	router := fiber.New()
+	router.Get("/discovery", handler.Discovery)
 	response := httptest.NewRecorder()
-	router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/discovery", nil))
+	adaptor.FiberApp(router)(response, httptest.NewRequest(http.MethodGet, "/discovery", nil))
 	assertOAuthError(t, response, http.StatusServiceUnavailable, "temporarily_unavailable")
 	if response.Header().Get("Cache-Control") != "no-store" {
 		t.Fatal("unavailable response is cacheable")
 	}
 }
 
-func performForm(router http.Handler, path string, form url.Values) *httptest.ResponseRecorder {
+func performForm(router *fiber.App, path string, form url.Values) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
 	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	response := httptest.NewRecorder()
-	router.ServeHTTP(response, request)
+	adaptor.FiberApp(router)(response, request)
 	return response
 }
 
-func performJSON(router http.Handler, path, body string) *httptest.ResponseRecorder {
+func performJSON(router *fiber.App, path, body string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Origin", "http://example.com")
 	response := httptest.NewRecorder()
-	router.ServeHTTP(response, request)
+	adaptor.FiberApp(router)(response, request)
 	return response
 }
 
@@ -426,7 +427,7 @@ func assertOAuthError(t *testing.T, response *httptest.ResponseRecorder, status 
 func TestUnsupportedRequestObjectsRedirectSafely(t *testing.T) {
 	provider, _, _ := newFixture(t, core.ClientSecretPost)
 	router := newEngine(t, provider, nil)
-	router.POST("/authorize", func(c *gin.Context) {
+	router.Post("/authorize", func(c fiber.Ctx) {
 		h, _ := oidchttp.New(func() (*core.Provider, error) { return provider, nil }, nil)
 		h.Authorize(c)
 	})
@@ -444,7 +445,7 @@ func TestUnsupportedRequestObjectsRedirectSafely(t *testing.T) {
 				req := httptest.NewRequest(method, target, strings.NewReader(body))
 				req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 				response := httptest.NewRecorder()
-				router.ServeHTTP(response, req)
+				adaptor.FiberApp(router)(response, req)
 				if strings.Contains(redirect, "attacker") {
 					assertOAuthError(t, response, 400, "invalid_request")
 					continue

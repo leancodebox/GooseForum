@@ -7,8 +7,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
+	"github.com/leancodebox/GooseForum/app/bundles/ftest"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
@@ -41,19 +41,16 @@ func TestCompleteDirectUploadRechecksTrustPolicyBeforeStorage(t *testing.T) {
 		t.Fatal(err)
 	}
 	hotdataserve.ClearTrustSettingsCache()
-	w := httptest.NewRecorder()
-	ctx, _ := gin.CreateTestContext(w)
-	ctx.Request = httptest.NewRequest(http.MethodPost, "/file/img-upload/complete", bytes.NewBufferString(`{"name":"pending-before-policy-change"}`))
-	ctx.Request.Header.Set("Content-Type", "application/json")
-	ctx.Set("userId", u.Id)
+	ctx, w := ftest.New(httptest.NewRequest(http.MethodPost, "/file/img-upload/complete", bytes.NewBufferString(`{"name":"pending-before-policy-change"}`)))
+	ctx.Request().Header.Set("Content-Type", "application/json")
+	ctx.Locals("userId", u.Id)
 	CompleteDirectImageUpload(ctx)
-	if w.Code != http.StatusForbidden || !bytes.Contains(w.Body.Bytes(), []byte("permission.denied")) {
-		t.Fatalf("completion bypassed policy: %d %s", w.Code, w.Body.String())
+	if w.Result().StatusCode != http.StatusForbidden || !bytes.Contains(w.Body(), []byte("permission.denied")) {
+		t.Fatalf("completion bypassed policy: %d %s", w.Result().StatusCode, w.BodyString())
 	}
 }
 
 func TestInitDirectImageUploadReturnsProxyModeForDatabaseStorage(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	if err := filestorage.Configure(filestorage.NewDatabaseStore()); err != nil {
 		t.Fatalf("configure storage: %v", err)
 	}
@@ -61,14 +58,12 @@ func TestInitDirectImageUploadReturnsProxyModeForDatabaseStorage(t *testing.T) {
 
 	request := httptest.NewRequest(http.MethodPost, "/file/img-upload/init", bytes.NewBufferString(`{"filename":"image.webp","contentType":"image/webp","size":10}`))
 	request.Header.Set("Content-Type", "application/json")
-	response := httptest.NewRecorder()
-	ctx, _ := gin.CreateTestContext(response)
-	ctx.Request = request
-	ctx.Set("userId", uint64(1))
+	ctx, response := ftest.New(request)
+	ctx.Locals("userId", uint64(1))
 
 	InitDirectImageUpload(ctx)
-	if response.Code != http.StatusOK {
-		t.Fatalf("status = %d, body = %s", response.Code, response.Body.String())
+	if response.Result().StatusCode != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", response.Result().StatusCode, response.BodyString())
 	}
 	var payload struct {
 		Code   component.Status `json:"code"`
@@ -76,7 +71,7 @@ func TestInitDirectImageUploadReturnsProxyModeForDatabaseStorage(t *testing.T) {
 			Mode string `json:"mode"`
 		} `json:"result"`
 	}
-	if err := json.Unmarshal(response.Body.Bytes(), &payload); err != nil {
+	if err := json.Unmarshal(response.Body(), &payload); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
 	if payload.Code != component.SUCCESS || payload.Result.Mode != "proxy" {
@@ -85,28 +80,23 @@ func TestInitDirectImageUploadReturnsProxyModeForDatabaseStorage(t *testing.T) {
 }
 
 func TestInitDirectImageUploadRejectsMalformedJSON(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	request := httptest.NewRequest(http.MethodPost, "/file/img-upload/init", bytes.NewBufferString(`{"filename":`))
 	request.Header.Set("Content-Type", "application/json")
-	response := httptest.NewRecorder()
-	ctx, _ := gin.CreateTestContext(response)
-	ctx.Request = request
+	ctx, response := ftest.New(request)
 
 	InitDirectImageUpload(ctx)
-	if response.Code != http.StatusBadRequest {
-		t.Fatalf("status = %d, body = %s", response.Code, response.Body.String())
+	if response.Result().StatusCode != http.StatusBadRequest {
+		t.Fatalf("status = %d, body = %s", response.Result().StatusCode, response.BodyString())
 	}
 }
 
 func TestWriteDirectUploadErrorDoesNotExposeOwnership(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	response := httptest.NewRecorder()
-	ctx, _ := gin.CreateTestContext(response)
+	ctx, response := ftest.New(nil)
 	writeDirectUploadError(ctx, filestorage.ErrDirectUploadOwnerMismatch)
-	if response.Code != http.StatusNotFound {
-		t.Fatalf("status = %d", response.Code)
+	if response.Result().StatusCode != http.StatusNotFound {
+		t.Fatalf("status = %d", response.Result().StatusCode)
 	}
-	if bytes.Contains(response.Body.Bytes(), []byte("owner")) {
-		t.Fatalf("response leaked ownership: %s", response.Body.String())
+	if bytes.Contains(response.Body(), []byte("owner")) {
+		t.Fatalf("response leaked ownership: %s", response.BodyString())
 	}
 }

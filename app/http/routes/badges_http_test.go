@@ -11,7 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/adaptor"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/models/forum/authsessions"
 	"github.com/leancodebox/GooseForum/app/models/forum/avatarframes"
@@ -28,7 +29,6 @@ import (
 )
 
 func TestBadgeRecipientRoutesRequireSiteAndUserManagement(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	db := dbconnect.Connect()
 	if err := db.AutoMigrate(&avatarframes.Frame{}, &badgeStats.Entity{}, &users.EntityComplete{}, &authsessions.Token{}, &authsessions.Log{}, &role.Entity{}, &rolePermissionRs.Entity{}, &pageConfig.Entity{}, &badges.Entity{}, &userBadges.Entity{}); err != nil {
 		t.Fatal(err)
@@ -38,7 +38,7 @@ func TestBadgeRecipientRoutesRequireSiteAndUserManagement(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	router := gin.New()
+	router := fiber.New()
 	apiRoute(router, nil)
 	badgeservice.InvalidateDefinitions()
 	t.Cleanup(badgeservice.InvalidateDefinitions)
@@ -90,7 +90,7 @@ func TestBadgeRecipientRoutesRequireSiteAndUserManagement(t *testing.T) {
 				save.Header.Set("Content-Type", "application/json")
 				save.Header.Set("Authorization", "Bearer "+token)
 				response := httptest.NewRecorder()
-				router.ServeHTTP(response, save)
+				adaptor.FiberApp(router)(response, save)
 				if test.name == "users only" {
 					if response.Code != http.StatusForbidden {
 						t.Fatalf("SVG upload status=%d", response.Code)
@@ -103,7 +103,7 @@ func TestBadgeRecipientRoutesRequireSiteAndUserManagement(t *testing.T) {
 					}
 					for _, suffix := range []string{"", "?motion"} {
 						img := httptest.NewRecorder()
-						router.ServeHTTP(img, httptest.NewRequest(http.MethodGet, frame.URL+suffix, nil))
+						adaptor.FiberApp(router)(img, httptest.NewRequest(http.MethodGet, frame.URL+suffix, nil))
 						if img.Code != http.StatusOK || !strings.Contains(img.Header().Get("Content-Security-Policy"), "sandbox") || !strings.HasPrefix(img.Header().Get("Content-Type"), "image/svg+xml") || !strings.Contains(img.Body.String(), "<rect") || strings.Contains(img.Body.String(), "<animate") != (suffix != "") {
 							t.Fatalf("svg %q: %s", suffix, img.Body.String())
 						}
@@ -114,7 +114,7 @@ func TestBadgeRecipientRoutesRequireSiteAndUserManagement(t *testing.T) {
 			lookup.Header.Set("Content-Type", "application/json")
 			lookup.Header.Set("Authorization", "Bearer "+token)
 			found := httptest.NewRecorder()
-			router.ServeHTTP(found, lookup)
+			adaptor.FiberApp(router)(found, lookup)
 			if test.name == "site only" {
 				if found.Code != http.StatusForbidden {
 					t.Fatalf("lookup status=%d", found.Code)
@@ -134,7 +134,7 @@ func TestBadgeRecipientRoutesRequireSiteAndUserManagement(t *testing.T) {
 				req.Header.Set("Content-Type", "application/json")
 				req.Header.Set("Authorization", "Bearer "+token)
 				response := httptest.NewRecorder()
-				router.ServeHTTP(response, req)
+				adaptor.FiberApp(router)(response, req)
 				if response.Code != test.wantStatus {
 					t.Fatalf("%s status=%d body=%s", path, response.Code, response.Body.String())
 				}

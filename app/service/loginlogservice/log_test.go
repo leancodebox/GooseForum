@@ -2,14 +2,15 @@ package loginlogservice
 
 import (
 	"fmt"
+	"net"
 	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
+	"github.com/leancodebox/GooseForum/app/bundles/ftest"
 	"github.com/leancodebox/GooseForum/app/bundles/iplocation"
 	"github.com/leancodebox/GooseForum/app/models/forum/authsessions"
 )
@@ -154,9 +155,8 @@ func TestSynchronousAuditAndLocationSnapshot(t *testing.T) {
 	if err := db.AutoMigrate(&authsessions.Log{}); err != nil {
 		t.Fatal(err)
 	}
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest("POST", "/login", nil)
-	c.Request.RemoteAddr = "8.8.8.8:443"
+	c, _ := ftest.New(httptest.NewRequest("POST", "/login", nil))
+	c.RequestCtx().SetRemoteAddr(&net.TCPAddr{IP: net.ParseIP("8.8.8.8"), Port: 443})
 	Record(c, Event{UserID: 78919, Action: "login_success", Result: "success"})
 	var row authsessions.Log
 	if err := db.Where("user_id = ?", 78919).Last(&row).Error; err != nil {

@@ -5,14 +5,15 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/markdown2html"
+	"github.com/leancodebox/GooseForum/app/http/httputil"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 )
 
-func Agreement(c *gin.Context) {
+func Agreement(c fiber.Ctx) {
 	requested := requestLang(c)
-	kind := strings.TrimPrefix(c.FullPath(), "/")
+	kind := strings.TrimPrefix(c.Route().Path, "/")
 	doc, lang := hotdataserve.RegistrationAgreement(kind, requested)
 	otherKind := "privacy"
 	if kind == "privacy" {
@@ -20,11 +21,11 @@ func Agreement(c *gin.Context) {
 	}
 	other, _ := hotdataserve.RegistrationAgreement(otherKind, requested)
 	chrome := hotdataserve.GetSiteChromeConfigCache()
-	c.Header("Content-Language", lang)
-	c.Header("Cache-Control", "private, no-cache")
+	c.Set("Content-Language", lang)
+	c.Set("Cache-Control", "private, no-cache")
 	registry := currentRegistry.Load()
 	if registry == nil {
-		c.AbortWithStatus(http.StatusInternalServerError)
+		c.Status(http.StatusInternalServerError)
 		return
 	}
 	data := struct {
@@ -38,8 +39,10 @@ func Agreement(c *gin.Context) {
 		BrandType: chrome.BrandType, BrandText: chrome.BrandText, BrandImage: chrome.BrandImage,
 		OtherTitle: other.Title, OtherKind: otherKind,
 	}
-	if err := registry.render(c.Writer, "agreement.gohtml", data); err != nil {
+	httputil.SetDocumentSecurityHeaders(c)
+	c.Set("Content-Type", "text/html; charset=utf-8")
+	if err := registry.render(c, "agreement.gohtml", data); err != nil {
 		slog.Error("render registration agreement", "err", err)
-		c.AbortWithStatus(http.StatusInternalServerError)
+		c.Status(http.StatusInternalServerError)
 	}
 }

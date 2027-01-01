@@ -9,18 +9,21 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/adaptor"
 	"github.com/leancodebox/GooseForum/app/bundles/clientbroadcast"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/db4fileconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/markdown2html"
 	"github.com/leancodebox/GooseForum/app/bundles/markdownext"
 	"github.com/leancodebox/GooseForum/app/bundles/trustlevel"
+	"github.com/leancodebox/GooseForum/app/http/middleware"
 	"github.com/leancodebox/GooseForum/app/models/chat/imConversations"
 	"github.com/leancodebox/GooseForum/app/models/chat/imUserChatConfigs"
 	"github.com/leancodebox/GooseForum/app/models/chat/messages"
@@ -68,7 +71,6 @@ import (
 
 // Exercise the registered HTTP routes, including binding, session auth and ACLs.
 func TestTrustHTTPContract(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	db := dbconnect.Connect()
 	fileDB := db4fileconnect.Connect()
 	if err := db.AutoMigrate(&eventNotification.Entity{}, &imUserChatConfigs.Entity{}); err != nil {
@@ -166,15 +168,21 @@ func TestTrustHTTPContract(t *testing.T) {
 	for _, g := range groups {
 		accesscontrol.InvalidateGroup(g.Id)
 	}
-	router := gin.New()
-	router.Use(func(c *gin.Context) {
-		if strings.HasPrefix(c.Request.URL.Path, "/api/forum/chat/") {
-			if chain := strings.Join(c.HandlerNames(), " "); strings.Count(chain, "middleware.SessionAuthCheck") != 1 {
-				t.Errorf("expected one activity-producing session check: %s", chain)
+	router := fiber.New()
+	apiRoute(router, nil)
+	for _, route := range router.GetRoutes(true) {
+		if strings.HasPrefix(route.Path, "/api/forum/chat/") {
+			count := 0
+			for _, h := range route.Handlers {
+				if reflect.ValueOf(h).Pointer() == reflect.ValueOf(middleware.SessionAuthCheck).Pointer() {
+					count++
+				}
+			}
+			if count != 1 {
+				t.Errorf("%s: got %d session checks, want one", route.Path, count)
 			}
 		}
-	})
-	apiRoute(router, nil)
+	}
 	fileServer(router)
 	request := func(t *testing.T, method, path, bearer string, body any, status int, message string) map[string]any {
 		t.Helper()
@@ -185,7 +193,7 @@ func TestTrustHTTPContract(t *testing.T) {
 			req.Header.Set("Authorization", "Bearer "+bearer)
 		}
 		w := httptest.NewRecorder()
-		router.ServeHTTP(w, req)
+		adaptor.FiberApp(router)(w, req)
 		if w.Code != status {
 			t.Fatalf("%s %s: HTTP %d: %s", method, path, w.Code, w.Body.String())
 		}
@@ -481,7 +489,7 @@ func TestTrustHTTPContract(t *testing.T) {
 			req := httptest.NewRequest("GET", path, nil)
 			req.Header.Set("Authorization", "Bearer "+memberToken)
 			w := httptest.NewRecorder()
-			router.ServeHTTP(w, req)
+			adaptor.FiberApp(router)(w, req)
 			if w.Code != http.StatusServiceUnavailable || w.Body.Len() != 0 || w.Header().Get("Set-Cookie") != "" {
 				t.Errorf("%s: status=%d body=%s", path, w.Code, w.Body.String())
 			}
@@ -489,7 +497,7 @@ func TestTrustHTTPContract(t *testing.T) {
 	})
 	t.Run("shutdown-releases-event-polls", func(t *testing.T) {
 		stopping := make(chan struct{})
-		router := gin.New()
+		router := fiber.New()
 		apiRoute(router, stopping)
 		poll := func() <-chan int {
 			done := make(chan int, 1)
@@ -497,7 +505,7 @@ func TestTrustHTTPContract(t *testing.T) {
 			req.Header.Set("Authorization", "Bearer "+token)
 			go func() {
 				recorder := httptest.NewRecorder()
-				router.ServeHTTP(recorder, req)
+				adaptor.FiberApp(router)(recorder, req)
 				done <- recorder.Code
 			}()
 			return done
@@ -545,7 +553,7 @@ func TestTrustHTTPContract(t *testing.T) {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() { db.Where("topic_id = ?", topic.Id).Delete(&idx); moderationservice.InvalidateTopic(topic.Id) })
-		server := httptest.NewServer(router)
+		server := httptest.NewServer(adaptor.FiberApp(router))
 		defer server.Close()
 		ctx, cancel := context.WithCancel(t.Context())
 		defer cancel()
@@ -642,7 +650,7 @@ func TestTrustHTTPContract(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, "/api/forum/events?notifications="+known, nil)
 			req.Header.Set("Authorization", "Bearer "+auth)
 			w := httptest.NewRecorder()
-			router.ServeHTTP(w, req)
+			adaptor.FiberApp(router)(w, req)
 			var messages []map[string]any
 			if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &messages) != nil || len(messages) != 1 || (messages[0]["type"] != "status.snapshot" && messages[0]["type"] != "unread.changed") {
 				t.Fatalf("invalid event response: %d %s", w.Code, w.Body.String())
@@ -659,7 +667,7 @@ func TestTrustHTTPContract(t *testing.T) {
 				t.Fatalf("unexpected notification dot: %v", data)
 			}
 		}
-		server := httptest.NewServer(router)
+		server := httptest.NewServer(adaptor.FiberApp(router))
 		defer server.Close()
 		client := &http.Client{Timeout: 3 * time.Second}
 		// Exercise a real outstanding HTTP request, including the cache hit
@@ -755,7 +763,7 @@ func TestTrustHTTPContract(t *testing.T) {
 				req.Header.Set("Authorization", "Bearer "+token)
 			}
 			w := httptest.NewRecorder()
-			router.ServeHTTP(w, req)
+			adaptor.FiberApp(router)(w, req)
 			var events []map[string]any
 			if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &events) != nil {
 				t.Fatal(w.Code, w.Body.String())
@@ -798,7 +806,7 @@ func TestTrustHTTPContract(t *testing.T) {
 		done := make(chan struct{})
 		go func() {
 			defer close(done)
-			router.ServeHTTP(w, req)
+			adaptor.FiberApp(router)(w, req)
 		}()
 		select {
 		case <-ready:

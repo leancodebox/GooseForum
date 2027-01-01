@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
@@ -22,8 +22,8 @@ import (
 
 const postWindowLimit = 20
 
-func TopicDetail(c *gin.Context) {
-	id := cast.ToUint64(c.Param("id"))
+func TopicDetail(c fiber.Ctx) {
+	id := cast.ToUint64(c.Params("id"))
 	if id == 0 {
 		renderNotFound(c)
 		return
@@ -51,12 +51,12 @@ func TopicDetail(c *gin.Context) {
 		renderNotFound(c)
 		return
 	}
-	requestedPostNo := cast.ToUint64(c.Param("postNo"))
+	requestedPostNo := cast.ToUint64(c.Params("postNo"))
 	postNo := min(requestedPostNo, topic.PostSeq)
 
 	window := loadTopicWindow(&topic, postNo)
 	postservice.EnsureRenderedHTML(window.first)
-	if loginUser.UserId > 0 && topic.UserId != loginUser.UserId && topic.IsPublished() && window.first.Id > 0 && c.Request.Method == http.MethodGet && !strings.Contains(c.GetHeader("Purpose"), "prefetch") && !strings.Contains(c.GetHeader("Sec-Purpose"), "prefetch") {
+	if loginUser.UserId > 0 && topic.UserId != loginUser.UserId && topic.IsPublished() && window.first.Id > 0 && c.Method() == http.MethodGet && !strings.Contains(c.Get("Purpose"), "prefetch") && !strings.Contains(c.Get("Sec-Purpose"), "prefetch") {
 		account := component.AuthenticatedAccount(c, loginUser.UserId)
 		if account.Id == 0 {
 			account, _ = users.GetAccountState(loginUser.UserId)
@@ -72,7 +72,7 @@ func TopicDetail(c *gin.Context) {
 	}
 	if current := component.GetUserShowByUserId(loginUser.UserId); current.TrustLevel != loginUser.TrustLevel {
 		component.InvalidateRequestTrust(c)
-		c.Set(accessSnapshotContextKey, nil)
+		c.Locals(accessSnapshotContextKey, nil)
 		snapshot, ok = requestAccessSnapshot(c)
 		if !ok {
 			return
@@ -141,12 +141,12 @@ func loadTopicWindow(topic *topics.Entity, anchorPostNo uint64) topicWindow {
 }
 
 type PostWindowReq struct {
-	TopicID      uint64 `form:"topicId"`
-	AnchorPostID uint64 `form:"anchorPostId"`
-	AnchorPostNo uint64 `form:"anchorPostNo"`
-	BeforePostNo uint64 `form:"beforePostNo"`
-	AfterPostNo  uint64 `form:"afterPostNo"`
-	Limit        int    `form:"limit"`
+	TopicID      uint64 `form:"topicId" query:"topicId"`
+	AnchorPostID uint64 `form:"anchorPostId" query:"anchorPostId"`
+	AnchorPostNo uint64 `form:"anchorPostNo" query:"anchorPostNo"`
+	BeforePostNo uint64 `form:"beforePostNo" query:"beforePostNo"`
+	AfterPostNo  uint64 `form:"afterPostNo" query:"afterPostNo"`
+	Limit        int    `form:"limit" query:"limit"`
 }
 
 func PostWindow(req component.BetterRequest[PostWindowReq]) component.Response {
@@ -162,7 +162,7 @@ func PostWindow(req component.BetterRequest[PostWindowReq]) component.Response {
 	if !canViewTopic(&topicEntity, req.UserId) {
 		return component.FailResponseCode(component.MessageTopicNotFound, nil)
 	}
-	snapshot, err := component.RequestUser(req.GinContext, req.UserId).Resolve()
+	snapshot, err := component.RequestUser(req.Ctx, req.UserId).Resolve()
 	if err != nil {
 		slog.Error("resolve post window access snapshot failed", "userId", req.UserId, "topicId", topicID, "err", err)
 		return component.FailResponse()
@@ -296,11 +296,11 @@ func shouldCountTopicView(entity *topics.Entity) bool {
 	return entity.IsPublished()
 }
 
-func renderNotFound(c *gin.Context) {
+func renderNotFound(c fiber.Ctx) {
 	renderNotFoundWithMessage(c, component.MessagePageNotFound)
 }
 
-func renderNotFoundWithMessage(c *gin.Context, messageCode component.MessageCode) {
+func renderNotFoundWithMessage(c fiber.Ctx, messageCode component.MessageCode) {
 	payload := PagePayload{
 		Component: PageComponentError,
 		Props: ErrorPageProps{

@@ -1,7 +1,7 @@
 package forum
 
 import (
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/spf13/cast"
@@ -19,8 +19,8 @@ const (
 	userProfileActivityFollowers = "followers"
 )
 
-func UserProfile(c *gin.Context) {
-	userID := cast.ToUint64(c.Param("userId"))
+func UserProfile(c fiber.Ctx) {
+	userID := cast.ToUint64(c.Params("userId"))
 	user, err := users.Get(userID)
 	if err != nil || user.Id == 0 {
 		RenderNotFoundPage(c, component.MessagePageNotFound)
@@ -31,7 +31,7 @@ func UserProfile(c *gin.Context) {
 		return
 	}
 
-	props := buildUserProfileProps(c, snapshot, user, resolveUserProfileSection(c.Param("section")), resolveUserProfileActivitySection(c.Param("subsection")))
+	props := buildUserProfileProps(c, snapshot, user, resolveUserProfileSection(c.Params("section")), resolveUserProfileActivitySection(c.Params("subsection")))
 	payload := PagePayload{
 		Component: PageComponentUser,
 		Props:     props,

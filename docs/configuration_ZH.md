@@ -39,7 +39,7 @@ cdn_url = ""                    # CDN 域名
 url = "http://localhost"        # 站点基础 URL
 port = 5234                     # 监听端口
 readHeaderTimeoutSeconds = 10   # 请求头读取超时
-readTimeoutSeconds = 60         # 完整请求读取超时（包括上传体）
+readTimeoutSeconds = 60         # 请求头读完后的请求体读取超时
 writeTimeoutSeconds = 60        # 响应写入超时
 idleTimeoutSeconds = 120        # Keep-Alive 空闲超时
 ```
@@ -47,7 +47,7 @@ idleTimeoutSeconds = 120        # Keep-Alive 空闲超时
 **配置说明：**
 - `url`: 影响 RSS、Sitemap 等功能返回的 URL 地址
 - `port`: 模板设置为 5234；已有配置未指定该键时沿用 8080
-- 四个超时项单位均为秒，设为 `0` 表示不限制；慢速上传至少需要在 `readTimeoutSeconds` 内完成
+- 四个超时项单位均为秒，设为 `0` 表示不限制；上传需要在 `readTimeoutSeconds` 内读完。空闲超时为 0 时沿用请求头超时。请求头上限为 64 KiB，普通缓冲请求体上限为 16 MiB，流式上传按各接口的配额限制
 
 ### [authsession] 登录会话配置
 

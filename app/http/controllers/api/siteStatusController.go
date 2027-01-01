@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+
 	"github.com/leancodebox/GooseForum/app/bundles/clientbroadcast"
 
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
@@ -23,9 +24,9 @@ type siteUnreadState struct {
 }
 
 func GetSiteStatus(req component.BetterRequest[struct{}]) component.Response {
-	req.GinContext.Header("Cache-Control", "private, no-store")
-	result := publicSiteStatus(req.GinContext.Request.Context())
-	if err := addUnreadSnapshot(req.GinContext.Request.Context(), result, component.RequestUser(req.GinContext, req.UserId), "", true); err != nil {
+	req.Ctx.Set("Cache-Control", "private, no-store")
+	result := publicSiteStatus(req.Ctx.Context())
+	if err := addUnreadSnapshot(req.Ctx.Context(), result, component.RequestUser(req.Ctx, req.UserId), "", true); err != nil {
 		return component.FailResponseCode(component.MessageOperationFailed, nil)
 	}
 	return component.SuccessResponse(result)

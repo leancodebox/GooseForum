@@ -1,32 +1,28 @@
 package middleware
 
 import (
-	"net/http"
-
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
+	fiberrecover "github.com/gofiber/fiber/v3/middleware/recover"
 	paniclog "github.com/leancodebox/GooseForum/app/bundles/recovery"
 )
 
 // Recovery logs request context for panics and returns HTTP 500.
-func Recovery() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		defer func() {
-			if err := recover(); err != nil {
-				attrs := []any{
-					"method", c.Request.Method,
-					"path", c.Request.URL.Path,
-					"query", c.Request.URL.RawQuery,
-					"route", c.FullPath(),
-					"ip", c.ClientIP(),
-					"user_agent", c.Request.UserAgent(),
-				}
-				if referer := c.Request.Referer(); referer != "" {
-					attrs = append(attrs, "referer", referer)
-				}
-				paniclog.LogPanic("http_request", err, attrs...)
-				c.AbortWithStatus(http.StatusInternalServerError)
-			}
-		}()
-		c.Next()
-	}
+func Recovery() fiber.Handler {
+	return fiberrecover.New(fiberrecover.Config{PanicHandler: func(c fiber.Ctx, err any) error {
+		attrs := []any{
+			"method", c.Method(),
+			"path", c.Path(),
+			"query", string(c.Request().URI().QueryString()),
+			"route", c.Route().Path,
+			"ip", c.IP(),
+			"user_agent", c.Get("User-Agent"),
+		}
+		if referer := c.Get("Referer"); referer != "" {
+			attrs = append(attrs, "referer", referer)
+		}
+		paniclog.LogPanic("http_request", err, attrs...)
+		c.Response().ResetBody()
+		c.Status(fiber.StatusInternalServerError)
+		return nil
+	}})
 }

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/eventbus"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 	"github.com/leancodebox/GooseForum/app/bundles/pageutil"
@@ -34,7 +34,7 @@ import (
 
 const moderationPageSize = 20
 
-func Moderation(c *gin.Context) {
+func Moderation(c fiber.Ctx) {
 	userID := component.LoginUserId(c)
 	global, categoryIDs, ok := moderationAccessScope(userID)
 	if !ok {
@@ -76,8 +76,8 @@ func Moderation(c *gin.Context) {
 	renderAppShell(c, payload)
 }
 
-func moderationPage(c *gin.Context) int {
-	page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
+func moderationPage(c fiber.Ctx) int {
+	page, err := strconv.Atoi(c.Query("page", "1"))
 	if err != nil || page < 1 {
 		return 1
 	}
@@ -449,7 +449,7 @@ func reportTargetCategories(targetType string, targetID uint64) ([]uint64, bool)
 	}
 }
 
-func moderationCategoryID(c *gin.Context, categories []TopicCategoryPayload) uint64 {
+func moderationCategoryID(c fiber.Ctx, categories []TopicCategoryPayload) uint64 {
 	requested, err := strconv.ParseUint(c.Query("category"), 10, 64)
 	if err == nil && requested > 0 {
 		for _, category := range categories {

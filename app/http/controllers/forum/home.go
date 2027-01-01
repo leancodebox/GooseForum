@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/samber/lo"
@@ -13,7 +13,7 @@ import (
 
 const maxTopicListPage = 9999
 
-func requestTopicListPage(c *gin.Context) (int, bool) {
+func requestTopicListPage(c fiber.Ctx) (int, bool) {
 	// ParseInt saturates on overflow, so oversized positive pages also hit the limit.
 	page, _ := strconv.ParseInt(c.Query("page"), 10, 64)
 	if page > maxTopicListPage {
@@ -23,7 +23,7 @@ func requestTopicListPage(c *gin.Context) (int, bool) {
 	return int(max(1, page)), true
 }
 
-func Home(c *gin.Context) {
+func Home(c fiber.Ctx) {
 	sort, _ := lo.Coalesce(c.Query("sort"), "latest")
 	page, ok := requestTopicListPage(c)
 	if !ok {
@@ -52,7 +52,7 @@ func Home(c *gin.Context) {
 	)
 	if err != nil {
 		slog.Error("load topic list", "err", err)
-		c.AbortWithStatus(http.StatusServiceUnavailable)
+		c.Status(http.StatusServiceUnavailable)
 		return
 	}
 	props := buildHomeProps(component.LoginUserId(c), page, sort, topicPage.Topics, topicPage.HasNext)

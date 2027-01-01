@@ -1,13 +1,14 @@
 package middleware
 
 import (
+	"bytes"
 	"net/http"
 	"strings"
 
-	"github.com/gin-contrib/gzip"
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/jellydator/ttlcache/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/setting"
+	"github.com/valyala/fasthttp"
 )
 
 // Only immutable, embedded static files use this cache. Charge backing arrays
@@ -23,62 +24,68 @@ type cachedResponse struct {
 	body    []byte
 }
 
-type cachingResponseWriter struct {
-	gin.ResponseWriter
-	body []byte
-	skip bool
+func Gzip(c fiber.Ctx) error {
+	if err := c.Next(); err != nil {
+		return err
+	}
+	r := c.Response()
+	if c.Method() == http.MethodHead || c.Get("Range") != "" || len(r.Header.ContentEncoding()) != 0 || (!r.IsBodyStream() && len(r.Body()) == 0) {
+		return nil
+	}
+	c.Vary("Accept-Encoding")
+	if !c.Request().Header.HasAcceptEncoding("gzip") {
+		return nil
+	}
+	// Body() turns stream read failures into error text. Never publish
+	// that text as a successful, cacheable asset.
+	var body []byte
+	if r.IsBodyStream() {
+		buf := fasthttp.AcquireResponse()
+		defer fasthttp.ReleaseResponse(buf)
+		if err := r.BodyWriteTo(buf.BodyWriter()); err != nil {
+			r.Header.Del("Content-Length")
+			c.Set("Cache-Control", "no-store")
+			return fiber.ErrInternalServerError
+		}
+		body = buf.Body()
+	} else {
+		body = r.Body()
+	}
+	r.SetBodyRaw(fasthttp.AppendGzipBytes(nil, body))
+	r.Header.Del("Content-Length")
+	c.Set("Content-Encoding", "gzip")
+	return nil
 }
 
-func (w *cachingResponseWriter) Write(data []byte) (int, error) {
-	n, err := w.ResponseWriter.Write(data)
-	if !w.skip {
-		if err != nil || n != len(data) || len(w.body)+n > maxCachedAsset {
-			w.skip = true
-			w.body = nil
-		} else {
-			w.body = append(w.body, data...)
+func CacheMiddleware(c fiber.Ctx) error {
+	if !setting.IsProduction() || c.Method() != http.MethodGet || !c.Request().Header.HasAcceptEncoding("gzip") {
+		return c.Next()
+	}
+	for _, k := range []string{"Range", "ETag", "If-Range", "If-Match", "If-None-Match", "If-Modified-Since", "If-Unmodified-Since", "Upgrade"} {
+		if c.Get(k) != "" {
+			return c.Next()
 		}
 	}
-	return n, err
-}
-
-// StaticGzip preserves the file server's byte offsets for partial responses.
-func StaticGzip() gin.HandlerFunc {
-	compress := gzip.Gzip(gzip.DefaultCompression)
-	return func(c *gin.Context) {
-		if c.GetHeader("Range") == "" {
-			compress(c)
-		}
-	}
-}
-
-func CacheMiddleware(c *gin.Context) {
-	r := c.Request
-	if !setting.IsProduction() || r.Method != http.MethodGet || !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
-		return
-	}
-	// Let the file server handle conditional and partial requests. gin-contrib
-	// also reflects request ETags, which must never enter the shared cache.
-	for _, key := range []string{"Range", "ETag", "If-Range", "If-Match", "If-None-Match", "If-Modified-Since", "If-Unmodified-Since", "Upgrade"} {
-		if r.Header.Get(key) != "" {
-			return
-		}
-	}
-	key := r.URL.Path
+	key := c.Path()
 	if item := gzipCache.Get(key); item != nil {
 		cached := item.Value()
-		for k, values := range cached.headers {
-			c.Writer.Header()[k] = append([]string(nil), values...)
+		for name, values := range cached.headers {
+			c.Set(name, values[0])
 		}
-		c.Data(http.StatusOK, cached.headers.Get("Content-Type"), cached.body)
-		c.Abort()
-		return
+		return c.Send(cached.body)
 	}
-
-	writer := &cachingResponseWriter{ResponseWriter: c.Writer}
-	c.Writer = writer
-	c.Next()
-	if !writer.skip && writer.Status() == http.StatusOK && writer.Size() == len(writer.body) && writer.Header().Get("Content-Encoding") == "gzip" {
-		gzipCache.Set(strings.Clone(key), cachedResponse{headers: writer.Header().Clone(), body: writer.body}, ttlcache.NoTTL)
+	if err := c.Next(); err != nil {
+		return err
 	}
+	r := c.Response()
+	if !r.IsBodyStream() && r.StatusCode() == 200 && c.GetRespHeader("Content-Encoding") == "gzip" && len(r.Body()) <= maxCachedAsset {
+		headers := http.Header{}
+		for _, name := range []string{"Content-Type", "Content-Encoding", "Cache-Control", "Last-Modified", "Vary", "Accept-Ranges", "ETag"} {
+			if value := c.GetRespHeader(name); value != "" {
+				headers.Set(name, strings.Clone(value))
+			}
+		}
+		gzipCache.Set(strings.Clone(key), cachedResponse{headers: headers, body: bytes.Clone(r.Body())}, ttlcache.NoTTL)
+	}
+	return nil
 }

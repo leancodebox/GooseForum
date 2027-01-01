@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
+	"github.com/leancodebox/GooseForum/app/bundles/ftest"
 	"github.com/leancodebox/GooseForum/app/models/forum/authsessions"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/service/authsessionservice"
@@ -31,9 +31,7 @@ func TestLogoutReportsRevocationFailure(t *testing.T) {
 		db.Where("user_id = ?", userID).Delete(&authsessions.Log{})
 		db.Unscoped().Delete(&user)
 	})
-	issued := httptest.NewRecorder()
-	issueContext, _ := gin.CreateTestContext(issued)
-	issueContext.Request = httptest.NewRequest(http.MethodPost, "/api/login", nil)
+	issueContext, issued := ftest.New(httptest.NewRequest(http.MethodPost, "/api/login", nil))
 	if err := authsessionservice.Issue(issueContext, userID, 1, authsessionservice.LoginDetails{Method: "password"}); err != nil {
 		t.Fatal(err)
 	}
@@ -51,16 +49,14 @@ func TestLogoutReportsRevocationFailure(t *testing.T) {
 	if err := db.Callback().Update().Before("gorm:update").Register(callback, func(tx *gorm.DB) { tx.AddError(errors.New("write failed")) }); err != nil {
 		t.Fatal(err)
 	}
-	response := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(response)
-	c.Request = httptest.NewRequest(http.MethodPost, "/api/logout", nil)
-	c.Request.AddCookie(cookie)
+	c, response := ftest.New(httptest.NewRequest(http.MethodPost, "/api/logout", nil))
+	c.Request().Header.SetCookie(cookie.Name, cookie.Value)
 	Logout(c)
 	if err := db.Callback().Update().Remove(callback); err != nil {
 		t.Fatal(err)
 	}
-	if response.Code != http.StatusInternalServerError {
-		t.Fatalf("logout status = %d", response.Code)
+	if response.Result().StatusCode != http.StatusInternalServerError {
+		t.Fatalf("logout status = %d", response.Result().StatusCode)
 	}
 	if strings.Contains(response.Header().Get("Set-Cookie"), "access_token=") {
 		t.Fatal("failed logout cleared cookie")

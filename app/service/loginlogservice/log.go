@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/pageutil"
 	"github.com/leancodebox/GooseForum/app/models/forum/authsessions"
 	"github.com/leancodebox/GooseForum/app/service/iplocationservice"
@@ -85,10 +85,10 @@ func (b *failureBudget) allow(ip string, now time.Time, account ...string) bool 
 	return true
 }
 
-func Record(c *gin.Context, event Event, accountKey ...string) {
+func Record(c fiber.Ctx, event Event, accountKey ...string) {
 	ip, ua := "", ""
-	if c != nil && c.Request != nil {
-		ip, ua = c.ClientIP(), c.Request.UserAgent()
+	if c != nil {
+		ip, ua = c.IP(), c.Get("User-Agent")
 	}
 	if (event.Result == "failure" || event.Result == "challenge") && !failures.allow(ip, time.Now(), accountKey...) {
 		return
@@ -103,7 +103,7 @@ func Record(c *gin.Context, event Event, accountKey ...string) {
 	iplocationservice.Enqueue(row.Id, row.ClientIP)
 }
 
-func Failure(c *gin.Context, method, provider, reason string, identity ...string) {
+func Failure(c fiber.Ctx, method, provider, reason string, identity ...string) {
 	key := ""
 	if len(identity) > 0 && identity[0] != "" {
 		digest := hmac.New(sha256.New, digestKey)

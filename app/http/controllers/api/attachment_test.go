@@ -11,7 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/adaptor"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/db4fileconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/trustlevel"
@@ -20,6 +21,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
+	"github.com/valyala/fasthttp"
 )
 
 type countedAttachmentBody struct {
@@ -47,15 +49,28 @@ func TestAttachmentHTTPDownloadHeadersAndRawRouteIsolation(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { db.Unscoped().Delete(&user) })
-	router := gin.New()
-	router.Use(func(c *gin.Context) {
-		if c.GetHeader("X-Test-Owner") == "yes" {
-			c.Set("userId", user.Id)
+	router := fiber.New(fiber.Config{StreamRequestBody: true})
+	router.Use(func(c fiber.Ctx) {
+		if c.Get("X-Test-Owner") == "yes" {
+			c.Locals("userId", user.Id)
 		}
+		c.Next()
 	})
-	router.POST("/attachments", UploadAttachment)
-	router.GET("/attachments/:id", DownloadAttachment)
-	router.GET("/img/*filename", GetFileByFileName)
+	router.Post("/attachments", UploadAttachment)
+	router.Get("/attachments/:id", DownloadAttachment)
+	router.Get("/img/*", GetFileByFileName)
+	// Exercise the native stream directly. The net/http test adaptor buffers input.
+	upload := func(body io.Reader, contentType string) *fasthttp.RequestCtx {
+		raw := new(fasthttp.RequestCtx)
+		raw.Request.Header.SetMethod("POST")
+		raw.Request.SetRequestURI("/attachments")
+		raw.Request.SetHost("localhost")
+		raw.Request.Header.Set("X-Test-Owner", "yes")
+		raw.Request.Header.SetContentType(contentType)
+		raw.Request.SetBodyStream(body, -1)
+		router.Handler()(raw)
+		return raw
+	}
 	t.Run("rejects permission and cooldown before reading body", func(t *testing.T) {
 		for _, tc := range []struct {
 			level   trustlevel.Level
@@ -69,12 +84,10 @@ func TestAttachmentHTTPDownloadHeadersAndRawRouteIsolation(t *testing.T) {
 				t.Fatal(err)
 			}
 			body := &countedAttachmentBody{Reader: bytes.NewBufferString("must not be read")}
-			req := httptest.NewRequest(http.MethodPost, "/attachments", body)
-			req.Header.Set("X-Test-Owner", "yes")
-			rec := httptest.NewRecorder()
-			router.ServeHTTP(rec, req)
-			if rec.Code < 400 || !bytes.Contains(rec.Body.Bytes(), []byte(tc.code)) || body.read != 0 {
-				t.Fatalf("preflight failed: status=%d read=%d body=%s", rec.Code, body.read, rec.Body.String())
+			raw := upload(body, "")
+			rec := &raw.Response
+			if rec.StatusCode() < 400 || !bytes.Contains(rec.Body(), []byte(tc.code)) || body.read != 0 {
+				t.Fatalf("preflight failed: status=%d read=%d body=%s", rec.StatusCode(), body.read, rec.Body())
 			}
 		}
 		if err := db.Table("users").Where("id = ?", user.Id).Updates(map[string]any{"trust_level": trustlevel.Member, "created_at": time.Now().Add(-72 * time.Hour)}).Error; err != nil {
@@ -96,15 +109,12 @@ func TestAttachmentHTTPDownloadHeadersAndRawRouteIsolation(t *testing.T) {
 			t.Fatal(err)
 		}
 		body := &countedAttachmentBody{Reader: &form}
-		req := httptest.NewRequest(http.MethodPost, "/attachments", body)
-		req.Header.Set("Content-Type", writer.FormDataContentType())
-		req.Header.Set("X-Test-Owner", "yes")
-		rec := httptest.NewRecorder()
-		router.ServeHTTP(rec, req)
-		if rec.Code != 400 || !bytes.Contains(rec.Body.Bytes(), []byte("attachment.tooLarge")) || body.read > maximum+64*1024 {
-			t.Fatalf("unbounded read: status=%d read=%d body=%s", rec.Code, body.read, rec.Body.String())
+		raw := upload(body, writer.FormDataContentType())
+		rec := &raw.Response
+		if rec.StatusCode() != 400 || !bytes.Contains(rec.Body(), []byte("attachment.tooLarge")) || body.read > maximum+64*1024 {
+			t.Fatalf("unbounded read: status=%d read=%d body=%s", rec.StatusCode(), body.read, rec.Body())
 		}
-		if req.MultipartForm != nil && (len(req.MultipartForm.File) != 0 || len(req.MultipartForm.Value) != 0) {
+		if !raw.Request.IsBodyStream() {
 			t.Fatal("streamed upload populated a buffered multipart form")
 		}
 	})
@@ -122,7 +132,7 @@ func TestAttachmentHTTPDownloadHeadersAndRawRouteIsolation(t *testing.T) {
 			req.Header.Set("Content-Type", writer.FormDataContentType())
 			req.Header.Set("X-Test-Owner", "yes")
 			rec := httptest.NewRecorder()
-			router.ServeHTTP(rec, req)
+			adaptor.FiberApp(router)(rec, req)
 			if rec.Code != http.StatusBadRequest || !bytes.Contains(rec.Body.Bytes(), []byte("attachment.invalidFile")) {
 				t.Fatalf("path filename accepted: %d %s", rec.Code, rec.Body.String())
 			}
@@ -137,7 +147,7 @@ func TestAttachmentHTTPDownloadHeadersAndRawRouteIsolation(t *testing.T) {
 	req.Header.Set("Content-Type", writer.FormDataContentType())
 	req.Header.Set("X-Test-Owner", "yes")
 	rec := httptest.NewRecorder()
-	router.ServeHTTP(rec, req)
+	adaptor.FiberApp(router)(rec, req)
 	if rec.Code != 200 {
 		t.Fatalf("upload %d: %s", rec.Code, rec.Body.String())
 	}
@@ -168,7 +178,7 @@ func TestAttachmentHTTPDownloadHeadersAndRawRouteIsolation(t *testing.T) {
 			req.Header.Set("X-Test-Owner", "yes")
 		}
 		rec := httptest.NewRecorder()
-		router.ServeHTTP(rec, req)
+		adaptor.FiberApp(router)(rec, req)
 		if rec.Code != tc.status {
 			t.Fatalf("%s owner=%v: %d", tc.path, tc.owner, rec.Code)
 		}

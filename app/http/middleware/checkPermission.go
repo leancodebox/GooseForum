@@ -4,8 +4,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/http/controllers/forum"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
@@ -13,11 +12,11 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/userservice"
 )
 
-func CheckPermission(permissionType permission.Enum, alternatives ...permission.Enum) gin.HandlerFunc {
-	return func(c *gin.Context) {
+func CheckPermission(permissionType permission.Enum, alternatives ...permission.Enum) fiber.Handler {
+	return func(c fiber.Ctx) error {
 		roleId, ok := resolveRoleId(c)
 		if !ok {
-			return
+			return nil
 		}
 
 		allowed := permission.CheckRole(roleId, permissionType)
@@ -28,45 +27,41 @@ func CheckPermission(permissionType permission.Enum, alternatives ...permission.
 			allowed = permission.CheckRole(roleId, alternative)
 		}
 		if !allowed {
-			c.JSON(http.StatusForbidden, component.FailDataCode(
+			c.Status(http.StatusForbidden).JSON(component.FailDataCode(
 				component.MessagePermissionDenied,
 				component.MessageParams{"permission": permissionType.LocalizedName(component.RequestLang(c))}))
-			c.Abort()
-			return
+			return nil
 		}
-		c.Next()
+		return c.Next()
 	}
 }
 
-func CheckAnyPermissionOrNotFound(c *gin.Context) {
+func CheckAnyPermissionOrNotFound(c fiber.Ctx) error {
 	roleId, ok := resolveRoleId(c)
 	if !ok {
-		return
+		return nil
 	}
 	if !permission.CheckAnyRole(roleId) {
 		forum.RenderNotFoundPage(c, component.MessagePageNotFound)
-		c.Abort()
-		return
+		return nil
 	}
-	c.Next()
+	return c.Next()
 }
 
-func CheckWritableAccount(c *gin.Context) {
-	userId := c.GetUint64("userId")
+func CheckWritableAccount(c fiber.Ctx) error {
+	userId := fiber.Locals[uint64](c, "userId")
 	if userId == 0 {
-		c.JSON(http.StatusUnauthorized, component.FailDataCode(component.MessageAuthRequired, nil))
-		c.Abort()
-		return
+		c.Status(http.StatusUnauthorized).JSON(component.FailDataCode(component.MessageAuthRequired, nil))
+		return nil
 	}
 
 	user, err := users.GetAccountState(userId)
 	if err != nil {
-		c.JSON(http.StatusForbidden, component.FailDataCode(component.MessagePermissionResolveFailed, nil))
-		c.Abort()
-		return
+		c.Status(http.StatusForbidden).JSON(component.FailDataCode(component.MessagePermissionResolveFailed, nil))
+		return nil
 	}
 	if user.EffectiveRestriction(time.Now()) != users.RestrictionNormal {
-		c.JSON(http.StatusForbidden, component.FailDataCode(
+		c.Status(http.StatusForbidden).JSON(component.FailDataCode(
 			component.MessagePermissionUserFrozen,
 			component.MessageParams{
 				"action":     "写入",
@@ -74,30 +69,25 @@ func CheckWritableAccount(c *gin.Context) {
 				"reason":     user.RestrictionReason,
 			},
 		))
-		c.Abort()
-		return
+		return nil
 	}
-	c.Next()
+	return c.Next()
 }
 
-func resolveRoleId(c *gin.Context) (uint64, bool) {
-	userId := c.GetUint64("userId")
+func resolveRoleId(c fiber.Ctx) (uint64, bool) {
+	userId := fiber.Locals[uint64](c, "userId")
 	if userId == 0 {
-		c.JSON(http.StatusUnauthorized, component.FailDataCode(component.MessageAuthRequired, nil))
-		c.Abort()
+		c.Status(http.StatusUnauthorized).JSON(component.FailDataCode(component.MessageAuthRequired, nil))
 		return 0, false
 	}
 
-	if val, exists := c.Get("roleId"); exists {
-		if roleId, ok := val.(uint64); ok && roleId != 0 {
-			return roleId, true
-		}
+	if roleId := fiber.Locals[uint64](c, "roleId"); roleId != 0 {
+		return roleId, true
 	}
 
 	roleId, ok := userservice.GetUserRoleId(userId)
 	if !ok {
-		c.JSON(http.StatusForbidden, component.FailDataCode(component.MessagePermissionResolveFailed, nil))
-		c.Abort()
+		c.Status(http.StatusForbidden).JSON(component.FailDataCode(component.MessagePermissionResolveFailed, nil))
 		return 0, false
 	}
 	return roleId, true

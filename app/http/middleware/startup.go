@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"sync/atomic"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/http/httputil"
 )
 
@@ -25,14 +25,14 @@ func (g *StartupGate) Complete() {
 	g.ready.Store(1)
 }
 
-func (g *StartupGate) Handler(c *gin.Context) {
+func (g *StartupGate) Handler(c fiber.Ctx) error {
 	if g.ready.Load() == 1 {
-		c.Next()
-		return
+		return c.Next()
 	}
-	httputil.SetDocumentSecurityHeaders(c.Writer.Header())
-	c.Header("Retry-After", "5")
-	c.Header("Cache-Control", "no-store, no-cache, must-revalidate")
-	c.Data(http.StatusServiceUnavailable, "text/html; charset=utf-8", startupHTML)
-	c.Abort()
+	httputil.SetDocumentSecurityHeaders(c)
+	c.Set("Retry-After", "5")
+	c.Set("Cache-Control", "no-store, no-cache, must-revalidate")
+	c.Set("Content-Type", "text/html; charset=utf-8")
+	return c.Status(http.StatusServiceUnavailable).Send(startupHTML)
+
 }

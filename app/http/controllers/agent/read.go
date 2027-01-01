@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/meiliconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/pageutil"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
@@ -33,7 +33,7 @@ func cursorToken(kind, filter string, value uint64) string {
 	data, _ := json.Marshal(cursor{kind, filter, value})
 	return base64.RawURLEncoding.EncodeToString(data)
 }
-func readCursor(c *gin.Context, kind, filter string) (uint64, bool) {
+func readCursor(c fiber.Ctx, kind, filter string) (uint64, bool) {
 	raw := c.Query("cursor")
 	if raw == "" {
 		return 0, true
@@ -58,8 +58,8 @@ func postURL(topicID, postNo uint64) string {
 	return fmt.Sprintf("%s/p/post/%d/%d", baseURL(), topicID, postNo)
 }
 
-func postData(p postRow) gin.H {
-	return gin.H{"id": fmt.Sprint(p.Id), "topicId": fmt.Sprint(p.TopicId), "author": gin.H{"id": fmt.Sprint(p.UserId)}, "postNo": p.PostNo, "replyToPostId": optionalID(p.ReplyToPostId), "content": p.Content, "contentFormat": "markdown", "sourceVersion": p.SourceVersion, "version": p.ModerationVersion, "createdAt": p.CreatedAt.UTC(), "updatedAt": p.UpdatedAt.UTC(), "url": postURL(p.TopicId, p.PostNo)}
+func postData(p postRow) fiber.Map {
+	return fiber.Map{"id": fmt.Sprint(p.Id), "topicId": fmt.Sprint(p.TopicId), "author": fiber.Map{"id": fmt.Sprint(p.UserId)}, "postNo": p.PostNo, "replyToPostId": optionalID(p.ReplyToPostId), "content": p.Content, "contentFormat": "markdown", "sourceVersion": p.SourceVersion, "version": p.ModerationVersion, "createdAt": p.CreatedAt.UTC(), "updatedAt": p.UpdatedAt.UTC(), "url": postURL(p.TopicId, p.PostNo)}
 }
 func optionalID(value uint64) any {
 	if value == 0 {
@@ -68,14 +68,14 @@ func optionalID(value uint64) any {
 	return fmt.Sprint(value)
 }
 
-func (h *Handler) me(c *gin.Context) {
+func (h *Handler) me(c fiber.Ctx) {
 	a := current(c)
 	policy, err := trustlevelservice.ResolvePolicy(a.User.Id)
 	if err != nil {
 		fail(c, 503, "policy_unavailable", "Unable to read participation policy")
 		return
 	}
-	success(c, 200, gin.H{"id": fmt.Sprint(a.User.Id), "username": a.User.Username, "clientId": a.ClientID, "scopes": a.Scopes, "canWrite": a.canWrite(), "restriction": a.User.EffectiveRestriction(time.Now()), "limits": policy.Limits, "registrationCooldown": policy.RegistrationCooldown, "communityUploadRoleExempt": policy.Account.RoleId > 0})
+	success(c, 200, fiber.Map{"id": fmt.Sprint(a.User.Id), "username": a.User.Username, "clientId": a.ClientID, "scopes": a.Scopes, "canWrite": a.canWrite(), "restriction": a.User.EffectiveRestriction(time.Now()), "limits": policy.Limits, "registrationCooldown": policy.RegistrationCooldown, "communityUploadRoleExempt": policy.Account.RoleId > 0})
 }
 
 func (a *actor) canWrite() bool {
@@ -90,7 +90,7 @@ func (a *actor) canWrite() bool {
 	return *a.writable
 }
 
-func (h *Handler) categories(c *gin.Context) {
+func (h *Handler) categories(c fiber.Ctx) {
 	a := current(c)
 	rows, err := category.ListAgentCategories(a.Access.ReadableCategoryIDs(), a.Access.HasGlobalManage())
 	if err != nil {
@@ -98,9 +98,9 @@ func (h *Handler) categories(c *gin.Context) {
 		return
 	}
 	writable := a.canWrite()
-	data := make([]gin.H, 0, len(rows))
+	data := make([]fiber.Map, 0, len(rows))
 	for _, row := range rows {
-		data = append(data, gin.H{"id": fmt.Sprint(row.Id), "name": row.Name, "description": row.Desc, "slug": row.Slug, "capabilities": gin.H{"createTopic": writable && hasScope(a, "topics:create") && a.Access.CanCreateCategory(row.Id), "reply": writable && hasScope(a, "posts:create") && a.Access.CanReplyCategory(row.Id)}})
+		data = append(data, fiber.Map{"id": fmt.Sprint(row.Id), "name": row.Name, "description": row.Desc, "slug": row.Slug, "capabilities": fiber.Map{"createTopic": writable && hasScope(a, "topics:create") && a.Access.CanCreateCategory(row.Id), "reply": writable && hasScope(a, "posts:create") && a.Access.CanReplyCategory(row.Id)}})
 	}
 	success(c, 200, data)
 }
@@ -118,7 +118,7 @@ func (a *actor) topicQuery() topics.AgentTopicQuery {
 	return topics.AgentTopicQuery{ReadableCategoryIDs: a.Access.ReadableCategoryIDs(), GlobalManage: a.Access.HasGlobalManage()}
 }
 
-func (h *Handler) loadTopic(c *gin.Context, value string) (topicRow, bool) {
+func (h *Handler) loadTopic(c fiber.Ctx, value string) (topicRow, bool) {
 	topicID, ok := id(value)
 	if !ok {
 		fail(c, 400, "invalid_request", "Invalid topic ID")
@@ -136,17 +136,17 @@ func (h *Handler) loadTopic(c *gin.Context, value string) (topicRow, bool) {
 	return row, true
 }
 
-func (h *Handler) topicData(c *gin.Context, row topicRow) gin.H {
+func (h *Handler) topicData(c fiber.Ctx, row topicRow) fiber.Map {
 	a := current(c)
-	return gin.H{"id": fmt.Sprint(row.Id), "title": row.Title, "discussionClosed": row.DiscussionState != topics.DiscussionOpen, "version": row.ModerationVersion, "author": gin.H{"id": fmt.Sprint(row.UserId)}, "categoryIds": []string{fmt.Sprint(row.MainCategoryId)}, "createdAt": row.CreatedAt.UTC(), "updatedAt": row.UpdatedAt.UTC(), "url": postURL(row.Id, 1), "capabilities": gin.H{"reply": row.DiscussionState == topics.DiscussionOpen && a.canWrite() && hasScope(a, "posts:create") && a.Access.CanReplyCategory(row.MainCategoryId)}}
+	return fiber.Map{"id": fmt.Sprint(row.Id), "title": row.Title, "discussionClosed": row.DiscussionState != topics.DiscussionOpen, "version": row.ModerationVersion, "author": fiber.Map{"id": fmt.Sprint(row.UserId)}, "categoryIds": []string{fmt.Sprint(row.MainCategoryId)}, "createdAt": row.CreatedAt.UTC(), "updatedAt": row.UpdatedAt.UTC(), "url": postURL(row.Id, 1), "capabilities": fiber.Map{"reply": row.DiscussionState == topics.DiscussionOpen && a.canWrite() && hasScope(a, "posts:create") && a.Access.CanReplyCategory(row.MainCategoryId)}}
 }
 
-func (h *Handler) topics(c *gin.Context) {
+func (h *Handler) topics(c fiber.Ctx) {
 	n, ok := limit(c)
 	if !ok {
 		return
 	}
-	sort := c.DefaultQuery("sort", "newest")
+	sort := c.Query("sort", "newest")
 	if sort != "newest" {
 		fail(c, 400, "invalid_request", "Only newest sorting is supported")
 		return
@@ -172,7 +172,7 @@ func (h *Handler) topics(c *gin.Context) {
 		return
 	}
 	rows, more := pageutil.TrimPage(rows, n)
-	data := make([]gin.H, 0, len(rows))
+	data := make([]fiber.Map, 0, len(rows))
 	for _, row := range rows {
 		data = append(data, h.topicData(c, row))
 	}
@@ -180,11 +180,11 @@ func (h *Handler) topics(c *gin.Context) {
 	if more {
 		next = cursorToken("topics", filter, rows[len(rows)-1].Id)
 	}
-	page(c, data, gin.H{"hasMore": more, "nextCursor": next})
+	page(c, data, fiber.Map{"hasMore": more, "nextCursor": next})
 }
 
-func (h *Handler) topic(c *gin.Context) {
-	row, ok := h.loadTopic(c, c.Param("topicId"))
+func (h *Handler) topic(c fiber.Ctx) {
+	row, ok := h.loadTopic(c, c.Params("topicId"))
 	if !ok {
 		return
 	}
@@ -207,8 +207,8 @@ func (h *Handler) topic(c *gin.Context) {
 	success(c, 200, data)
 }
 
-func (h *Handler) posts(c *gin.Context) {
-	topic, ok := h.loadTopic(c, c.Param("topicId"))
+func (h *Handler) posts(c fiber.Ctx) {
+	topic, ok := h.loadTopic(c, c.Params("topicId"))
 	if !ok {
 		return
 	}
@@ -229,7 +229,7 @@ func (h *Handler) posts(c *gin.Context) {
 	if !h.filterReplyTargets(c, rows) {
 		return
 	}
-	data := make([]gin.H, 0, len(rows))
+	data := make([]fiber.Map, 0, len(rows))
 	for _, p := range rows {
 		data = append(data, postData(p))
 	}
@@ -237,11 +237,11 @@ func (h *Handler) posts(c *gin.Context) {
 	if more {
 		next = cursorToken("posts", fmt.Sprint(topic.Id), rows[len(rows)-1].PostNo)
 	}
-	page(c, data, gin.H{"hasMore": more, "nextCursor": next})
+	page(c, data, fiber.Map{"hasMore": more, "nextCursor": next})
 }
 
-func (h *Handler) post(c *gin.Context) {
-	postID, ok := id(c.Param("postId"))
+func (h *Handler) post(c fiber.Ctx) {
+	postID, ok := id(c.Params("postId"))
 	if !ok {
 		fail(c, 400, "invalid_request", "Invalid post ID")
 		return
@@ -266,18 +266,18 @@ func (h *Handler) post(c *gin.Context) {
 	success(c, 200, postData(row))
 }
 
-func (h *Handler) search(c *gin.Context) {
+func (h *Handler) search(c fiber.Ctx) {
 	n, ok := limit(c)
 	if !ok {
 		return
 	}
 	query := strings.TrimSpace(c.Query("q"))
-	sort := c.DefaultQuery("sort", "relevance")
+	sort := c.Query("sort", "relevance")
 	if sort != "relevance" && sort != "new" && sort != "updated" {
 		fail(c, 400, "invalid_request", "sort must be relevance, new or updated")
 		return
 	}
-	p, err := strconv.Atoi(c.DefaultQuery("page", "1"))
+	p, err := strconv.Atoi(c.Query("page", "1"))
 	if err != nil || p < 1 || p > 1000 || query == "" || len(query) > 500 {
 		fail(c, 400, "invalid_request", "q and a page between 1 and 1000 are required")
 		return
@@ -305,19 +305,19 @@ func (h *Handler) search(c *gin.Context) {
 	for _, row := range rows {
 		byID[row.Id] = row
 	}
-	data := make([]gin.H, 0, len(rows))
+	data := make([]fiber.Map, 0, len(rows))
 	for _, hit := range result.Results {
 		if row, ok := byID[hit.ID]; ok {
 			data = append(data, h.topicData(c, row))
 		}
 	}
 	// Do not expose counts from stale or now-private index documents.
-	page(c, data, gin.H{"page": p, "hasMore": len(result.Results) == n})
+	page(c, data, fiber.Map{"page": p, "hasMore": len(result.Results) == n})
 }
 
 func notFound(err error) bool { return errors.Is(err, gorm.ErrRecordNotFound) }
 
-func (h *Handler) filterReplyTargets(c *gin.Context, rows []postRow) bool {
+func (h *Handler) filterReplyTargets(c fiber.Ctx, rows []postRow) bool {
 	ids := []uint64{}
 	for _, row := range rows {
 		if row.ReplyToPostId > 0 {

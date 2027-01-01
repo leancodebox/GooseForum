@@ -13,9 +13,9 @@ import (
 )
 
 type OIDCAdminGrantReq struct {
-	ClientID string `form:"clientId" json:"clientId"`
-	UserID   string `form:"userId" json:"userId"`
-	After    string `form:"after" json:"after"`
+	ClientID string `form:"clientId" query:"clientId" json:"clientId"`
+	UserID   string `form:"userId" query:"userId" json:"userId"`
+	After    string `form:"after" query:"after" json:"after"`
 }
 
 type OIDCAdminGrantView struct {
@@ -31,7 +31,7 @@ func ListOIDCClientGrants(req component.BetterRequest[OIDCAdminGrantReq]) compon
 	if req.Params.ClientID == "" {
 		return component.FailResponseCode(component.MessageRequestInvalidParams, nil)
 	}
-	rows, more, err := store.ListClientGrants(requestContext(req.GinContext), req.Params.ClientID, req.Params.After, req.Params.UserID)
+	rows, more, err := store.ListClientGrants(requestContext(req.Ctx), req.Params.ClientID, req.Params.After, req.Params.UserID)
 	if err != nil {
 		return oidcClientFailure("list client grants", err)
 	}
@@ -65,12 +65,12 @@ func RevokeOIDCClientGrant(req component.BetterRequest[OIDCAdminGrantReq]) compo
 		return component.FailResponseCode(component.MessageRequestInvalidParams, nil)
 	}
 	if req.Params.UserID == "" {
-		err = store.RevokeClientGrants(requestContext(req.GinContext), req.Params.ClientID, time.Now())
+		err = store.RevokeClientGrants(requestContext(req.Ctx), req.Params.ClientID, time.Now())
 	} else {
 		if _, e := strconv.ParseUint(req.Params.UserID, 10, 64); e != nil {
 			return component.FailResponseCode(component.MessageRequestInvalidParams, nil)
 		}
-		err = store.RevokeGrant(requestContext(req.GinContext), req.Params.UserID, req.Params.ClientID, time.Now())
+		err = store.RevokeGrant(requestContext(req.Ctx), req.Params.UserID, req.Params.ClientID, time.Now())
 	}
 	if err != nil {
 		return oidcClientFailure("revoke client grant", err)
@@ -88,7 +88,7 @@ func DeleteOIDCClient(req component.BetterRequest[RotateOIDCClientSecretReq]) co
 	if err != nil {
 		return oidcClientFailure("initialize store", err)
 	}
-	if err := store.DeleteClient(requestContext(req.GinContext), req.Params.ClientID, time.Now()); err != nil {
+	if err := store.DeleteClient(requestContext(req.Ctx), req.Params.ClientID, time.Now()); err != nil {
 		return oidcClientFailure("delete client", err)
 	}
 	slog.Info("admin OIDC client deleted", "administrator", req.UserId, "client", req.Params.ClientID)
@@ -97,7 +97,7 @@ func DeleteOIDCClient(req component.BetterRequest[RotateOIDCClientSecretReq]) co
 }
 
 func ResetOIDCSigningKey(req component.BetterRequest[component.Null]) component.Response {
-	if err := oidcproviderservice.ResetDefaultSigningKey(requestContext(req.GinContext)); err != nil {
+	if err := oidcproviderservice.ResetDefaultSigningKey(requestContext(req.Ctx)); err != nil {
 		return oidcClientFailure("reset signing key", err)
 	}
 	slog.Info("admin OIDC signing key reset", "administrator", req.UserId)

@@ -7,14 +7,14 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
-	"net/http"
 	"strings"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/batchread"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 	"github.com/leancodebox/GooseForum/app/bundles/setting"
+	"github.com/leancodebox/GooseForum/app/bundles/webctx"
 	"github.com/leancodebox/GooseForum/app/models/forum/authsessions"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
@@ -58,16 +58,16 @@ func hash(raw string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func Issue(c *gin.Context, userID, tokenVersion uint64, details LoginDetails) error {
+func Issue(c fiber.Ctx, userID, tokenVersion uint64, details LoginDetails) error {
 	return issue(c, userID, tokenVersion, details, nil)
 }
 
 // IssueVerified consumes the second factor before creating the session.
-func IssueVerified(c *gin.Context, userID, tokenVersion uint64, details LoginDetails, verify func() error) error {
+func IssueVerified(c fiber.Ctx, userID, tokenVersion uint64, details LoginDetails, verify func() error) error {
 	return issue(c, userID, tokenVersion, details, verify)
 }
 
-func issue(c *gin.Context, userID, tokenVersion uint64, details LoginDetails, verify func() error) error {
+func issue(c fiber.Ctx, userID, tokenVersion uint64, details LoginDetails, verify func() error) error {
 	secret := make([]byte, 32)
 	if _, err := rand.Read(secret); err != nil {
 		return err
@@ -83,7 +83,7 @@ func issue(c *gin.Context, userID, tokenVersion uint64, details LoginDetails, ve
 		UserId: userID, TokenHash: hash(raw), TokenVersion: tokenVersion,
 		AuthMethod: details.Method, OAuthProvider: details.Provider,
 		AuthTime: authTime, Reauthenticated: details.Reauthenticated,
-		ClientIP: c.ClientIP(), UserAgent: truncate(c.Request.UserAgent(), 512),
+		ClientIP: c.IP(), UserAgent: truncate(c.Get("User-Agent"), 512),
 		CreatedAt: now, LastSeenAt: now, ExpiresAt: now.Add(lifetime()),
 	}
 	if details.Reauthenticated {
@@ -118,14 +118,14 @@ func issue(c *gin.Context, userID, tokenVersion uint64, details LoginDetails, ve
 	return nil
 }
 
-func LogSecurityEvent(c *gin.Context, userID uint64, action string) {
+func LogSecurityEvent(c fiber.Ctx, userID uint64, action string) {
 	method := ""
 	if strings.HasPrefix(action, "mfa_") {
 		method = "mfa"
 	}
 	session := authsessions.Token{UserId: userID, AuthMethod: method}
 	if c != nil {
-		session.Id = c.GetUint64("sessionId")
+		session.Id = fiber.Locals[uint64](c, "sessionId")
 	}
 	logEvent(c, session, action)
 }
@@ -146,23 +146,23 @@ func truncate(s string, n int) string {
 	return s
 }
 
-func AccessToken(c *gin.Context) (string, bool) {
-	header := c.GetHeader("Authorization")
+func AccessToken(c fiber.Ctx) (string, bool) {
+	header := c.Get("Authorization")
 	if after, ok := strings.CutPrefix(header, "Bearer "); ok {
 		return after, false
 	}
-	token, _ := c.Cookie("access_token")
+	token := webctx.CookieValue(c, "access_token")
 	return token, true
 }
 
 var sessionAccounts = batchread.New(authsessions.ActiveSessionAccounts)
 
-func Authenticate(c *gin.Context, raw string, fromCookie bool) (Authenticated, error) {
+func Authenticate(c fiber.Ctx, raw string, fromCookie bool) (Authenticated, error) {
 	if len(raw) != 43 {
 		return Authenticated{}, ErrInvalidSession
 	}
 	key := hash(raw)
-	current, err := loadSession(c.Request.Context(), key)
+	current, err := loadSession(c.Context(), key)
 	if err != nil {
 		return Authenticated{}, err
 	}
@@ -182,7 +182,7 @@ func Authenticate(c *gin.Context, raw string, fromCookie bool) (Authenticated, e
 
 		} else {
 			// A concurrent renewal and a revocation both affect zero rows.
-			current, err = loadSession(c.Request.Context(), key)
+			current, err = loadSession(c.Context(), key)
 			if err != nil {
 				return Authenticated{}, err
 			}
@@ -203,13 +203,13 @@ func Authenticate(c *gin.Context, raw string, fromCookie bool) (Authenticated, e
 }
 
 // Recheck validates a waiting request without renewing or touching its session.
-func Recheck(c *gin.Context, userID uint64) (users.AccountState, error) {
+func Recheck(c fiber.Ctx, userID uint64) (users.AccountState, error) {
 	raw, _ := AccessToken(c)
-	current, err := loadSession(c.Request.Context(), hash(raw))
+	current, err := loadSession(c.Context(), hash(raw))
 	if err != nil {
 		return users.AccountState{}, err
 	}
-	if current.Account.Id != userID || current.Session.Id != c.GetUint64("sessionId") {
+	if current.Account.Id != userID || current.Session.Id != fiber.Locals[uint64](c, "sessionId") {
 		return users.AccountState{}, ErrInvalidSession
 	}
 	return current.Account, nil
@@ -230,18 +230,17 @@ func loadSession(ctx context.Context, key string) (authsessions.SessionAccount, 
 	return current, nil
 }
 
-func SetCookie(c *gin.Context, raw string, ttl time.Duration) {
-	c.Header("New-Token", raw)
-	c.SetSameSite(http.SameSiteLaxMode)
-	c.SetCookie("access_token", raw, int(ttl/time.Second), "/", "", !setting.IsLocal(), true)
+func SetCookie(c fiber.Ctx, raw string, ttl time.Duration) {
+	c.Set("New-Token", raw)
+
+	webctx.SetAuthCookie(c, "access_token", raw, int(ttl/time.Second), "/", !setting.IsLocal())
 }
 
-func ClearCookie(c *gin.Context) {
-	c.SetSameSite(http.SameSiteLaxMode)
-	c.SetCookie("access_token", "", -1, "/", "", !setting.IsLocal(), true)
+func ClearCookie(c fiber.Ctx) {
+	webctx.SetAuthCookie(c, "access_token", "", -1, "/", !setting.IsLocal())
 }
 
-func RevokeRaw(c *gin.Context, raw string) error {
+func RevokeRaw(c fiber.Ctx, raw string) error {
 	if len(raw) != 43 {
 		return nil
 	}
@@ -267,7 +266,7 @@ func revokeID(id, userID uint64, now time.Time) bool {
 	return err == nil && revoked
 }
 
-func Revoke(c *gin.Context, userID, id, currentID uint64) error {
+func Revoke(c fiber.Ctx, userID, id, currentID uint64) error {
 	if id == currentID {
 		return ErrInvalidSession
 	}
@@ -285,9 +284,9 @@ func Revoke(c *gin.Context, userID, id, currentID uint64) error {
 	return nil
 }
 
-func RevokeOthers(c *gin.Context, userID, currentID uint64) error {
+func RevokeOthers(c fiber.Ctx, userID, currentID uint64) error {
 	now := time.Now()
-	err := authsessions.RevokeOtherTokens(c.Request.Context(), userID, currentID, now)
+	err := authsessions.RevokeOtherTokens(c.Context(), userID, currentID, now)
 	if err != nil {
 		return err
 	}
@@ -299,11 +298,11 @@ func List(userID, version uint64) ([]authsessions.Token, error) {
 	return authsessions.ListUserTokens(userID, version, time.Now())
 }
 
-func LogPasswordChange(c *gin.Context, userID uint64) {
+func LogPasswordChange(c fiber.Ctx, userID uint64) {
 	logEvent(c, authsessions.Token{UserId: userID}, "password_change")
 }
 
-func logEvent(c *gin.Context, session authsessions.Token, action string) {
+func logEvent(c fiber.Ctx, session authsessions.Token, action string) {
 	loginlogservice.Record(c, loginlogservice.Event{UserID: session.UserId, SessionID: session.Id,
 		Action: action, Method: session.AuthMethod, Provider: session.OAuthProvider, Result: "success"})
 }

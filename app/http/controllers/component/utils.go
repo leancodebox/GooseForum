@@ -4,20 +4,15 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 )
 
-func GetBaseUri(c *gin.Context) string {
+func GetBaseUri(c fiber.Ctx) string {
 	scheme := "https"
-	if strings.HasPrefix(c.Request.Host, "localhost") {
+	if strings.HasPrefix(c.Get("Host"), "localhost") {
 		scheme = "http"
 	}
-	host := fmt.Sprintf("%s://%s", scheme, c.Request.Host)
+	host := fmt.Sprintf("%s://%s", scheme, c.Get("Host"))
 	return preferences.Get("server.url", host)
-}
-
-// GetHost is kept as a compatibility alias for callers that need the configured base URL.
-func GetHost(c *gin.Context) string {
-	return GetBaseUri(c)
 }

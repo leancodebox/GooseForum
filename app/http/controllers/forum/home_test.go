@@ -7,8 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-contrib/gzip"
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/adaptor"
+	"github.com/gofiber/fiber/v3/middleware/compress"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 	"github.com/leancodebox/GooseForum/app/bundles/setting"
 	"github.com/leancodebox/GooseForum/app/service/filestorage"
@@ -16,16 +17,16 @@ import (
 
 func TestHomePageRequestReturnsPayload(t *testing.T) {
 	ensureForumTestAccessCategory(t, 994001)
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.GET("/", Home)
+
+	router := fiber.New()
+	router.Get("/", Home)
 
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	req.Header.Set("X-Goose-Page", "true")
 	req.Header.Set("Accept", "text/html")
 	recorder := httptest.NewRecorder()
 
-	router.ServeHTTP(recorder, req)
+	adaptor.FiberApp(router)(recorder, req)
 
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("expected status 200, got %d: %s", recorder.Code, recorder.Body.String())
@@ -49,14 +50,14 @@ func TestHomePageRequestReturnsPayload(t *testing.T) {
 
 func TestHomeHTMLReturnsNoJSContent(t *testing.T) {
 	ensureForumTestAccessCategory(t, 994002)
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.GET("/", Home)
+
+	router := fiber.New()
+	router.Get("/", Home)
 
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	recorder := httptest.NewRecorder()
 
-	router.ServeHTTP(recorder, req)
+	adaptor.FiberApp(router)(recorder, req)
 
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("expected status 200, got %d: %s", recorder.Code, recorder.Body.String())
@@ -84,15 +85,15 @@ func TestHomeHTMLReturnsNoJSContent(t *testing.T) {
 
 func TestHomeGzipResponseDeclaresHTMLContentType(t *testing.T) {
 	ensureForumTestAccessCategory(t, 994003)
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.Use(gzip.Gzip(gzip.DefaultCompression))
-	router.GET("/", Home)
+
+	router := fiber.New()
+	router.Use(compress.New())
+	router.Get("/", Home)
 
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	req.Header.Set("Accept-Encoding", "gzip")
 	recorder := httptest.NewRecorder()
-	router.ServeHTTP(recorder, req)
+	adaptor.FiberApp(router)(recorder, req)
 	response := recorder.Result()
 	defer response.Body.Close()
 
@@ -108,13 +109,12 @@ func TestHomeGzipResponseDeclaresHTMLContentType(t *testing.T) {
 }
 
 func TestRenderMissingPageTemplateReturnsPlainTextError(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.GET("/", func(c *gin.Context) {
+	router := fiber.New()
+	router.Get("/", func(c fiber.Ctx) {
 		renderPage(c, "missing.gohtml", PagePayload{})
 	})
 	recorder := httptest.NewRecorder()
-	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
+	adaptor.FiberApp(router)(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
 	response := recorder.Result()
 	defer response.Body.Close()
 

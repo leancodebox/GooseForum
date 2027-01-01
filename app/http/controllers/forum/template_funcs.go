@@ -5,7 +5,7 @@ import (
 	"html/template"
 	"strings"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/resource"
@@ -30,7 +30,7 @@ var templateFuncMap = template.FuncMap{
 // requestLang resolves and normalizes the request locale. It delegates to
 // component.RequestLang so the templates and the activation page share one
 // source of truth. The normalized value is also safe as an <html lang> value.
-func requestLang(c *gin.Context) string {
+func requestLang(c fiber.Ctx) string {
 	return component.RequestLang(c)
 }
 

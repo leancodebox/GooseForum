@@ -53,7 +53,7 @@ func TestRegistrationIssuesSessionOnlyWithoutRequiredEmailVerification(t *testin
 			c, response := mfaAPIContext(string(payload), nil)
 			Register(c)
 			var result component.ResultStruct
-			if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
+			if err := json.Unmarshal(response.Body(), &result); err != nil {
 				t.Fatal(err)
 			}
 			var user users.EntityComplete
@@ -125,7 +125,7 @@ func TestRegistrationInvitationCommitsExactlyOnce(t *testing.T) {
 	c, response := mfaAPIContext(string(payload), nil)
 	Register(c)
 	var result component.ResultStruct
-	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
+	if err := json.Unmarshal(response.Body(), &result); err != nil {
 		t.Fatal(err)
 	}
 	if result.Code != component.SUCCESS {
@@ -152,7 +152,7 @@ func TestRegistrationInvitationCommitsExactlyOnce(t *testing.T) {
 	secondContext, secondResponse := mfaAPIContext(string(secondPayload), nil)
 	Register(secondContext)
 	var secondResult component.ResultStruct
-	if err := json.Unmarshal(secondResponse.Body.Bytes(), &secondResult); err != nil {
+	if err := json.Unmarshal(secondResponse.Body(), &secondResult); err != nil {
 		t.Fatal(err)
 	}
 	if secondResult.MessageCode != component.MessageAuthInvitationInvalid {
@@ -178,7 +178,7 @@ func TestInviteOnlyRegistrationRequiresCode(t *testing.T) {
 	c, response := mfaAPIContext(string(payload), nil)
 	Register(c)
 	var result component.ResultStruct
-	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
+	if err := json.Unmarshal(response.Body(), &result); err != nil {
 		t.Fatal(err)
 	}
 	if result.MessageCode != component.MessageAuthInvitationRequired {
@@ -191,8 +191,8 @@ func TestRegisterRequiresAgreement(t *testing.T) {
 		c, response := mfaAPIContext(body, nil)
 		Register(c)
 		var result component.ResultStruct
-		if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil || result.MessageCode != component.MessageRequestInvalidParams {
-			t.Fatalf("registration response: %s", response.Body)
+		if err := json.Unmarshal(response.Body(), &result); err != nil || result.MessageCode != component.MessageRequestInvalidParams {
+			t.Fatalf("registration response: %s", response.Body())
 		}
 	}
 }

@@ -43,8 +43,8 @@ func MyTrustLevel(req component.BetterRequest[component.Null]) component.Respons
 }
 
 type TrustUserReq struct {
-	UserId uint64 `json:"userId" form:"userId" validate:"required"`
-	After  uint64 `json:"after" form:"after"`
+	UserId uint64 `json:"userId" form:"userId" query:"userId" validate:"required"`
+	After  uint64 `json:"after" form:"after" query:"after"`
 }
 
 func UserTrustLevel(req component.BetterRequest[TrustUserReq]) component.Response {

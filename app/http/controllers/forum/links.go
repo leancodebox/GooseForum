@@ -1,11 +1,11 @@
 package forum
 
 import (
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 )
 
-func Links(c *gin.Context) {
+func Links(c fiber.Ctx) {
 	payload := PagePayload{
 		Component: PageComponentLinks,
 		Props:     buildLinksPageProps(hotdataserve.GetFriendLinksConfigCache()),

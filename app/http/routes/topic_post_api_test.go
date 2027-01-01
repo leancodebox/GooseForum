@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 )
 
 func oldPath(parts ...string) string {
@@ -12,12 +12,11 @@ func oldPath(parts ...string) string {
 }
 
 func TestForumTopicPostWriteRoutesUseTopicPostNames(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
+	router := fiber.New(fiber.Config{DisableHeadAutoRegister: true})
 	apiRoute(router, nil)
 
 	registered := map[string]bool{}
-	for _, route := range router.Routes() {
+	for _, route := range router.GetRoutes(true) {
 		registered[route.Method+" "+route.Path] = true
 	}
 
@@ -53,12 +52,11 @@ func TestForumTopicPostWriteRoutesUseTopicPostNames(t *testing.T) {
 }
 
 func TestForumTopicPostReadAndModerationRoutesUseTopicPostNames(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
+	router := fiber.New(fiber.Config{DisableHeadAutoRegister: true})
 	apiRoute(router, nil)
 
 	registered := map[string]bool{}
-	for _, route := range router.Routes() {
+	for _, route := range router.GetRoutes(true) {
 		registered[route.Method+" "+route.Path] = true
 	}
 
@@ -86,12 +84,11 @@ func TestForumTopicPostReadAndModerationRoutesUseTopicPostNames(t *testing.T) {
 }
 
 func TestAdminTopicManagementRoutesUseTopicNames(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
+	router := fiber.New(fiber.Config{DisableHeadAutoRegister: true})
 	apiRoute(router, nil)
 
 	registered := map[string]bool{}
-	for _, route := range router.Routes() {
+	for _, route := range router.GetRoutes(true) {
 		registered[route.Method+" "+route.Path] = true
 	}
 
@@ -123,11 +120,10 @@ func TestAdminTopicManagementRoutesUseTopicNames(t *testing.T) {
 }
 
 func TestRegistrationInvitationAdminRoutesAreRegistered(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
+	router := fiber.New(fiber.Config{DisableHeadAutoRegister: true})
 	apiRoute(router, nil)
 	registered := map[string]bool{}
-	for _, route := range router.Routes() {
+	for _, route := range router.GetRoutes(true) {
 		registered[route.Method+" "+route.Path] = true
 	}
 	for _, route := range []string{
@@ -143,12 +139,11 @@ func TestRegistrationInvitationAdminRoutesAreRegistered(t *testing.T) {
 }
 
 func TestDirectImageUploadRoutesAreRegistered(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
+	router := fiber.New(fiber.Config{DisableHeadAutoRegister: true})
 	fileServer(router)
 
 	registered := map[string]bool{}
-	for _, route := range router.Routes() {
+	for _, route := range router.GetRoutes(true) {
 		registered[route.Method+" "+route.Path] = true
 	}
 	for _, route := range []string{
@@ -163,12 +158,11 @@ func TestDirectImageUploadRoutesAreRegistered(t *testing.T) {
 }
 
 func TestAdminOIDCClientManagementRoutesAreRegistered(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
+	router := fiber.New(fiber.Config{DisableHeadAutoRegister: true})
 	apiRoute(router, nil)
 
 	registered := map[string]bool{}
-	for _, route := range router.Routes() {
+	for _, route := range router.GetRoutes(true) {
 		registered[route.Method+" "+route.Path] = true
 	}
 	for _, route := range []string{

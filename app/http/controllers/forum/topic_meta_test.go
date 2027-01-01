@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
+	"github.com/leancodebox/GooseForum/app/bundles/ftest"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/http/controllers/vo"
 	"github.com/leancodebox/GooseForum/app/models/forum/accessGroupMembers"
@@ -27,9 +27,7 @@ import (
 )
 
 func TestTopicMetaJSONLDIncludesForumRequiredFields(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(nil)
-	c.Request = httptest.NewRequest(http.MethodGet, "https://example.com/p/post/1", nil)
+	c, _ := ftest.New(httptest.NewRequest(http.MethodGet, "https://example.com/p/post/1", nil))
 
 	meta := buildTopicMeta(c, TopicDetailPayload{
 		ID:          1,
@@ -57,9 +55,7 @@ func TestTopicMetaJSONLDIncludesForumRequiredFields(t *testing.T) {
 }
 
 func TestTopicMetaJSONLDIncludesImageForImageOnlyTopic(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(nil)
-	c.Request = httptest.NewRequest(http.MethodGet, "https://example.com/p/post/440", nil)
+	c, _ := ftest.New(httptest.NewRequest(http.MethodGet, "https://example.com/p/post/440", nil))
 
 	meta := buildTopicMeta(c, TopicDetailPayload{
 		ID:            440,
@@ -92,9 +88,7 @@ func TestTopicMetaJSONLDIncludesImageForImageOnlyTopic(t *testing.T) {
 }
 
 func TestTopicMetaJSONLDIncludesVisiblePostStreamComments(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(nil)
-	c.Request = httptest.NewRequest(http.MethodGet, "https://example.com/p/post/440", nil)
+	c, _ := ftest.New(httptest.NewRequest(http.MethodGet, "https://example.com/p/post/440", nil))
 
 	meta := buildTopicMeta(c, TopicDetailPayload{
 		ID:          440,
@@ -122,9 +116,7 @@ func TestTopicMetaJSONLDIncludesVisiblePostStreamComments(t *testing.T) {
 }
 
 func TestTopicMetaJSONLDLimitsPostStreamComments(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(nil)
-	c.Request = httptest.NewRequest(http.MethodGet, "https://example.com/p/post/440", nil)
+	c, _ := ftest.New(httptest.NewRequest(http.MethodGet, "https://example.com/p/post/440", nil))
 
 	postStream := []PostPayload{{ID: 100, PostNo: 1, Content: "first post", Author: TopicAuthorPayload{ID: 1, Username: "author"}, CreatedAt: "2026-07-08 10:00:00"}}
 	for i := range topicJSONLDCommentLimit + 3 {
@@ -246,9 +238,7 @@ func TestBuildTopicDetailPropsReadsTopicPostTables(t *testing.T) {
 	conn.Create(&posts.Entity{Id: secondReplyPostID, TopicId: topicID, PostNo: 3, UserId: replyerID, ReplyToPostId: firstPostID, Content: "second reply", RenderedHTML: "<p>second reply</p>", RenderedVersion: 1, CreatedAt: lastPostedAt, UpdatedAt: lastPostedAt})
 	conn.Create(&topicUserAction.Entity{UserId: authorID, TopicId: topicID, LikedAt: &now, WatchedAt: &now})
 
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(nil)
-	c.Request = httptest.NewRequest(http.MethodGet, "/p/post/990010", nil)
+	c, _ := ftest.New(httptest.NewRequest(http.MethodGet, "/p/post/990010", nil))
 	var props TopicDetailProps
 	if total, qa := measureReads(t, "ordinary detail", func() { props = buildTopicDetailProps(c, &topic, loadTopicWindow(&topic, 0)) }); total > 3 || qa != 0 {
 		t.Fatalf("ordinary detail: got %d SELECTs (%d on Q&A tables)", total, qa)
@@ -303,8 +293,8 @@ func TestBuildTopicDetailPropsReadsTopicPostTables(t *testing.T) {
 	if len(anchoredProps.PostStream.Posts) != 3 || anchoredProps.PostStream.BeforePostNo != 1 || anchoredProps.PostStream.AfterPostNo != 3 || anchoredProps.PostStream.AnchorPostID != secondReplyPostID || anchoredProps.PostStream.HasBefore || anchoredProps.PostStream.HasAfter {
 		t.Fatalf("anchored post stream mismatch: %#v", anchoredProps.PostStream)
 	}
-	c.Set("userId", authorID)
-	c.Set("authenticatedAccount", users.AccountState{Id: authorID, IsActivated: users.ActivationSuccess})
+	c.Locals("userId", authorID)
+	c.Locals("authenticatedAccount", users.AccountState{Id: authorID, IsActivated: users.ActivationSuccess})
 	if total, qa := measureReads(t, "ordinary author detail", func() { buildTopicDetailProps(c, &topic, loadTopicWindow(&topic, 0)) }); total > 4 || qa != 0 {
 		t.Fatalf("ordinary author detail: got %d SELECTs (%d on Q&A tables)", total, qa)
 	}

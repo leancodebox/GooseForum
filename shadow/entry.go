@@ -5,13 +5,13 @@ package shadow
 import (
 	"context"
 
-	"github.com/gin-gonic/gin"
+	"github.com/leancodebox/GooseForum/app/http/routegroup"
 	"github.com/leancodebox/GooseForum/app/shadow"
 	"github.com/spf13/cobra"
 )
 
 // RegisterRoutes adds routes under /api/shadow. Apply authentication explicitly.
-func RegisterRoutes(register func(*gin.RouterGroup)) {
+func RegisterRoutes(register func(*routegroup.Group)) {
 	shadow.Local.RegisterRoutes(register)
 }
 

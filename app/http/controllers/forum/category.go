@@ -4,15 +4,15 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/samber/lo"
 	"github.com/spf13/cast"
 )
 
-func Category(c *gin.Context) {
-	id := cast.ToUint64(c.Param("id"))
+func Category(c fiber.Ctx) {
+	id := cast.ToUint64(c.Params("id"))
 	category := hotdataserve.GetCleanCategoryById(id)
 	if category == nil {
 		renderNotFoundWithMessage(c, component.MessagePageNotFound)
@@ -31,7 +31,7 @@ func Category(c *gin.Context) {
 		return
 	}
 
-	sort, _ := lo.Coalesce(c.Param("sort"), "latest")
+	sort, _ := lo.Coalesce(c.Params("sort"), "latest")
 	page, ok := requestTopicListPage(c)
 	if !ok {
 		return
@@ -49,7 +49,7 @@ func Category(c *gin.Context) {
 	)
 	if err != nil {
 		slog.Error("load topic list", "err", err)
-		c.AbortWithStatus(http.StatusServiceUnavailable)
+		c.Status(http.StatusServiceUnavailable)
 		return
 	}
 

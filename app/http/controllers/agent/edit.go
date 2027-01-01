@@ -3,7 +3,7 @@ package agent
 import (
 	"fmt"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
 	"github.com/leancodebox/GooseForum/app/service/postwriteservice"
@@ -21,7 +21,7 @@ type editPostRequest struct {
 	Version *uint64 `json:"version"`
 }
 
-func editVersion(c *gin.Context, version *uint64) bool {
+func editVersion(c fiber.Ctx, version *uint64) bool {
 	if version == nil {
 		fail(c, 400, "invalid_request", "version from the latest GET response is required")
 		return false
@@ -29,12 +29,12 @@ func editVersion(c *gin.Context, version *uint64) bool {
 	return true
 }
 
-func (h *Handler) editTopic(c *gin.Context) {
+func (h *Handler) editTopic(c fiber.Ctx) {
 	var req editTopicRequest
 	if !decode(c, &req) || !editVersion(c, req.Version) || !writeAllowed(c) {
 		return
 	}
-	row, ok := h.loadTopic(c, c.Param("topicId"))
+	row, ok := h.loadTopic(c, c.Params("topicId"))
 	if !ok {
 		return
 	}
@@ -56,15 +56,15 @@ func (h *Handler) editTopic(c *gin.Context) {
 		writeError(c, err)
 		return
 	}
-	success(c, 200, gin.H{"topicId": fmt.Sprint(result.ID), "version": result.Version, "content": result.Content, "sourceVersion": result.SourceVersion, "moderationStatus": result.ModerationStatus, "url": postURL(result.ID, 1)})
+	success(c, 200, fiber.Map{"topicId": fmt.Sprint(result.ID), "version": result.Version, "content": result.Content, "sourceVersion": result.SourceVersion, "moderationStatus": result.ModerationStatus, "url": postURL(result.ID, 1)})
 }
 
-func (h *Handler) editPost(c *gin.Context) {
+func (h *Handler) editPost(c fiber.Ctx) {
 	var req editPostRequest
 	if !decode(c, &req) || !editVersion(c, req.Version) || !writeAllowed(c) {
 		return
 	}
-	postID, ok := id(c.Param("postId"))
+	postID, ok := id(c.Params("postId"))
 	if !ok {
 		fail(c, 400, "invalid_request", "Invalid postId")
 		return
@@ -97,5 +97,5 @@ func (h *Handler) editPost(c *gin.Context) {
 		writeError(c, err)
 		return
 	}
-	success(c, 200, gin.H{"postId": fmt.Sprint(post.Id), "topicId": fmt.Sprint(post.TopicId), "version": post.ModerationVersion, "content": post.Content, "sourceVersion": post.SourceVersion, "moderationStatus": post.ModerationStatus, "url": postURL(post.TopicId, post.PostNo)})
+	success(c, 200, fiber.Map{"postId": fmt.Sprint(post.Id), "topicId": fmt.Sprint(post.TopicId), "version": post.ModerationVersion, "content": post.Content, "sourceVersion": post.SourceVersion, "moderationStatus": post.ModerationStatus, "url": postURL(post.TopicId, post.PostNo)})
 }

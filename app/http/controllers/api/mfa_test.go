@@ -10,8 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
+	"github.com/leancodebox/GooseForum/app/bundles/ftest"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/forum/authsessions"
@@ -23,13 +24,11 @@ import (
 	"github.com/pquerna/otp/totp"
 )
 
-func mfaAPIContext(body string, cookie *http.Cookie) (*gin.Context, *httptest.ResponseRecorder) {
-	r := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(r)
-	c.Request = httptest.NewRequest(http.MethodPost, "/api/mfa/login", strings.NewReader(body))
-	c.Request.Header.Set("Content-Type", "application/json")
+func mfaAPIContext(body string, cookie *http.Cookie) (fiber.Ctx, ftest.Response) {
+	c, r := ftest.New(httptest.NewRequest(http.MethodPost, "/api/mfa/login", strings.NewReader(body)))
+	c.Request().Header.Set("Content-Type", "application/json")
 	if cookie != nil {
-		c.Request.AddCookie(cookie)
+		c.Request().Header.SetCookie(cookie.Name, cookie.Value)
 	}
 	return c, r
 }
@@ -71,29 +70,29 @@ func TestMFAAPIChallengeRequiresCookieAndDoesNotIssueSessionEarly(t *testing.T) 
 	}
 	user.TokenVersion++
 	securityContext, _ := mfaAPIContext("", nil)
-	emailResponse := EditUserEmail(component.BetterRequest[EditUserEmailReq]{UserId: user.Id, GinContext: securityContext, Params: EditUserEmailReq{Email: fmt.Sprintf("mfa-%d@example.com", user.Id)}})
+	emailResponse := EditUserEmail(component.BetterRequest[EditUserEmailReq]{UserId: user.Id, Ctx: securityContext, Params: EditUserEmailReq{Email: fmt.Sprintf("mfa-%d@example.com", user.Id)}})
 	if emailResponse.Data.MessageCode != component.MessageMFAInvalid {
 		t.Fatalf("email changed without MFA: %+v", emailResponse)
 	}
-	unbindResponse := UnbindOAuth(component.BetterRequest[UnbindOAuthReq]{UserId: user.Id, GinContext: securityContext})
+	unbindResponse := UnbindOAuth(component.BetterRequest[UnbindOAuthReq]{UserId: user.Id, Ctx: securityContext})
 	if unbindResponse.Data.MessageCode != component.MessageMFAInvalid {
 		t.Fatalf("OAuth unbound without MFA: %+v", unbindResponse)
 	}
-	securityContext.Set("userId", user.Id)
-	securityContext.Set("sessionId", uint64(123))
-	securityContext.Request.Method = http.MethodGet
+	securityContext.Locals("userId", user.Id)
+	securityContext.Locals("sessionId", uint64(123))
+	securityContext.Method(http.MethodGet)
 	if _, code := authorizeOAuthBinding(securityContext); code != component.MessageMFAInvalid {
 		t.Fatalf("GET OAuth binding bypassed MFA: %s", code)
 	}
 	bindContext, _ := mfaAPIContext(`{}`, nil)
-	bindContext.Set("userId", user.Id)
-	bindContext.Set("sessionId", uint64(123))
+	bindContext.Locals("userId", user.Id)
+	bindContext.Locals("sessionId", uint64(123))
 	if _, code := authorizeOAuthBinding(bindContext); code != component.MessageMFAInvalid {
 		t.Fatalf("POST OAuth binding bypassed MFA: %s", code)
 	}
 	bindContext, _ = mfaAPIContext(fmt.Sprintf(`{"mfaCode":%q}`, codes[9]), nil)
-	bindContext.Set("userId", user.Id)
-	bindContext.Set("sessionId", uint64(123))
+	bindContext.Locals("userId", user.Id)
+	bindContext.Locals("sessionId", uint64(123))
 	if authority, code := authorizeOAuthBinding(bindContext); code != "" || authority.SessionID != 123 || authority.TokenVersion != user.TokenVersion {
 		t.Fatalf("verified OAuth binding: %+v %s", authority, code)
 	}
@@ -115,7 +114,7 @@ func TestMFAAPIChallengeRequiresCookieAndDoesNotIssueSessionEarly(t *testing.T) 
 	noCookie, noCookieResponse := mfaAPIContext(body, nil)
 	MFALogin(noCookie)
 	var failure component.ResultStruct
-	if err = json.Unmarshal(noCookieResponse.Body.Bytes(), &failure); err != nil {
+	if err = json.Unmarshal(noCookieResponse.Body(), &failure); err != nil {
 		t.Fatal(err)
 	}
 	if failure.Code != component.FAIL || failure.MessageCode != component.MessageMFAInvalid || noCookieResponse.Header().Get("New-Token") != "" {
@@ -129,11 +128,11 @@ func TestMFAAPIChallengeRequiresCookieAndDoesNotIssueSessionEarly(t *testing.T) 
 			Redirect string `json:"redirect"`
 		} `json:"result"`
 	}
-	if err = json.Unmarshal(validResponse.Body.Bytes(), &success); err != nil {
+	if err = json.Unmarshal(validResponse.Body(), &success); err != nil {
 		t.Fatal(err)
 	}
 	if success.Code != int(component.SUCCESS) || success.Result.Redirect != "/settings" || validResponse.Header().Get("New-Token") == "" {
-		t.Fatalf("invalid success: %s", validResponse.Body.String())
+		t.Fatalf("invalid success: %s", validResponse.BodyString())
 	}
 	replay, replayResponse := mfaAPIContext(body, cookie)
 	MFALogin(replay)
@@ -146,7 +145,7 @@ func TestMFAAPIRejectsOversizedCode(t *testing.T) {
 	c, r := mfaAPIContext(fmt.Sprintf(`{"code":%q}`, strings.Repeat("x", 129)), nil)
 	MFALogin(c)
 	var result component.ResultStruct
-	if err := json.Unmarshal(r.Body.Bytes(), &result); err != nil {
+	if err := json.Unmarshal(r.Body(), &result); err != nil {
 		t.Fatal(err)
 	}
 	if result.MessageCode != component.MessageRequestInvalidParams {

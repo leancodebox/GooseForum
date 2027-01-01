@@ -10,7 +10,7 @@ import (
 )
 
 type MentionUsersReq struct {
-	Query string `form:"query" json:"query"`
+	Query string `form:"query" query:"query" json:"query"`
 }
 
 func MentionUsers(req component.BetterRequest[MentionUsersReq]) component.Response {
@@ -26,7 +26,7 @@ func MentionUsers(req component.BetterRequest[MentionUsersReq]) component.Respon
 			return component.FailResponseCode(component.MessageRequestInvalidParams, nil)
 		}
 	}
-	hits, err := usersearchservice.Search(req.GinContext.Request.Context(), query, users.MentionSearch, 0, 8)
+	hits, err := usersearchservice.Search(req.Ctx.Context(), query, users.MentionSearch, 0, 8)
 	if err != nil {
 		return component.FailResponseCode(component.MessageOperationFailed, nil)
 	}

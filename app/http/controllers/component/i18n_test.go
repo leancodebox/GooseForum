@@ -4,19 +4,17 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"github.com/leancodebox/GooseForum/app/bundles/ftest"
 )
 
 func TestRequestLangCachesResultOnContext(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest("GET", "/?lang=en", nil)
+	c, _ := ftest.New(httptest.NewRequest("GET", "/?lang=en", nil))
 
 	if got := RequestLang(c); got != "en" {
 		t.Fatalf("RequestLang() = %q, want en", got)
 	}
 
-	c.Request = httptest.NewRequest("GET", "/?lang=ja", nil)
+	c.Request().URI().SetQueryString("lang=ja")
 	if got := RequestLang(c); got != "en" {
 		t.Fatalf("cached RequestLang() = %q, want en", got)
 	}
@@ -32,10 +30,9 @@ func TestRequestLangPriority(t *testing.T) {
 		{"", "", "nl-NL, fr-FR;q=0.9", "fr"},
 		{"", "", "zh;q=0, it;q=0.5", "it"},
 	} {
-		c, _ := gin.CreateTestContext(httptest.NewRecorder())
-		c.Request = httptest.NewRequest("GET", "/?lang="+tc.query, nil)
-		c.Request.Header.Set("Cookie", "lang="+tc.cookie)
-		c.Request.Header.Set("Accept-Language", tc.header)
+		c, _ := ftest.New(httptest.NewRequest("GET", "/?lang="+tc.query, nil))
+		c.Request().Header.Set("Cookie", "lang="+tc.cookie)
+		c.Request().Header.Set("Accept-Language", tc.header)
 		if got := RequestLang(c); got != tc.want {
 			t.Errorf("%+v: got %q", tc, got)
 		}

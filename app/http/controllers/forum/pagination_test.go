@@ -5,7 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/adaptor"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicCategoryIndex"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
@@ -51,9 +52,9 @@ func TestTopicListPageRange(t *testing.T) {
 	}
 	hotdataserve.ClearTopicCategoryCache()
 	t.Cleanup(hotdataserve.ClearTopicCategoryCache)
-	r := gin.New()
-	r.GET("/", Home)
-	r.GET("/c/:id", Category)
+	r := fiber.New()
+	r.Get("/", Home)
+	r.Get("/c/:id", Category)
 	for _, tc := range []struct {
 		path   string
 		status int
@@ -67,7 +68,7 @@ func TestTopicListPageRange(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, tc.path, nil)
 		req.Header.Set("X-Goose-Page", "true")
 		w := httptest.NewRecorder()
-		r.ServeHTTP(w, req)
+		adaptor.FiberApp(r)(w, req)
 		if w.Code != tc.status {
 			t.Errorf("%s: status %d, want %d", tc.path, w.Code, tc.status)
 		}

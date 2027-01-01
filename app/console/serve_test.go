@@ -11,7 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/adaptor"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 )
 
@@ -30,7 +31,7 @@ func TestSecurityHeadersOnSiteResponses(t *testing.T) {
 		recorder := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodGet, path, nil)
 		req.Header.Set("Accept", "text/html")
-		runtime.server.Handler.ServeHTTP(recorder, req)
+		adaptor.FiberApp(runtime.server)(recorder, req)
 		response := recorder.Result()
 		defer response.Body.Close()
 		if response.StatusCode != wantStatus {
@@ -62,11 +63,8 @@ func TestSecurityHeadersOnSiteResponses(t *testing.T) {
 }
 
 func TestVisitorIP(t *testing.T) {
-	engine, err := newGinEngine()
-	if err != nil {
-		t.Fatal(err)
-	}
-	engine.GET("/ip", func(c *gin.Context) { c.String(http.StatusOK, c.ClientIP()) })
+	engine := newFiberApp()
+	engine.Get("/ip", func(c fiber.Ctx) { c.Status(http.StatusOK).SendString(c.IP()) })
 
 	for _, tc := range []struct {
 		name, peer, realIP, forwardedFor, want string
@@ -85,7 +83,7 @@ func TestVisitorIP(t *testing.T) {
 			req.Header.Set("X-Real-IP", tc.realIP)
 			req.Header.Set("X-Forwarded-For", tc.forwardedFor)
 			r := httptest.NewRecorder()
-			engine.ServeHTTP(r, req)
+			adaptor.FiberApp(engine)(r, req)
 			if got := r.Body.String(); got != tc.want {
 				t.Fatalf("client IP = %q, want %q", got, tc.want)
 			}
@@ -98,18 +96,19 @@ func TestShutdownSignalsPollsBeforeDrainingHTTP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = rt.server.Close() })
+	t.Cleanup(func() { _ = rt.server.Shutdown() })
 	waiting := make(chan struct{})
-	rt.server.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	rt.server = newFiberApp()
+	rt.server.Get("/", func(c fiber.Ctx) {
 		close(waiting)
 		select {
 		case <-rt.stopEventPolls:
-			w.WriteHeader(http.StatusServiceUnavailable)
-		case <-r.Context().Done():
+			c.Status(http.StatusServiceUnavailable)
+		case <-c.Context().Done():
 		}
 	})
 	served := make(chan error, 1)
-	go func() { served <- rt.server.Serve(rt.listener) }()
+	go func() { served <- rt.server.Listener(rt.listener) }()
 	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+rt.listener.Addr().String(), nil)
 	if err != nil {
 		t.Fatal(err)
@@ -144,7 +143,7 @@ func TestShutdownSignalsPollsBeforeDrainingHTTP(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("shutdown did not drain the waiting handler")
 	}
-	if err := <-served; !errors.Is(err, http.ErrServerClosed) {
+	if err := <-served; err != nil {
 		t.Fatalf("Serve returned %v", err)
 	}
 	if got := <-status; got != http.StatusServiceUnavailable {

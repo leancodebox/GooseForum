@@ -1,34 +1,32 @@
 package routes
 
 import (
-	"github.com/gin-gonic/gin"
-	"github.com/leancodebox/GooseForum/app/http/controllers"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/adaptor"
+	"github.com/leancodebox/GooseForum/app/http/controllers/agent"
 	"github.com/leancodebox/GooseForum/app/http/middleware"
 	"github.com/leancodebox/GooseForum/app/service/sitebundle"
 )
 
-func RegisterByGin(ginApp *gin.Engine, stopEventPolls <-chan struct{}) {
+func Register(app *fiber.App, stopEventPolls <-chan struct{}) {
 	// 基础中间件
-	ginApp.Use(middleware.Recovery())
-	ginApp.GET("/site-assets/*file", gin.WrapH(&sitebundle.Site))
-	ginApp.HEAD("/site-assets/*file", gin.WrapH(&sitebundle.Site))
-	ginApp.Use(middleware.SiteMaintenance)
-	ginApp.Use(middleware.SiteInfo)
+	app.Use(middleware.Recovery())
+	// Site bundles use http.ServeContent for ranged and conditional requests.
+	app.Add([]string{fiber.MethodGet, fiber.MethodHead}, "/site-assets/*", adaptor.HTTPHandler(&sitebundle.Site))
+	app.Use(middleware.SiteMaintenance)
+	app.Use(middleware.SiteInfo)
 	// 访问日志中间件
-	ginApp.Use(middleware.AccessLog)
+	app.Use(middleware.AccessLog)
 
-	siteInfoRoute(ginApp)
-	registerDefaultOIDCProvider(ginApp)
+	siteInfoRoute(app)
+	registerDefaultOIDCProvider(app)
 	// 接口
-	apiRoute(ginApp, stopEventPolls)
-	agentRoute(ginApp)
+	apiRoute(app, stopEventPolls)
+	agent.New().Register(app)
 	// 文件
-	fileServer(ginApp)
+	fileServer(app)
 	// view
-	viewRoute(ginApp)
+	viewRoute(app)
 	// 资源
-	assertRouter(ginApp)
-
-	ginApp.NoRoute(controllers.NotFound)
-
+	assetRoutes(app)
 }

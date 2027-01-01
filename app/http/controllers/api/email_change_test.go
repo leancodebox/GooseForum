@@ -85,7 +85,7 @@ func TestEditUserEmailSendsBeforeChangingIdentity(t *testing.T) {
 				return nil
 			}
 			request, response := mfaAPIContext("", nil)
-			result := EditUserEmail(component.BetterRequest[EditUserEmailReq]{UserId: user.Id, GinContext: request, Params: EditUserEmailReq{Email: newEmail}})
+			result := EditUserEmail(component.BetterRequest[EditUserEmailReq]{UserId: user.Id, Ctx: request, Params: EditUserEmailReq{Email: newEmail}})
 			if !called {
 				t.Fatal("verification email was not attempted")
 			}
@@ -158,7 +158,7 @@ func TestEditUserEmailRejectsUnavailableMailWithoutChangingAccount(t *testing.T)
 			}
 			request, response := mfaAPIContext("", nil)
 			result := EditUserEmail(component.BetterRequest[EditUserEmailReq]{
-				UserId: user.Id, GinContext: request,
+				UserId: user.Id, Ctx: request,
 				Params: EditUserEmailReq{Email: fmt.Sprintf("replacement-%d@example.com", user.Id)},
 			})
 			if result.Data.Code != component.FAIL || result.Data.MessageCode != component.MessageAuthActivationResendFailed {

@@ -12,11 +12,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/service/usersearchservice"
-
+	"github.com/gofiber/fiber/v3"
+	"github.com/leancodebox/GooseForum/app/bundles/algorithm"
 	"github.com/leancodebox/GooseForum/app/bundles/captchaOpt"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
+	"github.com/leancodebox/GooseForum/app/http/controllers/component"
+	"github.com/leancodebox/GooseForum/app/models/filemodel/filedata"
 	"github.com/leancodebox/GooseForum/app/models/forum/userFollow"
+	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/authsessionservice"
 	"github.com/leancodebox/GooseForum/app/service/emailactivationservice"
@@ -28,13 +31,8 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/tokenservice"
 	"github.com/leancodebox/GooseForum/app/service/trustlevelservice"
 	"github.com/leancodebox/GooseForum/app/service/urlconfig"
+	"github.com/leancodebox/GooseForum/app/service/usersearchservice"
 	"github.com/leancodebox/GooseForum/app/service/userservice"
-
-	"github.com/gin-gonic/gin"
-	"github.com/leancodebox/GooseForum/app/bundles/algorithm"
-	"github.com/leancodebox/GooseForum/app/http/controllers/component"
-	"github.com/leancodebox/GooseForum/app/models/filemodel/filedata"
-	"github.com/leancodebox/GooseForum/app/models/forum/users"
 )
 
 func GetCaptcha(req component.BetterRequest[component.Null]) component.Response {
@@ -49,7 +47,7 @@ func GetCaptcha(req component.BetterRequest[component.Null]) component.Response 
 }
 
 type GetUserCardReq struct {
-	UserId uint64 `form:"userId" json:"userId" binding:"required"`
+	UserId uint64 `form:"userId" query:"userId" json:"userId" binding:"required"`
 }
 
 func GetUserCard(req component.BetterRequest[GetUserCardReq]) component.Response {
@@ -82,7 +80,7 @@ func EditUserEmail(req component.BetterRequest[EditUserEmailReq]) component.Resp
 		return component.FailResponseCode(component.MessageUserFetchFailed, nil)
 	}
 
-	newEmail := strings.TrimSpace(req.GetParams().Email)
+	newEmail := strings.TrimSpace(req.Params.Email)
 
 	if err := component.ValidateEmailDomain(newEmail); err != nil {
 		return component.FailResponseError(err)
@@ -94,7 +92,7 @@ func EditUserEmail(req component.BetterRequest[EditUserEmailReq]) component.Resp
 	if err := mailservice.CheckConfigured(); err != nil {
 		return component.FailResponseCode(component.MessageAuthActivationResendFailed, nil)
 	}
-	if err := mfaservice.VerifySecondFactor(req.GinContext, userEntity.Id, req.Params.MFACode); err != nil {
+	if err := mfaservice.VerifySecondFactor(req.Ctx, userEntity.Id, req.Params.MFACode); err != nil {
 		return component.FailResponseCode(mfaErrorCode(err), nil)
 	}
 	prospective := userEntity
@@ -118,8 +116,8 @@ func EditUserEmail(req component.BetterRequest[EditUserEmailReq]) component.Resp
 		return component.FailResponseCode(component.MessageUserFetchFailed, nil)
 	}
 	userservice.RefreshUserCaches(&userEntity)
-	authsessionservice.LogSecurityEvent(req.GinContext, userEntity.Id, "email_change")
-	authsessionservice.ClearCookie(req.GinContext)
+	authsessionservice.LogSecurityEvent(req.Ctx, userEntity.Id, "email_change")
+	authsessionservice.ClearCookie(req.Ctx)
 
 	return component.SuccessResponseCode("更新成功", component.MessageUserUpdateSuccess, nil)
 }
@@ -130,7 +128,7 @@ func ResendActivationEmail(req component.BetterRequest[component.Null]) componen
 		return component.FailResponseCode(component.MessageUserFetchFailed, nil)
 	}
 
-	if err := registrationservice.AllowMail(req.GinContext.ClientIP(), userEntity.Email); err != nil {
+	if err := registrationservice.AllowMail(req.Ctx.IP(), userEntity.Email); err != nil {
 		return component.FailResponseCode(component.MessageRegistrationRateLimited, nil)
 	}
 	result, err := emailactivationservice.Resend(userEntity)
@@ -172,7 +170,7 @@ func EditUsername(req component.BetterRequest[EditUsernameReq]) component.Respon
 	if err != nil {
 		return component.FailResponseCode(component.MessageUserFetchFailed, nil)
 	}
-	newUsername := strings.TrimSpace(req.GetParams().Username)
+	newUsername := strings.TrimSpace(req.Params.Username)
 	if !component.ValidateUsername(newUsername) {
 		return component.FailResponseCode(component.MessageAuthUsernameInvalid, nil)
 	}
@@ -303,28 +301,28 @@ func WearBadge(req component.BetterRequest[WearBadgeReq]) component.Response {
 }
 
 // UploadAvatar stores a new avatar for the current user.
-func UploadAvatar(c *gin.Context) {
+func UploadAvatar(c fiber.Ctx) {
 	postingConfig := hotdataserve.GetPostingSettingsConfigCache()
 	if !postingConfig.UploadControl.AllowAttachments {
-		c.JSON(200, component.FailDataCode(component.MessageUploadAttachmentDisabled, nil))
+		c.Status(200).JSON(component.FailDataCode(component.MessageUploadAttachmentDisabled, nil))
 		return
 	}
 
-	userId := c.GetUint64("userId")
+	userId := fiber.Locals[uint64](c, "userId")
 
 	if userId == 0 {
-		c.JSON(200, component.FailDataCode(component.MessageAuthRequired, nil))
+		c.Status(200).JSON(component.FailDataCode(component.MessageAuthRequired, nil))
 		return
 	}
 
 	userEntity, err := users.Get(userId)
 	if err != nil {
-		c.JSON(200, component.FailDataCode(component.MessageUserFetchFailed, nil))
+		c.Status(200).JSON(component.FailDataCode(component.MessageUserFetchFailed, nil))
 		return
 	}
 
 	if code, err := component.CheckUserPermission(&userEntity, component.PermissionActionUploadAttachment); err != nil {
-		c.JSON(code, component.FailDataError(err))
+		c.Status(code).JSON(component.FailDataError(err))
 		return
 	}
 
@@ -340,7 +338,7 @@ func UploadAvatar(c *gin.Context) {
 	files, err := avatarFormFiles(c)
 	if err != nil {
 		slog.Error(err.Error())
-		c.JSON(200, component.FailDataCode(component.MessageUploadFileMissing, nil))
+		c.Status(200).JSON(component.FailDataCode(component.MessageUploadFileMissing, nil))
 		return
 	}
 
@@ -358,15 +356,15 @@ func UploadAvatar(c *gin.Context) {
 
 	mainData, err := readAvatarUploadFile(files.Main, maxSize, allowedExts)
 	if err != nil {
-		c.JSON(200, component.FailDataError(err))
+		c.Status(200).JSON(component.FailDataError(err))
 		return
 	}
 
 	var fileEntities []*filestorage.Metadata
 	if files.AvatarMedium == nil {
-		fileEntity, err := filestorage.SaveAvatar(c.Request.Context(), userId, mainData, files.Main.Filename)
+		fileEntity, err := filestorage.SaveAvatar(c.Context(), userId, mainData, files.Main.Filename)
 		if err != nil {
-			c.JSON(200, component.FailDataCode(
+			c.Status(200).JSON(component.FailDataCode(
 				component.MessageUploadSaveFailed,
 
 				component.MessageParams{"error": err.Error()}))
@@ -381,7 +379,7 @@ func UploadAvatar(c *gin.Context) {
 		})
 		fileData, err := readAvatarUploadFile(files.AvatarMedium, maxSize, allowedExts)
 		if err != nil {
-			c.JSON(200, component.FailDataError(err))
+			c.Status(200).JSON(component.FailDataError(err))
 			return
 		}
 		uploads = append(uploads, filestorage.AvatarUpload{
@@ -389,9 +387,9 @@ func UploadAvatar(c *gin.Context) {
 			Data:     fileData,
 		})
 
-		fileEntities, err = filestorage.SaveAvatarSet(c.Request.Context(), userId, uploads)
+		fileEntities, err = filestorage.SaveAvatarSet(c.Context(), userId, uploads)
 		if err != nil {
-			c.JSON(200, component.FailDataCode(
+			c.Status(200).JSON(component.FailDataCode(
 				component.MessageUploadSaveFailed,
 
 				component.MessageParams{"error": err.Error()}))
@@ -401,7 +399,7 @@ func UploadAvatar(c *gin.Context) {
 
 	userEntity.AvatarUrl = fileEntities[0].Name
 	if err := userservice.SaveUser(&userEntity); err != nil {
-		c.JSON(200, component.FailDataCode(component.MessageUserUpdateFailed, nil))
+		c.Status(200).JSON(component.FailDataCode(component.MessageUserUpdateFailed, nil))
 		return
 	}
 
@@ -419,7 +417,7 @@ func UploadAvatar(c *gin.Context) {
 	if len(fileEntities) > 1 {
 		response["avatarMediumUrl"] = urlconfig.FilePath(fileEntities[1].Name)
 	}
-	c.JSON(200, component.SuccessDataCode(response, component.MessageUploadSuccess, nil))
+	c.Status(200).JSON(component.SuccessDataCode(response, component.MessageUploadSuccess, nil))
 }
 
 type avatarUploadFiles struct {
@@ -437,7 +435,7 @@ func (files avatarUploadFiles) Count() int {
 	return count
 }
 
-func avatarFormFiles(c *gin.Context) (avatarUploadFiles, error) {
+func avatarFormFiles(c fiber.Ctx) (avatarUploadFiles, error) {
 	main, err := c.FormFile("avatar")
 	if err != nil {
 		return avatarUploadFiles{}, err
@@ -527,7 +525,7 @@ func ChangePassword(req component.BetterRequest[ChangePasswordReq]) component.Re
 	if err != nil {
 		return component.FailResponseCode(component.MessageAuthOldPasswordInvalid, nil)
 	}
-	if err = mfaservice.VerifySecondFactor(req.GinContext, userEntity.Id, req.Params.MFACode); err != nil {
+	if err = mfaservice.VerifySecondFactor(req.Ctx, userEntity.Id, req.Params.MFACode); err != nil {
 		return component.FailResponseCode(mfaErrorCode(err), nil)
 	}
 
@@ -539,11 +537,11 @@ func ChangePassword(req component.BetterRequest[ChangePasswordReq]) component.Re
 	if err != nil || !updated {
 		return component.FailResponseCode(component.MessageAuthPasswordUpdateFailed, nil)
 	}
-	authsessionservice.LogPasswordChange(req.GinContext, userEntity.Id)
+	authsessionservice.LogPasswordChange(req.Ctx, userEntity.Id)
 	if refreshed, getErr := users.Get(userEntity.Id); getErr == nil {
 		userservice.RefreshUserCaches(&refreshed)
 	}
-	authsessionservice.ClearCookie(req.GinContext)
+	authsessionservice.ClearCookie(req.Ctx)
 
 	return component.SuccessResponseCode("密码修改成功", component.MessageAuthPasswordUpdateSuccess, nil)
 }
@@ -562,10 +560,10 @@ func ForgotPassword(req component.BetterRequest[ForgotPasswordReq]) component.Re
 	if err != nil {
 		return component.FailResponseCode(component.MessageOperationFailed, nil)
 	}
-	if !validAuthCaptcha(req.GinContext, security.RegistrationCaptcha, "forgot", req.Params.CaptchaId, req.Params.CaptchaCode, req.Params.CaptchaToken) {
+	if !validAuthCaptcha(req.Ctx, security.RegistrationCaptcha, "forgot", req.Params.CaptchaId, req.Params.CaptchaCode, req.Params.CaptchaToken) {
 		return component.FailResponseCode(component.MessageAuthCaptchaInvalid, nil)
 	}
-	if err := registrationservice.AllowMail(req.GinContext.ClientIP(), req.Params.Email); err != nil {
+	if err := registrationservice.AllowMail(req.Ctx.IP(), req.Params.Email); err != nil {
 		return component.FailResponseCode(component.MessageRegistrationRateLimited, nil)
 	}
 
@@ -636,7 +634,7 @@ func ResetPassword(req component.BetterRequest[ResetPasswordReq]) component.Resp
 	if err != nil || !updated {
 		return component.FailResponseCode(component.MessageAuthResetFailed, nil)
 	}
-	authsessionservice.LogPasswordChange(req.GinContext, userEntity.Id)
+	authsessionservice.LogPasswordChange(req.Ctx, userEntity.Id)
 	if refreshed, getErr := users.Get(userEntity.Id); getErr == nil {
 		userservice.RefreshUserCaches(&refreshed)
 	}
@@ -670,11 +668,11 @@ func EditUserPrivacy(req component.BetterRequest[EditUserPrivacyReq]) component.
 	return component.SuccessResponseCode("更新成功", component.MessageUserUpdateSuccess, nil)
 }
 
-func writeAvatarPolicyError(c *gin.Context, err error) {
+func writeAvatarPolicyError(c fiber.Ctx, err error) {
 	var policy *trustlevelservice.PolicyError
 	if errors.As(err, &policy) {
-		c.JSON(200, component.FailDataCode(component.MessageCode(policy.Code), component.MessageParams(policy.Params)))
+		c.Status(200).JSON(component.FailDataCode(component.MessageCode(policy.Code), component.MessageParams(policy.Params)))
 		return
 	}
-	c.JSON(500, component.FailDataCode(component.MessageOperationFailed, nil))
+	c.Status(500).JSON(component.FailDataCode(component.MessageOperationFailed, nil))
 }

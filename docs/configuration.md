@@ -38,14 +38,14 @@ cdn_url = ""                    # CDN URL
 url = "http://localhost"        # Base site URL
 port = 5234                     # Listening port
 readHeaderTimeoutSeconds = 10   # Request header timeout
-readTimeoutSeconds = 60         # Full request timeout, including upload bodies
+readTimeoutSeconds = 60         # Request body timeout after headers arrive
 writeTimeoutSeconds = 60        # Response write timeout
 idleTimeoutSeconds = 120        # Keep-Alive idle timeout
 ```
 
 - `url`: Used to generate URLs for features such as RSS and sitemaps.
 - `port`: The template sets 5234. An existing file without this key retains the 8080 fallback.
-- All timeout values are in seconds; `0` disables a timeout. Slow uploads must finish within `readTimeoutSeconds`.
+- All timeout values are in seconds; `0` disables a timeout. Uploads must finish within `readTimeoutSeconds`. A zero idle timeout inherits the header timeout. Request headers are limited to 64 KiB and buffered bodies to 16 MiB. Streamed uploads follow their endpoint limits.
 
 ### [authsession] Login Sessions
 

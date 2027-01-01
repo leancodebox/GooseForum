@@ -4,14 +4,14 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 )
 
 // RenderErrorPage renders the shared site error page for browser-facing flows
 // that live outside the forum package, such as OAuth callbacks.
-func RenderErrorPage(c *gin.Context, status int, title string, messageCode component.MessageCode, params component.MessageParams) {
+func RenderErrorPage(c fiber.Ctx, status int, title string, messageCode component.MessageCode, params component.MessageParams) {
 	payload := PagePayload{
 		Component: PageComponentError,
 		Props: ErrorPageProps{
@@ -31,15 +31,15 @@ func RenderErrorPage(c *gin.Context, status int, title string, messageCode compo
 	renderPageWithStatus(c, status, "error.gohtml", payload)
 }
 
-func RenderOAuthErrorPage(c *gin.Context, status int, messageCode component.MessageCode) {
+func RenderOAuthErrorPage(c fiber.Ctx, status int, messageCode component.MessageCode) {
 	RenderErrorPage(c, status, "OAuth", messageCode, nil)
 }
 
-func RenderInternalOAuthErrorPage(c *gin.Context, messageCode component.MessageCode) {
+func RenderInternalOAuthErrorPage(c fiber.Ctx, messageCode component.MessageCode) {
 	RenderOAuthErrorPage(c, http.StatusInternalServerError, messageCode)
 }
 
-func RenderNotFoundPage(c *gin.Context, messageCode component.MessageCode) {
+func RenderNotFoundPage(c fiber.Ctx, messageCode component.MessageCode) {
 	payload := PagePayload{
 		Component: PageComponentError,
 		Props: ErrorPageProps{

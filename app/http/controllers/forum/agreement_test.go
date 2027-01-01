@@ -6,16 +6,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/adaptor"
 )
 
 func TestPublicAgreementPages(t *testing.T) {
-	router := gin.New()
-	router.GET("/terms", Agreement)
-	router.GET("/privacy", Agreement)
+	router := fiber.New()
+	router.Get("/terms", Agreement)
+	router.Get("/privacy", Agreement)
 	for _, tc := range []struct{ path, lang, title string }{{"/terms", "en", "Terms of service"}, {"/privacy", "ja", "プライバシーポリシー"}} {
 		response := httptest.NewRecorder()
-		router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, tc.path+"?lang="+tc.lang, nil))
+		adaptor.FiberApp(router)(response, httptest.NewRequest(http.MethodGet, tc.path+"?lang="+tc.lang, nil))
 		body := response.Body.String()
 		if strings.Contains(body, "goose-payload") || strings.Contains(body, "<script") || !strings.Contains(body, "/static/css/agreement.css") {
 			t.Fatalf("%s should render a standalone reading page", tc.path)

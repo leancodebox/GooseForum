@@ -3,14 +3,14 @@ package forum
 import (
 	"net/http"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/spf13/cast"
 )
 
-func Notifications(c *gin.Context) {
+func Notifications(c fiber.Ctx) {
 	payload := PagePayload{
 		Component: PageComponentNotifications,
 		Props:     buildNotificationsPageProps(c),
@@ -22,7 +22,7 @@ func Notifications(c *gin.Context) {
 	renderAppShell(c, payload)
 }
 
-func Messages(c *gin.Context) {
+func Messages(c fiber.Ctx) {
 	payload := PagePayload{
 		Component: PageComponentMessages,
 		Props:     buildMessagesPageProps(c),
@@ -34,7 +34,7 @@ func Messages(c *gin.Context) {
 	renderAppShell(c, payload)
 }
 
-func Drafts(c *gin.Context) {
+func Drafts(c fiber.Ctx) {
 	payload := PagePayload{
 		Component: PageComponentDrafts,
 		Props:     buildDraftsPageProps(c),
@@ -46,10 +46,10 @@ func Drafts(c *gin.Context) {
 	renderAppShell(c, payload)
 }
 
-func Settings(c *gin.Context) {
+func Settings(c fiber.Ctx) {
 	user, err := users.Get(component.LoginUserId(c))
 	if err != nil || user.Id == 0 {
-		c.String(http.StatusUnauthorized, "unauthorized")
+		c.Status(http.StatusUnauthorized).SendString("unauthorized")
 		return
 	}
 	payload := PagePayload{
@@ -63,7 +63,7 @@ func Settings(c *gin.Context) {
 	renderAppShell(c, payload)
 }
 
-func AccessGroups(c *gin.Context) {
+func AccessGroups(c fiber.Ctx) {
 	payload := PagePayload{
 		Component: PageComponentAccessGroups,
 		Props:     struct{}{},
@@ -75,11 +75,11 @@ func AccessGroups(c *gin.Context) {
 	renderAppShell(c, payload)
 }
 
-func Publish(c *gin.Context) {
+func Publish(c fiber.Ctx) {
 	topicID := cast.ToUint64(c.Query("id"))
 	props, err := buildPublishPageProps(c, topicID)
 	if err != nil {
-		c.String(http.StatusNotFound, "not found")
+		c.Status(http.StatusNotFound).SendString("not found")
 		return
 	}
 	title := "meta.publish"
@@ -97,9 +97,9 @@ func Publish(c *gin.Context) {
 	renderAppShell(c, payload)
 }
 
-func Login(c *gin.Context) {
+func Login(c fiber.Ctx) {
 	if component.LoginUserId(c) > 0 && c.Query("force") != "true" && loginInitialMode(c) != "forgot" {
-		c.Redirect(http.StatusFound, "/")
+		c.Redirect().Status(http.StatusFound).To("/")
 		return
 	}
 
@@ -114,7 +114,7 @@ func Login(c *gin.Context) {
 	renderAppShell(c, payload)
 }
 
-func ResetPassword(c *gin.Context) {
+func ResetPassword(c fiber.Ctx) {
 	payload := PagePayload{
 		Component: PageComponentResetPassword,
 		Props:     ResetPasswordPageProps{Token: c.Query("token")},
@@ -126,10 +126,10 @@ func ResetPassword(c *gin.Context) {
 	renderAppShell(c, payload)
 }
 
-func OIDCConsent(c *gin.Context) {
+func OIDCConsent(c fiber.Ctx) {
 	interaction := c.Query("interaction")
 	if interaction == "" {
-		c.String(http.StatusBadRequest, "invalid authorization interaction")
+		c.Status(http.StatusBadRequest).SendString("invalid authorization interaction")
 		return
 	}
 	payload := PagePayload{Component: PageComponentOIDCConsent, Props: map[string]string{"interaction": interaction}, Meta: buildSimpleMeta(c, "meta.loginRegister"), Layout: buildLayout(c, ""), URL: buildPageURL(c), Version: payloadVersion}
@@ -138,7 +138,7 @@ func OIDCConsent(c *gin.Context) {
 
 // buildSimpleMeta builds page metadata whose title is a translation key
 // resolved in the request locale.
-func buildSimpleMeta(c *gin.Context, titleKey string) PageMeta {
+func buildSimpleMeta(c fiber.Ctx, titleKey string) PageMeta {
 	return PageMeta{
 		Title:     pageTitle(i18n.T(requestLang(c), titleKey)),
 		Canonical: buildPageURL(c),

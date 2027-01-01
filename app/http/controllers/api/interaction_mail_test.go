@@ -5,7 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/adaptor"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	nm "github.com/leancodebox/GooseForum/app/models/forum/notificationmail"
@@ -50,11 +51,10 @@ func TestPreferenceEditRetainsUnsubscribeLink(t *testing.T) {
 		t.Fatal("edit invalidated subscription")
 	}
 	action := func(method, token string, want int) {
+		app := fiber.New()
+		app.All("/stop/:id/:token", MailAction)
 		w := httptest.NewRecorder()
-		c, _ := gin.CreateTestContext(w)
-		c.Request = httptest.NewRequest(method, "/", nil)
-		c.Params = gin.Params{{Key: "action", Value: "stop"}, {Key: "id", Value: fmt.Sprint(u.Id)}, {Key: "token", Value: token}}
-		MailAction(c)
+		adaptor.FiberApp(app)(w, httptest.NewRequest(method, fmt.Sprintf("/stop/%d/%s", u.Id, token), nil))
 		if w.Code != want {
 			t.Fatalf("status %d want %d", w.Code, want)
 		}

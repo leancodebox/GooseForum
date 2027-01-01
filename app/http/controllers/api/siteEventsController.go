@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/clientbroadcast"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
@@ -19,13 +19,13 @@ import (
 )
 
 type SiteEventsQuery struct {
-	ReportCursor  string  `form:"reportCursor" binding:"max=32"`
-	SiteCursor    string  `form:"siteCursor" binding:"max=64"`
-	Cursor        string  `form:"unreadCursor" binding:"max=64"`
-	ViewerID      *uint64 `form:"viewerId"`
-	Notifications *bool   `form:"notifications"`
-	PublicMax     *uint64 `form:"publicMaxTopicId"`
-	Reports       *bool   `form:"moderationReports"`
+	ReportCursor  string  `query:"reportCursor" binding:"max=32"`
+	SiteCursor    string  `query:"siteCursor" binding:"max=64"`
+	Cursor        string  `query:"unreadCursor" binding:"max=64"`
+	ViewerID      *uint64 `query:"viewerId"`
+	Notifications *bool   `query:"notifications"`
+	PublicMax     *uint64 `query:"publicMaxTopicId"`
+	Reports       *bool   `query:"moderationReports"`
 }
 
 type clientMessage[T any] struct {
@@ -60,15 +60,15 @@ type SiteEventsController struct {
 var errEventsStopping = errors.New("site event stream stopping")
 
 // Keep the non-event status fields on the same poll during the transition.
-func (stream SiteEventsController) GetSiteEvents(c *gin.Context) {
-	c.Header("Cache-Control", "private, no-store")
+func (stream SiteEventsController) GetSiteEvents(c fiber.Ctx) {
+	c.Set("Cache-Control", "private, no-store")
 	var q SiteEventsQuery
-	if err := c.ShouldBindQuery(&q); err != nil {
+	if err := c.Bind().Query(&q); err != nil {
 		c.Status(http.StatusBadRequest)
 		return
 	}
-	ctx := c.Request.Context()
-	userID := c.GetUint64("userId")
+	ctx := c.Context()
+	userID := fiber.Locals[uint64](c, "userId")
 	viewer := component.RequestUser(c, userID)
 	// A tab may still belong to a previous viewer after another tab changes the login cookie.
 	if q.ViewerID != nil {
@@ -76,7 +76,7 @@ func (stream SiteEventsController) GetSiteEvents(c *gin.Context) {
 			c.Status(http.StatusConflict)
 			return
 		}
-		c.Header("X-Goose-Event-Viewer", strconv.FormatUint(userID, 10))
+		c.Set("X-Goose-Event-Viewer", strconv.FormatUint(userID, 10))
 	}
 	if q.SiteCursor != "" || q.PublicMax != nil || (userID != 0 && (q.Notifications != nil || q.Reports != nil || q.ReportCursor != "")) {
 		refresh := func() (accesscontrol.UserContext, error) {
@@ -108,7 +108,7 @@ func (stream SiteEventsController) GetSiteEvents(c *gin.Context) {
 			return
 		}
 		if event != nil {
-			c.JSON(http.StatusOK, event)
+			c.Status(http.StatusOK).JSON(event)
 			return
 		}
 	}
@@ -122,7 +122,7 @@ func (stream SiteEventsController) GetSiteEvents(c *gin.Context) {
 		c.Status(http.StatusInternalServerError)
 		return
 	}
-	c.JSON(http.StatusOK, []clientMessage[component.DataMap]{{Channel: "site", Type: "status.snapshot", Data: result}})
+	c.Status(http.StatusOK).JSON([]clientMessage[component.DataMap]{{Channel: "site", Type: "status.snapshot", Data: result}})
 }
 
 func notificationMessage(value bool) clientMessage[notificationDot] {

@@ -12,8 +12,7 @@ import (
 	"sync/atomic"
 
 	"github.com/Masterminds/sprig/v3"
-	"github.com/gin-gonic/gin"
-	"github.com/gin-gonic/gin/render"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/http/httputil"
 	"github.com/leancodebox/GooseForum/app/service/sitebundle"
 	"github.com/leancodebox/GooseForum/resource"
@@ -133,55 +132,53 @@ func templateFiles(fileSystem fs.FS, roots ...string) ([]string, error) {
 	return files, nil
 }
 
-func (r *templateRegistry) render(w http.ResponseWriter, name string, data any) error {
+func (r *templateRegistry) render(w io.Writer, name string, data any) error {
 	tmpl, ok := r.templates[name]
 	if !ok {
 		return fmt.Errorf("template %s not found", name)
 	}
-	httputil.SetDocumentSecurityHeaders(w.Header())
-	html := render.HTML{Template: tmpl, Name: name, Data: data}
-	return html.Render(w)
+	return tmpl.ExecuteTemplate(w, name, data)
 }
 
-func renderPage(c *gin.Context, templateName string, payload PagePayload) {
+func renderPage(c fiber.Ctx, templateName string, payload PagePayload) {
 	renderPageWithStatus(c, http.StatusOK, templateName, payload)
 }
 
-func renderAppShell(c *gin.Context, payload PagePayload) {
+func renderAppShell(c fiber.Ctx, payload PagePayload) {
 	renderPage(c, "app_shell.gohtml", payload)
 }
 
-func renderPageWithStatus(c *gin.Context, status int, templateName string, payload PagePayload) {
+func renderPageWithStatus(c fiber.Ctx, status int, templateName string, payload PagePayload) {
 	payload.Layout.Icons = pageIcons(payload)
 	c.Status(status)
-	c.Header("Cache-Control", "no-store")
-	c.Header("Vary", "X-Goose-Page, Accept")
+	c.Set("Cache-Control", "no-store")
+	c.Set("Vary", "X-Goose-Page, Accept")
 	if isPageRequest(c) {
-		c.JSON(status, payload)
+		c.JSON(payload)
 		return
 	}
 	registry := currentRegistry.Load()
 	if registry == nil {
 		if errCurrentRegistry != nil {
-			c.String(http.StatusInternalServerError, errCurrentRegistry.Error())
+			c.Status(http.StatusInternalServerError).SendString(errCurrentRegistry.Error())
 			return
 		}
-		c.String(http.StatusInternalServerError, "resource template registry is not initialized")
+		c.Status(http.StatusInternalServerError).SendString("resource template registry is not initialized")
 		return
 	}
-	if err := registry.render(c.Writer, filepath.Base(templateName), templateData{
+	httputil.SetDocumentSecurityHeaders(c)
+	c.Set("Content-Type", "text/html; charset=utf-8")
+	if err := registry.render(c, filepath.Base(templateName), templateData{
 		Bundle:  sitebundle.Site.Current(),
 		Payload: payload,
 		Lang:    requestLang(c),
 	}); err != nil {
 		slog.Error("render resource template failed", "template", templateName, "err", err)
-		if !c.Writer.Written() {
-			c.Header("Content-Type", "")
-		}
-		c.String(http.StatusInternalServerError, err.Error())
+		c.Set("Content-Type", "text/plain; charset=utf-8")
+		c.Status(http.StatusInternalServerError).SendString(err.Error())
 	}
 }
 
-func isPageRequest(c *gin.Context) bool {
-	return c.GetHeader("X-Goose-Page") == "true"
+func isPageRequest(c fiber.Ctx) bool {
+	return c.Get("X-Goose-Page") == "true"
 }

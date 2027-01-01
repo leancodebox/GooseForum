@@ -2,13 +2,12 @@ package api
 
 import (
 	"encoding/json"
-	"net/http/httptest"
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/algorithm"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
+	"github.com/leancodebox/GooseForum/app/bundles/ftest"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/forum/agenttokens"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
@@ -47,8 +46,8 @@ func TestManualTokenManagementVerifiesPasswordAndOwnership(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { db.Where("user_id = ?", user.Id).Delete(&agenttokens.Entity{}); db.Unscoped().Delete(&user) })
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	req := component.BetterRequest[CreateAgentTokenReq]{UserId: user.Id, GinContext: c, Params: CreateAgentTokenReq{Name: "Integration", Scopes: []string{"forum:read"}, Days: 30, Password: "WrongPassword"}}
+	c, _ := ftest.New(nil)
+	req := component.BetterRequest[CreateAgentTokenReq]{UserId: user.Id, Ctx: c, Params: CreateAgentTokenReq{Name: "Integration", Scopes: []string{"forum:read"}, Days: 30, Password: "WrongPassword"}}
 	if response := CreateAgentToken(req); response.Data.Code != component.FAIL {
 		t.Fatal("wrong password created a credential")
 	}

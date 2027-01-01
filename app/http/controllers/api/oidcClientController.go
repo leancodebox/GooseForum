@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	core "github.com/leancodebox/GooseForum/app/bundles/oidcprovider"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/forum/oidcProviderStore"
@@ -95,7 +95,7 @@ func ListMyOIDCGrants(req component.BetterRequest[component.Null]) component.Res
 	if err != nil {
 		return oidcClientFailure("initialize store", err)
 	}
-	grants, err := store.ListUserGrants(requestContext(req.GinContext), fmt.Sprint(req.UserId))
+	grants, err := store.ListUserGrants(requestContext(req.Ctx), fmt.Sprint(req.UserId))
 	if err != nil {
 		return oidcClientFailure("list user grants", err)
 	}
@@ -118,7 +118,7 @@ func RevokeMyOIDCGrant(req component.BetterRequest[RevokeOIDCGrantReq]) componen
 	if err != nil {
 		return oidcClientFailure("initialize store", err)
 	}
-	if err := store.RevokeGrant(requestContext(req.GinContext), fmt.Sprint(req.UserId), clientID, time.Now()); err != nil {
+	if err := store.RevokeGrant(requestContext(req.Ctx), fmt.Sprint(req.UserId), clientID, time.Now()); err != nil {
 		return oidcClientFailure("revoke user grant", err)
 	}
 	return component.SuccessResponse(true)
@@ -136,7 +136,7 @@ func SaveOIDCProviderSettings(req component.BetterRequest[SaveOIDCProviderSettin
 }
 
 func RotateOIDCSigningKey(req component.BetterRequest[component.Null]) component.Response {
-	if err := oidcproviderservice.RotateDefaultSigningKey(requestContext(req.GinContext)); err != nil {
+	if err := oidcproviderservice.RotateDefaultSigningKey(requestContext(req.Ctx)); err != nil {
 		return oidcClientFailure("rotate signing key", err)
 	}
 	return component.SuccessResponse(oidcproviderservice.Status())
@@ -147,7 +147,7 @@ func ListOIDCClients(req component.BetterRequest[component.Null]) component.Resp
 	if err != nil {
 		return oidcClientFailure("initialize store", err)
 	}
-	return listOIDCClients(requestContext(req.GinContext), store)
+	return listOIDCClients(requestContext(req.Ctx), store)
 }
 
 func CreateOIDCClient(req component.BetterRequest[CreateOIDCClientReq]) component.Response {
@@ -155,7 +155,7 @@ func CreateOIDCClient(req component.BetterRequest[CreateOIDCClientReq]) componen
 	if err != nil {
 		return oidcClientFailure("initialize store", err)
 	}
-	return createOIDCClient(requestContext(req.GinContext), store, req.Params, generateOIDCClientID, core.GenerateClientSecret)
+	return createOIDCClient(requestContext(req.Ctx), store, req.Params, generateOIDCClientID, core.GenerateClientSecret)
 }
 
 func UpdateOIDCClient(req component.BetterRequest[UpdateOIDCClientReq]) component.Response {
@@ -163,7 +163,7 @@ func UpdateOIDCClient(req component.BetterRequest[UpdateOIDCClientReq]) componen
 	if err != nil {
 		return oidcClientFailure("initialize store", err)
 	}
-	return updateOIDCClient(requestContext(req.GinContext), store, req.Params)
+	return updateOIDCClient(requestContext(req.Ctx), store, req.Params)
 }
 
 func RotateOIDCClientSecret(req component.BetterRequest[RotateOIDCClientSecretReq]) component.Response {
@@ -171,7 +171,7 @@ func RotateOIDCClientSecret(req component.BetterRequest[RotateOIDCClientSecretRe
 	if err != nil {
 		return oidcClientFailure("initialize store", err)
 	}
-	return rotateOIDCClientSecret(requestContext(req.GinContext), store, req.Params, core.GenerateClientSecret)
+	return rotateOIDCClientSecret(requestContext(req.Ctx), store, req.Params, core.GenerateClientSecret)
 }
 
 func newOIDCClientStore() (*oidcProviderStore.Store, error) {
@@ -354,11 +354,11 @@ func normalizeStrings(values []string) []string {
 	return result
 }
 
-func requestContext(ginContext *gin.Context) context.Context {
-	if ginContext == nil || ginContext.Request == nil {
+func requestContext(c fiber.Ctx) context.Context {
+	if c == nil {
 		return context.Background()
 	}
-	return ginContext.Request.Context()
+	return c.Context()
 }
 
 func oidcClientFailure(operation string, err error) component.Response {

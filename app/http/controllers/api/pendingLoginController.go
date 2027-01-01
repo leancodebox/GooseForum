@@ -3,7 +3,7 @@ package api
 import (
 	"errors"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/service/emailactivationservice"
@@ -12,8 +12,8 @@ import (
 )
 
 // First-factor authentication is required before calling this recovery path.
-func resendPendingLogin(c *gin.Context, user users.EntityComplete) component.ResultStruct {
-	if err := registrationservice.AllowMail(c.ClientIP(), user.Email); err != nil {
+func resendPendingLogin(c fiber.Ctx, user users.EntityComplete) component.ResultStruct {
+	if err := registrationservice.AllowMail(c.IP(), user.Email); err != nil {
 		return component.FailDataCode(component.MessageRegistrationRateLimited, nil)
 	}
 	if err := mailservice.CheckConfigured(); err != nil {

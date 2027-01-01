@@ -1,6 +1,6 @@
 # 仓库工作指南
 
-GooseForum 使用 Go/Gin 后端和 resource/ 下的 React 主站及管理后台。
+GooseForum 使用 Go/Fiber v3 后端和 resource/ 下的 React 主站及管理后台。
 
 ## 按需阅读
 

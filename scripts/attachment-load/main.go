@@ -12,8 +12,8 @@ import (
 	"io"
 	"log/slog"
 	"mime/multipart"
+	"net"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -25,7 +25,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/db4fileconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
@@ -160,23 +160,25 @@ func setup(connections int) (*harness, func()) {
 		must(db.Create(&u).Error)
 	}
 	saveTrust(new(100000))
-	gin.SetMode(gin.ReleaseMode)
-	router := gin.New()
-	router.POST("/attachments", func(c *gin.Context) {
+
+	router := fiber.New(fiber.Config{StreamRequestBody: true, Immutable: true})
+	router.Post("/attachments", func(c fiber.Ctx) {
 		id := uint64(1)
-		if c.GetHeader("X-Load-User") == "quota" {
+		if c.Get("X-Load-User") == "quota" {
 			id = 2
 		}
-		c.Set("userId", id)
+		c.Locals("userId", id)
 		api.UploadAttachment(c)
 	})
-	server := httptest.NewServer(router)
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	must(err)
+	go func() { must(router.Listener(ln, fiber.ListenConfig{DisableStartupMessage: true})) }()
 	transport := &http.Transport{MaxIdleConns: 128, MaxIdleConnsPerHost: 128}
-	h := &harness{db: db, files: files, client: &http.Client{Transport: transport, Timeout: 30 * time.Second}, url: server.URL + "/attachments"}
+	h := &harness{db: db, files: files, client: &http.Client{Transport: transport, Timeout: 30 * time.Second}, url: "http://" + ln.Addr().String() + "/attachments"}
 	ready = true
 	return h, func() {
-		server.Close()
 		transport.CloseIdleConnections()
+		must(router.ShutdownWithTimeout(5 * time.Second))
 		dbconnect.Close()
 		db4fileconnect.Close()
 		must(os.RemoveAll(dir))

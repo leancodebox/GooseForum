@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
 	"github.com/leancodebox/GooseForum/app/bundles/pageutil"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
@@ -38,7 +38,7 @@ type createPostRequest struct {
 	ClientRequestID string `json:"clientRequestId"`
 }
 
-func writeAllowed(c *gin.Context) bool {
+func writeAllowed(c fiber.Ctx) bool {
 	a := current(c)
 	if _, err := component.CheckUserPermission(&a.User, component.PermissionActionWrite); err != nil {
 		fail(c, 403, "account_not_writable", "Account is restricted or requires email verification")
@@ -47,7 +47,7 @@ func writeAllowed(c *gin.Context) bool {
 	return true
 }
 
-func requestKey(c *gin.Context, value string) bool {
+func requestKey(c fiber.Ctx, value string) bool {
 	u, err := uuid.Parse(value)
 	if err != nil || u == uuid.Nil || u.String() != value {
 		fail(c, 400, "invalid_request", "clientRequestId must be a canonical nonzero UUID")
@@ -61,11 +61,11 @@ func fingerprint(operation string, body any) string {
 	return agenttokens.Digest(string(data))
 }
 
-func validateContent(c *gin.Context, content string, title *string) bool {
+func validateContent(c fiber.Ctx, content string, title *string) bool {
 	return validateWriteContent(c, content, title, true)
 }
 
-func validateWriteContent(c *gin.Context, content string, title *string, creating bool) bool {
+func validateWriteContent(c fiber.Ctx, content string, title *string, creating bool) bool {
 	if strings.TrimSpace(content) == "" || title != nil && strings.TrimSpace(*title) == "" {
 		fail(c, 422, "empty_content", "Title and content must not be empty")
 		return false
@@ -82,7 +82,7 @@ func validateWriteContent(c *gin.Context, content string, title *string, creatin
 	return true
 }
 
-func (h *Handler) existingSubmission(c *gin.Context, key, hash string) bool {
+func (h *Handler) existingSubmission(c fiber.Ctx, key, hash string) bool {
 	row, err := posts.GetAgentSubmission(current(c).Source, current(c).User.Id, 0, key)
 	if notFound(err) {
 		return false
@@ -99,7 +99,7 @@ func (h *Handler) existingSubmission(c *gin.Context, key, hash string) bool {
 	return true
 }
 
-func (h *Handler) createTopic(c *gin.Context) {
+func (h *Handler) createTopic(c fiber.Ctx) {
 	var req createTopicRequest
 	if !decode(c, &req) || !requestKey(c, req.ClientRequestID) || !writeAllowed(c) {
 		return
@@ -147,12 +147,12 @@ func (h *Handler) createTopic(c *gin.Context) {
 	h.submissionResult(c, row, 201, false)
 }
 
-func (h *Handler) createPost(c *gin.Context) {
+func (h *Handler) createPost(c fiber.Ctx) {
 	var req createPostRequest
 	if !decode(c, &req) || !requestKey(c, req.ClientRequestID) || !writeAllowed(c) {
 		return
 	}
-	topic, ok := h.loadTopic(c, c.Param("topicId"))
+	topic, ok := h.loadTopic(c, c.Params("topicId"))
 	if !ok {
 		return
 	}
@@ -197,12 +197,12 @@ func (h *Handler) createPost(c *gin.Context) {
 	h.submissionResult(c, row, 201, false)
 }
 
-func writeError(c *gin.Context, err error) {
+func writeError(c fiber.Ctx, err error) {
 	var policy *trustlevelservice.PolicyError
 	if errors.As(err, &policy) {
 		available, _ := policy.Params["availableAt"].(string)
 		if at, parseErr := time.ParseInLocation(time.DateTime, available, time.Local); parseErr == nil {
-			c.Header("Retry-After", strconv.Itoa(max(1, int(math.Ceil(time.Until(at).Seconds())))))
+			c.Set("Retry-After", strconv.Itoa(max(1, int(math.Ceil(time.Until(at).Seconds())))))
 		}
 		fail(c, policy.Status, "posting_cooldown", "Posting is available at "+available)
 		return
@@ -242,7 +242,7 @@ func writeError(c *gin.Context, err error) {
 	}
 }
 
-func (h *Handler) submissionResult(c *gin.Context, row posts.Entity, status int, reused bool) {
+func (h *Handler) submissionResult(c fiber.Ctx, row posts.Entity, status int, reused bool) {
 	topic, err := topics.GetSubmissionTopic(row.TopicId)
 	if err != nil {
 		if notFound(err) {
@@ -276,11 +276,11 @@ func (h *Handler) submissionResult(c *gin.Context, row posts.Entity, status int,
 	if moderation == "" {
 		moderation = "none"
 	}
-	success(c, status, gin.H{"submissionId": fmt.Sprint(row.Id), "clientRequestId": row.ClientRequestID, "topicId": fmt.Sprint(row.TopicId), "postId": fmt.Sprint(row.Id), "postNo": row.PostNo, "url": postURL(row.TopicId, row.PostNo), "visible": visible, "moderationStatus": moderation, "reused": reused})
+	success(c, status, fiber.Map{"submissionId": fmt.Sprint(row.Id), "clientRequestId": row.ClientRequestID, "topicId": fmt.Sprint(row.TopicId), "postId": fmt.Sprint(row.Id), "postNo": row.PostNo, "url": postURL(row.TopicId, row.PostNo), "visible": visible, "moderationStatus": moderation, "reused": reused})
 }
 
-func (h *Handler) submission(c *gin.Context) {
-	value, ok := id(c.Param("submissionId"))
+func (h *Handler) submission(c fiber.Ctx) {
+	value, ok := id(c.Params("submissionId"))
 	if !ok {
 		fail(c, 400, "invalid_request", "Invalid submission ID")
 		return
@@ -297,7 +297,7 @@ func (h *Handler) submission(c *gin.Context) {
 	h.submissionResult(c, row, 200, false)
 }
 
-func (h *Handler) submissions(c *gin.Context) {
+func (h *Handler) submissions(c fiber.Ctx) {
 	key := c.Query("clientRequestId")
 	if key != "" {
 		if !requestKey(c, key) {
@@ -330,13 +330,13 @@ func (h *Handler) submissions(c *gin.Context) {
 		return
 	}
 	rows, more := pageutil.TrimPage(rows, n)
-	data := make([]gin.H, 0, len(rows))
+	data := make([]fiber.Map, 0, len(rows))
 	for _, row := range rows {
-		data = append(data, gin.H{"submissionId": fmt.Sprint(row.Id), "topicId": fmt.Sprint(row.TopicId), "clientRequestId": row.ClientRequestID})
+		data = append(data, fiber.Map{"submissionId": fmt.Sprint(row.Id), "topicId": fmt.Sprint(row.TopicId), "clientRequestId": row.ClientRequestID})
 	}
 	next := ""
 	if more {
 		next = cursorToken("submissions", current(c).Source, rows[len(rows)-1].Id)
 	}
-	page(c, data, gin.H{"hasMore": more, "nextCursor": next})
+	page(c, data, fiber.Map{"hasMore": more, "nextCursor": next})
 }

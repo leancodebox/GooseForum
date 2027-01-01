@@ -7,7 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/forum/category"
@@ -21,7 +21,7 @@ import (
 
 const memberDirectoryPageSize = 24
 
-func Categories(c *gin.Context) {
+func Categories(c fiber.Ctx) {
 	snapshot, ok := requestAccessSnapshot(c)
 	if !ok {
 		return
@@ -44,21 +44,21 @@ func Categories(c *gin.Context) {
 	renderPage(c, "categories.gohtml", payload)
 }
 
-func Members(c *gin.Context) {
+func Members(c fiber.Ctx) {
 	query := strings.TrimSpace(c.Query("q"))
 	if query != "" {
 		if utf8.RuneCountInString(query) > 100 {
-			c.AbortWithStatus(400)
+			c.Status(400)
 			return
 		}
 		page := max(1, cast.ToInt(c.Query("page")))
 		if page > 100000 {
-			c.AbortWithStatus(400)
+			c.Status(400)
 			return
 		}
-		hits, err := usersearchservice.Search(c.Request.Context(), query, users.DirectorySearch, (page-1)*memberDirectoryPageSize, memberDirectoryPageSize+1)
+		hits, err := usersearchservice.Search(c.Context(), query, users.DirectorySearch, (page-1)*memberDirectoryPageSize, memberDirectoryPageSize+1)
 		if err != nil {
-			c.AbortWithStatus(500)
+			c.Status(500)
 			return
 		}
 		props := MembersPageProps{Query: query, Results: hits, Members: []MemberDirectoryPayload{}}
@@ -99,7 +99,7 @@ func Members(c *gin.Context) {
 	renderMembers(c, props)
 }
 
-func renderMembers(c *gin.Context, props MembersPageProps) {
+func renderMembers(c fiber.Ctx, props MembersPageProps) {
 	payload := PagePayload{
 		Component: PageComponentMembers,
 		Props:     props,
@@ -171,7 +171,7 @@ func membersCursorURL(direction string, id uint64) string {
 	return "/members?" + direction + "=" + strconv.FormatUint(id, 10)
 }
 
-func buildDirectoryMeta(c *gin.Context, titleKey, descriptionKey, path, previousURL, nextURL string) PageMeta {
+func buildDirectoryMeta(c fiber.Ctx, titleKey, descriptionKey, path, previousURL, nextURL string) PageMeta {
 	lang := requestLang(c)
 	meta := PageMeta{
 		Title: pageTitle(i18n.T(lang, titleKey)), Description: i18n.T(lang, descriptionKey, "site", siteTitle()),

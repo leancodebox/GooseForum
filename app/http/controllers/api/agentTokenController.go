@@ -20,8 +20,8 @@ type RevokeAgentTokenReq struct {
 }
 
 func ListAgentTokens(req component.BetterRequest[component.Null]) component.Response {
-	if req.GinContext != nil {
-		req.GinContext.Header("Cache-Control", "private, no-store")
+	if req.Ctx != nil {
+		req.Ctx.Set("Cache-Control", "private, no-store")
 	}
 	rows, err := agenttokens.List(req.UserId)
 	if err != nil {
@@ -45,7 +45,7 @@ func CreateAgentToken(req component.BetterRequest[CreateAgentTokenReq]) componen
 	if user.Password == "" || algorithm.VerifyEncryptPassword(user.Password, req.Params.Password) != nil {
 		return component.FailResponseCode(component.MessageAuthOldPasswordInvalid, nil)
 	}
-	if err := mfaservice.VerifySecondFactor(req.GinContext, user.Id, req.Params.MFACode); err != nil {
+	if err := mfaservice.VerifySecondFactor(req.Ctx, user.Id, req.Params.MFACode); err != nil {
 		return component.FailResponseCode(mfaErrorCode(err), nil)
 	}
 	if req.Params.Name == "" || len(req.Params.Name) > 100 || !agenttokens.ValidScopes(req.Params.Scopes) || req.Params.Days != 7 && req.Params.Days != 30 && req.Params.Days != 90 {
@@ -55,8 +55,8 @@ func CreateAgentToken(req component.BetterRequest[CreateAgentTokenReq]) componen
 	if err != nil {
 		return component.FailResponseCode(component.MessageOperationFailed, nil)
 	}
-	if req.GinContext != nil {
-		req.GinContext.Header("Cache-Control", "no-store")
+	if req.Ctx != nil {
+		req.Ctx.Set("Cache-Control", "no-store")
 	}
 	return component.SuccessResponse(map[string]any{"token": raw, "entry": entity})
 }

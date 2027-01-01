@@ -10,7 +10,8 @@ import (
 	"testing"
 	"unicode"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/adaptor"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 	"github.com/leancodebox/GooseForum/app/bundles/jsonopt"
@@ -84,12 +85,12 @@ func TestActivationPageUsesConfiguredSiteIdentity(t *testing.T) {
 		}
 		clearCache()
 	}
-	router := gin.New()
-	router.GET("/activate", ActivateAccount)
+	router := fiber.New()
+	router.Get("/activate", ActivateAccount)
 	render := func() string {
 		t.Helper()
 		response := httptest.NewRecorder()
-		router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/activate?lang=en", nil))
+		adaptor.FiberApp(router)(response, httptest.NewRequest(http.MethodGet, "/activate?lang=en", nil))
 		if response.Code != http.StatusOK {
 			t.Fatalf("activation status = %d", response.Code)
 		}

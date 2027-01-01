@@ -3,7 +3,7 @@ package api
 import (
 	"net/http"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/forum/avatarframes"
 	"github.com/leancodebox/GooseForum/app/service/frameservice"
@@ -69,17 +69,18 @@ func FrameRecipients(req component.BetterRequest[avatarframes.RecipientQuery]) c
 
 // FrameSVG is an image-only endpoint for site-managed decorations. Never serve the
 // XML as an ordinary upload or allow it to run as an active same-origin document.
-func FrameSVG(c *gin.Context) {
-	data, err := avatarframes.SVG(c.Param("code"))
+func FrameSVG(c fiber.Ctx) {
+	data, err := avatarframes.SVG(c.Params("code"))
 	if err != nil {
 		c.Status(http.StatusNotFound)
 		return
 	}
-	c.Header("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'")
-	c.Header("X-Content-Type-Options", "nosniff")
-	c.Header("Cache-Control", "public, max-age=86400")
-	if !c.Request.URL.Query().Has("motion") {
+	c.Set("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'")
+	c.Set("X-Content-Type-Options", "nosniff")
+	c.Set("Cache-Control", "public, max-age=86400")
+	if !c.Request().URI().QueryArgs().Has("motion") {
 		data = frameservice.StillSVG(data)
 	}
-	c.Data(http.StatusOK, "image/svg+xml; charset=utf-8", data)
+	c.Set("Content-Type", "image/svg+xml; charset=utf-8")
+	c.Status(http.StatusOK).Send(data)
 }

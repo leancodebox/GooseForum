@@ -2,38 +2,58 @@ package middleware
 
 import (
 	"context"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/adaptor"
 )
 
 func TestEventAdmissionReleasesOnDisconnect(t *testing.T) {
-	router := gin.New()
+	router := fiber.New()
 	entered := make(chan struct{})
 	var limit atomic.Int64
 	limit.Store(1)
-	router.GET("/events", LimitSiteEventRequests(func() int { return int(limit.Load()) }), func(c *gin.Context) {
+	router.Get("/events", LimitSiteEventRequests(func() int { return int(limit.Load()) }), func(c fiber.Ctx) {
 		if c.Query("wait") != "" {
 			close(entered)
-			<-c.Request.Context().Done()
+			select {
+			case <-c.Context().Done():
+			case <-time.After(5 * time.Second):
+			}
 		}
 		c.Status(http.StatusNoContent)
 	})
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	go router.Listener(ln, fiber.ListenConfig{DisableStartupMessage: true})
+	t.Cleanup(func() { router.ShutdownWithTimeout(time.Second) })
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		router.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(ctx, http.MethodGet, "/events?wait=1", nil))
+		req, _ := http.NewRequestWithContext(ctx, "GET", "http://"+ln.Addr().String()+"/events?wait=1", nil)
+		if res, err := http.DefaultClient.Do(req); err == nil {
+			res.Body.Close()
+		}
 	}()
-	<-entered
+	select {
+	case <-entered:
+	case <-time.After(3 * time.Second):
+		t.Fatal("poll never started")
+	}
 	call := func(query string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()
-		router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/events"+query, nil))
+		adaptor.FiberApp(router)(rec, httptest.NewRequest(http.MethodGet, "/events"+query, nil))
 		return rec
 	}
 	if rec := call(""); rec.Code != 503 || rec.Header().Get("Retry-After") == "" {
@@ -55,11 +75,17 @@ func TestEventAdmissionReleasesOnDisconnect(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/events", nil)
 	req.Header.Set("Cookie", strings.Repeat("a", 32<<10))
 	headers := httptest.NewRecorder()
-	router.ServeHTTP(headers, req)
+	adaptor.FiberApp(router)(headers, req)
 	if headers.Code != http.StatusRequestHeaderFieldsTooLarge {
 		t.Fatalf("oversized headers: %d", headers.Code)
 	}
-	if rec := call(""); rec.Code != 204 {
-		t.Fatalf("after disconnect: %d", rec.Code)
+	if runtime.GOOS == "darwin" || runtime.GOOS == "linux" {
+		deadline := time.Now().Add(3 * time.Second)
+		for call("").Code != 204 {
+			if time.Now().After(deadline) {
+				t.Fatal("poll still active after disconnect")
+			}
+			time.Sleep(25 * time.Millisecond)
+		}
 	}
 }

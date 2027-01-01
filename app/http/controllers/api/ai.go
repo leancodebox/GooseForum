@@ -13,7 +13,7 @@ func aiResponse(v any, err error) component.Response {
 	return component.SuccessResponse(v)
 }
 func GetAISettings(req component.BetterRequest[component.Null]) component.Response {
-	req.GinContext.Header("Cache-Control", "no-store")
+	req.Ctx.Set("Cache-Control", "no-store")
 	return aiResponse(aiservice.Settings())
 }
 
@@ -31,14 +31,14 @@ func SaveAISettings(req component.BetterRequest[SaveAISettingsReq]) component.Re
 	return pageConfigSaved()
 }
 func ListAIModels(req component.BetterRequest[aiservice.Probe]) component.Response {
-	return aiResponse(req.Params.Run(req.GinContext.Request.Context(), true))
+	return aiResponse(req.Params.Run(req.Ctx.Context(), true))
 }
 func TestAIModel(req component.BetterRequest[aiservice.Probe]) component.Response {
-	return aiResponse(req.Params.Run(req.GinContext.Request.Context(), false))
+	return aiResponse(req.Params.Run(req.Ctx.Context(), false))
 }
 
 func GetTopicSummarySettings(req component.BetterRequest[component.Null]) component.Response {
-	req.GinContext.Header("Cache-Control", "no-store")
+	req.Ctx.Set("Cache-Control", "no-store")
 	return aiResponse(topicsummaryservice.Settings())
 }
 
@@ -54,6 +54,6 @@ func SaveTopicSummarySettings(req component.BetterRequest[TopicSummaryRequest]) 
 	return pageConfigSaved()
 }
 func PreviewTopicSummary(req component.BetterRequest[TopicSummaryRequest]) component.Response {
-	req.GinContext.Header("Cache-Control", "no-store")
-	return aiResponse(topicsummaryservice.Preview(req.GinContext.Request.Context(), *req.Params.Settings, req.Params.Content))
+	req.Ctx.Set("Cache-Control", "no-store")
+	return aiResponse(topicsummaryservice.Preview(req.Ctx.Context(), *req.Params.Settings, req.Params.Content))
 }

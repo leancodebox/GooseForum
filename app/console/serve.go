@@ -15,11 +15,14 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 	paniclog "github.com/leancodebox/GooseForum/app/bundles/recovery"
 	"github.com/leancodebox/GooseForum/app/bundles/setting"
 	"github.com/leancodebox/GooseForum/app/bundles/signalwatch"
+	"github.com/leancodebox/GooseForum/app/bundles/webctx"
 	"github.com/leancodebox/GooseForum/app/console/job"
+	"github.com/leancodebox/GooseForum/app/http/controllers"
 	"github.com/leancodebox/GooseForum/app/http/middleware"
 	"github.com/leancodebox/GooseForum/app/http/routes"
 	"github.com/leancodebox/GooseForum/app/migration"
@@ -33,9 +36,8 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/topicrankservice"
 	"github.com/leancodebox/GooseForum/app/shadow"
 	"github.com/spf13/cast"
-
-	"github.com/gin-gonic/gin"
 	"github.com/spf13/cobra"
+	"github.com/valyala/fasthttp"
 )
 
 // CmdServe represents the available web sub-command.
@@ -53,7 +55,7 @@ func runWeb(_ *cobra.Command, _ []string) error {
 	slog.Info("GooseForum:start")
 	slog.Info(fmt.Sprintf("GooseForum:useMem %d KiB", m.Alloc/1024))
 
-	return ginServe()
+	return serveForum()
 }
 
 func startDebugServices() {
@@ -89,7 +91,7 @@ func pprofMux() *http.ServeMux {
 	return mux
 }
 
-func ginServe() error {
+func serveForum() error {
 	port := preferences.GetString("server.port", 8080)
 	serverRuntime, err := newServeRuntime(port)
 	if err != nil {
@@ -111,7 +113,7 @@ func ginServe() error {
 }
 
 type serveRuntime struct {
-	server         *http.Server
+	server         *fiber.App
 	startupGate    *middleware.StartupGate
 	listener       net.Listener
 	quit           chan os.Signal
@@ -123,10 +125,7 @@ type serveRuntime struct {
 }
 
 func newServeRuntime(port string) (*serveRuntime, error) {
-	engine, err := newGinEngine()
-	if err != nil {
-		return nil, err
-	}
+	engine := newFiberApp()
 	host := ``
 	if setting.IsLocal() {
 		host = `127.0.0.1`
@@ -139,19 +138,11 @@ func newServeRuntime(port string) (*serveRuntime, error) {
 	startupGate := middleware.NewStartupGate()
 	engine.Use(middleware.SecurityHeader, startupGate.Handler)
 	stopEventPolls := make(chan struct{})
-	routes.RegisterByGin(engine, stopEventPolls)
+	routes.Register(engine, stopEventPolls)
 	shadow.Local.MountRoutes(engine)
-	srv := &http.Server{
-		Addr:              address,
-		Handler:           engine,
-		ReadHeaderTimeout: serverTimeout("server.readHeaderTimeoutSeconds", 10),
-		ReadTimeout:       serverTimeout("server.readTimeoutSeconds", 60),
-		WriteTimeout:      serverTimeout("server.writeTimeoutSeconds", 60),
-		IdleTimeout:       serverTimeout("server.idleTimeoutSeconds", 120),
-		MaxHeaderBytes:    1 << 20,
-	}
+	engine.Use(controllers.NotFound)
 	return &serveRuntime{
-		server:         srv,
+		server:         engine,
 		stopEventPolls: stopEventPolls,
 		startupGate:    startupGate,
 		listener:       listener,
@@ -175,7 +166,7 @@ func (r *serveRuntime) start() {
 	signalwatch.ListenSignal(r.quit)
 	go func() {
 		defer paniclog.Recover("http_server")
-		if err := r.server.Serve(r.listener); !errors.Is(err, http.ErrServerClosed) {
+		if err := r.server.Listener(r.listener, fiber.ListenConfig{DisableStartupMessage: true}); err != nil {
 			r.fail(fmt.Errorf("http serve: %w", err))
 		}
 	}()
@@ -242,7 +233,7 @@ func (r *serveRuntime) wait() error {
 	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer shutdownCancel()
 	close(r.stopEventPolls)
-	if err := r.server.Shutdown(shutdownCtx); err != nil {
+	if err := r.server.ShutdownWithContext(shutdownCtx); err != nil {
 		slog.Info("Server Shutdown", "err", err)
 	}
 	r.startup.Wait()
@@ -271,20 +262,33 @@ func waitForShadow(ctx context.Context, done <-chan struct{}) bool {
 	}
 }
 
-func newGinEngine() (*gin.Engine, error) {
-	var engine *gin.Engine
-	if setting.IsDebug() {
-		gin.SetMode(gin.DebugMode)
-		engine = gin.Default()
-	} else {
-		gin.DisableConsoleColor()
-		gin.SetMode(gin.ReleaseMode)
-		engine = gin.New()
+func newFiberApp() *fiber.App {
+	readTimeout := serverTimeout("server.readTimeoutSeconds", 60)
+	headerTimeout := serverTimeout("server.readHeaderTimeoutSeconds", 10)
+	app := fiber.New(fiber.Config{
+		StructValidator:         webctx.BindingValidator{},
+		Immutable:               true,
+		CaseSensitive:           true,
+		StrictRouting:           true,
+		DisableHeadAutoRegister: true,
+		TrustProxy:              true,
+		TrustProxyConfig:        fiber.TrustProxyConfig{Loopback: true},
+		ProxyHeader:             "X-Real-IP",
+		EnableIPValidation:      true,
+		StreamRequestBody:       true,
+		BodyLimit:               16 << 20,
+		ReadBufferSize:          64 << 10,
+		ReadTimeout:             headerTimeout,
+		WriteTimeout:            serverTimeout("server.writeTimeoutSeconds", 60),
+		IdleTimeout:             serverTimeout("server.idleTimeoutSeconds", 120),
+	})
+	// fasthttp starts a fresh body deadline once the headers arrive.
+	app.Server().HeaderReceived = func(h *fasthttp.RequestHeader) fasthttp.RequestConfig {
+		cfg := fasthttp.RequestConfig{ReadTimeout: readTimeout}
+		if readTimeout == 0 && headerTimeout != 0 {
+			cfg.ReadTimeout = time.Duration(1<<63 - 1)
+		}
+		return cfg
 	}
-	// The local reverse proxy resolves the forwarding chain and overwrites X-Real-IP.
-	engine.RemoteIPHeaders = []string{"X-Real-IP"}
-	if err := engine.SetTrustedProxies([]string{"127.0.0.0/8", "::1"}); err != nil {
-		return nil, fmt.Errorf("configure loopback proxy handling: %w", err)
-	}
-	return engine, nil
+	return app
 }

@@ -9,9 +9,9 @@ import (
 )
 
 type NotificationListReq struct {
-	Filter string `form:"filter"`
-	Cursor uint64 `form:"cursor"`
-	Limit  int    `form:"limit"`
+	Filter string `form:"filter" query:"filter"`
+	Cursor uint64 `form:"cursor" query:"cursor"`
+	Limit  int    `form:"limit" query:"limit"`
 }
 
 type NotificationListResp struct {
@@ -30,7 +30,7 @@ func NotificationList(req component.BetterRequest[NotificationListReq]) componen
 	default:
 		return component.FailResponseCode(component.MessageRequestInvalidParams, nil)
 	}
-	snapshot, err := component.RequestUser(req.GinContext, req.UserId).Resolve()
+	snapshot, err := component.RequestUser(req.Ctx, req.UserId).Resolve()
 	if err != nil {
 		return component.FailResponse()
 	}

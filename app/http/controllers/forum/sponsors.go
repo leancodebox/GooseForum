@@ -1,11 +1,11 @@
 package forum
 
 import (
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 )
 
-func Sponsors(c *gin.Context) {
+func Sponsors(c fiber.Ctx) {
 	payload := PagePayload{
 		Component: PageComponentSponsors,
 		Props:     buildSponsorsPageProps(hotdataserve.SponsorsConfigCache(), requestLang(c)),

@@ -2,12 +2,12 @@ package api
 
 import (
 	"errors"
-	"github.com/gin-gonic/gin"
 	"net/http/httptest"
 	"slices"
 	"testing"
 
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
+	"github.com/leancodebox/GooseForum/app/bundles/ftest"
 	"github.com/leancodebox/GooseForum/app/bundles/jsonopt"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/defaultconfig"
@@ -222,9 +222,8 @@ func TestPageConfigSaveRefreshesWarmCache(t *testing.T) {
 	if got := hotdataserve.GetSiteSettingsConfigCache(); got.SiteName != after.SiteName || hotdataserve.MaxConcurrentEventPolls() != after.MaxConcurrentEventPolls {
 		t.Fatalf("config remained stale after save: %+v", got)
 	}
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest("GET", "/", nil)
-	c.Request.Header.Set("Accept-Language", "nl-NL")
+	c, _ := ftest.New(httptest.NewRequest("GET", "/", nil))
+	c.Request().Header.Set("Accept-Language", "nl-NL")
 	if lang := component.RequestLang(c); lang != "it" {
 		t.Fatalf("site default after save = %q", lang)
 	}

@@ -11,8 +11,8 @@ import (
 )
 
 type ListRegistrationInvitationsReq struct {
-	Page     int `form:"page"`
-	PageSize int `form:"pageSize"`
+	Page     int `form:"page" query:"page"`
+	PageSize int `form:"pageSize" query:"pageSize"`
 }
 
 type CreateRegistrationInvitationReq struct {

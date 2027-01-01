@@ -8,7 +8,7 @@ import (
 )
 
 func GetOneboxStatus(req component.BetterRequest[component.Null]) component.Response {
-	status, err := oneboxservice.ReadStatus(req.GinContext.Request.Context())
+	status, err := oneboxservice.ReadStatus(req.Ctx.Context())
 	if err != nil {
 		return component.FailResponseCode(component.MessageOperationFailed, nil)
 	}
@@ -28,7 +28,7 @@ func PreviewPostMarkdown(req component.BetterRequest[postMarkdownPreviewReq]) co
 		return response
 	}
 	body := markdown2html.PostMarkdownToHTMLVersion(req.Params.Content, req.Params.SourceVersion)
-	return component.SuccessResponse(oneboxservice.Preview(req.GinContext.Request.Context(), req.UserId, body, req.Params.CardsOnly, component.RequestLang(req.GinContext), req.Params.EditPostID))
+	return component.SuccessResponse(oneboxservice.Preview(req.Ctx.Context(), req.UserId, body, req.Params.CardsOnly, component.RequestLang(req.Ctx), req.Params.EditPostID))
 }
 
 type markdownPreviewReq struct {

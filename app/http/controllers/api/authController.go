@@ -3,14 +3,24 @@ package api
 import (
 	"context"
 	"errors"
+	"log/slog"
+	"net/http"
 	"strings"
 	"time"
 
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/captchaOpt"
 	"github.com/leancodebox/GooseForum/app/bundles/eventbus"
 	"github.com/leancodebox/GooseForum/app/bundles/logincrypto"
 	"github.com/leancodebox/GooseForum/app/bundles/setting"
+	"github.com/leancodebox/GooseForum/app/bundles/validate"
+	"github.com/leancodebox/GooseForum/app/bundles/webctx"
+	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/http/controllers/vo"
+	"github.com/leancodebox/GooseForum/app/models/forum/invitations"
+	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
+	"github.com/leancodebox/GooseForum/app/models/forum/users"
+	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/authsessionservice"
 	"github.com/leancodebox/GooseForum/app/service/emailactivationservice"
 	"github.com/leancodebox/GooseForum/app/service/eventhandlers"
@@ -18,43 +28,32 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/mfaservice"
 	"github.com/leancodebox/GooseForum/app/service/registrationservice"
 	"github.com/leancodebox/GooseForum/app/service/userservice"
-
-	"log/slog"
-	"net/http"
-
-	"github.com/gin-gonic/gin"
-	"github.com/leancodebox/GooseForum/app/bundles/validate"
-	"github.com/leancodebox/GooseForum/app/http/controllers/component"
-	"github.com/leancodebox/GooseForum/app/models/forum/invitations"
-	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
-	"github.com/leancodebox/GooseForum/app/models/forum/users"
-	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 )
 
-func Logout(c *gin.Context) {
+func Logout(c fiber.Ctx) {
 	raw, _ := authsessionservice.AccessToken(c)
 	if raw != "" {
 		if err := authsessionservice.RevokeRaw(c, raw); err != nil {
-			c.JSON(http.StatusInternalServerError, component.FailDataCode(component.MessageOperationFailed, nil))
+			c.Status(http.StatusInternalServerError).JSON(component.FailDataCode(component.MessageOperationFailed, nil))
 			return
 		}
 	}
-	if cookie, err := c.Cookie("access_token"); err == nil && cookie != raw {
+	if cookie := webctx.CookieValue(c, "access_token"); cookie != "" && cookie != raw {
 		if err := authsessionservice.RevokeRaw(c, cookie); err != nil {
-			c.JSON(http.StatusInternalServerError, component.FailDataCode(component.MessageOperationFailed, nil))
+			c.Status(http.StatusInternalServerError).JSON(component.FailDataCode(component.MessageOperationFailed, nil))
 			return
 		}
 	}
 	authsessionservice.ClearCookie(c)
-	c.JSON(http.StatusOK, component.SuccessData(
+	c.Status(http.StatusOK).JSON(component.SuccessData(
 		"👋",
 	))
 }
 
 var verifyImageCaptcha = captchaOpt.VerifyCaptcha
 
-func AltchaChallenge(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func AltchaChallenge(c fiber.Ctx) {
+	c.Set("Cache-Control", "no-store")
 	settings, err := hotdataserve.LoadSecuritySettings()
 	if err != nil {
 		c.Status(http.StatusServiceUnavailable)
@@ -65,7 +64,7 @@ func AltchaChallenge(c *gin.Context) {
 		return
 	}
 	action := c.Query("action")
-	challenge, err := registrationservice.NewAltchaChallenge(action, c.ClientIP(), settings.RegistrationCaptcha.Difficulty)
+	challenge, err := registrationservice.NewAltchaChallenge(action, c.IP(), settings.RegistrationCaptcha.Difficulty)
 	if errors.Is(err, registrationservice.ErrInvalidAltchaAction) {
 		c.Status(http.StatusBadRequest)
 		return
@@ -78,10 +77,10 @@ func AltchaChallenge(c *gin.Context) {
 		c.Status(http.StatusServiceUnavailable)
 		return
 	}
-	c.JSON(http.StatusOK, challenge)
+	c.Status(http.StatusOK).JSON(challenge)
 }
 
-func validAuthCaptcha(c *gin.Context, cfg *pageConfig.RegistrationCaptcha, action, id, answer, token string) bool {
+func validAuthCaptcha(c fiber.Ctx, cfg *pageConfig.RegistrationCaptcha, action, id, answer, token string) bool {
 	if cfg == nil || cfg.Provider == "image" || (action == "forgot" && cfg.Provider == "none") {
 		return verifyImageCaptcha(id, answer)
 	}
@@ -95,18 +94,18 @@ func validAuthCaptcha(c *gin.Context, cfg *pageConfig.RegistrationCaptcha, actio
 	if siteURL == "" {
 		siteURL = setting.URL("")
 	}
-	return registrationservice.VerifyHostedCaptcha(c.Request.Context(), *cfg, token, siteURL, action)
+	return registrationservice.VerifyHostedCaptcha(c.Context(), *cfg, token, siteURL, action)
 }
 
 // Register 注册
-func Register(c *gin.Context) {
+func Register(c fiber.Ctx) {
 	var r vo.RegReq
-	if err := c.ShouldBindJSON(&r); err != nil {
-		c.JSON(200, component.FailDataCode(component.MessageRequestInvalidFormat, nil))
+	if err := c.Bind().JSON(&r); err != nil {
+		c.Status(200).JSON(component.FailDataCode(component.MessageRequestInvalidFormat, nil))
 		return
 	}
 	if err := validate.Valid(r); err != nil {
-		c.JSON(200, component.FailDataCode(component.MessageRequestInvalidParams, nil))
+		c.Status(200).JSON(component.FailDataCode(component.MessageRequestInvalidParams, nil))
 		return
 	}
 
@@ -114,47 +113,47 @@ func Register(c *gin.Context) {
 	r.Email = strings.TrimSpace(strings.ToLower(r.Email))
 	email, securityConfig, err := registrationservice.CheckPolicy(r.Email, false)
 	if err != nil {
-		c.JSON(200, component.FailDataError(registrationError(err)))
+		c.Status(200).JSON(component.FailDataError(registrationError(err)))
 		return
 	}
 	r.Email = email
 	if err := registrationservice.CheckVerificationMail(securityConfig.EnableEmailVerification); err != nil {
-		c.JSON(200, component.FailDataError(registrationError(err)))
+		c.Status(200).JSON(component.FailDataError(registrationError(err)))
 		return
 	}
 
 	if !component.ValidateUsername(r.Username) {
-		c.JSON(200, component.FailDataCode(component.MessageAuthUsernameInvalid, nil))
+		c.Status(200).JSON(component.FailDataCode(component.MessageAuthUsernameInvalid, nil))
 		return
 	}
 
 	if err := component.ValidatePassword(r.Password, 6); err != nil {
-		c.JSON(200, component.FailDataError(err))
+		c.Status(200).JSON(component.FailDataError(err))
 		return
 	}
 
 	if !validAuthCaptcha(c, securityConfig.RegistrationCaptcha, "register", r.CaptchaId, r.CaptchaCode, r.CaptchaToken) {
-		c.JSON(200, component.FailDataCode(component.MessageAuthCaptchaInvalid, nil))
+		c.Status(200).JSON(component.FailDataCode(component.MessageAuthCaptchaInvalid, nil))
 		return
 	}
-	if err := registrationservice.ConsumeSignup(r.Email, c.ClientIP(), securityConfig); err != nil {
-		c.JSON(200, component.FailDataError(registrationError(err)))
+	if err := registrationservice.ConsumeSignup(r.Email, c.IP(), securityConfig); err != nil {
+		c.Status(200).JSON(component.FailDataError(registrationError(err)))
 		return
 	}
 
 	if users.ExistUsername(r.Username) {
-		c.JSON(200, component.FailDataCode(component.MessageAuthUsernameExists, nil))
+		c.Status(200).JSON(component.FailDataCode(component.MessageAuthUsernameExists, nil))
 		return
 	}
 
 	if users.ExistEmail(r.Email) {
-		c.JSON(200, component.FailDataCode(component.MessageAuthEmailExists, nil))
+		c.Status(200).JSON(component.FailDataCode(component.MessageAuthEmailExists, nil))
 		return
 	}
 
 	invitationCode := strings.TrimSpace(r.InvitationCode)
 	if securityConfig.InviteOnly && invitationCode == "" {
-		c.JSON(200, component.FailDataError(registrationError(invitations.ErrRequired)))
+		c.Status(200).JSON(component.FailDataError(registrationError(invitations.ErrRequired)))
 		return
 	}
 	var userEntity *users.EntityComplete
@@ -165,7 +164,7 @@ func Register(c *gin.Context) {
 	}
 	if userEntity == nil || err != nil {
 		slog.Error("注册创建用户失败", "username", r.Username, "email", r.Email, "error", err)
-		c.JSON(200, component.FailDataError(registrationError(err)))
+		c.Status(200).JSON(component.FailDataError(registrationError(err)))
 		return
 	}
 
@@ -196,7 +195,7 @@ func Register(c *gin.Context) {
 	}
 
 	if securityConfig.EnableEmailVerification {
-		c.JSON(http.StatusOK, component.SuccessDataCode(
+		c.Status(http.StatusOK).JSON(component.SuccessDataCode(
 			"注册成功，请前往邮箱验证您的账号",
 			component.MessageAuthRegisterEmailVerify,
 
@@ -205,11 +204,11 @@ func Register(c *gin.Context) {
 	}
 
 	if err := authsessionservice.Issue(c, userEntity.Id, userEntity.TokenVersion, authsessionservice.LoginDetails{Method: "password", Reauthenticated: true}); err != nil {
-		c.JSON(200, component.FailDataCode(component.MessageAuthRegisterRetryLogin, nil))
+		c.Status(200).JSON(component.FailDataCode(component.MessageAuthRegisterRetryLogin, nil))
 		return
 	}
 
-	c.JSON(http.StatusOK, component.SuccessDataCode("登录成功", component.MessageAuthLoginSuccess, nil))
+	c.Status(http.StatusOK).JSON(component.SuccessDataCode("登录成功", component.MessageAuthLoginSuccess, nil))
 }
 
 type LoginReq struct {
@@ -220,8 +219,8 @@ type LoginReq struct {
 	CaptchaCode       string `json:"captchaCode"`
 }
 
-func LoginPublicKey(c *gin.Context) {
-	c.JSON(http.StatusOK, component.SuccessData(map[string]any{
+func LoginPublicKey(c fiber.Ctx) {
+	c.Status(http.StatusOK).JSON(component.SuccessData(map[string]any{
 		"publicKey": logincrypto.PublicKeyPEM(),
 		"serverTs":  time.Now().UnixMilli(),
 		"algorithm": "RSA-OAEP-256",
@@ -229,7 +228,7 @@ func LoginPublicKey(c *gin.Context) {
 }
 
 // Login 处理登录请求
-func Login(c *gin.Context) {
+func Login(c fiber.Ctx) {
 	completed := false
 	reason := "invalid_request"
 	identity := ""
@@ -238,19 +237,19 @@ func Login(c *gin.Context) {
 			loginlogservice.Failure(c, "password", "", reason, identity)
 		}
 	}()
-	if registrationservice.AllowPasswordLogin(c.ClientIP()) != nil {
+	if registrationservice.AllowPasswordLogin(c.IP()) != nil {
 		reason = "rate_limited"
-		c.JSON(http.StatusTooManyRequests, component.FailDataCode(component.MessageLoginRateLimited, nil))
+		c.Status(http.StatusTooManyRequests).JSON(component.FailDataCode(component.MessageLoginRateLimited, nil))
 		return
 	}
 	var req LoginReq
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(200, component.FailDataCode(component.MessageRequestInvalidFormat, nil))
+	if err := c.Bind().JSON(&req); err != nil {
+		c.Status(200).JSON(component.FailDataCode(component.MessageRequestInvalidFormat, nil))
 		return
 	}
 
 	if err := validate.Valid(req); err != nil {
-		c.JSON(200, component.FailDataCode(component.MessageRequestInvalidParams, nil))
+		c.Status(200).JSON(component.FailDataCode(component.MessageRequestInvalidParams, nil))
 		return
 	}
 
@@ -258,31 +257,31 @@ func Login(c *gin.Context) {
 	identity = username
 
 	if username == "" {
-		c.JSON(200, component.FailDataCode(component.MessageRequestInvalidParams, nil))
+		c.Status(200).JSON(component.FailDataCode(component.MessageRequestInvalidParams, nil))
 		return
 	}
 
 	password, err := logincrypto.DecryptPassword(req.EncryptedPassword)
 	if err != nil {
 		slog.Info("登录密码解密失败", "username", username, "error", err)
-		c.JSON(200, component.FailDataCode(component.MessageAuthLoginInvalidRequest, nil))
+		c.Status(200).JSON(component.FailDataCode(component.MessageAuthLoginInvalidRequest, nil))
 		return
 	}
 
 	if len(password) < 6 {
-		c.JSON(200, component.FailDataCode(component.MessageAuthPasswordInvalidFormat, nil))
+		c.Status(200).JSON(component.FailDataCode(component.MessageAuthPasswordInvalidFormat, nil))
 		return
 	}
 
 	security, err := hotdataserve.LoadSecuritySettings()
 	if err != nil {
 		reason = "settings_unavailable"
-		c.JSON(http.StatusServiceUnavailable, component.FailDataCode(component.MessageAuthLoginFailed, nil))
+		c.Status(http.StatusServiceUnavailable).JSON(component.FailDataCode(component.MessageAuthLoginFailed, nil))
 		return
 	}
 	if !validAuthCaptcha(c, security.RegistrationCaptcha, "login", req.CaptchaId, req.CaptchaCode, req.CaptchaToken) {
 		reason = "captcha_rejected"
-		c.JSON(200, component.FailDataCode(component.MessageAuthCaptchaInvalid, nil))
+		c.Status(200).JSON(component.FailDataCode(component.MessageAuthCaptchaInvalid, nil))
 		return
 	}
 
@@ -290,18 +289,18 @@ func Login(c *gin.Context) {
 	if err != nil {
 		slog.Info("登录失败", "username", username, "error", err)
 		reason = "credentials_rejected"
-		c.JSON(200, component.FailDataCode(component.MessageAuthInvalidCredentials, nil))
+		c.Status(200).JSON(component.FailDataCode(component.MessageAuthInvalidCredentials, nil))
 		return
 	}
 	if userEntity.EffectiveRestriction(time.Now()) == users.RestrictionBanned {
 		reason = "account_banned"
-		c.JSON(http.StatusForbidden, component.FailDataCode("auth.account.banned", component.MessageParams{"reason": userEntity.RestrictionReason}))
+		c.Status(http.StatusForbidden).JSON(component.FailDataCode("auth.account.banned", component.MessageParams{"reason": userEntity.RestrictionReason}))
 		return
 	}
 
 	if userEntity.NeedsEmailVerification(security.EnableEmailVerification) {
 		reason = "email_unverified"
-		c.JSON(200, resendPendingLogin(c, *userEntity))
+		c.Status(200).JSON(resendPendingLogin(c, *userEntity))
 		return
 	}
 
@@ -313,14 +312,14 @@ func Login(c *gin.Context) {
 		if errors.Is(err, mfaservice.ErrUnavailable) || errors.Is(err, mfaservice.ErrVerification) {
 			code = mfaErrorCode(err)
 		}
-		c.JSON(200, component.FailDataCode(code, nil))
+		c.Status(200).JSON(component.FailDataCode(code, nil))
 		return
 	}
 	if challenge {
 		completed = true
-		c.JSON(http.StatusOK, component.SuccessData(map[string]any{"mfaRequired": true}))
+		c.Status(http.StatusOK).JSON(component.SuccessData(map[string]any{"mfaRequired": true}))
 		return
 	}
 	completed = true
-	c.JSON(http.StatusOK, component.SuccessDataCode("登录成功", component.MessageAuthLoginSuccess, nil))
+	c.Status(http.StatusOK).JSON(component.SuccessDataCode("登录成功", component.MessageAuthLoginSuccess, nil))
 }

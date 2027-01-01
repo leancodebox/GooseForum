@@ -3,6 +3,7 @@ package api
 import (
 	"time"
 
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/iplocation"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/service/authsessionservice"
@@ -35,9 +36,9 @@ func ListAuthSessions(req component.BetterRequest[component.Null]) component.Res
 		views = append(views, sessionView{
 			Id: session.Id, AuthMethod: session.AuthMethod, OAuthProvider: session.OAuthProvider,
 			ClientIP: session.ClientIP, UserAgent: session.UserAgent,
-			Location:  iplocationservice.Lookup(req.GinContext.Request.Context(), session.ClientIP),
+			Location:  iplocationservice.Lookup(req.Ctx.Context(), session.ClientIP),
 			CreatedAt: session.CreatedAt, LastSeenAt: session.LastSeenAt,
-			Current: session.Id == req.GinContext.GetUint64("sessionId"),
+			Current: session.Id == fiber.Locals[uint64](req.Ctx, "sessionId"),
 		})
 	}
 	return component.SuccessResponse(views)
@@ -48,14 +49,14 @@ type revokeSessionReq struct {
 }
 
 func RevokeAuthSession(req component.BetterRequest[revokeSessionReq]) component.Response {
-	if err := authsessionservice.Revoke(req.GinContext, req.UserId, req.Params.Id, req.GinContext.GetUint64("sessionId")); err != nil {
+	if err := authsessionservice.Revoke(req.Ctx, req.UserId, req.Params.Id, fiber.Locals[uint64](req.Ctx, "sessionId")); err != nil {
 		return component.FailResponseCode(component.MessageRequestInvalidParams, nil)
 	}
 	return component.SuccessResponse(true)
 }
 
 func RevokeOtherAuthSessions(req component.BetterRequest[component.Null]) component.Response {
-	if err := authsessionservice.RevokeOthers(req.GinContext, req.UserId, req.GinContext.GetUint64("sessionId")); err != nil {
+	if err := authsessionservice.RevokeOthers(req.Ctx, req.UserId, fiber.Locals[uint64](req.Ctx, "sessionId")); err != nil {
 		return component.FailResponseCode(component.MessageUserFetchFailed, nil)
 	}
 	return component.SuccessResponse(true)

@@ -7,9 +7,9 @@ import (
 )
 
 type UserRestrictionHistoryReq struct {
-	UserId   uint64 `form:"userId"`
-	Page     int    `form:"page"`
-	PageSize int    `form:"pageSize"`
+	UserId   uint64 `form:"userId" query:"userId"`
+	Page     int    `form:"page" query:"page"`
+	PageSize int    `form:"pageSize" query:"pageSize"`
 }
 
 func UserRestrictionHistory(req component.BetterRequest[UserRestrictionHistoryReq]) component.Response {

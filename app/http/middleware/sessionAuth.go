@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/eventbus"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/service/authsessionservice"
@@ -18,98 +18,93 @@ import (
 
 const SkipUpdateUserActivity = "SkipUpdateUserActivity"
 
-func SessionAuthCheck(c *gin.Context) {
-	userId := SessionAuthGetUserId(c)
-	if c.IsAborted() {
-		return
-	}
-	if userId == 0 {
-		c.JSON(http.StatusUnauthorized, component.FailDataCode(component.MessageAuthRequired, nil))
-		c.Abort()
-		return
-	}
-	c.Set("userId", userId)
-	reviewTrust(c, userId)
-	c.Next()
-	if !c.GetBool(SkipUpdateUserActivity) {
-		eventbus.Publish(context.Background(), &eventhandlers.UserLastActiveUpdatedEvent{
-			UserId:     userId,
-			ActiveTime: time.Now(),
-		})
-	}
+func SessionAuthCheck(c fiber.Ctx) error {
+	return withSession(c, true)
 }
 
-func SessionAuth(c *gin.Context) {
-	userId := resolveOptionalSession(c)
-	c.Next()
-	if userId != 0 && !c.GetBool(SkipUpdateUserActivity) {
-		eventbus.Publish(context.Background(), &eventhandlers.UserLastActiveUpdatedEvent{
-			UserId:     userId,
-			ActiveTime: time.Now(),
-		})
-	}
+func SessionAuth(c fiber.Ctx) error {
+	return withSession(c, false)
 }
 
-func resolveOptionalSession(c *gin.Context) uint64 {
-	userId := SessionAuthGetUserId(c)
-	if userId != 0 {
-		c.Set("userId", userId)
-		reviewTrust(c, userId)
+func withSession(c fiber.Ctx, required bool) error {
+	id, err := resolveSession(c)
+	if err != nil {
+		c.Status(http.StatusServiceUnavailable)
+		return nil
 	}
-	return userId
+	if id == 0 {
+		if required {
+			return c.Status(http.StatusUnauthorized).JSON(component.FailDataCode(component.MessageAuthRequired, nil))
+		}
+		return c.Next()
+	}
+	reviewTrust(c, id)
+	err = c.Next()
+	if !fiber.Locals[bool](c, SkipUpdateUserActivity) {
+		eventbus.Publish(context.Background(), &eventhandlers.UserLastActiveUpdatedEvent{UserId: id, ActiveTime: time.Now()})
+	}
+	return err
 }
 
 // SessionAuthWithoutActivity keeps session and trust checks on event polls.
-// Gin continues the chain after this handler returns.
-func SessionAuthWithoutActivity(c *gin.Context) {
-	resolveOptionalSession(c)
-}
-
-// SessionAuthSilent resolves an optional login without emitting activity events.
-// It is intended for high-frequency protected resources such as inline images.
-func SessionAuthSilent(c *gin.Context) {
-	if userID := SessionAuthGetUserId(c); userID != 0 {
-		c.Set("userId", userID)
+func SessionAuthWithoutActivity(c fiber.Ctx) error {
+	id, err := resolveSession(c)
+	if err != nil {
+		c.Status(http.StatusServiceUnavailable)
+		return nil
 	}
-	c.Next()
+	if id != 0 {
+		reviewTrust(c, id)
+	}
+	return c.Next()
 }
 
-func SessionAuthGetUserId(c *gin.Context) uint64 {
+// SessionAuthSilent resolves the account for inline images without activity events.
+func SessionAuthSilent(c fiber.Ctx) error {
+	if _, err := resolveSession(c); err != nil {
+		c.Status(http.StatusServiceUnavailable)
+		return nil
+	}
+	return c.Next()
+}
+
+func resolveSession(c fiber.Ctx) (uint64, error) {
 	token, fromCookie := authsessionservice.AccessToken(c)
 	if token == "" {
-		return 0
+		return 0, nil
 	}
 	auth, err := authsessionservice.Authenticate(c, token, fromCookie)
-	if err != nil {
-		if errors.Is(err, authsessionservice.ErrUnavailable) {
-			c.AbortWithStatus(http.StatusServiceUnavailable)
-		}
-		return 0
+	if errors.Is(err, authsessionservice.ErrUnavailable) {
+		return 0, err
 	}
-	c.Set("sessionId", auth.Session.Id)
+	if err != nil {
+		return 0, nil
+	}
+	c.Locals("userId", auth.Session.UserId)
+	c.Locals("sessionId", auth.Session.Id)
 	component.SetAuthenticatedAccount(c, auth.Account)
-	c.Set("authTime", auth.Session.AuthTime.Unix())
+	c.Locals("authTime", auth.Session.AuthTime.Unix())
 	// Old and federated sessions do not prove fresh credential verification.
 	if auth.Session.Reauthenticated {
-		c.Set("authId", auth.Session.AuthId)
+		c.Locals("authId", auth.Session.AuthId)
 	}
-	return auth.Session.UserId
+	return auth.Session.UserId, nil
 }
 
-func NoUpdateUserActivity(c *gin.Context) {
-	c.Set(SkipUpdateUserActivity, true)
-	c.Next()
+func NoUpdateUserActivity(c fiber.Ctx) error {
+	c.Locals(SkipUpdateUserActivity, true)
+	return c.Next()
 }
 
-func reviewTrust(c *gin.Context, id uint64) {
-	path := c.Request.URL.Path
+func reviewTrust(c fiber.Ctx, id uint64) {
+	path := c.Path()
 	if strings.HasPrefix(path, "/p/post/") || strings.HasPrefix(path, "/file/") || strings.HasPrefix(path, "/api/forum/notifications") || strings.HasPrefix(path, "/api/forum/posts/window") || strings.HasPrefix(path, "/api/forum/chat/") {
 		return
 	}
-	if c.GetBool("trustReviewed") || strings.Contains(c.Request.URL.Path, "/admin/") || c.Request.Method == "HEAD" || strings.Contains(c.GetHeader("Purpose"), "prefetch") || strings.Contains(c.GetHeader("Sec-Purpose"), "prefetch") {
+	if fiber.Locals[bool](c, "trustReviewed") || strings.Contains(c.Path(), "/admin/") || c.Method() == "HEAD" || strings.Contains(c.Get("Purpose"), "prefetch") || strings.Contains(c.Get("Sec-Purpose"), "prefetch") {
 		return
 	}
-	c.Set("trustReviewed", true)
+	c.Locals("trustReviewed", true)
 	account := component.AuthenticatedAccount(c, id)
 	if account.Id != id {
 		return
@@ -123,14 +118,12 @@ func reviewTrust(c *gin.Context, id uint64) {
 	}
 }
 
-func CheckLogin(c *gin.Context) {
-	userId := c.GetUint64("userId")
+func CheckLogin(c fiber.Ctx) error {
+	userId := fiber.Locals[uint64](c, "userId")
 	if userId == 0 {
 		// 获取当前请求的完整URL作为重定向参数
-		redirectURL := c.Request.URL.String()
-		c.Redirect(http.StatusFound, "/login?redirect="+redirectURL)
-		c.Abort()
-		return
+		redirectURL := c.OriginalURL()
+		return c.Redirect().Status(http.StatusFound).To("/login?redirect=" + redirectURL)
 	}
-	c.Next()
+	return c.Next()
 }

@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gofiber/fiber/v3/middleware/adaptor"
 	"github.com/leancodebox/GooseForum/app/bundles/closer"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
@@ -84,7 +85,7 @@ func TestSIGTERMDuringBroadcastStartup(t *testing.T) {
 		t.Fatal("shutdown returned before initial load exited")
 	}
 	rec := httptest.NewRecorder()
-	r.server.Handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/robots.txt", nil))
+	adaptor.FiberApp(r.server)(rec, httptest.NewRequest(http.MethodGet, "/robots.txt", nil))
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("startup gate opened during shutdown: %d", rec.Code)
 	}

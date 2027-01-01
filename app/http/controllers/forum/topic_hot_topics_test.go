@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
+	"github.com/leancodebox/GooseForum/app/bundles/ftest"
 	"github.com/leancodebox/GooseForum/app/models/forum/accessGroups"
 	"github.com/leancodebox/GooseForum/app/models/forum/category"
 	"github.com/leancodebox/GooseForum/app/models/forum/categoryGroupPermissions"
@@ -78,11 +78,8 @@ func TestBuildTopicHotTopicsShowsSolvedStatusForReadableTopics(t *testing.T) {
 		t.Fatal("test setup: guests must not be able to read the restricted category")
 	}
 
-	gin.SetMode(gin.TestMode)
-	recorder := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(recorder)
-	c.Request = httptest.NewRequest(http.MethodGet, "/t/topic/994210", nil)
-	c.Set(accessSnapshotContextKey, guest)
+	c, _ := ftest.New(httptest.NewRequest(http.MethodGet, "/t/topic/994210", nil))
+	c.Locals(accessSnapshotContextKey, guest)
 
 	if _, qa := measureReads(t, "ordinary recommendations cold", func() {
 		buildTopicHotTopics(c, 0)

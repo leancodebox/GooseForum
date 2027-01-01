@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 )
 
 func TestPublicThemeSDKRoutesAreRegistered(t *testing.T) {
@@ -19,12 +19,11 @@ func TestPublicThemeSDKRoutesAreRegistered(t *testing.T) {
 		t.Fatal("SDK route catalog contained no routes")
 	}
 
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
+	router := fiber.New(fiber.Config{DisableHeadAutoRegister: true})
 	apiRoute(router, nil)
 	fileServer(router)
-	registered := make(map[string]bool, len(router.Routes()))
-	for _, route := range router.Routes() {
+	registered := make(map[string]bool, len(router.GetRoutes(true)))
+	for _, route := range router.GetRoutes(true) {
 		registered[route.Method+" "+route.Path] = true
 	}
 

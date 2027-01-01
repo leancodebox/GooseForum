@@ -9,14 +9,14 @@ import (
 )
 
 type PostRevisionListReq struct {
-	PostID uint64 `form:"postId" validate:"required"`
-	Cursor uint64 `form:"cursor"`
-	Limit  uint64 `form:"limit"`
+	PostID uint64 `form:"postId" query:"postId" validate:"required"`
+	Cursor uint64 `form:"cursor" query:"cursor"`
+	Limit  uint64 `form:"limit" query:"limit"`
 }
 
 type PostRevisionDetailReq struct {
-	PostID     uint64 `form:"postId" validate:"required"`
-	RevisionNo uint64 `form:"revisionNo" validate:"required"`
+	PostID     uint64 `form:"postId" query:"postId" validate:"required"`
+	RevisionNo uint64 `form:"revisionNo" query:"revisionNo" validate:"required"`
 }
 
 func ListPostRevisions(req component.BetterRequest[PostRevisionListReq]) component.Response {

@@ -11,15 +11,15 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"net/http"
 	"strings"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/algorithm"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 	"github.com/leancodebox/GooseForum/app/bundles/setting"
 	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
+	"github.com/leancodebox/GooseForum/app/bundles/webctx"
 	"github.com/leancodebox/GooseForum/app/models/forum/authsessions"
 	"github.com/leancodebox/GooseForum/app/models/forum/usermfa"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
@@ -162,7 +162,7 @@ func policy(userID, version uint64) (users.MFAAuthState, error) {
 	}
 	return user, nil
 }
-func CompleteFirstFactor(c *gin.Context, userID, version uint64, details authsessionservice.LoginDetails, redirect string) (bool, error) {
+func CompleteFirstFactor(c fiber.Ctx, userID, version uint64, details authsessionservice.LoginDetails, redirect string) (bool, error) {
 	unlock := lockOperation(userID)
 	defer unlock()
 	details.AuthTime = time.Now()
@@ -187,21 +187,21 @@ func CompleteFirstFactor(c *gin.Context, userID, version uint64, details authses
 		redirect = "/"
 	}
 	raw = userStateKey(userID) + raw
-	if err := challenges.Set(c.Request.Context(), raw, challenge{UserID: userID, Version: version, IP: c.ClientIP(), UA: c.Request.UserAgent(), Details: details, Redirect: redirect, Expires: time.Now().Add(5 * time.Minute)}, 5*time.Minute); err != nil {
+	if err := challenges.Set(c.Context(), raw, challenge{UserID: userID, Version: version, IP: c.IP(), UA: c.Get("User-Agent"), Details: details, Redirect: redirect, Expires: time.Now().Add(5 * time.Minute)}, 5*time.Minute); err != nil {
 		return false, err
 	}
 	authsessionservice.ClearCookie(c)
-	c.SetSameSite(http.SameSiteLaxMode)
-	c.SetCookie(challengeCookie, raw, 300, "/api/mfa/login", "", !setting.IsLocal(), true)
+
+	webctx.SetAuthCookie(c, challengeCookie, raw, 300, "/api/mfa/login", !setting.IsLocal())
 	loginlogservice.Record(c, loginlogservice.Event{Action: "mfa_challenge", Method: details.Method, Provider: details.Provider, Result: "challenge"})
 	return true, nil
 }
 
-func Login(c *gin.Context, code string) (string, error) {
-	raw, _ := c.Cookie(challengeCookie)
+func Login(c fiber.Ctx, code string) (string, error) {
+	raw := webctx.CookieValue(c, challengeCookie)
 	var item challenge
-	err := challenges.Update(c.Request.Context(), raw, func(current challenge, found bool) (sharedcache.Change[challenge], error) {
-		if !found || !current.Expires.After(time.Now()) || current.IP != c.ClientIP() || current.UA != c.Request.UserAgent() || current.Busy || current.Attempts >= 5 {
+	err := challenges.Update(c.Context(), raw, func(current challenge, found bool) (sharedcache.Change[challenge], error) {
+		if !found || !current.Expires.After(time.Now()) || current.IP != c.IP() || current.UA != c.Get("User-Agent") || current.Busy || current.Attempts >= 5 {
 			return sharedcache.Keep[challenge](), ErrVerification
 		}
 		current.Attempts++
@@ -216,11 +216,11 @@ func Login(c *gin.Context, code string) (string, error) {
 	unlock := lockOperation(item.UserID)
 	defer unlock()
 	if !item.Expires.After(time.Now()) {
-		_ = challenges.Delete(c.Request.Context(), raw)
+		_ = challenges.Delete(c.Context(), raw)
 		return "", ErrVerification
 	}
-	if !allow(c.Request.Context(), item.UserID, c.ClientIP()) {
-		_ = challenges.Delete(c.Request.Context(), raw)
+	if !allow(c.Context(), item.UserID, c.IP()) {
+		_ = challenges.Delete(c.Context(), raw)
 		return "", ErrVerification
 	}
 	err = authsessionservice.IssueVerified(c, item.UserID, item.Version, item.Details, func() error {
@@ -230,7 +230,7 @@ func Login(c *gin.Context, code string) (string, error) {
 		return consume(item.UserID, code)
 	})
 	if err != nil {
-		_ = challenges.Update(c.Request.Context(), raw, func(current challenge, found bool) (sharedcache.Change[challenge], error) {
+		_ = challenges.Update(c.Context(), raw, func(current challenge, found bool) (sharedcache.Change[challenge], error) {
 			if !found {
 				return sharedcache.Keep[challenge](), nil
 			}
@@ -240,8 +240,8 @@ func Login(c *gin.Context, code string) (string, error) {
 		loginlogservice.Record(c, loginlogservice.Event{Action: "challenge_failure", Method: "mfa", Provider: item.Details.Provider, Result: "failure", Reason: "code_rejected"})
 		return "", err
 	}
-	_ = challenges.Delete(c.Request.Context(), raw)
-	c.SetCookie(challengeCookie, "", -1, "/api/mfa/login", "", !setting.IsLocal(), true)
+	_ = challenges.Delete(c.Context(), raw)
+	webctx.SetAuthCookie(c, challengeCookie, "", -1, "/api/mfa/login", !setting.IsLocal())
 	return item.Redirect, nil
 }
 func acceptedStep(secret, code string, now time.Time) (int64, error) {
@@ -320,7 +320,7 @@ func verifyPassword(userID uint64, password string) (users.EntityComplete, error
 }
 
 // VerifySecondFactor protects account security changes when MFA is enabled.
-func VerifySecondFactor(c *gin.Context, userID uint64, code string) (err error) {
+func VerifySecondFactor(c fiber.Ctx, userID uint64, code string) (err error) {
 	unlock := lockOperation(userID)
 	defer unlock()
 	defer func() {
@@ -335,16 +335,16 @@ func VerifySecondFactor(c *gin.Context, userID uint64, code string) (err error) 
 	if !enabled {
 		return nil
 	}
-	allowed := allow(c.Request.Context(), userID, c.ClientIP())
+	allowed := allow(c.Context(), userID, c.IP())
 	if !allowed || len(code) > 128 {
 		return ErrVerification
 	}
 	return consume(userID, strings.TrimSpace(code))
 }
-func Begin(c *gin.Context, userID uint64, password string) (map[string]any, error) {
+func Begin(c fiber.Ctx, userID uint64, password string) (map[string]any, error) {
 	unlock := lockOperation(userID)
 	defer unlock()
-	allowed := allow(c.Request.Context(), userID, c.ClientIP())
+	allowed := allow(c.Context(), userID, c.IP())
 	if !allowed {
 		return nil, ErrVerification
 	}
@@ -370,7 +370,7 @@ func Begin(c *gin.Context, userID uint64, password string) (map[string]any, erro
 	if err != nil {
 		return nil, err
 	}
-	if err := bindings.Set(c.Request.Context(), userStateKey(userID), pending{Secret: secret, Version: user.TokenVersion, Expires: time.Now().Add(10 * time.Minute)}, 10*time.Minute); err != nil {
+	if err := bindings.Set(c.Context(), userStateKey(userID), pending{Secret: secret, Version: user.TokenVersion, Expires: time.Now().Add(10 * time.Minute)}, 10*time.Minute); err != nil {
 		return nil, err
 	}
 	return map[string]any{"secret": key.Secret(), "uri": key.URL()}, nil
@@ -390,11 +390,11 @@ func recoveryCodes(userID uint64) ([]string, []usermfa.RecoveryCode, error) {
 	}
 	return codes, rows, nil
 }
-func Change(c *gin.Context, userID uint64, password, code, action string) ([]string, error) {
+func Change(c fiber.Ctx, userID uint64, password, code, action string) ([]string, error) {
 	unlock := lockOperation(userID)
 	defer unlock()
-	allowed := allow(c.Request.Context(), userID, c.ClientIP())
-	item, ok, cacheErr := bindings.Get(c.Request.Context(), userStateKey(userID))
+	allowed := allow(c.Context(), userID, c.IP())
+	item, ok, cacheErr := bindings.Get(c.Context(), userStateKey(userID))
 	if cacheErr != nil {
 		return nil, cacheErr
 	}
@@ -459,7 +459,7 @@ func Change(c *gin.Context, userID uint64, password, code, action string) ([]str
 	// Preserve a pending binding for retry after the session version changes.
 	if action == "enable" {
 		item.Version = user.TokenVersion + 1
-		if err := bindings.Set(c.Request.Context(), userStateKey(userID), item, time.Until(item.Expires)); err != nil {
+		if err := bindings.Set(c.Context(), userStateKey(userID), item, time.Until(item.Expires)); err != nil {
 			return nil, err
 		}
 	}

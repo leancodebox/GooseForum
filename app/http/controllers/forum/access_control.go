@@ -5,26 +5,24 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/service/accesscontrol"
 )
 
 const accessSnapshotContextKey = "forumAccessSnapshot"
 
-func requestAccessSnapshot(c *gin.Context) (accesscontrol.Snapshot, bool) {
-	if value, ok := c.Get(accessSnapshotContextKey); ok {
-		if snapshot, valid := value.(accesscontrol.Snapshot); valid {
-			return snapshot, true
-		}
+func requestAccessSnapshot(c fiber.Ctx) (accesscontrol.Snapshot, bool) {
+	if snapshot, ok := c.Locals(accessSnapshotContextKey).(accesscontrol.Snapshot); ok {
+		return snapshot, true
 	}
 	snapshot, err := component.RequestUser(c, component.LoginUserId(c)).Resolve()
 	if err != nil {
-		slog.Error("resolve request access snapshot failed", "path", c.Request.URL.Path, "err", err)
-		c.AbortWithStatus(http.StatusServiceUnavailable)
+		slog.Error("resolve request access snapshot failed", "path", c.Path(), "err", err)
+		c.Status(http.StatusServiceUnavailable)
 		return accesscontrol.Snapshot{}, false
 	}
-	c.Set(accessSnapshotContextKey, snapshot)
+	c.Locals(accessSnapshotContextKey, snapshot)
 	return snapshot, true
 }
 
@@ -32,15 +30,10 @@ func requestAccessSnapshot(c *gin.Context) (accesscontrol.Snapshot, bool) {
 // request. It never resolves nor aborts, so payload builders can stay side-effect
 // free; when no handler resolved one it falls back to the empty snapshot, which
 // reads as "nothing is readable" and keeps the caller fail-closed.
-func cachedAccessSnapshot(c *gin.Context) accesscontrol.Snapshot {
-	if value, ok := c.Get(accessSnapshotContextKey); ok {
-		if snapshot, valid := value.(accesscontrol.Snapshot); valid {
-			return snapshot
-		}
-	}
-	return accesscontrol.Snapshot{}
+func cachedAccessSnapshot(c fiber.Ctx) accesscontrol.Snapshot {
+	return fiber.Locals[accesscontrol.Snapshot](c, accessSnapshotContextKey)
 }
 
-func redirectGuestToLogin(c *gin.Context) {
-	c.Redirect(http.StatusFound, "/login?redirect="+url.QueryEscape(c.Request.URL.String()))
+func redirectGuestToLogin(c fiber.Ctx) {
+	c.Redirect().Status(http.StatusFound).To("/login?redirect=" + url.QueryEscape(c.OriginalURL()))
 }

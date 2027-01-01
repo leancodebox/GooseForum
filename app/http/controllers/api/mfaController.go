@@ -2,11 +2,12 @@ package api
 
 import (
 	"errors"
-	"github.com/gin-gonic/gin"
+	"net/http"
+
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/service/loginlogservice"
 	"github.com/leancodebox/GooseForum/app/service/mfaservice"
-	"net/http"
 )
 
 func mfaErrorCode(err error) component.MessageCode {
@@ -48,19 +49,19 @@ func AdminMFAReset(req component.BetterRequest[AdminMFARequest]) component.Respo
 	return component.SuccessResponse(nil)
 }
 
-func MFALogin(c *gin.Context) {
+func MFALogin(c fiber.Ctx) {
 	var req MFARequest
-	if err := c.ShouldBindJSON(&req); err != nil || len(req.Code) > 128 {
+	if err := c.Bind().JSON(&req); err != nil || len(req.Code) > 128 {
 		loginlogservice.Failure(c, "mfa", "", "challenge_input_invalid")
-		c.JSON(http.StatusOK, component.FailDataCode(component.MessageRequestInvalidParams, nil))
+		c.Status(http.StatusOK).JSON(component.FailDataCode(component.MessageRequestInvalidParams, nil))
 		return
 	}
 	redirect, err := mfaservice.Login(c, req.Code)
 	if err != nil {
-		c.JSON(http.StatusOK, component.FailDataCode(mfaErrorCode(err), nil))
+		c.Status(http.StatusOK).JSON(component.FailDataCode(mfaErrorCode(err), nil))
 		return
 	}
-	c.JSON(http.StatusOK, component.SuccessData(map[string]any{"redirect": redirect}))
+	c.Status(http.StatusOK).JSON(component.SuccessData(map[string]any{"redirect": redirect}))
 }
 func MFAStatus(req component.BetterRequest[component.Null]) component.Response {
 	data, err := mfaservice.Status(req.UserId)
@@ -70,22 +71,22 @@ func MFAStatus(req component.BetterRequest[component.Null]) component.Response {
 	return component.SuccessResponse(data)
 }
 func MFABegin(req component.BetterRequest[MFARequest]) component.Response {
-	req.GinContext.Header("Cache-Control", "no-store")
-	data, err := mfaservice.Begin(req.GinContext, req.UserId, req.Params.Password)
+	req.Ctx.Set("Cache-Control", "no-store")
+	data, err := mfaservice.Begin(req.Ctx, req.UserId, req.Params.Password)
 	if err != nil {
-		loginlogservice.Record(req.GinContext, loginlogservice.Event{UserID: req.UserId, Action: "security_failure", Method: "mfa", Result: "failure", Reason: "setup_rejected"})
+		loginlogservice.Record(req.Ctx, loginlogservice.Event{UserID: req.UserId, Action: "security_failure", Method: "mfa", Result: "failure", Reason: "setup_rejected"})
 		return component.FailResponseCode(mfaErrorCode(err), nil)
 	}
 	return component.SuccessResponse(data)
 }
 func MFAChange(req component.BetterRequest[MFARequest]) component.Response {
-	req.GinContext.Header("Cache-Control", "no-store")
+	req.Ctx.Set("Cache-Control", "no-store")
 	if len(req.Params.Code) > 128 {
 		return component.FailResponseCode(component.MessageRequestInvalidParams, nil)
 	}
-	codes, err := mfaservice.Change(req.GinContext, req.UserId, req.Params.Password, req.Params.Code, req.Params.Action)
+	codes, err := mfaservice.Change(req.Ctx, req.UserId, req.Params.Password, req.Params.Code, req.Params.Action)
 	if err != nil {
-		loginlogservice.Record(req.GinContext, loginlogservice.Event{UserID: req.UserId, Action: "security_failure", Method: "mfa", Result: "failure", Reason: "change_rejected"})
+		loginlogservice.Record(req.Ctx, loginlogservice.Event{UserID: req.UserId, Action: "security_failure", Method: "mfa", Result: "failure", Reason: "change_rejected"})
 		return component.FailResponseCode(mfaErrorCode(err), nil)
 	}
 	return component.SuccessResponse(map[string]any{"recoveryCodes": codes})

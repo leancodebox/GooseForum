@@ -157,7 +157,7 @@ func AdminUserLookup(req component.BetterRequest[AdminUserLookupReq]) component.
 	if limit <= 0 || limit > 20 {
 		limit = 20
 	}
-	hits, err := usersearchservice.Search(req.GinContext.Request.Context(), term, scope, 0, limit)
+	hits, err := usersearchservice.Search(req.Ctx.Context(), term, scope, 0, limit)
 	if err != nil {
 		return component.FailResponseCode(component.MessageOperationFailed, nil)
 	}
@@ -309,10 +309,10 @@ func EditUser(req component.BetterRequest[EditUserReq]) component.Response {
 }
 
 type TopicsListReq struct {
-	Page             int    `form:"page"`
-	PageSize         int    `form:"pageSize"`
-	Search           string `form:"search"`
-	UserId           uint64 `form:"userId"`
+	Page             int    `form:"page" query:"page"`
+	PageSize         int    `form:"pageSize" query:"pageSize"`
+	Search           string `form:"search" query:"search"`
+	UserId           uint64 `form:"userId" query:"userId"`
 	ModerationStatus string `json:"moderationStatus"`
 	CategoryId       uint64 `json:"categoryId"`
 }
@@ -579,7 +579,7 @@ type PermissionListReq struct {
 }
 
 func GetPermissionList(req component.BetterRequest[PermissionListReq]) component.Response {
-	res := permission.BuildOptions(component.RequestLang(req.GinContext))
+	res := permission.BuildOptions(component.RequestLang(req.Ctx))
 	return component.SuccessResponse(res)
 }
 
@@ -610,7 +610,7 @@ type PermissionItem struct {
 }
 
 func RoleList(req component.BetterRequest[RoleListReq]) component.Response {
-	lang := component.RequestLang(req.GinContext)
+	lang := component.RequestLang(req.Ctx)
 	pageData := role.Page(role.PageQuery{})
 	roleIds := lo.Map(pageData.Data, func(t role.Entity, _ int) uint64 {
 		return t.Id
@@ -1110,7 +1110,6 @@ func SaveRegistrationAgreement(req component.BetterRequest[saveAgreementReq]) co
 
 // GetSiteSettings 获取站点设置
 func GetSiteSettings(req component.BetterRequest[component.Null]) component.Response {
-
 	res := hotdataserve.GetSiteSettingsConfigCache()
 	res.DefaultLocale = i18n.Normalize(res.DefaultLocale)
 	return component.SuccessResponse(struct {
@@ -1120,8 +1119,8 @@ func GetSiteSettings(req component.BetterRequest[component.Null]) component.Resp
 }
 
 func ClusterNodes(req component.BetterRequest[component.Null]) component.Response {
-	req.GinContext.Header("Cache-Control", "no-store")
-	return component.SuccessResponse(cluster.Nodes(req.GinContext.Request.Context()))
+	req.Ctx.Set("Cache-Control", "no-store")
+	return component.SuccessResponse(cluster.Nodes(req.Ctx.Context()))
 }
 
 func ServerVersion(req component.BetterRequest[component.Null]) component.Response {
@@ -1168,8 +1167,8 @@ func SaveSiteSettings(req component.BetterRequest[SaveSiteSettingsReq]) componen
 		return component.FailResponseCode(component.MessageRequestInvalidParams, nil)
 	}
 	ctx := context.Background()
-	if req.GinContext != nil {
-		ctx = req.GinContext.Request.Context()
+	if req.Ctx != nil {
+		ctx = req.Ctx.Context()
 	}
 	if len(files) > 0 {
 		// Stored avatars may predate the WebP requirement. Validate only additions.

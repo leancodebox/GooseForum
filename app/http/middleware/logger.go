@@ -4,25 +4,23 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
-
-	"github.com/gin-gonic/gin"
 )
 
-func AccessLog(c *gin.Context) {
+func AccessLog(c fiber.Ctx) error {
 	if !preferences.GetBool("server.accessLog", false) {
-		c.Next()
-		return
+		return c.Next()
 	}
 
 	startTime := time.Now()
-	path := c.Request.URL.Path
-	raw := c.Request.URL.RawQuery
+	path := c.Path()
+	raw := string(c.Request().URI().QueryString())
 
-	c.Next()
+	err := c.Next()
 
 	latency := time.Since(startTime)
-	statusCode := c.Writer.Status()
+	statusCode := c.Response().StatusCode()
 
 	if raw != "" {
 		path = path + "?" + raw
@@ -32,11 +30,12 @@ func AccessLog(c *gin.Context) {
 		"status", statusCode,
 		"latency", latency.String(),
 		"latency_ms", latency.Milliseconds(),
-		"ip", c.ClientIP(),
-		"method", c.Request.Method,
+		"ip", c.IP(),
+		"method", c.Method(),
 		"path", path,
-		"route", c.FullPath(),
+		"route", c.Route().Path,
 	}
 
 	slog.Info("access", fields...)
+	return err
 }

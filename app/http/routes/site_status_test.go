@@ -5,16 +5,16 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/adaptor"
 	"github.com/leancodebox/GooseForum/resource"
 )
 
 func TestPublicSiteStatus(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
+	router := fiber.New()
 	apiRoute(router, nil)
 	recorder := httptest.NewRecorder()
-	router.ServeHTTP(recorder, httptest.NewRequest("GET", "/api/forum/status", nil))
+	adaptor.FiberApp(router)(recorder, httptest.NewRequest("GET", "/api/forum/status", nil))
 	if recorder.Code != 200 {
 		t.Fatalf("status=%d body=%s", recorder.Code, recorder.Body.String())
 	}

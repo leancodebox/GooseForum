@@ -1,6 +1,6 @@
 // Package oidcprovider contains the HTTP-agnostic OAuth 2.0/OIDC provider core.
 //
-// The package deliberately knows nothing about Gin, net/http, GORM, cookies, or
+// The package deliberately knows nothing about Fiber v3, net/http, GORM, cookies, or
 // login pages. Applications provide authenticated users and persistence through
 // the interfaces in this package.
 package oidcprovider

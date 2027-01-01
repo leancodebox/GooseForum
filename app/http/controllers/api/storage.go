@@ -1,32 +1,30 @@
 package api
 
 import (
-	"encoding/json"
 	"errors"
-	"io"
 	"log/slog"
 	"net/http"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/configbroadcast"
+	"github.com/leancodebox/GooseForum/app/bundles/webctx"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
+	"github.com/leancodebox/GooseForum/app/http/routegroup"
 	p "github.com/leancodebox/GooseForum/app/models/filemodel/storageprofile"
 	f "github.com/leancodebox/GooseForum/app/service/filestorage"
 )
 
-func storageBody(c *gin.Context, v any) bool {
-	dec := json.NewDecoder(http.MaxBytesReader(c.Writer, c.Request.Body, 32<<10))
-	dec.DisallowUnknownFields()
-	if c.ContentType() != "application/json" || dec.Decode(v) != nil || dec.Decode(new(any)) != io.EOF {
-		c.JSON(400, gin.H{"code": 1, "message": "Invalid storage request"})
+func storageBody(c fiber.Ctx, v any) bool {
+	if webctx.MediaType(c) != fiber.MIMEApplicationJSON || webctx.StrictJSON(c, 32<<10, v) != nil {
+		c.Status(400).JSON(fiber.Map{"code": 1, "message": "Invalid storage request"})
 		return false
 	}
 	return true
 }
 
-func storageReply(c *gin.Context, v any, err error) {
-	if c.Request.Method != "GET" {
-		slog.Info("storage administration", "route", c.FullPath(), "id", c.Param("id"), "success", err == nil)
+func storageReply(c fiber.Ctx, v any, err error) {
+	if c.Method() != "GET" {
+		slog.Info("storage administration", "route", c.Route().Path, "id", c.Params("id"), "success", err == nil)
 	}
 	if err != nil {
 		status := 400
@@ -50,58 +48,58 @@ func storageReply(c *gin.Context, v any, err error) {
 		if errors.As(err, &probe) {
 			msg = probe.Error()
 		}
-		c.JSON(status, component.ResultStruct{Code: component.FAIL, Message: msg, MessageCode: messageCode})
+		c.Status(status).JSON(component.ResultStruct{Code: component.FAIL, Message: msg, MessageCode: messageCode})
 		return
 	}
-	c.JSON(200, component.SuccessData(v))
+	c.Status(200).JSON(component.SuccessData(v))
 }
 
-func RegisterStorage(g *gin.RouterGroup) {
-	g.Use(func(c *gin.Context) { c.Header("Cache-Control", "no-store"); c.Next() })
-	g.GET("settings", func(c *gin.Context) { v, err := f.StorageOverview(c.Request.Context()); storageReply(c, v, err) })
-	save := func(c *gin.Context) {
+func RegisterStorage(g *routegroup.Group) {
+	g.Use(func(c fiber.Ctx) error { c.Set("Cache-Control", "no-store"); return c.Next() })
+	g.Get("settings", func(c fiber.Ctx) { v, err := f.StorageOverview(c.Context()); storageReply(c, v, err) })
+	save := func(c fiber.Ctx) {
 		var in f.ConnectionInput
 		if !storageBody(c, &in) {
 			return
 		}
-		id, err := f.SaveConnection(c.Request.Context(), c.Param("id"), in)
-		storageReply(c, gin.H{"id": id, "revision": in.Revision + 1}, err)
+		id, err := f.SaveConnection(c.Context(), c.Params("id"), in)
+		storageReply(c, fiber.Map{"id": id, "revision": in.Revision + 1}, err)
 	}
-	g.POST("connections", save)
-	g.PATCH("connections/:id", save)
-	g.PUT("settings", func(c *gin.Context) {
+	g.Post("connections", save)
+	g.Patch("connections/:id", save)
+	g.Put("settings", func(c fiber.Ctx) {
 		var s p.Settings
 		if !storageBody(c, &s) {
 			return
 		}
-		storageReply(c, gin.H{"revision": s.Revision + 1}, f.SelectConnections(c.Request.Context(), s))
+		storageReply(c, fiber.Map{"revision": s.Revision + 1}, f.SelectConnections(c.Context(), s))
 	})
-	setArchived := func(archived bool) gin.HandlerFunc {
-		return func(c *gin.Context) {
+	setArchived := func(archived bool) func(fiber.Ctx) {
+		return func(c fiber.Ctx) {
 			var s struct {
 				Revision uint64 `json:"revision"`
 			}
 			if !storageBody(c, &s) {
 				return
 			}
-			storageReply(c, gin.H{"revision": s.Revision + 1}, f.SetArchived(c.Request.Context(), c.Param("id"), s.Revision, archived))
+			storageReply(c, fiber.Map{"revision": s.Revision + 1}, f.SetArchived(c.Context(), c.Params("id"), s.Revision, archived))
 		}
 	}
-	g.POST("connections/:id/archive", setArchived(true))
-	g.POST("connections/:id/restore", setArchived(false))
-	g.POST("connections/:id/test", func(c *gin.Context) {
+	g.Post("connections/:id/archive", setArchived(true))
+	g.Post("connections/:id/restore", setArchived(false))
+	g.Post("connections/:id/test", func(c fiber.Ctx) {
 		var adminID uint64
 		if c.Query("browser") == "true" {
-			adminID = c.GetUint64("userId")
+			adminID = fiber.Locals[uint64](c, "userId")
 		}
-		session, err := f.TestStorageUpload(c.Request.Context(), c.Param("id"), adminID)
+		session, err := f.TestStorageUpload(c.Context(), c.Params("id"), adminID)
 		if session == nil {
 			storageReply(c, true, err)
 			return
 		}
-		storageReply(c, gin.H{"name": session.Metadata.Name, "upload": session.Upload}, nil)
+		storageReply(c, fiber.Map{"name": session.Metadata.Name, "upload": session.Upload}, nil)
 	})
-	g.POST("connections/:id/test/finish", func(c *gin.Context) {
+	g.Post("connections/:id/test/finish", func(c fiber.Ctx) {
 		var input struct {
 			Name     string `json:"name"`
 			Uploaded bool   `json:"uploaded"`
@@ -109,6 +107,6 @@ func RegisterStorage(g *gin.RouterGroup) {
 		if !storageBody(c, &input) {
 			return
 		}
-		storageReply(c, true, f.FinishStorageProbe(c.Request.Context(), c.Param("id"), input.Name, c.GetUint64("userId"), input.Uploaded))
+		storageReply(c, true, f.FinishStorageProbe(c.Context(), c.Params("id"), input.Name, fiber.Locals[uint64](c, "userId"), input.Uploaded))
 	})
 }

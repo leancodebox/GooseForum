@@ -5,7 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
+	"github.com/leancodebox/GooseForum/app/bundles/ftest"
 	"github.com/leancodebox/GooseForum/app/http/controllers/vo"
 	"github.com/leancodebox/GooseForum/app/models/forum/category"
 )
@@ -122,9 +123,7 @@ func TestUserMetaIndexesProfilesWithPublicContent(t *testing.T) {
 	}
 }
 
-func testSEOContext(target string) *gin.Context {
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(nil)
-	c.Request = httptest.NewRequest(http.MethodGet, target, nil)
+func testSEOContext(target string) fiber.Ctx {
+	c, _ := ftest.New(httptest.NewRequest(http.MethodGet, target, nil))
 	return c
 }

@@ -10,18 +10,17 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
+	"github.com/leancodebox/GooseForum/app/bundles/ftest"
 	"github.com/leancodebox/GooseForum/app/models/forum/authsessions"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"gorm.io/gorm"
 )
 
-func testContext() (*gin.Context, *httptest.ResponseRecorder) {
-	recorder := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(recorder)
-	c.Request = httptest.NewRequest(http.MethodGet, "/", nil)
+func testContext() (fiber.Ctx, ftest.Response) {
+	c, recorder := ftest.New(httptest.NewRequest(http.MethodGet, "/", nil))
 	return c, recorder
 }
 
@@ -103,9 +102,9 @@ func TestSessionLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	logout, _ := testContext()
-	ctx, cancel := context.WithCancel(logout.Request.Context())
+	ctx, cancel := context.WithCancel(logout.Context())
 	defer cancel()
-	logout.Request = logout.Request.WithContext(ctx)
+	logout.SetContext(ctx)
 	const disconnect = "test:disconnect_after_revoke"
 	if err := db.Callback().Update().After("gorm:commit_or_rollback_transaction").Register(disconnect, func(tx *gorm.DB) {
 		if tx.Statement.Table == session.TableName() && tx.Error == nil {

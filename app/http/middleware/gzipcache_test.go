@@ -2,37 +2,46 @@ package middleware
 
 import (
 	"bytes"
+	"compress/gzip"
+	"crypto/rand"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"testing/fstest"
+	"testing/iotest"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/adaptor"
+	"github.com/gofiber/fiber/v3/middleware/static"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 )
 
-func assetRouter(t testing.TB) *gin.Engine {
+func assetRouter(t testing.TB) *fiber.App {
 	t.Helper()
 	old := preferences.GetString("app.env", "production")
 	t.Cleanup(func() { preferences.Set("app.env", old) })
 	preferences.Set("app.env", "production")
-	gin.SetMode(gin.TestMode)
-	r := gin.New()
-	r.Use(CacheMiddleware, StaticGzip(), BrowserCache)
+
+	r := fiber.New()
+	r.Use(CacheMiddleware, Gzip, BrowserCache)
 	return r
 }
 
 func BenchmarkGzipHit(b *testing.B) {
 	r := assetRouter(b)
 	content := bytes.Repeat([]byte("const value = 42;\n"), 4096)
-	r.GET("/bench.js", func(c *gin.Context) { c.Data(http.StatusOK, "application/javascript", content) })
+	r.Get("/bench.js", func(c fiber.Ctx) {
+		c.Set("Content-Type", "application/javascript")
+		c.Status(http.StatusOK).Send(content)
+	})
 	req := httptest.NewRequest("GET", "/bench.js", nil)
 	req.Header.Set("Accept-Encoding", "gzip")
 	first := httptest.NewRecorder()
-	r.ServeHTTP(first, req)
+	adaptor.FiberApp(r)(first, req)
 	for b.Loop() {
 		w := httptest.NewRecorder()
-		r.ServeHTTP(w, req)
+		adaptor.FiberApp(r)(w, req)
 		if w.Code != 200 || !bytes.Equal(first.Body.Bytes(), w.Body.Bytes()) {
 			b.Fatal("cached response changed")
 		}
@@ -44,16 +53,17 @@ func TestStaticCacheVariants(t *testing.T) {
 	t.Cleanup(gzipCache.DeleteAll)
 	r := assetRouter(t)
 	calls := 0
-	r.GET("/test.js", func(c *gin.Context) {
+	r.Get("/test.js", func(c fiber.Ctx) {
 		calls++
-		c.Data(200, "application/javascript", []byte("hello"))
+		c.Set("Content-Type", "application/javascript")
+		c.Status(200).Send([]byte("hello"))
 	})
 	get := func(encoding, conditional string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest("GET", "/test.js", nil)
 		req.Header.Set("Accept-Encoding", encoding)
 		req.Header.Set("If-None-Match", conditional)
 		w := httptest.NewRecorder()
-		r.ServeHTTP(w, req)
+		adaptor.FiberApp(r)(w, req)
 		return w
 	}
 	first, hit := get("gzip", ""), get("gzip", "")
@@ -70,15 +80,21 @@ func TestStaticCacheVariants(t *testing.T) {
 }
 
 func TestStaticCacheStopsCapturingOversizedBody(t *testing.T) {
-	recorder := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(recorder)
-	w := &cachingResponseWriter{ResponseWriter: c.Writer}
-	for _, data := range [][]byte{make([]byte, maxCachedAsset), {1}, {2}} {
-		if _, err := w.Write(data); err != nil {
-			t.Fatal(err)
-		}
+	r := assetRouter(t)
+	data := make([]byte, maxCachedAsset+4096)
+	rand.Read(data)
+	r.Get("/large", func(c fiber.Ctx) error { return c.Send(data) })
+	req := httptest.NewRequest("GET", "/large", nil)
+	req.Header.Set("Accept-Encoding", "gzip")
+	w := httptest.NewRecorder()
+	adaptor.FiberApp(r)(w, req)
+	reader, err := gzip.NewReader(w.Body)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if !w.skip || w.body != nil || recorder.Body.Len() != maxCachedAsset+2 {
+	defer reader.Close()
+	got, err := io.ReadAll(reader)
+	if err != nil || !bytes.Equal(got, data) || gzipCache.Get("/large") != nil {
 		t.Fatal("large response retained or truncated")
 	}
 }
@@ -87,7 +103,7 @@ func TestStaticCacheFileResponses(t *testing.T) {
 	gzipCache.DeleteAll()
 	t.Cleanup(gzipCache.DeleteAll)
 	r := assetRouter(t)
-	r.StaticFS("/assets", http.FS(fstest.MapFS{"file.js": {Data: []byte("hello world")}}))
+	r.Get("/assets/*", static.New("", static.Config{FS: fstest.MapFS{"file.js": {Data: []byte("hello world")}}, ByteRange: true}))
 	get := func(key, value string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(http.MethodGet, "/assets/file.js", nil)
 		req.Header.Set("Accept-Encoding", "gzip")
@@ -95,7 +111,7 @@ func TestStaticCacheFileResponses(t *testing.T) {
 			req.Header.Set(key, value)
 		}
 		w := httptest.NewRecorder()
-		r.ServeHTTP(w, req)
+		adaptor.FiberApp(r)(w, req)
 		return w
 	}
 	get("ETag", `"request-only"`)
@@ -106,5 +122,24 @@ func TestStaticCacheFileResponses(t *testing.T) {
 	part := get("Range", "bytes=1-3")
 	if part.Code != http.StatusPartialContent || part.Header().Get("Content-Encoding") != "" || part.Body.String() != "ell" {
 		t.Errorf("unexpected byte range: %d %v %q", part.Code, part.Header(), part.Body.String())
+	}
+}
+
+func TestStaticGzipStreamFailure(t *testing.T) {
+	r := assetRouter(t)
+	const path = "/broken.js"
+	t.Cleanup(func() { gzipCache.Delete(path) })
+	r.Get(path, func(c fiber.Ctx) error {
+		return c.SendStream(iotest.ErrReader(io.ErrUnexpectedEOF))
+	})
+	req := httptest.NewRequest("GET", path, nil)
+	req.Header.Set("Accept-Encoding", "gzip")
+	res, err := r.Test(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 500 || gzipCache.Get(path) != nil || res.Header.Get("Cache-Control") != "no-store" {
+		t.Fatalf("stream error: status %d, cached %v, headers %v", res.StatusCode, gzipCache.Get(path) != nil, res.Header)
 	}
 }

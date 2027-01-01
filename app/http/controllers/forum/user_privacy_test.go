@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
+	"github.com/leancodebox/GooseForum/app/bundles/ftest"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
 	"github.com/leancodebox/GooseForum/app/models/forum/userActivities"
 	"github.com/leancodebox/GooseForum/app/models/forum/userFollow"
@@ -44,8 +44,7 @@ func TestProfilePrivacyBlocksDirectURLsWithoutExtraQueries(t *testing.T) {
 		t.Fatal(err)
 	}
 	userservice.RefreshUserCaches(&user)
-	c, _ := gin.CreateTestContext(nil)
-	c.Request = httptest.NewRequest("GET", "/u/1", nil)
+	c, _ := ftest.New(httptest.NewRequest("GET", "/u/1", nil))
 	queries := 0
 	callback := "test:profile-privacy-query-count"
 	if err := db.Callback().Query().After("gorm:query").Register(callback, func(*gorm.DB) { queries++ }); err != nil {
@@ -53,7 +52,7 @@ func TestProfilePrivacyBlocksDirectURLsWithoutExtraQueries(t *testing.T) {
 	}
 	defer db.Callback().Query().Remove(callback)
 	build := func(viewer uint64, section, tab string) (UserProfileProps, int) {
-		c.Set("userId", viewer)
+		c.Locals("userId", viewer)
 		queries = 0
 		result := buildUserProfileProps(c, snapshot, user, section, tab)
 		return result, queries

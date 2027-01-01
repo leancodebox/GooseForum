@@ -11,6 +11,8 @@ import (
 	"text/template"
 	"time"
 
+	"github.com/gofiber/fiber/v3"
+	"github.com/gorilla/feeds"
 	"github.com/leancodebox/GooseForum/app/bundles/localcache"
 	"github.com/leancodebox/GooseForum/app/cacheconfig"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
@@ -20,9 +22,6 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/accesscontrol"
 	"github.com/leancodebox/GooseForum/app/service/postservice"
 	"github.com/leancodebox/GooseForum/app/service/urlconfig"
-
-	"github.com/gin-gonic/gin"
-	"github.com/gorilla/feeds"
 )
 
 //go:embed templ/robots.txt
@@ -38,14 +37,14 @@ var seoXMLCache = localcache.New[string]("seo-xml", cacheconfig.Current().SEOXML
 
 // RenderFavicon keeps the conventional favicon URL stable while allowing the
 // image itself to be managed through the site settings.
-func RenderFavicon(c *gin.Context) {
-	c.Header("Cache-Control", "no-cache")
+func RenderFavicon(c fiber.Ctx) {
+	c.Set("Cache-Control", "no-cache")
 	site := hotdataserve.GetSiteSettingsConfigCache()
 	icon := site.SiteLogo
 	if site.SiteIcon != nil && site.SiteIcon.Favicon != "" {
 		icon = site.SiteIcon.Favicon
 	}
-	c.Redirect(http.StatusTemporaryRedirect, faviconLocation(icon))
+	c.Redirect().Status(http.StatusTemporaryRedirect).To(faviconLocation(icon))
 }
 
 func faviconLocation(siteLogo string) string {
@@ -57,20 +56,20 @@ func faviconLocation(siteLogo string) string {
 }
 
 // RenderRobotsTxt renders robots.txt.
-func RenderIndexNowKey(c *gin.Context) {
+func RenderIndexNowKey(c fiber.Ctx) {
 	cfg := hotdataserve.GetSEOConfigCache().IndexNow
-	c.Header("Cache-Control", "no-store")
+	c.Set("Cache-Control", "no-store")
 	if !cfg.Enabled || cfg.Key == "" {
 		c.Status(http.StatusNotFound)
 		return
 	}
-	c.String(http.StatusOK, "%s", cfg.Key)
+	c.Status(http.StatusOK).SendString(cfg.Key)
 }
 
-func RenderRobotsTxt(c *gin.Context) {
-	host := component.GetHost(c)
-	c.Header("Content-Type", "text/plain")
-	c.String(http.StatusOK, fmt.Sprintf(robotsTxt, host, host))
+func RenderRobotsTxt(c fiber.Ctx) {
+	host := component.GetBaseUri(c)
+	c.Set("Content-Type", "text/plain")
+	c.Status(http.StatusOK).SendString(fmt.Sprintf(robotsTxt, host, host))
 }
 
 type SitemapURL struct {
@@ -80,30 +79,30 @@ type SitemapURL struct {
 }
 
 // RenderSitemapXml renders sitemap.xml.
-func RenderSitemapXml(c *gin.Context) {
-	host := component.GetHost(c)
+func RenderSitemapXml(c fiber.Ctx) {
+	host := component.GetBaseUri(c)
 	if !cacheableSEOHost(host) {
 		xml, err := buildSitemapXML(host)
 		if err != nil {
-			c.String(http.StatusInternalServerError, "Sitemap build error")
+			c.Status(http.StatusInternalServerError).SendString("Sitemap build error")
 			return
 		}
-		c.Header("Content-Type", "application/xml; charset=utf-8")
-		c.Header("Cache-Control", "public, max-age=10")
-		c.String(http.StatusOK, xml)
+		c.Set("Content-Type", "application/xml; charset=utf-8")
+		c.Set("Cache-Control", "public, max-age=10")
+		c.Status(http.StatusOK).SendString(xml)
 		return
 	}
-	xml, err := seoXMLCache.GetOrLoad(c.Request.Context(), "sitemap:"+host, seoXMLCacheTTL, func(context.Context) (string, error) {
+	xml, err := seoXMLCache.GetOrLoad(c.Context(), "sitemap:"+host, seoXMLCacheTTL, func(context.Context) (string, error) {
 		return buildSitemapXML(host)
 	})
 	if err != nil {
-		c.String(http.StatusInternalServerError, "Sitemap build error")
+		c.Status(http.StatusInternalServerError).SendString("Sitemap build error")
 		return
 	}
 
-	c.Header("Content-Type", "application/xml; charset=utf-8")
-	c.Header("Cache-Control", "public, max-age=10")
-	c.String(http.StatusOK, xml)
+	c.Set("Content-Type", "application/xml; charset=utf-8")
+	c.Set("Cache-Control", "public, max-age=10")
+	c.Status(http.StatusOK).SendString(xml)
 }
 
 func buildSitemapXML(host string) (string, error) {
@@ -167,7 +166,7 @@ func buildSitemapXML(host string) (string, error) {
 			Priority: 1,
 		}}...)
 
-	data := gin.H{
+	data := fiber.Map{
 		"Sitemaps": sitemaps,
 	}
 
@@ -179,30 +178,30 @@ func buildSitemapXML(host string) (string, error) {
 	return buf.String(), nil
 }
 
-func RenderRss(c *gin.Context) {
-	host := component.GetHost(c)
+func RenderRss(c fiber.Ctx) {
+	host := component.GetBaseUri(c)
 	if !cacheableSEOHost(host) {
 		rssString, err := buildRSSXML(host)
 		if err != nil {
-			c.String(http.StatusInternalServerError, "Error generating RSS feed")
+			c.Status(http.StatusInternalServerError).SendString("Error generating RSS feed")
 			return
 		}
-		c.Header("Content-Type", "application/xml; charset=utf-8")
-		c.Header("Cache-Control", "public, max-age=10")
-		c.String(http.StatusOK, rssString)
+		c.Set("Content-Type", "application/xml; charset=utf-8")
+		c.Set("Cache-Control", "public, max-age=10")
+		c.Status(http.StatusOK).SendString(rssString)
 		return
 	}
-	rssString, err := seoXMLCache.GetOrLoad(c.Request.Context(), "rss:"+host, seoXMLCacheTTL, func(context.Context) (string, error) {
+	rssString, err := seoXMLCache.GetOrLoad(c.Context(), "rss:"+host, seoXMLCacheTTL, func(context.Context) (string, error) {
 		return buildRSSXML(host)
 	})
 	if err != nil {
-		c.String(http.StatusInternalServerError, "Error generating RSS feed")
+		c.Status(http.StatusInternalServerError).SendString("Error generating RSS feed")
 		return
 	}
 
-	c.Header("Content-Type", "application/xml; charset=utf-8")
-	c.Header("Cache-Control", "public, max-age=10")
-	c.String(http.StatusOK, rssString)
+	c.Set("Content-Type", "application/xml; charset=utf-8")
+	c.Set("Cache-Control", "public, max-age=10")
+	c.Status(http.StatusOK).SendString(rssString)
 }
 
 func cacheableSEOHost(host string) bool {

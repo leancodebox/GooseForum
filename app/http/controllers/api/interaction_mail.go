@@ -2,17 +2,18 @@ package api
 
 import (
 	"crypto/rand"
-	"github.com/gin-gonic/gin"
-	"github.com/leancodebox/GooseForum/app/http/controllers/component"
-	nm "github.com/leancodebox/GooseForum/app/models/forum/notificationmail"
-	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
-	"github.com/leancodebox/GooseForum/app/models/forum/users"
-	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"net/http"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/gofiber/fiber/v3"
+	"github.com/leancodebox/GooseForum/app/http/controllers/component"
+	nm "github.com/leancodebox/GooseForum/app/models/forum/notificationmail"
+	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
+	"github.com/leancodebox/GooseForum/app/models/forum/users"
+	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 )
 
 type Subscription struct {
@@ -49,7 +50,7 @@ func preferencesFor(id uint64) component.Response {
 	if ok {
 		address = "***@" + domain
 	}
-	return component.SuccessResponse(gin.H{"enabled": s.Enabled && s.Address == u.Email, "types": s.Types, "revision": s.Revision, "available": cfg.InteractionsEnabled() && ok && u.IsActivated == users.ActivationSuccess, "address": address, "allowed": p.AllowedTypes, "daily": p.DailyUserLimit, "hours": p.MinIntervalHours})
+	return component.SuccessResponse(fiber.Map{"enabled": s.Enabled && s.Address == u.Email, "types": s.Types, "revision": s.Revision, "available": cfg.InteractionsEnabled() && ok && u.IsActivated == users.ActivationSuccess, "address": address, "allowed": p.AllowedTypes, "daily": p.DailyUserLimit, "hours": p.MinIntervalHours})
 }
 
 func SaveInteractionPreferences(req component.BetterRequest[Subscription]) component.Response {
@@ -91,30 +92,31 @@ func SaveInteractionPreferences(req component.BetterRequest[Subscription]) compo
 }
 
 // Mail scanners can open the link without changing the subscription.
-func MailAction(c *gin.Context) {
-	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
-	token := c.Param("token")
-	c.Header("Referrer-Policy", "no-referrer")
-	c.Header("Cache-Control", "no-store")
-	c.Header("Content-Security-Policy", "default-src 'none'; form-action 'self'; frame-ancestors 'none'")
+func MailAction(c fiber.Ctx) {
+	id, err := strconv.ParseUint(c.Params("id"), 10, 64)
+	token := c.Params("token")
+	c.Set("Referrer-Policy", "no-referrer")
+	c.Set("Cache-Control", "no-store")
+	c.Set("Content-Security-Policy", "default-src 'none'; form-action 'self'; frame-ancestors 'none'")
 	if err != nil || id == 0 || len(token) < 20 {
-		c.AbortWithStatus(404)
+		c.Status(404)
 		return
 	}
 	label := "取消订阅 / Unsubscribe"
-	if c.Request.Method == http.MethodGet {
-		c.Data(200, "text/html; charset=utf-8", []byte(`<meta name="viewport" content="width=device-width"><h2>GooseForum</h2><form method="post"><button>`+label+`</button></form>`))
+	if c.Method() == http.MethodGet {
+		c.Set("Content-Type", "text/html; charset=utf-8")
+		c.Status(200).Send([]byte(`<meta name="viewport" content="width=device-width"><h2>GooseForum</h2><form method="post"><button>` + label + `</button></form>`))
 		return
 	}
 
 	err = nm.Disable(id, token)
 	if err == nm.ErrConflict {
-		c.String(http.StatusGone, "链接已失效 / Link expired")
+		c.Status(http.StatusGone).SendString("链接已失效 / Link expired")
 		return
 	}
 	if err != nil {
-		c.AbortWithStatus(409)
+		c.Status(409)
 		return
 	}
-	c.String(200, "已处理 / Done")
+	c.Status(200).SendString("已处理 / Done")
 }

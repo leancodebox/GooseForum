@@ -9,14 +9,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/adaptor"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 	"github.com/leancodebox/GooseForum/resource"
 )
 
 func TestAssetsGzipSwitch(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-
 	type manifestItem struct {
 		File string   `json:"file"`
 		Css  []string `json:"css"`
@@ -56,15 +55,15 @@ func assertAssetGzip(t *testing.T, path string, enabled bool) {
 		preferences.Set("server.gzip", previous)
 	})
 
-	router := gin.New()
-	assertRouter(router)
+	router := fiber.New()
+	assetRoutes(router)
 
 	for i := range 2 {
 		request := httptest.NewRequest(http.MethodGet, path, nil)
 		request.Header.Set("Accept-Encoding", "gzip")
 		response := httptest.NewRecorder()
 
-		router.ServeHTTP(response, request)
+		adaptor.FiberApp(router)(response, request)
 
 		if response.Code != http.StatusOK {
 			t.Fatalf("%s request %d status = %d, want 200", path, i+1, response.Code)

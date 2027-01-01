@@ -6,12 +6,12 @@ import (
 	"image"
 	"image/png"
 	"mime/multipart"
-	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/adaptor"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/db4fileconnect"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	core "github.com/leancodebox/GooseForum/app/bundles/oidcprovider"
@@ -24,7 +24,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/accesscontrol"
 )
 
-func uploadRequest(t *testing.T, router http.Handler, token, filename string, data []byte) (int, map[string]any) {
+func uploadRequest(t *testing.T, router *fiber.App, token, filename string, data []byte) (int, map[string]any) {
 	t.Helper()
 	var body bytes.Buffer
 	w := multipart.NewWriter(&body)
@@ -46,7 +46,7 @@ func uploadRequest(t *testing.T, router http.Handler, token, filename string, da
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
 	out := httptest.NewRecorder()
-	router.ServeHTTP(out, req)
+	adaptor.FiberApp(router)(out, req)
 	var result map[string]any
 	if err := json.Unmarshal(out.Body.Bytes(), &result); err != nil {
 		t.Fatalf("%d %s", out.Code, out.Body.String())
@@ -147,7 +147,7 @@ func TestManualImageUploadPermissionsValidationAndQuota(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	router := gin.New()
+	router := fiber.New()
 	h := New()
 	h.Resolve = accesscontrol.NewResolver(testAccessStore{}, nil, nil).Resolve
 	h.Register(router)

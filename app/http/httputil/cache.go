@@ -2,10 +2,10 @@
 package httputil
 
 import (
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 )
 
 // SetLongPublic marks the response as publicly cacheable for static assets.
-func SetLongPublic(c *gin.Context) {
-	c.Header("Cache-Control", "public, max-age=18144000")
+func SetLongPublic(c fiber.Ctx) {
+	c.Set("Cache-Control", "public, max-age=18144000")
 }

@@ -4,8 +4,9 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/iplocation"
+	"github.com/leancodebox/GooseForum/app/bundles/webctx"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/service/iplocationservice"
@@ -15,41 +16,40 @@ func IPLocationStatus() component.Response {
 	return component.SuccessResponse(iplocationservice.Current())
 }
 
-func SaveIPLocation(c *gin.Context) {
+func SaveIPLocation(c fiber.Ctx) {
 	processIPLocation(c, false)
 }
 
-func PreviewIPLocation(c *gin.Context) {
+func PreviewIPLocation(c fiber.Ctx) {
 	processIPLocation(c, true)
 }
 
-func processIPLocation(c *gin.Context, preview bool) {
-	req := c.Request
-	req.Body = http.MaxBytesReader(c.Writer, req.Body, 2*iplocationservice.MaxFileSize+(1<<20))
-	if err := req.ParseMultipartForm(1 << 20); err != nil {
-		c.JSON(http.StatusBadRequest, component.FailDataCode(component.MessageRequestInvalidParams, nil))
+func processIPLocation(c fiber.Ctx, preview bool) {
+	form, err := webctx.ReadForm(c, 2*iplocationservice.MaxFileSize+(1<<20), 1<<20)
+	if err != nil {
+		c.Status(http.StatusBadRequest).JSON(component.FailDataCode(component.MessageRequestInvalidParams, nil))
 		return
 	}
-	defer req.MultipartForm.RemoveAll()
-	var err error
+	defer form.RemoveAll()
+
 	var result any
 	if preview {
-		result, err = iplocationservice.Preview(req.Context(), req.MultipartForm)
+		result, err = iplocationservice.Preview(c.Context(), form)
 	} else {
-		err = iplocationservice.Save(req.Context(), c.GetUint64("userId"), req.MultipartForm)
+		err = iplocationservice.Save(c.Context(), fiber.Locals[uint64](c, "userId"), form)
 		result = iplocationservice.Current()
 	}
 	switch {
 	case errors.Is(err, pageConfig.ErrSettingsConflict):
-		c.JSON(http.StatusConflict, component.FailDataCode(component.MessageRequestInvalidParams, nil))
+		c.Status(http.StatusConflict).JSON(component.FailDataCode(component.MessageRequestInvalidParams, nil))
 	case errors.Is(err, iplocation.ErrXDBColumns):
-		c.JSON(http.StatusUnprocessableEntity, component.FailDataCode(component.MessageRequestInvalidParams, nil))
+		c.Status(http.StatusUnprocessableEntity).JSON(component.FailDataCode(component.MessageRequestInvalidParams, nil))
 	case errors.Is(err, iplocation.ErrDatabase):
-		c.JSON(http.StatusBadRequest, component.FailDataCode(component.MessageRequestInvalidParams, nil))
+		c.Status(http.StatusBadRequest).JSON(component.FailDataCode(component.MessageRequestInvalidParams, nil))
 	case err != nil:
-		c.JSON(http.StatusInternalServerError, component.FailDataCode(component.MessageUploadSaveFailed, nil))
+		c.Status(http.StatusInternalServerError).JSON(component.FailDataCode(component.MessageUploadSaveFailed, nil))
 	default:
-		c.JSON(http.StatusOK, component.SuccessData(result))
+		c.Status(http.StatusOK).JSON(component.SuccessData(result))
 	}
 }
 
@@ -61,5 +61,5 @@ func TestIPLocationQuery(req component.BetterRequest[LocationTestRequest]) compo
 	if _, ok := iplocation.PublicIP(req.Params.IP); !ok {
 		return component.FailResponseCode(component.MessageRequestInvalidParams, nil)
 	}
-	return component.SuccessResponse(iplocationservice.Lookup(req.GinContext.Request.Context(), req.Params.IP))
+	return component.SuccessResponse(iplocationservice.Lookup(req.Ctx.Context(), req.Params.IP))
 }

@@ -1,13 +1,13 @@
 package forum
 
 import (
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 )
 
 type ManageHomeProps struct{}
 
-func Manage(c *gin.Context) {
+func Manage(c fiber.Ctx) {
 	payload := PagePayload{
 		Component: PageComponentAdmin,
 		Props:     ManageHomeProps{},

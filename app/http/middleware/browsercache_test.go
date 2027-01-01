@@ -5,7 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/adaptor"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 )
 
@@ -45,16 +46,15 @@ func TestSiteInfo(t *testing.T) {
 	}
 }
 
-func requestWithMiddleware(middleware gin.HandlerFunc, method string) *httptest.ResponseRecorder {
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
+func requestWithMiddleware(middleware fiber.Handler, method string) *httptest.ResponseRecorder {
+	router := fiber.New()
 	router.Use(middleware)
-	router.Handle(method, "/", func(c *gin.Context) {
+	router.Add([]string{method}, "/", func(c fiber.Ctx) {
 		c.Status(http.StatusOK)
 	})
 
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(method, "/", nil)
-	router.ServeHTTP(recorder, request)
+	adaptor.FiberApp(router)(recorder, request)
 	return recorder
 }

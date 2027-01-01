@@ -22,7 +22,7 @@ ALTCHA 使用本站签发的挑战，无需配置第三方密钥。登录、注�
 
 ## 访客 IP
 
-注册、邮件配额、Agent API、登录记录和 MFA 统一使用 Gin 的 `ClientIP()`。直连请求使用连接来源 IP。同机 Nginx 通过 IPv4 或 IPv6 回环地址连接 GooseForum 时，在现有的 `location` 中覆盖访客地址：
+注册、邮件配额、Agent API、登录记录和 MFA 统一使用 Fiber 的 `IP()`。直连请求使用连接来源 IP。同机 Nginx 通过 IPv4 或 IPv6 回环地址连接 GooseForum 时，在现有的 `location` 中覆盖访客地址：
 
 ```nginx
 proxy_set_header X-Real-IP $remote_addr;

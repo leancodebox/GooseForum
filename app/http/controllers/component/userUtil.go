@@ -5,8 +5,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/http/controllers/vo"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
@@ -71,39 +70,38 @@ func ValidatePassword(password string, minLength int) error {
 	return NewMessageError(MessageAuthPasswordNeedsLetterNumber, "密码必须包含字母和数字", nil)
 }
 
-func LoginUserId(c *gin.Context) uint64 {
-	return c.GetUint64("userId")
+func LoginUserId(c fiber.Ctx) uint64 {
+	return fiber.Locals[uint64](c, "userId")
 }
 
 const accountKey = "authenticatedAccount"
 
-func SetAuthenticatedAccount(c *gin.Context, account users.AccountState) {
-	c.Set(accountKey, account)
+func SetAuthenticatedAccount(c fiber.Ctx, account users.AccountState) {
+	c.Locals(accountKey, account)
 }
 
-func AuthenticatedAccount(c *gin.Context, id uint64) users.AccountState {
+func AuthenticatedAccount(c fiber.Ctx, id uint64) users.AccountState {
 	if c != nil && id != 0 && LoginUserId(c) == id {
-		v, _ := c.Get(accountKey)
-		if state, ok := v.(users.AccountState); ok && state.Id == id {
+		if state := fiber.Locals[users.AccountState](c, accountKey); state.Id == id {
 			return state
 		}
 	}
 	return users.AccountState{}
 }
 
-func InvalidateRequestTrust(c *gin.Context) {
-	c.Set("requestTrustChanged", true)
+func InvalidateRequestTrust(c fiber.Ctx) {
+	c.Locals("requestTrustChanged", true)
 }
 
-func RequestUser(c *gin.Context, id uint64) accesscontrol.UserContext {
+func RequestUser(c fiber.Ctx, id uint64) accesscontrol.UserContext {
 	u := accesscontrol.UserContext{ID: id}
-	if c != nil && !c.GetBool("requestTrustChanged") {
+	if c != nil && !fiber.Locals[bool](c, "requestTrustChanged") {
 		u.Account = AuthenticatedAccount(c, id)
 	}
 	return u
 }
 
-func GetLoginUser(c *gin.Context) *vo.UserInfoShow {
+func GetLoginUser(c fiber.Ctx) *vo.UserInfoShow {
 	userId := LoginUserId(c)
 	return GetUserShowByUserId(userId)
 }

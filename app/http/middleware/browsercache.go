@@ -1,17 +1,16 @@
 package middleware
 
 import (
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/setting"
 	"github.com/leancodebox/GooseForum/app/http/httputil"
 )
 
 // BrowserCache applies long public cache headers in production.
-func BrowserCache(c *gin.Context) {
+func BrowserCache(c fiber.Ctx) error {
 	if !setting.IsProduction() {
-		c.Next()
-		return
+		return c.Next()
 	}
 	httputil.SetLongPublic(c)
-	c.Next()
+	return c.Next()
 }

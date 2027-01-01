@@ -90,7 +90,7 @@ func TestPendingPasswordLoginResendsWithoutIssuingSession(t *testing.T) {
 			t.Fatal("pending login issued session")
 		}
 		var result component.ResultStruct
-		if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
+		if err := json.Unmarshal(response.Body(), &result); err != nil {
 			t.Fatal(err)
 		}
 		return result
@@ -162,7 +162,7 @@ func TestPasswordRegistrationMissingMailDoesNotCreateAccount(t *testing.T) {
 	c, response := mfaAPIContext(body, nil)
 	Register(c)
 	var result component.ResultStruct
-	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
+	if err := json.Unmarshal(response.Body(), &result); err != nil {
 		t.Fatal(err)
 	}
 	if result.Code != component.FAIL || result.MessageCode != component.MessageAuthActivationResendFailed {

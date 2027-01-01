@@ -11,13 +11,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/service/usersearchservice"
-
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 	"github.com/leancodebox/GooseForum/app/bundles/markdown2html"
 	"github.com/leancodebox/GooseForum/app/bundles/pageutil"
 	"github.com/leancodebox/GooseForum/app/bundles/redirectopt"
+	"github.com/leancodebox/GooseForum/app/bundles/webctx"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/http/controllers/transform"
 	"github.com/leancodebox/GooseForum/app/http/controllers/vo"
@@ -52,6 +51,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/topicunseenservice"
 	"github.com/leancodebox/GooseForum/app/service/unreadservice"
 	"github.com/leancodebox/GooseForum/app/service/urlconfig"
+	"github.com/leancodebox/GooseForum/app/service/usersearchservice"
 	"github.com/leancodebox/GooseForum/app/service/userservice"
 	"github.com/samber/lo"
 )
@@ -681,7 +681,7 @@ type SearchPageProps struct {
 	Pagination     PaginationPayload                     `json:"pagination"`
 }
 
-func buildLayout(c *gin.Context, activeKey string) LayoutPayload {
+func buildLayout(c fiber.Ctx, activeKey string) LayoutPayload {
 	siteConfig := hotdataserve.GetSiteSettingsConfigCache()
 	chrome := hotdataserve.GetSiteChromeConfigCache()
 	currentUser := component.GetLoginUser(c)
@@ -769,7 +769,7 @@ func buildLayout(c *gin.Context, activeKey string) LayoutPayload {
 	}
 }
 
-func buildThemePayload(c *gin.Context) ThemePayload {
+func buildThemePayload(c fiber.Ctx) ThemePayload {
 	runtimeTheme := themeservice.Runtime()
 	colors := runtimeTheme.Colors.Payload()
 	current := currentThemeFromCookie(c)
@@ -782,9 +782,9 @@ func buildThemePayload(c *gin.Context) ThemePayload {
 	}
 }
 
-func currentThemeFromCookie(c *gin.Context) string {
+func currentThemeFromCookie(c fiber.Ctx) string {
 	if c != nil {
-		if value, err := c.Cookie("goose-site-theme"); err == nil && isSiteTheme(value) {
+		if value := webctx.CookieValue(c, "goose-site-theme"); value != "" && isSiteTheme(value) {
 			return value
 		}
 	}
@@ -940,7 +940,6 @@ func buildTopicListPagination(page int, hasNext bool, nextURL func(int) string) 
 }
 
 func buildHomeProps(userID uint64, page int, sort string, topics []*vo.TopicsSimpleVo, hasNext bool) HomeProps {
-
 	announcement := hotdataserve.GetAnnouncementConfigCache()
 	announcementItems := make([]AnnouncementItemPayload, 0, len(announcement.Items))
 	for _, item := range announcement.ActiveItems() {
@@ -993,7 +992,7 @@ func buildTrackedTopicPayloads(userID uint64, topics []*vo.TopicsSimpleVo) []Top
 	return payloads
 }
 
-func buildLoginPageProps(c *gin.Context) LoginPageProps {
+func buildLoginPageProps(c fiber.Ctx) LoginPageProps {
 	mode := loginInitialMode(c)
 	redirectURL := redirectopt.Local(c.Query("redirect"))
 	securityConfig := hotdataserve.GetSecuritySettingsConfigCache()
@@ -1032,7 +1031,7 @@ func buildLoginPageProps(c *gin.Context) LoginPageProps {
 	}
 }
 
-func loginInitialMode(c *gin.Context) string {
+func loginInitialMode(c fiber.Ctx) string {
 	mode := c.Query("mode")
 	if mode == "forgot" || c.Query("forgot") == "true" || c.Query("model") == "forgot" {
 		return "forgot"
@@ -1170,11 +1169,11 @@ func activeKeyForHome(sort string) string {
 	}
 }
 
-func buildPageURL(c *gin.Context) string {
-	return component.GetBaseUri(c) + c.Request.URL.String()
+func buildPageURL(c fiber.Ctx) string {
+	return component.GetBaseUri(c) + c.OriginalURL()
 }
 
-func buildHomeMeta(c *gin.Context, page int, sort string, hasNext bool) PageMeta {
+func buildHomeMeta(c fiber.Ctx, page int, sort string, hasNext bool) PageMeta {
 	siteConfig := hotdataserve.GetSiteSettingsConfigCache()
 	canonicalPath := "/"
 	if sort == "latest" && page > 1 {
@@ -1194,7 +1193,7 @@ func buildHomeMeta(c *gin.Context, page int, sort string, hasNext bool) PageMeta
 	return meta
 }
 
-func buildTopicDetailProps(c *gin.Context, topic *topics.Entity, window topicWindow) TopicDetailProps {
+func buildTopicDetailProps(c fiber.Ctx, topic *topics.Entity, window topicWindow) TopicDetailProps {
 	currentUserID := component.LoginUserId(c)
 	postEntities := window.items
 	var anchorID uint64
@@ -1409,7 +1408,7 @@ func buildReplyTargetPayload(topicID, postID uint64, postMap map[uint64]*posts.E
 	return target
 }
 
-func buildTopicHotTopics(c *gin.Context, currentTopicID uint64) []TopicPayload {
+func buildTopicHotTopics(c fiber.Ctx, currentTopicID uint64) []TopicPayload {
 	snapshot := cachedAccessSnapshot(c)
 	audience, cacheable := snapshot.ListCacheAudience()
 	topicPage, err := hotdataserve.GetLatestTopicsSimpleVoPaginatedForAudience(
@@ -1437,7 +1436,7 @@ func buildTopicHotTopics(c *gin.Context, currentTopicID uint64) []TopicPayload {
 	return buildTopicPayloads(filtered)
 }
 
-func buildTopicDetailPayload(c *gin.Context, topic *topics.Entity, firstPost *posts.Entity, relations postRelations) TopicDetailPayload {
+func buildTopicDetailPayload(c fiber.Ctx, topic *topics.Entity, firstPost *posts.Entity, relations postRelations) TopicDetailPayload {
 	participants := make([]TopicAuthorPayload, 0, min(12, len(relations.participants)))
 	for _, id := range relations.participants {
 		if id != topic.UserId && relations.authors[id] == nil {
@@ -1535,7 +1534,7 @@ func userPayloadWithWornBadge(userID uint64, userMap map[uint64]*users.TopicAuth
 	return TopicAuthorPayload{ID: userID, Username: user.Username, Nickname: user.Nickname, AvatarURL: user.GetWebAvatarUrl(), WornBadge: wornBadge}
 }
 
-func buildTopicMeta(c *gin.Context, topic TopicDetailPayload, postStream ...[]PostPayload) PageMeta {
+func buildTopicMeta(c fiber.Ctx, topic TopicDetailPayload, postStream ...[]PostPayload) PageMeta {
 	baseURL := component.GetBaseUri(c)
 	canonical := baseURL + topic.URL
 	description := topic.Description
@@ -1745,7 +1744,7 @@ const (
 	userProfileConnectionLimit  = 24
 )
 
-func buildUserProfileProps(c *gin.Context, snapshot accesscontrol.Snapshot, user users.EntityComplete, section string, activityTab string) UserProfileProps {
+func buildUserProfileProps(c fiber.Ctx, snapshot accesscontrol.Snapshot, user users.EntityComplete, section string, activityTab string) UserProfileProps {
 	currentUserID := component.LoginUserId(c)
 	showActivity := currentUserID == user.Id || !user.HideActivity
 	showTopics := currentUserID == user.Id || !user.HideTopics
@@ -2064,7 +2063,7 @@ func buildUserConnections(list []*users.EntityComplete) []UserConnectionPayload 
 	return res
 }
 
-func buildUserMeta(c *gin.Context, user *vo.UserCard) PageMeta {
+func buildUserMeta(c fiber.Ctx, user *vo.UserCard) PageMeta {
 	description := user.Bio
 	if description == "" {
 		description = user.Signature
@@ -2125,7 +2124,7 @@ func buildCategoryPageURL(category *category.Entity, sort string, page int) stri
 	return categorySortURL(category, sort) + "?" + values.Encode()
 }
 
-func buildCategoryMeta(c *gin.Context, category *category.Entity, page int, sort string, hasNext bool) PageMeta {
+func buildCategoryMeta(c fiber.Ctx, category *category.Entity, page int, sort string, hasNext bool) PageMeta {
 	description := category.Desc
 	if description == "" {
 		description = i18n.T(requestLang(c), "meta.categoryDesc", "category", category.Name)
@@ -2178,7 +2177,7 @@ func buildLinksPageProps(groups []pageConfig.FriendLinksGroup) LinksPageProps {
 	return LinksPageProps{Groups: res, TotalCount: total}
 }
 
-func buildLinksMeta(c *gin.Context) PageMeta {
+func buildLinksMeta(c fiber.Ctx) PageMeta {
 	lang := requestLang(c)
 	return PageMeta{
 		Title:       pageTitle(i18n.T(lang, "friendLinks")),
@@ -2265,7 +2264,7 @@ func sponsorAvatar(avatar string) string {
 	return "/static/pic/default-avatar.webp"
 }
 
-func buildSponsorsMeta(c *gin.Context) PageMeta {
+func buildSponsorsMeta(c fiber.Ctx) PageMeta {
 	lang := requestLang(c)
 	return PageMeta{
 		Title:       pageTitle(i18n.T(lang, "sponsors")),
@@ -2274,7 +2273,7 @@ func buildSponsorsMeta(c *gin.Context) PageMeta {
 	}
 }
 
-func buildNotificationsPageProps(c *gin.Context) NotificationsPageProps {
+func buildNotificationsPageProps(c fiber.Ctx) NotificationsPageProps {
 	userID := component.LoginUserId(c)
 	snapshot, ok := requestAccessSnapshot(c)
 	if !ok {
@@ -2332,7 +2331,7 @@ func buildDraftPayloads(entities []*topics.Entity) []DraftPayload {
 	return items
 }
 
-func buildDraftsPageProps(c *gin.Context) DraftsPageProps {
+func buildDraftsPageProps(c fiber.Ctx) DraftsPageProps {
 	userID := component.LoginUserId(c)
 	drafts, _ := topics.GetDraftsByUserId(userID, 100)
 	return DraftsPageProps{
@@ -2408,7 +2407,7 @@ func notificationTitle(eventType string, payload eventNotification.NotificationP
 	}
 }
 
-func buildMessagesPageProps(c *gin.Context) MessagesPageProps {
+func buildMessagesPageProps(c fiber.Ctx) MessagesPageProps {
 	userID := component.LoginUserId(c)
 	list, _ := chatservice.GetChatList(userID)
 	return MessagesPageProps{
@@ -2458,7 +2457,7 @@ func buildSettingsPageProps(user users.EntityComplete) SettingsPageProps {
 	}
 }
 
-func buildPublishPageProps(c *gin.Context, topicID uint64) (PublishPageProps, error) {
+func buildPublishPageProps(c fiber.Ctx, topicID uint64) (PublishPageProps, error) {
 	userID := component.LoginUserId(c)
 	actor, ok := requestAccessSnapshot(c)
 	if !ok {
@@ -2524,7 +2523,7 @@ func buildPublishCategories(actor accesscontrol.Snapshot, everyone accesscontrol
 	return res
 }
 
-func buildSearchPageProps(c *gin.Context, query string, page int, sort string) SearchPageProps {
+func buildSearchPageProps(c fiber.Ctx, query string, page int, sort string) SearchPageProps {
 	const pageSize = 10
 	props := SearchPageProps{
 		QuestionFilter: questionFilter(c),
@@ -2647,7 +2646,7 @@ func parsePositiveInt(value string, fallback int) int {
 	return n
 }
 
-func questionFilter(c *gin.Context) string {
+func questionFilter(c fiber.Ctx) string {
 	switch filter := c.Query("qa"); filter {
 	case "discussion", "question", "solved", "unsolved":
 		return filter

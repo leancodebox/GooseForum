@@ -3,7 +3,6 @@ package agent
 import (
 	"encoding/json"
 	"errors"
-	"io"
 	"log/slog"
 	"net/http"
 	"slices"
@@ -12,9 +11,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
 	core "github.com/leancodebox/GooseForum/app/bundles/oidcprovider"
+	"github.com/leancodebox/GooseForum/app/bundles/webctx"
 	"github.com/leancodebox/GooseForum/app/models/forum/agenttokens"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
@@ -42,90 +42,90 @@ func New() *Handler {
 	return &Handler{Provider: oidcproviderservice.DefaultProvider, Resolve: accesscontrol.Resolve}
 }
 
-func (h *Handler) Register(engine *gin.Engine) {
+func (h *Handler) Register(engine *fiber.App) {
 	docs := engine.Group("/api/agent")
-	docs.GET("/SKILL.md", h.skill)
-	docs.GET("/v1/openapi.json", h.openapi)
-	docs.GET("/v1/API.md", h.apiReference)
-	docs.GET("/v1/site", h.site)
-	g := docs.Group("/v1", h.authenticate)
-	g.GET("/me", h.require(core.ScopeForumRead), h.me)
-	g.GET("/categories", h.categories)
-	g.GET("/topics", h.topics)
-	g.GET("/search", h.search)
-	g.GET("/topics/:topicId", h.topic)
-	g.GET("/topics/:topicId/posts", h.posts)
-	g.GET("/posts/:postId", h.post)
-	g.POST("/topics", h.require(core.ScopeTopicsCreate), h.createTopic)
-	g.PATCH("/topics/:topicId", h.require(core.ScopeTopicsEdit), h.editTopic)
-	g.PATCH("/posts/:postId", h.require(core.ScopePostsEdit), h.editPost)
-	g.POST("/topics/:topicId/posts", h.require(core.ScopePostsCreate), h.createPost)
-	g.POST("/images", h.require(core.ScopeImagesUpload), h.uploadImage)
-	g.GET("/me/submissions", h.require(core.ScopeForumRead), h.submissions)
-	g.GET("/me/submissions/:submissionId", h.require(core.ScopeForumRead), h.submission)
+	docs.Get("/SKILL.md", h.skill)
+	docs.Get("/v1/openapi.json", h.openapi)
+	docs.Get("/v1/API.md", h.apiReference)
+	docs.Get("/v1/site", h.site)
+	g := docs.Group("/v1")
+	g.Get("/me", h.authenticate, h.require(core.ScopeForumRead), h.me)
+	g.Get("/categories", h.authenticate, h.categories)
+	g.Get("/topics", h.authenticate, h.topics)
+	g.Get("/search", h.authenticate, h.search)
+	g.Get("/topics/:topicId", h.authenticate, h.topic)
+	g.Get("/topics/:topicId/posts", h.authenticate, h.posts)
+	g.Get("/posts/:postId", h.authenticate, h.post)
+	g.Post("/topics", h.authenticate, h.require(core.ScopeTopicsCreate), h.createTopic)
+	g.Patch("/topics/:topicId", h.authenticate, h.require(core.ScopeTopicsEdit), h.editTopic)
+	g.Patch("/posts/:postId", h.authenticate, h.require(core.ScopePostsEdit), h.editPost)
+	g.Post("/topics/:topicId/posts", h.authenticate, h.require(core.ScopePostsCreate), h.createPost)
+	g.Post("/images", h.authenticate, h.require(core.ScopeImagesUpload), h.uploadImage)
+	g.Get("/me/submissions", h.authenticate, h.require(core.ScopeForumRead), h.submissions)
+	g.Get("/me/submissions/:submissionId", h.authenticate, h.require(core.ScopeForumRead), h.submission)
 }
 
-func requestID(c *gin.Context) string {
-	if id := c.GetString("agentRequestID"); id != "" {
+func requestID(c fiber.Ctx) string {
+	if id := fiber.Locals[string](c, "agentRequestID"); id != "" {
 		return id
 	}
 	id := uuid.NewString()
-	c.Set("agentRequestID", id)
-	c.Header("X-Request-ID", id)
+	c.Locals("agentRequestID", id)
+	c.Set("X-Request-ID", id)
 	return id
 }
 
-func fail(c *gin.Context, status int, code, message string) {
-	c.AbortWithStatusJSON(status, gin.H{"error": gin.H{"code": code, "message": message, "details": gin.H{}}, "requestId": requestID(c)})
+func fail(c fiber.Ctx, status int, code, message string) {
+	c.Status(status).JSON(fiber.Map{"error": fiber.Map{"code": code, "message": message, "details": fiber.Map{}}, "requestId": requestID(c)})
 }
 
-func success(c *gin.Context, status int, data any) {
-	c.JSON(status, gin.H{"data": data, "requestId": requestID(c)})
+func success(c fiber.Ctx, status int, data any) {
+	c.Status(status).JSON(fiber.Map{"data": data, "requestId": requestID(c)})
 }
 
-func page(c *gin.Context, data any, pagination any) {
-	c.JSON(http.StatusOK, gin.H{"data": data, "pagination": pagination, "requestId": requestID(c)})
+func page(c fiber.Ctx, data any, pagination any) {
+	c.Status(http.StatusOK).JSON(fiber.Map{"data": data, "pagination": pagination, "requestId": requestID(c)})
 }
 
-func current(c *gin.Context) *actor { return c.MustGet("agentActor").(*actor) }
+func current(c fiber.Ctx) *actor { return c.Locals("agentActor").(*actor) }
 
 func enabled() bool { return hotdataserve.GetAgentSettingsConfigCache().Enabled }
 
-func (h *Handler) authenticate(c *gin.Context) {
+func (h *Handler) authenticate(c fiber.Ctx) error {
 	requestID(c)
 	config := hotdataserve.GetAgentSettingsConfigCache()
-	c.Header("Cache-Control", "private, no-store")
+	c.Set("Cache-Control", "private, no-store")
 	if !config.Enabled {
 		fail(c, 503, "agent_api_disabled", "Agent API is disabled")
-		return
+		return nil
 	}
-	if !h.limits.allow("all-ip:"+c.ClientIP(), config.IPPerMinute) {
-		c.Header("Retry-After", "60")
+	if !h.limits.allow("all-ip:"+c.IP(), config.IPPerMinute) {
+		c.Set("Retry-After", "60")
 		fail(c, 429, "rate_limited", "IP request limit reached")
-		return
+		return nil
 	}
 	a := &actor{}
-	header := c.GetHeader("Authorization")
+	header := c.Get("Authorization")
 	if header != "" {
 		parts := strings.Fields(header)
 		if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") || len(parts[1]) > 512 {
 			fail(c, 401, "invalid_token", "A valid Bearer credential is required")
-			return
+			return nil
 		}
 		var userID, version uint64
 		if strings.HasPrefix(parts[1], "gf_agent_") {
 			if !config.ManualTokens {
 				fail(c, 401, "invalid_token", "Manual tokens are disabled")
-				return
+				return nil
 			}
 			token, err := agenttokens.GetByDigest(agenttokens.Digest(parts[1]))
 			if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 				fail(c, 503, "auth_unavailable", "Credential validation is unavailable")
-				return
+				return nil
 			}
 			if err != nil || token.RevokedAt != nil || !time.Now().Before(token.ExpiresAt) || !agenttokens.ValidScopes(token.Scopes) {
 				fail(c, 401, "invalid_token", "Credential is expired, revoked or invalid")
-				return
+				return nil
 			}
 			userID, version = token.UserID, token.UserVersion
 			a.Source, a.Scopes = agenttokens.Digest("manual:"+token.ID), token.Scopes
@@ -133,25 +133,25 @@ func (h *Handler) authenticate(c *gin.Context) {
 			provider, err := h.Provider()
 			if err != nil {
 				fail(c, 503, "auth_unavailable", "Browser authorization is unavailable")
-				return
+				return nil
 			}
-			token, err := provider.ValidateAccessToken(c.Request.Context(), parts[1])
+			token, err := provider.ValidateAccessToken(c.Context(), parts[1])
 			if err != nil {
 				if errors.Is(err, core.ErrServer) {
 					fail(c, 503, "auth_unavailable", "Credential validation is unavailable")
 				} else {
 					fail(c, 401, "invalid_token", "Credential is expired, revoked or invalid")
 				}
-				return
+				return nil
 			}
 			if !slices.Contains(token.Scopes, core.ScopeForumRead) {
 				fail(c, 403, "insufficient_scope", "forum:read is required")
-				return
+				return nil
 			}
 			userID, err = strconv.ParseUint(token.UserID, 10, 64)
 			if err != nil || userID == 0 {
 				fail(c, 401, "invalid_token", "Invalid account")
-				return
+				return nil
 			}
 			version = token.UserVersion
 			a.ClientID, a.Scopes = token.ClientID, token.Scopes
@@ -163,79 +163,67 @@ func (h *Handler) authenticate(c *gin.Context) {
 		a.User, err = users.Get(userID)
 		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 			fail(c, 503, "auth_unavailable", "Account lookup is unavailable")
-			return
+			return nil
 		}
 		if err != nil || a.User.TokenVersion != version || a.User.EffectiveRestriction(time.Now()) == users.RestrictionBanned {
 			fail(c, 401, "invalid_token", "Account credentials changed or account is unavailable")
-			return
+			return nil
 		}
 	}
-	key, maximum := "ip:"+c.ClientIP(), config.AnonymousReadPerMinute
+	key, maximum := "ip:"+c.IP(), config.AnonymousReadPerMinute
 	if a.User.Id != 0 {
 		key, maximum = "source:"+a.Source, config.ReadPerMinute
 	}
 	if !h.limits.allow(key, maximum) {
-		c.Header("Retry-After", "60")
+		c.Set("Retry-After", "60")
 		fail(c, 429, "rate_limited", "Request limit reached")
-		return
+		return nil
 	}
 	if a.User.Id != 0 && !h.limits.allow("user:"+strconv.FormatUint(a.User.Id, 10), config.UserReadPerMinute) {
-		c.Header("Retry-After", "60")
+		c.Set("Retry-After", "60")
 		fail(c, 429, "rate_limited", "Account request limit reached")
-		return
+		return nil
 	}
-	if (c.Request.Method == http.MethodPost || c.Request.Method == http.MethodPatch) && a.User.Id != 0 && !h.limits.allow("write:"+strconv.FormatUint(a.User.Id, 10), config.WritePerMinute) {
-		c.Header("Retry-After", "60")
+	if (c.Method() == http.MethodPost || c.Method() == http.MethodPatch) && a.User.Id != 0 && !h.limits.allow("write:"+strconv.FormatUint(a.User.Id, 10), config.WritePerMinute) {
+		c.Set("Retry-After", "60")
 		fail(c, 429, "rate_limited", "Write limit reached")
-		return
+		return nil
 	}
 	var err error
 	a.Access, err = h.Resolve(a.User.Id)
 	if err != nil {
 		fail(c, 503, "permissions_unavailable", "Permissions are unavailable")
-		return
+		return nil
 	}
-	c.Set("agentActor", a)
+	c.Locals("agentActor", a)
 	started := time.Now()
-	c.Next()
-	slog.Info("agent request", "requestId", requestID(c), "credentialId", a.Source, "clientId", a.ClientID, "userId", a.User.Id, "operation", c.FullPath(), "status", c.Writer.Status(), "duration", time.Since(started))
+	err = c.Next()
+	slog.Info("agent request", "requestId", requestID(c), "credentialId", a.Source, "clientId", a.ClientID, "userId", a.User.Id, "operation", c.Route().Path, "status", c.Response().StatusCode(), "duration", time.Since(started))
+	return err
 }
 
-func (h *Handler) require(scope string) gin.HandlerFunc {
-	return func(c *gin.Context) {
+func (h *Handler) require(scope string) fiber.Handler {
+	return func(c fiber.Ctx) error {
 		a := current(c)
 		if a.User.Id == 0 {
-			c.Header("WWW-Authenticate", `Bearer realm="GooseForum Agent API"`)
+			c.Set("WWW-Authenticate", `Bearer realm="GooseForum Agent API"`)
 			fail(c, 401, "auth_required", "Browser authorization or a manual token is required")
-			return
+			return nil
 		}
 		if !slices.Contains(a.Scopes, scope) {
 			fail(c, 403, "insufficient_scope", "Required scope: "+scope)
-			return
+			return nil
 		}
-		c.Next()
+		return c.Next()
 	}
 }
 
-func decode(c *gin.Context, dest any) bool {
-	if !strings.HasPrefix(strings.ToLower(c.GetHeader("Content-Type")), "application/json") {
+func decode(c fiber.Ctx, dest any) bool {
+	if webctx.MediaType(c) != fiber.MIMEApplicationJSON {
 		fail(c, 400, "invalid_request", "Content-Type must be application/json")
 		return false
 	}
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1<<20)
-	d := json.NewDecoder(c.Request.Body)
-	d.DisallowUnknownFields()
-	err := d.Decode(dest)
-	if err == nil {
-		var extra any
-		err = d.Decode(&extra)
-		if err == io.EOF {
-			err = nil
-		} else if err == nil {
-			err = errors.New("unexpected trailing JSON")
-		}
-	}
-	if err != nil {
+	if err := webctx.StrictJSON(c, 1<<20, dest); err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
 			fail(c, 413, "request_too_large", "Request exceeds 1 MiB")
@@ -252,7 +240,7 @@ func id(value string) (uint64, bool) {
 	return v, err == nil && v > 0 && strconv.FormatUint(v, 10) == value
 }
 
-func limit(c *gin.Context) (int, bool) {
+func limit(c fiber.Ctx) (int, bool) {
 	if c.Query("limit") == "" {
 		return 20, true
 	}
