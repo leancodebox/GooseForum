@@ -183,7 +183,7 @@ it('initializes once and applies notification on and off events using the last d
   const unread = vi.fn()
   window.addEventListener('goose:unread-status', unread)
   try {
-    render(<SiteStatusNotice api={{ status, events } as unknown as GooseSiteApi} />)
+    render(<SiteStatusNotice api={{ status, events }} />)
     await flush()
     await act(async () => { await vi.advanceTimersByTimeAsync(100) })
     expect(events).toHaveBeenCalledTimes(2)
@@ -211,6 +211,19 @@ it('carries the updated moderator flag into the next poll alongside the public m
   await act(async () => { await vi.advanceTimersByTimeAsync(200) })
   expect(events).toHaveBeenNthCalledWith(2, undefined, expect.any(AbortSignal), { publicMaxTopicId: 10, moderationReports: false })
   expect(events).toHaveBeenNthCalledWith(3, undefined, expect.any(AbortSignal), { publicMaxTopicId: 11, moderationReports: true })
+})
+
+it('paces repeated immediate snapshots and resumes polling promptly on change', async () => {
+  const initial = { unread: { notifications: false }, unreadCursor: 'a' }
+  const events = vi.fn().mockResolvedValue(snapshot(initial))
+  render(<SiteStatusNotice api={apiFor(() => initial, events)} />)
+  await flush()
+  await act(async () => { await vi.advanceTimersByTimeAsync(1_000) })
+  expect(events).toHaveBeenCalledTimes(2)
+  events.mockResolvedValue(snapshot({ unread: { notifications: true }, unreadCursor: 'b' }))
+  await act(async () => { await vi.advanceTimersByTimeAsync(210) })
+  expect(events).toHaveBeenCalledTimes(4)
+  expect(events.mock.calls[3][2].unreadCursor).toBe('b')
 })
 
 it('backs off consecutive failures and resets the retry window after a successful response', async () => {

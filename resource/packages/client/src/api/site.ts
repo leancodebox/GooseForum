@@ -1,5 +1,6 @@
-import { GooseClientError, GooseProtocolError } from '../http/error.js'
-import { appendQuery, type GooseHttpClient } from '../http/client.js'
+import { createSessionApi } from './session.js'
+import { GooseClientError } from '../http/error.js'
+import type { GooseHttpClient } from '../http/client.js'
 import type { GooseSiteApi, OIDCConsentDetails, OIDCConsentResult } from './types.js'
 import { uploadImage, type ImageUploadPolicy } from './image-upload.js'
 import { siteApiRoutes } from './routes.js'
@@ -15,22 +16,9 @@ const postWithMeta = <T>(http: GooseHttpClient, path: string, json?: unknown) =>
   http.requestWithMeta<T>(path, { method: 'POST', json })
 
 export function createSiteApi(http: GooseHttpClient, uploads: ImageUploadPolicy = {}): GooseSiteApi {
+  const session = createSessionApi(http)
   return {
-    async events(notifications, signal, known) {
-      const url = appendQuery(route('siteEvents'), { notifications, ...known })
-      const response = await http.fetch(url, { signal, cache: 'no-store', headers: { Accept: 'application/json' } })
-      if (!response.ok) throw new GooseClientError(`Site events returned HTTP ${response.status}`, { status: response.status })
-      // Older nodes may ignore viewerId during a rolling release.
-      if (known?.viewerId !== undefined && response.headers.get('X-Goose-Event-Viewer') !== String(known.viewerId)) {
-        throw new GooseProtocolError('Site events did not confirm the requested viewer', { status: response.status })
-      }
-      const payload = await response.json()
-      if (!Array.isArray(payload)) {
-        throw new GooseProtocolError('Expected an array of site events', { status: response.status })
-      }
-      return payload
-    },
-    status: (signal) => http.request(route('siteStatus'), { signal, cache: 'no-store' }),
+    ...session,
     attachments: {
       policy: () => http.request('/file/attachments/policy'),
       upload: (file) => { const body = new FormData(); body.append('file', file); return http.request('/file/attachments', { method: 'POST', body }); },
@@ -149,7 +137,7 @@ export function createSiteApi(http: GooseHttpClient, uploads: ImageUploadPolicy 
         return postWithMeta(http, route('authForgotPassword'), { email, ...fields })
       },
       resetPassword: (token, newPassword) => postWithMeta(http, route('authResetPassword'), { token, newPassword }),
-      logout: () => post(http, route('authLogout')),
+      ...session.auth,
     },
     oidc: {
       consentDetails: (interaction) => rawJSON<OIDCConsentDetails>(

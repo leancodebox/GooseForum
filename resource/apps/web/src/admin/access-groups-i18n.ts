@@ -5,9 +5,8 @@ import type { AuthLocale } from "@gooseforum/runtime/i18n/auth";
 
 export type AccessGroupTextKey = keyof Messages;
 
-export function createAccessGroupText(locale: AuthLocale) {
-  return (key: AccessGroupTextKey) =>
-    adminText(locale, "admin.access-groups")(key);
+export function createAccessGroupText(locale: AuthLocale): (key: AccessGroupTextKey) => string {
+  return adminText(locale, "admin.access-groups");
 }
 
 export function accessGroupName(group: Pick<AccessGroup, "name" | "systemKey">, text: (key: AccessGroupTextKey) => string) {

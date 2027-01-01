@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Icon } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@gooseforum/ui/components/button";
 import { Input } from "@gooseforum/ui/components/input";
-import { loadNavigationIconCatalog } from "@gooseforum/ui/components/navigation-icon";
+import { loadNavigationIconCatalog, NavigationIconContent } from "@gooseforum/ui/components/navigation-icon";
 import type { SettingsTextKey } from "../settings-i18n";
 
 const commonIcons = [
@@ -13,12 +13,12 @@ const searchKey = (value: string) => value.toLowerCase().replace(/[\s_-]+/g, "")
 async function loadPickerCatalog() {
   const icons = await loadNavigationIconCatalog();
   if (!icons) return null;
-  const names = Object.keys(icons);
+  const names = [...icons.names];
   const sorted = [
-    ...commonIcons.filter(name => Object.hasOwn(icons, name)),
+    ...commonIcons.filter(name => names.includes(name)),
     ...names.sort().filter(name => !commonIcons.includes(name)),
   ];
-  return sorted.map(name => ({ name, key: searchKey(name), icon: icons[name] }));
+  return sorted.map(name => ({ name, key: searchKey(name) }));
 }
 let catalogRequest: ReturnType<typeof loadPickerCatalog> | undefined;
 const pageSize = 40;
@@ -73,7 +73,7 @@ export default function NavigationIconPicker({ value, onSelect, text }: {
       )}
       {matches.length ? (
         <div ref={grid} className="grid min-h-0 grid-cols-4 content-start gap-1 overflow-y-auto p-1 sm:grid-cols-8">
-          {matches.slice(page * pageSize, (page + 1) * pageSize).map(({ name, icon }) => (
+          {matches.slice(page * pageSize, (page + 1) * pageSize).map(({ name }) => (
             <Button
               key={name}
               type="button"
@@ -83,7 +83,7 @@ export default function NavigationIconPicker({ value, onSelect, text }: {
               title={name}
               onClick={() => onSelect(name)}
             >
-              <Icon icon={icon} aria-hidden="true" className="size-4 shrink-0" />
+              <NavigationIconContent name={name} loadMissingFromCatalog />
               <span className="max-w-full truncate">{name}</span>
             </Button>
           ))}

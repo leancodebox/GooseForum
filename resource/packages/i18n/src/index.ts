@@ -2,7 +2,7 @@ import type {} from './i18next'
 import type { ParseKeysWithoutVariables, Resource, ResourceKey } from 'i18next'
 import type { Locale } from '@gooseforum/client/i18n/locale'
 import type Resources from '../generated/resources'
-import { fallbackLanguages as fallback, icuNamespaces, needsFallback, sourceLocale } from '../generated/fallback'
+import { fallbackLanguages as fallback, hasIcu, icuNamespaces, needsFallback, sourceLocale } from '../generated/fallback'
 import { prepareIcuFormat } from './format'
 
 export { sourceLocale }
@@ -28,7 +28,7 @@ export function createTranslationStore<N extends Namespace>(loaders: Record<stri
     if (current) return current
     const loader = loaders[id]
     if (!loader) return Promise.reject(new Error('Unknown translation namespace: ' + namespace))
-    const formatter = icuNamespaces[locale]?.includes(namespace) ? prepareIcuFormat() : undefined
+    const formatter = hasIcu && icuNamespaces[locale]?.includes(namespace) ? prepareIcuFormat() : undefined
     const promise = Promise.all([loader(), formatter]).then(([{ default: dictionary }]) => {
       (resources[locale] ??= {})[namespace] = dictionary
       for (const listener of listeners) listener(locale, namespace, dictionary)

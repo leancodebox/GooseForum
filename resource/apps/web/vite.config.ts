@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
+import { cn } from 'cn/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type ProxyOptions } from 'vite'
 
@@ -53,12 +54,26 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     define: { __FRAME_VERSIONS__: JSON.stringify(frameVersions()) },
-    plugins: [react(), tailwindcss()],
+    plugins: [
+      react(),
+      tailwindcss(),
+      command === 'build' && cn({
+        cwd: fileURLToPath(new URL('../../', import.meta.url)),
+        content: ['apps/web/src/**/*.{ts,tsx}', 'packages/*/src/**/*.{ts,tsx}'],
+        out: 'apps/web/node_modules/.tmp/cn-tables.mjs',
+      }),
+    ],
+    // Translation loaders only read the default dictionary, never individual keys.
+    json: { namedExports: false },
     // Go may serve these chunks from a CDN with its own path prefix.
     base: command === 'build' ? './' : '/',
     resolve: {
       alias: [
         { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },
+        // Use the same merge engine with only the class groups in this build.
+        ...(command === 'build' ? [
+          { find: /^cn$/, replacement: fileURLToPath(new URL('./cn.mjs', import.meta.url)) },
+        ] : []),
         // Serve workspace source so rebuilding client/dist does not trigger reloads.
         ...(command === 'serve' ? [
           {
@@ -89,6 +104,9 @@ export default defineConfig(({ command, mode }) => {
     },
     build: {
       manifest: true,
+      // Hundreds of import paths recur in the preload maps. Keep the source
+      // names in the manifest and use content hashes for their public URLs.
+      rolldownOptions: { output: { chunkFileNames: 'assets/[hash].js' } },
       outDir: mode === 'theme' ? '../../dist/theme' : '../../static/dist/react',
       emptyOutDir: true,
     },

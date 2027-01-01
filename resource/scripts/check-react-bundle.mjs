@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-import { readFileSync, statSync } from 'node:fs'
-import { gzipSync } from 'node:zlib'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { brotliCompressSync, gzipSync } from 'node:zlib'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -8,8 +8,8 @@ const resourceRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const outputRoot = join(resourceRoot, 'static/dist/react')
 const manifestPath = join(outputRoot, '.vite/manifest.json')
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
-// Radix UI 1.8.4 brings the site shell and Chinese homepage to about 221 and
-// 246.3 KiB gzip respectively.
+// These budgets cover static imports. Browser measurements also include
+// requests triggered by rendering, such as the dashboard chart.
 const scenarios = {
   'site shell': {
     roots: ['index.html', 'src/site/entry.tsx'],
@@ -93,6 +93,29 @@ if (leakedDevelopmentHint) {
 }
 
 if (failed) process.exitCode = 1
+
+// Brotli at its default quality (11) is expensive. Keep the full inventory
+// opt-in so the normal CI budget check stays fast.
+if (process.argv.includes('--sizes')) {
+  const totals = {}
+  for (const file of readdirSync(outputRoot, { recursive: true })) {
+    const path = join(outputRoot, file)
+    if (!statSync(path).isFile()) continue
+    const bytes = readFileSync(path)
+    const gzip = gzipSync(bytes, { level: 9 }).length
+    const brotli = brotliCompressSync(bytes).length
+    const kind = file.endsWith('.js') ? 'JS' : file.endsWith('.css') ? 'CSS'
+      : file === 'index.html' || path === manifestPath ? 'HTML + manifest' : 'Assets'
+    for (const key of [kind, 'Total']) {
+      const row = totals[key] ??= { files: 0, raw: 0, gzip: 0, brotli: 0 }
+      row.files++
+      row.raw += bytes.length
+      row.gzip += gzip
+      row.brotli += brotli
+    }
+  }
+  console.table(totals)
+}
 
 function collectInitialFiles(roots) {
   const files = new Set()

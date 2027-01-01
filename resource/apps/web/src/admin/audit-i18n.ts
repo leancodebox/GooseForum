@@ -21,9 +21,8 @@ export const adminAuditMessageCodes = {
 } as const satisfies Record<string, MessageKey>;
 export type AuditTextKey = Exclude<keyof Messages, 'authLogs' | 'authLogActions'>;
 
-export function createAuditText(locale: AuthLocale) {
-  return (key: AuditTextKey) =>
-    adminText(locale, "admin.audit")(key);
+export function createAuditText(locale: AuthLocale): (key: AuditTextKey) => string {
+  return adminText(locale, "admin.audit");
 }
 
 export function formatAuditMessage(

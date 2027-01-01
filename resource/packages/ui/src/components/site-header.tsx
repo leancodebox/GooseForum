@@ -33,65 +33,32 @@ interface SiteHeaderProps<L extends string> {
   onSearch(query: string): void;
   onLogout(): void | Promise<void>;
 }
-const headerMenuKeys = ["theme", "language", "user"] as const;
-type HeaderMenu = (typeof headerMenuKeys)[number];
+type HeaderMenu = "theme" | "language" | "user";
 
 export function SiteHeader<L extends string>({ site, viewer, header, unread, sidebarTrigger, contextTitle, hidden, homeLabel, Link, t, navLabel, locale, locales, localeLabels, onLocaleChange, themePreference, onThemeChange, onSearch, onLogout }: SiteHeaderProps<L>) {
   const headerItems = header ?? [
     { key: "links", url: "/links", label: t("nav.links") },
     { key: "sponsors", url: "/sponsors", label: t("nav.sponsors") },
   ];
-  const [themeMenuOpen, setThemeMenuOpen] = useState(false);
-  const [languageMenuOpen, setLanguageMenuOpen] = useState(false);
-  const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const menuCloseTimers = useRef<
-    Record<HeaderMenu, number | undefined>
-  >({
-    theme: undefined,
-    language: undefined,
-    user: undefined,
-  });
+  const [activeMenu, setActiveMenu] = useState<HeaderMenu>();
+  const closeTimer = useRef<number>(undefined);
+
   function setHeaderMenu(menu: HeaderMenu, open: boolean) {
-    const setters = {
-      theme: setThemeMenuOpen,
-      language: setLanguageMenuOpen,
-      user: setUserMenuOpen,
-    };
-    window.clearTimeout(menuCloseTimers.current[menu]);
-    menuCloseTimers.current[menu] = undefined;
-    if (open) {
-      for (const other of headerMenuKeys) {
-        if (other === menu) continue;
-        window.clearTimeout(menuCloseTimers.current[other]);
-        menuCloseTimers.current[other] = undefined;
-        setters[other](false);
-      }
-    }
-    setters[menu](open);
+    if (open) window.clearTimeout(closeTimer.current);
+    setActiveMenu(current => open ? menu : current === menu ? undefined : current);
   }
 
-  function openHeaderMenuOnHover(menu: HeaderMenu) {
-    if (window.matchMedia?.("(hover: none)").matches) return;
-    setHeaderMenu(menu, true);
+  function openOnHover(menu: HeaderMenu) {
+    if (!window.matchMedia?.("(hover: none)").matches) setHeaderMenu(menu, true);
   }
 
-  function closeHeaderMenuSoon(menu: HeaderMenu) {
-    if (window.matchMedia?.("(hover: none)").matches) return;
-    window.clearTimeout(menuCloseTimers.current[menu]);
-    menuCloseTimers.current[menu] = window.setTimeout(
-      () => setHeaderMenu(menu, false),
-      120,
-    );
+  function closeOnLeave(menu: HeaderMenu) {
+    if (window.matchMedia?.("(hover: none)").matches || activeMenu !== menu) return;
+    window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => setHeaderMenu(menu, false), 120);
   }
 
-  useEffect(
-    () => () => {
-      window.clearTimeout(menuCloseTimers.current.theme);
-      window.clearTimeout(menuCloseTimers.current.language);
-      window.clearTimeout(menuCloseTimers.current.user);
-    },
-    [],
-  );
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
 
   const brand =
     site.brandType === "image" && site.brandImage ? (
@@ -148,13 +115,13 @@ export function SiteHeader<L extends string>({ site, viewer, header, unread, sid
           >
             <DropdownMenu
               modal={false}
-              open={themeMenuOpen}
+              open={activeMenu === "theme"}
               onOpenChange={(open) => setHeaderMenu("theme", open)}
             >
               <div
                 className="relative"
-                onMouseEnter={() => openHeaderMenuOnHover("theme")}
-                onMouseLeave={() => closeHeaderMenuSoon("theme")}
+                onMouseEnter={() => openOnHover("theme")}
+                onMouseLeave={() => closeOnLeave("theme")}
               >
                 <ThemeMenuTrigger size="icon-lg" preference={themePreference} label={t("chooseTheme")} />
               </div>
@@ -162,8 +129,8 @@ export function SiteHeader<L extends string>({ site, viewer, header, unread, sid
                 className="w-max min-w-32 whitespace-nowrap"
                 align="end"
                 sideOffset={8}
-                onMouseEnter={() => openHeaderMenuOnHover("theme")}
-                onMouseLeave={() => closeHeaderMenuSoon("theme")}
+                onMouseEnter={() => openOnHover("theme")}
+                onMouseLeave={() => closeOnLeave("theme")}
                 onCloseAutoFocus={(event) => event.preventDefault()}
               >
                 <ThemeMenuOptions preference={themePreference} onChange={onThemeChange} t={t} />
@@ -171,13 +138,13 @@ export function SiteHeader<L extends string>({ site, viewer, header, unread, sid
             </DropdownMenu>
             <DropdownMenu
               modal={false}
-              open={languageMenuOpen}
+              open={activeMenu === "language"}
               onOpenChange={(open) => setHeaderMenu("language", open)}
             >
               <div
                 className="relative"
-                onMouseEnter={() => openHeaderMenuOnHover("language")}
-                onMouseLeave={() => closeHeaderMenuSoon("language")}
+                onMouseEnter={() => openOnHover("language")}
+                onMouseLeave={() => closeOnLeave("language")}
               >
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -193,8 +160,8 @@ export function SiteHeader<L extends string>({ site, viewer, header, unread, sid
               <DropdownMenuContent
                 align="end"
                 sideOffset={8}
-                onMouseEnter={() => openHeaderMenuOnHover("language")}
-                onMouseLeave={() => closeHeaderMenuSoon("language")}
+                onMouseEnter={() => openOnHover("language")}
+                onMouseLeave={() => closeOnLeave("language")}
                 onCloseAutoFocus={(event) => event.preventDefault()}
               >
                 <DropdownMenuRadioGroup
@@ -215,13 +182,13 @@ export function SiteHeader<L extends string>({ site, viewer, header, unread, sid
             {viewer.isAuthenticated ? (
               <DropdownMenu
                 modal={false}
-                open={userMenuOpen}
+                open={activeMenu === "user"}
                 onOpenChange={(open) => setHeaderMenu("user", open)}
               >
                 <div
                   className="relative ml-1 inline-flex size-10 shrink-0 items-center justify-center rounded-full"
-                  onMouseEnter={() => openHeaderMenuOnHover("user")}
-                  onMouseLeave={() => closeHeaderMenuSoon("user")}
+                  onMouseEnter={() => openOnHover("user")}
+                  onMouseLeave={() => closeOnLeave("user")}
                 >
                   <DropdownMenuTrigger asChild>
                     <Button
@@ -252,8 +219,8 @@ export function SiteHeader<L extends string>({ site, viewer, header, unread, sid
                   align="end"
                   sideOffset={8}
                   className="w-48"
-                  onMouseEnter={() => openHeaderMenuOnHover("user")}
-                  onMouseLeave={() => closeHeaderMenuSoon("user")}
+                  onMouseEnter={() => openOnHover("user")}
+                  onMouseLeave={() => closeOnLeave("user")}
                   onCloseAutoFocus={(event) => event.preventDefault()}
                 >
                   <DropdownMenuGroup>

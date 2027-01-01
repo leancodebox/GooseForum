@@ -8,7 +8,7 @@ export function registerLogoutGuard(guard: LogoutGuard) {
   return () => { logoutGuards.delete(guard); };
 }
 
-export async function logout(api: GooseSiteApi, userId: number, redirect: () => void) {
+export async function logout(api: { auth: Pick<GooseSiteApi["auth"], "logout"> }, userId: number, redirect: () => void) {
   if (!window.dispatchEvent(new Event("goose:before-logout", { cancelable: true }))) return;
   const guards = [...logoutGuards];
   for (const guard of guards) if (!(await guard.check())) return;

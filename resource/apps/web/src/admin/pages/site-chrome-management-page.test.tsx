@@ -15,7 +15,10 @@ it("folds secondary navigation into More and preserves custom configuration when
   vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === "string" ? input : "href" in input ? input.href : input.url;
     if (url.endsWith("/lucide.json")) {
-      return Promise.resolve(Response.json({ icons: { "book-open": { name: "book-open", size: 24, node: [] } } }));
+      return Promise.resolve(Response.json({
+        aliases: { "book-open": "book" },
+        icons: { book: { node: ["M2 3h20", ["circle", { cx: 12, cy: 12, r: 3, key: 1 }]] } },
+      }));
     }
     return fetch(input, init);
   });
@@ -70,7 +73,10 @@ it("folds secondary navigation into More and preserves custom configuration when
   await user.click(addEditor.getByRole("button", { name: "图标" }));
   const picker = within(await screen.findByRole("dialog", { name: "图标" }));
   await user.type(await picker.findByRole("searchbox", { name: "搜索图标…" }), "book open");
-  await user.click(await picker.findByRole("button", { name: "book-open" }));
+  const book = await picker.findByRole("button", { name: "book-open" });
+  expect(book.querySelector("svg.lucide-book path")?.getAttribute("d")).toBe("M2 3h20");
+  expect(book.querySelector("svg circle")?.getAttribute("r")).toBe("3");
+  await user.click(book);
   expect(screen.queryByRole("dialog", { name: "图标" })).toBeNull();
   expect(addEditor.getByRole("button", { name: "图标" }).textContent).toBe("book-open");
   await user.click(addEditor.getByRole("button", { name: "保存" }));

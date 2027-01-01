@@ -7,7 +7,7 @@ import { announceUnreadStatus, unreadStatusEvent, announcePublicTopicMax } from 
 import { coordinateSiteEvents } from './site-event-coordination'
 
 export function SiteStatusNotice({ api, initialDeployment, viewerId, admin = false }: {
-  api: GooseSiteApi
+  api: Pick<GooseSiteApi, "events" | "status">
   initialDeployment?: string
   viewerId?: number
   admin?: boolean
@@ -52,6 +52,7 @@ export function SiteStatusNotice({ api, initialDeployment, viewerId, admin = fal
     }
     let retryWindow = 3_000
     let nextSnapshot = 0
+    let lastFastSnapshot: string | undefined
     let timer: number | undefined
     let request: AbortController | undefined
     function applyEvents(events: SiteEventsPayload, acceptUnread: boolean) {
@@ -154,6 +155,13 @@ export function SiteStatusNotice({ api, initialDeployment, viewerId, admin = fal
         const receivedUpdate = applyEvents(events, acceptUnread)
         if (!initializing && !recovering && events.length) sharing?.publish({ startedAt, events, fromCursor })
         delay = initializing ? 0 : (receivedUpdate || publicMaxTopicId !== undefined) ? 100 : 30_000
+        // Some servers answer a long poll immediately with the same snapshot.
+        // Avoid a tight retry loop without delaying changes or cursor recovery.
+        const snapshot = delay === 100 && !recovering && !catchUp && now() - startedAt < 500 &&
+          events.length === 1 && events[0].type === 'status.snapshot'
+          ? JSON.stringify(events[0].data) : undefined
+        if (snapshot && snapshot === lastFastSnapshot) delay = 1_000
+        lastFastSnapshot = snapshot
       } catch {
         catchUp ||= recovering
         if (!stopped && !isHidden()) {

@@ -5,7 +5,7 @@ type NavigationIconProps = { name?: string; fallback?: ReactNode; loadMissingFro
 
 export const PageNavigationIcons = createContext<Record<string, LucideIconData> | undefined>(undefined);
 
-type IconCatalog = Record<string, LucideIconData>;
+type IconCatalog = Awaited<ReturnType<typeof import("./navigation-icon-dynamic").fetchCatalog>>;
 let readyCatalog: IconCatalog | null | undefined;
 let catalogRequest: Promise<IconCatalog | null> | undefined;
 
@@ -28,12 +28,13 @@ export function preloadNavigationIcons(names: Iterable<string | undefined>) {
 }
 
 export function NavigationIconContent({ name, fallback, loadMissingFromCatalog }: NavigationIconProps) {
-  let icons = use(PageNavigationIcons);
+  const icons = use(PageNavigationIcons);
   if (!name) return fallback ?? null;
-  if (!icons || (loadMissingFromCatalog && !Object.hasOwn(icons, name))) {
-    icons = (readyCatalog === undefined ? use(loadNavigationIconCatalog()) : readyCatalog) ?? undefined;
+  let icon = icons && Object.hasOwn(icons, name) ? icons[name] : undefined;
+  if (!icons || (!icon && loadMissingFromCatalog)) {
+    const catalog = readyCatalog === undefined ? use(loadNavigationIconCatalog()) : readyCatalog;
+    icon = catalog?.get(name);
   }
-  const icon = icons && Object.hasOwn(icons, name) ? icons[name] : null;
   return icon ? <Icon icon={icon} aria-hidden="true" className="size-4 shrink-0" /> : fallback ?? null;
 }
 

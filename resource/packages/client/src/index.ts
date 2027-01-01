@@ -1,5 +1,5 @@
 import { readInitialPayload as readBrowserPayload } from './browser.js'
-import { createHttpClient, type GooseClientOptions, type GooseRequestInit } from './http/client.js'
+import { createHttpClient, type GooseClientOptions } from './http/client.js'
 import { createPageClient, type PageClientOptions } from './pages.js'
 import type { ImageUploadPolicy } from './api/image-upload.js'
 import { createSiteApi } from './api/site.js'
@@ -25,7 +25,7 @@ export interface CreateGooseClientOptions extends GooseClientOptions {
   pages?: PageClientOptions
 }
 
-export function createGooseClient<TPage extends PagePayload = AnyPagePayload>(options: CreateGooseClientOptions = {}) {
+export function createGooseSession<TPage extends PagePayload = AnyPagePayload>(options: CreateGooseClientOptions = {}) {
   const http = createHttpClient(options)
   const uploads: ImageUploadPolicy = {}
   const pages = createPageClient<TPage>(http, {
@@ -35,24 +35,26 @@ export function createGooseClient<TPage extends PagePayload = AnyPagePayload>(op
       uploads.mode = page.layout.site?.imageUploadMode
     },
   })
-  const api = createSiteApi(http, uploads)
-  const admin = createAdminApi(http, uploads)
   return {
+    http,
+    uploads,
     pages,
-    api,
-    admin,
-    request<T>(path: string | URL, init?: GooseRequestInit) {
-      return http.request<T>(path, init)
-    },
-    requestWithMeta<T>(path: string | URL, init?: GooseRequestInit) {
-      return http.requestWithMeta<T>(path, init)
-    },
-    resolve(path: string | URL) {
-      return http.resolve(path)
-    },
     readInitialPayload(root?: ParentNode) {
       return readBrowserPayload(pages, root)
     },
+  }
+}
+
+export function createGooseClient<TPage extends PagePayload = AnyPagePayload>(options: CreateGooseClientOptions = {}) {
+  const { http, uploads, pages, readInitialPayload } = createGooseSession<TPage>(options)
+  return {
+    pages,
+    api: createSiteApi(http, uploads),
+    admin: createAdminApi(http, uploads),
+    request: http.request,
+    requestWithMeta: http.requestWithMeta,
+    resolve: http.resolve,
+    readInitialPayload,
   }
 }
 

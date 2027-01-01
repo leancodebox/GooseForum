@@ -75,6 +75,7 @@ export async function generate(catalog) {
   files.set('fallback.ts', generatedHeader +
     "export const sourceLocale = '" + sourceLocale + "'\n" +
     'export const fallbackLanguages = ' + JSON.stringify(fallbackLanguages, null, 2) + ' as const\n' +
+    'export const hasIcu = ' + (Object.keys(icuNamespaces).length > 0) + '\n' +
     'export const icuNamespaces: Record<string, readonly string[]> = ' + renderJson(icuNamespaces) +
     'export const needsFallback: Record<string, readonly string[]> = ' + renderJson(needsFallback))
 

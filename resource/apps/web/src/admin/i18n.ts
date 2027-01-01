@@ -4,7 +4,6 @@ import type { AuthLocale } from "@gooseforum/runtime/i18n/auth";
 
 export type AdminTextKey = keyof Messages;
 
-export function createAdminText(locale: AuthLocale) {
-  return (key: AdminTextKey) =>
-    adminText(locale, "admin.shell")(key);
+export function createAdminText(locale: AuthLocale): (key: AdminTextKey) => string {
+  return adminText(locale, "admin.shell");
 }

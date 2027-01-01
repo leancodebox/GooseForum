@@ -3,7 +3,6 @@ type Messages = Dictionary<"admin.moderation-settings">;
 import type { AuthLocale } from "@gooseforum/runtime/i18n/auth";
 
 export type ModerationSettingsTextKey = keyof Messages;
-export function createModerationSettingsText(l: AuthLocale) {
-  return (k: ModerationSettingsTextKey) =>
-    adminText(l, "admin.moderation-settings")(k);
+export function createModerationSettingsText(l: AuthLocale): (key: ModerationSettingsTextKey) => string {
+  return adminText(l, "admin.moderation-settings");
 }

@@ -1,7 +1,7 @@
-import type { PagePayload } from '@gooseforum/client'
+import { createAdminApi, type PagePayload } from '@gooseforum/client'
 import type { AreaNavigation } from '@gooseforum/runtime'
 import { detectBrowserLocale, readLocalePreference } from '@gooseforum/runtime/browser-host'
-import { browserPageSource } from '../host/browser-runtime'
+import { session } from '../host/browser-runtime'
 import { AdminApp } from './AdminApp'
 import { canVisitAdminPath, firstAdminPath } from './access'
 import { normalizeAdminPath } from './navigation'
@@ -9,6 +9,8 @@ import { prepareAdminPage } from './page-registry'
 import { adminPageNamespaces, prepareAdminTranslations } from './translation-loader'
 import { prepareAdminListData } from './list-data'
 export { default as stylesheet } from './styles/admin.css?url'
+
+const adminApi = createAdminApi(session.http, session.uploads)
 
 export function adminDestination(page: PagePayload, url: URL) {
   const path = normalizeAdminPath(url.pathname)
@@ -24,8 +26,8 @@ export async function prepare(page: PagePayload, url: URL) {
   const [, , initialListData] = await Promise.all([
     prepareAdminPage(path),
     prepareAdminTranslations(locale, adminPageNamespaces(path)),
-    prepareAdminListData(browserPageSource.admin, url),
+    prepareAdminListData(adminApi, url),
   ])
   return (navigateArea: AreaNavigation) =>
-    <AdminApp page={page} api={browserPageSource.admin} initialListData={initialListData} navigateArea={navigateArea} />
+    <AdminApp page={page} api={adminApi} initialListData={initialListData} navigateArea={navigateArea} />
 }
