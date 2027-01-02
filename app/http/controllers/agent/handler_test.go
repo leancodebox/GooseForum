@@ -181,7 +181,7 @@ func TestAuthorizationForumWritesAndIsolation(t *testing.T) {
 		} else {
 			_ = pageConfig.SaveConfig(pageConfig.TrustSettings, previousTrust.Config)
 		}
-		hotdataserve.ClearTrustSettingsCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 	})
 	policy := pageConfig.DefaultTrustSettings()
 	applyPolicy := func() {
@@ -190,7 +190,7 @@ func TestAuthorizationForumWritesAndIsolation(t *testing.T) {
 		if err := pageConfig.SaveConfig(pageConfig.TrustSettings, string(raw)); err != nil {
 			t.Fatal(err)
 		}
-		hotdataserve.ClearTrustSettingsCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 	}
 	for _, tc := range []struct {
 		name      string

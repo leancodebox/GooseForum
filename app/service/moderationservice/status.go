@@ -23,10 +23,10 @@ func HasOpenReports(userID uint64) bool {
 	if userID == 0 {
 		return false
 	}
-	if !CanAccessModeration(userID) {
+	global, categoryIDs := ScopeForUser(userID)
+	if !global && len(categoryIDs) == 0 {
 		return false
 	}
-	global, categoryIDs := ScopeForUser(userID)
 	return HasOpenReportsForScope(global, categoryIDs)
 }
 

@@ -59,9 +59,7 @@ func ActivateAccount(c *gin.Context) {
 		renderActivationPage(c, false, "activationFailed")
 		return
 	}
-	if current, err := users.Get(user.Id); err == nil {
-		userservice.RefreshUserCaches(&current)
-	}
+	userservice.InvalidateUserCaches(user.Id)
 
 	renderActivationPage(c, true, "activationSuccess")
 }

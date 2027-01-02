@@ -1,6 +1,7 @@
 package category
 
 import (
+	"context"
 	"errors"
 
 	"github.com/leancodebox/GooseForum/app/bundles/queryopt"
@@ -38,7 +39,12 @@ func AllExist(ids []uint64) bool {
 }
 
 func All() (entities []*Entity) {
-	builder().Order(queryopt.Desc("sort")).Order(queryopt.Asc("id")).Find(&entities)
+	entities, _ = AllWithContext(context.Background())
+	return
+}
+
+func AllWithContext(ctx context.Context) (entities []*Entity, err error) {
+	err = builder().WithContext(ctx).Order(queryopt.Desc("sort")).Order(queryopt.Asc("id")).Find(&entities).Error
 	return
 }
 

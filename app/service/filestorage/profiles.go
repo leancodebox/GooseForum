@@ -11,7 +11,6 @@ import (
 	"errors"
 	"strings"
 	"sync"
-	"sync/atomic"
 
 	"github.com/leancodebox/GooseForum/app/bundles/configbroadcast"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
@@ -147,13 +146,28 @@ func Attachments() *Service {
 }
 
 func ImageWriter(ctx context.Context) (*Service, error) { return current().forWrite(ctx) }
+
 func (service *Service) forWrite(ctx context.Context) (*Service, error) {
 	if service.purpose == "" || service.writeStore != nil {
 		return service, nil
 	}
-	targets := currentTargets.Load()
+	targets := storageChanges.Load()
 	if targets == nil {
 		return nil, errors.New("file storage is not initialized")
+	}
+	// Pub/sub may be delayed or lost. Never start a write with retired credentials.
+	settings, err := p.WithContext(ctx).Settings()
+	if err != nil {
+		return nil, err
+	}
+	if targets.revision != settings.Revision {
+		if err := storageChanges.Refresh(ctx); err != nil {
+			return nil, err
+		}
+		targets = storageChanges.Load()
+		if targets.revision < settings.Revision {
+			return nil, errors.New("storage settings changed")
+		}
 	}
 	target, ok := targets.byPurpose[service.purpose]
 	if !ok {
@@ -169,38 +183,40 @@ type writeTarget struct {
 	store Store
 	mode  p.UploadMode
 }
-type targetSnapshot struct{ byPurpose map[string]writeTarget }
+type targetSnapshot struct {
+	revision  uint64
+	byPurpose map[string]writeTarget
+}
 
-var currentTargets atomic.Pointer[targetSnapshot]
-var storageChanges = configbroadcast.New("storage.writeTargets.changed", reloadWriteTargets)
+var storageChanges = configbroadcast.NewSnapshot("storage.writeTargets.changed", loadWriteTargets)
 
 func StartBroadcast(ctx context.Context) error { return storageChanges.Start(ctx, nil) }
 
-func reloadWriteTargets(ctx context.Context) error {
+func loadWriteTargets(ctx context.Context) (*targetSnapshot, error) {
 	rows, err := p.WithContext(ctx).WriteTargets()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	snapshot := targetSnapshot{byPurpose: make(map[string]writeTarget, 2)}
 	if len(rows) != 2 {
-		return errors.New("missing storage write targets")
+		return nil, errors.New("missing storage write targets")
 	}
+	snapshot.revision = rows[0].Revision
 	for _, row := range rows {
 		if row.Target == p.Database {
 			snapshot.byPurpose[row.Use] = writeTarget{p.Database, NewDatabaseStore(), p.UploadProxy}
 			continue
 		}
 		if row.Target == "" || row.Target != row.ID || row.Purpose != row.Use || row.Archived {
-			return errors.New("invalid storage write target")
+			return nil, errors.New("invalid storage write target")
 		}
-		store, err := clientFor(row.Connection)
+		store, err := clientFor(row.VersionedConnection)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		snapshot.byPurpose[row.Use] = writeTarget{row.ID, store, row.EffectiveUploadMode()}
 	}
-	currentTargets.Store(&snapshot)
-	return nil
+	return &snapshot, nil
 }
 
 func objectStore(ctx context.Context, m Metadata) (Store, error) {
@@ -210,12 +226,12 @@ func objectStore(ctx context.Context, m Metadata) (Store, error) {
 // Keep SDK transports and login tokens across operations. Each lookup checks the
 // persisted profile so credential changes take effect on every forum instance.
 type cachedClient struct {
-	profile p.Connection
+	profile p.VersionedConnection
 	store   Store
 }
 
 var clientCache = struct {
-	sync.Mutex
+	sync.RWMutex
 	entries map[string]cachedClient
 }{entries: make(map[string]cachedClient)}
 
@@ -223,7 +239,7 @@ func loadStore(ctx context.Context, id, driver, purpose string) (Store, error) {
 	if id == p.Database && (driver == "" || driver == p.Database) {
 		return NewDatabaseStore(), nil
 	}
-	c, err := p.WithContext(ctx).Connection(id)
+	c, err := p.WithContext(ctx).VersionedConnection(id)
 	if err != nil {
 		return nil, err
 	}
@@ -233,20 +249,31 @@ func loadStore(ctx context.Context, id, driver, purpose string) (Store, error) {
 	return clientFor(c)
 }
 
-func clientFor(c p.Connection) (Store, error) {
-	id := c.ID
-	clientCache.Lock()
-	defer clientCache.Unlock()
-	if entry, ok := clientCache.entries[id]; ok && entry.profile == c {
-		return entry.store, nil
+func clientFor(c p.VersionedConnection) (Store, error) {
+	clientCache.RLock()
+	prev, ok := clientCache.entries[c.ID]
+	clientCache.RUnlock()
+	if ok && prev.profile == c {
+		return prev.store, nil
 	}
-	secrets, err := decrypt(c)
+	secrets, err := decrypt(c.Connection)
 	if err != nil {
 		return nil, err
 	}
-	store, err := build(c, secrets)
-	if err == nil {
-		clientCache.entries[id] = cachedClient{c, store}
+	store, err := build(c.Connection, secrets)
+	if err != nil {
+		return nil, err
 	}
-	return store, err
+	clientCache.Lock()
+	defer clientCache.Unlock()
+	current := clientCache.entries[c.ID]
+	if current.profile == c {
+		return current.store, nil
+	}
+	// Never publish an older credential set after a concurrent rotation.
+	if current.store != nil && current.profile.Revision >= c.Revision {
+		return nil, errors.New("storage connection changed")
+	}
+	clientCache.entries[c.ID] = cachedClient{c, store}
+	return store, nil
 }

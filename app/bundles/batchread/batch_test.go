@@ -113,3 +113,34 @@ func TestBatchFailure(t *testing.T) {
 		t.Fatal(got, err)
 	}
 }
+
+func TestGetManySharesQueryButNotOtherKeys(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		calls := 0
+		reader := New(func(_ context.Context, keys []int) (map[int]int, error) {
+			calls++
+			result := make(map[int]int)
+			for _, k := range keys {
+				result[k] = k
+			}
+			return result, nil
+		})
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			v, err := reader.Get(t.Context(), 3)
+			if err != nil || v != 3 {
+				t.Errorf("single=%d err=%v", v, err)
+			}
+		}()
+		synctest.Wait()
+		rows, err := reader.GetMany(t.Context(), []int{1, 2})
+		<-done
+		if err != nil || len(rows) != 2 || rows[1] != 1 || rows[2] != 2 || calls != 1 {
+			t.Fatalf("rows=%v calls=%d error=%v", rows, calls, err)
+		}
+		if _, err := reader.GetMany(t.Context(), make([]int, maxKeys+1)); !errors.Is(err, ErrOverloaded) {
+			t.Fatal(err)
+		}
+	})
+}

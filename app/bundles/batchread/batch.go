@@ -39,36 +39,64 @@ func New[K comparable, V any](load func(context.Context, []K) (map[K]V, error)) 
 }
 
 func (r *Reader[K, V]) Get(ctx context.Context, key K) (V, error) {
-	var zero V
+	rows, err := r.read(ctx, []K{key})
+	return rows[key], err
+}
+
+// GetMany admits all keys to the same database snapshot. Return only
+// requested entries, even when other requests joined the batch.
+func (r *Reader[K, V]) GetMany(ctx context.Context, keys []K) (map[K]V, error) {
+	if len(keys) == 0 {
+		return map[K]V{}, nil
+	}
+	rows, err := r.read(ctx, keys)
+	if err != nil {
+		return nil, err
+	}
+	result := make(map[K]V, len(keys))
+	for _, key := range keys {
+		if v, ok := rows[key]; ok {
+			result[key] = v
+		}
+	}
+	return result, nil
+}
+
+func (r *Reader[K, V]) read(ctx context.Context, keys []K) (map[K]V, error) {
+	if len(keys) > maxKeys {
+		return nil, ErrOverloaded
+	}
 	if err := ctx.Err(); err != nil {
-		return zero, err
+		return nil, err
 	}
 	r.mu.Lock()
 	b := r.next
-	if b == nil {
+	if b == nil || len(b.keys)+len(keys) > maxKeys {
 		// Count scheduled batches too: never queue timers behind a stalled loader.
 		if r.active >= maxBatches {
 			r.mu.Unlock()
-			return zero, ErrOverloaded
+			return nil, ErrOverloaded
 		}
 		r.active++
 		b = &batch[K, V]{keys: make(map[K]struct{}), done: make(chan struct{})}
 		r.next = b
 		time.AfterFunc(time.Millisecond, func() { r.flush(b) })
 	}
-	b.keys[key] = struct{}{}
+	for _, key := range keys {
+		b.keys[key] = struct{}{}
+	}
 	if len(b.keys) == maxKeys {
 		r.next = nil
 	}
 	r.mu.Unlock()
 	select {
 	case <-ctx.Done():
-		return zero, ctx.Err()
+		return nil, ctx.Err()
 	case <-b.done:
 		if b.err != nil {
-			return zero, b.err
+			return nil, b.err
 		}
-		return b.values[key], ctx.Err()
+		return b.values, ctx.Err()
 	}
 }
 

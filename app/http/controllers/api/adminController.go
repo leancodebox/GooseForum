@@ -473,7 +473,7 @@ func EditTopic(req component.BetterRequest[EditTopicReq]) component.Response {
 	if _, err := searchservice.BuildSingleTopicSearchDocument(&topic, &firstPost); err != nil {
 		slog.Error("failed to rebuild topic search document", "topicId", topic.Id, "err", err)
 	}
-	hotdataserve.ClearTopicCategoryCache()
+	hotdataserve.ClearTopicWriteCaches(true)
 	return component.SuccessResponseCode("操作成功", component.MessageOperationSuccess, nil)
 }
 
@@ -491,7 +491,7 @@ func DeleteTopic(req component.BetterRequest[DeleteTopicReq]) component.Response
 	if err := topicservice.DeleteTopic(&topic); err != nil {
 		return component.FailResponseCode(component.MessageAdminTopicDeleteFailed, nil)
 	}
-	hotdataserve.ClearTopicCategoryCache()
+	hotdataserve.ClearTopicWriteCaches(true)
 	optlogger.UserOptCode(req.UserId, optlogger.EditTopic, topic.Id, "admin.opt.topic.deleted", optlogger.MessageParams{
 		"title": topic.Title,
 	})
@@ -571,7 +571,7 @@ func EditTopicCategories(req component.BetterRequest[EditTopicCategoriesReq]) co
 	if _, err := searchservice.BuildSingleTopicSearchDocument(&topic, &firstPost); err != nil {
 		slog.Error("failed to rebuild topic search document", "topicId", topic.Id, "err", err)
 	}
-	hotdataserve.ClearTopicCategoryCache()
+	hotdataserve.ClearTopicWriteCaches(true)
 	return component.SuccessResponseCode("操作成功", component.MessageOperationSuccess, nil)
 }
 
@@ -979,7 +979,9 @@ func SaveCategory(req component.BetterRequest[CategorySaveReq]) component.Respon
 		slog.Error("save category with access defaults failed", "categoryId", entity.Id, "err", err)
 		return component.FailResponseCode(component.MessageOperationFailed, nil)
 	}
-	hotdataserve.ClearCategoryCache()
+	if err := hotdataserve.ClearCategoryCache(); err != nil {
+		return configSaveResult(err)
+	}
 	return component.SuccessResponse(true)
 }
 
@@ -1001,7 +1003,9 @@ func DeleteCategory(req component.BetterRequest[struct {
 		slog.Error("delete category with access grants failed", "categoryId", entity.Id, "err", err)
 		return component.FailResponseCode(component.MessageOperationFailed, nil)
 	}
-	hotdataserve.ClearCategoryCache()
+	if err := hotdataserve.ClearCategoryCache(); err != nil {
+		return configSaveResult(err)
+	}
 	return component.SuccessResponse(true)
 }
 

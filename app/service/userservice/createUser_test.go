@@ -70,14 +70,14 @@ func TestDefaultAvatarAppliesAtRegistration(t *testing.T) {
 		} else if err := pageConfig.SaveConfig(pageConfig.SiteSettings, original.Config); err != nil {
 			t.Error(err)
 		}
-		hotdataserve.ClearSiteSettingsConfigCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 	})
 	register := func(name, settings string) *users.EntityComplete {
 		t.Helper()
 		if err := pageConfig.SaveConfig(pageConfig.SiteSettings, settings); err != nil {
 			t.Fatal(err)
 		}
-		hotdataserve.ClearSiteSettingsConfigCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 		user, err := CreateUser(name, "password", name+"@example.com", false)
 		if err != nil {
 			t.Fatal(err)

@@ -91,7 +91,7 @@ func TestPublishSiteThemeUsesLatestPersistedDraft(t *testing.T) {
 		} else {
 			db.Save(&before)
 		}
-		themeservice.ClearCaches()
+		hotdataserve.PageConfigsChanged(t.Context())
 	})
 	theme := themeservice.Defaults()
 	theme.Enabled = false
@@ -99,7 +99,7 @@ func TestPublishSiteThemeUsesLatestPersistedDraft(t *testing.T) {
 	if err := pageConfig.SaveConfig(pageConfig.SiteTheme, jsonopt.Encode(theme)); err != nil {
 		t.Fatal(err)
 	}
-	themeservice.ClearCaches()
+	hotdataserve.PageConfigsChanged(t.Context())
 	// A second node saved a draft, but its broadcast has not reached this one.
 	theme.Prepublish = &pageConfig.SiteThemePrepublish{Enabled: true, Themes: theme.Themes}
 	if err := pageConfig.SaveConfig(pageConfig.SiteTheme, jsonopt.Encode(theme)); err != nil {
@@ -152,13 +152,13 @@ func TestThemeAndOIDCSettingsRejectFailedWrites(t *testing.T) {
 				} else if err := db.Where("page_type = ?", test.pageType).Delete(&pageConfig.Entity{}).Error; err != nil {
 					t.Error(err)
 				}
-				themeservice.ClearCaches()
+				hotdataserve.PageConfigsChanged(t.Context())
 			})
 			stored := jsonopt.Encode(test.config)
 			if err := pageConfig.SaveConfig(test.pageType, stored); err != nil {
 				t.Fatal(err)
 			}
-			themeservice.ClearCaches()
+			hotdataserve.PageConfigsChanged(t.Context())
 			if test.pageType == pageConfig.SiteTheme {
 				hotdataserve.GetSiteThemeConfigCache()
 			}
@@ -201,13 +201,13 @@ func TestPageConfigSaveRefreshesWarmCache(t *testing.T) {
 		} else {
 			db.Unscoped().Where("page_type = ?", pageConfig.SiteSettings).Delete(&pageConfig.Entity{})
 		}
-		hotdataserve.ClearSiteSettingsConfigCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 	})
 	before := pageConfig.SiteSettingsConfig{SiteName: "before-cache-save"}
 	if err := pageConfig.SaveConfig(pageConfig.SiteSettings, jsonopt.Encode(before)); err != nil {
 		t.Fatal(err)
 	}
-	hotdataserve.ClearSiteSettingsConfigCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 	if got := hotdataserve.GetSiteSettingsConfigCache(); got.SiteName != before.SiteName {
 		t.Fatalf("warm config = %+v", got)
 	}

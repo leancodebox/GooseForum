@@ -50,6 +50,6 @@ func FirstUserInit(adminUser *users.EntityComplete) error {
 		slog.Error("save first admin user failed", "userId", adminUser.Id, "error", err)
 		return err
 	}
-	RefreshUserCaches(adminUser)
+	InvalidateUserCaches(adminUser.Id)
 	return nil
 }

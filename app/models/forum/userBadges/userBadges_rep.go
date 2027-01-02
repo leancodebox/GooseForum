@@ -1,6 +1,7 @@
 package userBadges
 
 import (
+	"context"
 	"errors"
 	"time"
 
@@ -123,15 +124,15 @@ func GetActiveByUserIDWithError(userID uint64) ([]*Entity, error) {
 	return entities, err
 }
 
-func GetActiveByUserIDsAndCodes(userIDs []uint64, badgeCodes []string) (entities []*Entity) {
+func GetActiveByUserIDsAndCodes(ctx context.Context, userIDs []uint64, badgeCodes []string) (entities []*Entity, err error) {
 	if len(userIDs) == 0 || len(badgeCodes) == 0 {
 		return
 	}
-	builder().
+	err = builder().WithContext(ctx).
 		Where(queryopt.In("user_id", userIDs)).
 		Where(queryopt.In("badge_code", badgeCodes)).
 		Where("revoked_at IS NULL").
-		Find(&entities)
+		Find(&entities).Error
 	return
 }
 

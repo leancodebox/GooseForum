@@ -15,37 +15,37 @@ import (
 )
 
 func TestMemoryIsolationAndInvalidation(t *testing.T) {
-	a := memoryForTest[int](3)
+	a := NewGrouped[int]("memory-isolation", 3)
 	b := memoryForTest[int](3)
-	a.Set(t.Context(), "user:1:audience:a", 1, time.Minute)
-	a.Set(t.Context(), "user:1:audience:b", 2, time.Minute)
-	a.Set(t.Context(), "user:10:audience:a", 10, time.Minute)
-	b.Set(t.Context(), "user:1:audience:a", 20, time.Minute)
-	if err := a.DeletePrefix(t.Context(), "user:1:audience:"); err != nil {
+	a.Set(t.Context(), "1:audience:a", 1, time.Minute)
+	a.Set(t.Context(), "1:audience:b", 2, time.Minute)
+	a.Set(t.Context(), "10:audience:a", 10, time.Minute)
+	b.Set(t.Context(), "1:audience:a", 20, time.Minute)
+	if err := a.DeleteGroup(t.Context(), "1:"); err != nil {
 		t.Fatal(err)
 	}
 	load := func(context.Context) (int, error) { return 99, nil }
-	for _, key := range []string{"user:1:audience:a", "user:1:audience:b"} {
+	for _, key := range []string{"1:audience:a", "1:audience:b"} {
 		if got := testValue(a.GetOrLoad(t.Context(), key, time.Minute, load)); got != 99 {
 			t.Fatalf("prefix invalidation retained %s: %d", key, got)
 		}
 	}
-	if got := testValue(a.GetOrLoad(t.Context(), "user:10:audience:a", time.Minute, load)); got != 10 {
+	if got := testValue(a.GetOrLoad(t.Context(), "10:audience:a", time.Minute, load)); got != 10 {
 		t.Fatalf("prefix invalidation affected another user: %d", got)
 	}
-	a.Clear(t.Context())
-	if got := testValue(b.GetOrLoad(t.Context(), "user:1:audience:a", time.Minute, load)); got != 20 {
+	a.DeleteGroup(t.Context(), "10:")
+	if got := testValue(b.GetOrLoad(t.Context(), "1:audience:a", time.Minute, load)); got != 20 {
 		t.Fatalf("clear affected another namespace: %d", got)
 	}
-	if got := testValue(a.GetOrLoad(t.Context(), "user:10:audience:a", time.Minute, load)); got != 99 {
+	if got := testValue(a.GetOrLoad(t.Context(), "10:audience:a", time.Minute, load)); got != 99 {
 		t.Fatalf("clear retained entry: %d", got)
 	}
 }
 
 func TestFencedInvalidationDuringLoadPreventsRefill(t *testing.T) {
-	for _, operation := range []string{"delete", "prefix", "clear", "set", "missing-update"} {
+	for _, operation := range []string{"delete", "clear", "set", "missing-update"} {
 		t.Run(operation, func(t *testing.T) {
-			c := bindTestBackend(newFencedMemory[int](0))
+			c := bindTestBackend(&memoryBackend[int]{fenced: true})
 			started, release, done := make(chan struct{}), make(chan struct{}), make(chan struct{})
 			go func() {
 				defer close(done)
@@ -66,8 +66,6 @@ func TestFencedInvalidationDuringLoadPreventsRefill(t *testing.T) {
 			switch operation {
 			case "delete":
 				c.Delete(t.Context(), "user:1")
-			case "prefix":
-				c.DeletePrefix(t.Context(), "user:")
 			case "clear":
 				c.Clear(t.Context())
 			case "set":
@@ -97,7 +95,7 @@ func TestFencedConcurrentLoadFailure(t *testing.T) {
 		{"expired reservation", time.Nanosecond, errLoadChanged},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			b := &fencedMemory[int]{}
+			b := &memoryBackend[int]{fenced: true}
 			// Keep expired entries in storage so eviction timing cannot mask item reuse.
 			b.once.Do(func() { b.cache = ttlcache.New[string, *int]() })
 			failure := errors.New("second load failed")
@@ -121,16 +119,80 @@ func TestFencedConcurrentLoadFailure(t *testing.T) {
 	}
 }
 
-func TestOrdinaryMemoryAllowsFillAfterDelete(t *testing.T) {
-	c := memoryForTest[int](1)
-	value, err := c.GetOrLoad(t.Context(), "key", time.Minute, func(ctx context.Context) (int, error) {
-		return 7, c.Delete(ctx, "key")
-	})
-	if err != nil || value != 7 {
-		t.Fatalf("load returned %d, %v", value, err)
+func TestOrdinaryInvalidationDetachesLoad(t *testing.T) {
+	c := memoryForTest[int](3)
+	for _, op := range []string{"delete", "clear", "set"} {
+		started, release, done := make(chan struct{}), make(chan struct{}), make(chan error, 1)
+		go func() {
+			_, err := c.GetOrLoad(t.Context(), "key", time.Minute, func(context.Context) (int, error) { close(started); <-release; return 1, nil })
+			done <- err
+		}()
+		<-started
+		switch op {
+		case "delete":
+			c.Delete(t.Context(), "key")
+		case "clear":
+			c.Clear(t.Context())
+		case "set":
+			c.Set(t.Context(), "key", 2, time.Minute)
+		}
+		fresh := make(chan int, 1)
+		go func() {
+			fresh <- testValue(c.GetOrLoad(t.Context(), "key", time.Minute, func(context.Context) (int, error) { return 2, nil }))
+		}()
+		select {
+		case v := <-fresh:
+			if v != 2 {
+				t.Error(op, v)
+			}
+		case <-time.After(time.Second):
+			t.Error("new read joined old flight", op)
+		}
+		close(release)
+		if err := <-done; !errors.Is(err, errLoadChanged) {
+			t.Fatalf("%s: %v", op, err)
+		}
+		if v, ok, _ := c.Take(t.Context(), "key"); !ok || v != 2 {
+			t.Fatalf("%s: value %d", op, v)
+		}
 	}
-	if value, found, err := c.Get(t.Context(), "key"); err != nil || !found || value != 7 {
-		t.Fatalf("cached value = %d, found=%t, err=%v", value, found, err)
+}
+
+func TestUpdateDoesNotBlockReadersOrOverwriteConcurrentSet(t *testing.T) {
+	c := memoryForTest[int](3)
+	c.Set(t.Context(), "a", 1, time.Minute)
+	c.Set(t.Context(), "b", 2, time.Minute)
+	started, release, done := make(chan struct{}), make(chan struct{}), make(chan error, 1)
+	go func() {
+		done <- c.Update(t.Context(), "a", func(v int, _ bool) (Change[int], error) {
+			if v == 1 {
+				close(started)
+				<-release
+			}
+			return Replace(v + 1), nil
+		})
+	}()
+	<-started
+	reads := make(chan bool, 1)
+	go func() {
+		a, _, _ := c.Get(t.Context(), "a")
+		b, _, _ := c.Get(t.Context(), "b")
+		reads <- a == 1 && b == 2 && c.Set(t.Context(), "a", 10, time.Minute) == nil
+	}()
+	select {
+	case ok := <-reads:
+		if !ok {
+			t.Error("unexpected reads")
+		}
+	case <-time.After(time.Second):
+		t.Error("blocked behind callback")
+	}
+	close(release)
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if v, _, _ := c.Get(t.Context(), "a"); v != 11 {
+		t.Fatal(v)
 	}
 }
 
@@ -163,9 +225,9 @@ func TestConcurrentLoadsAndLoaderError(t *testing.T) {
 }
 
 func TestFencedRequestAfterInvalidationDoesNotJoinOldLoad(t *testing.T) {
-	for _, operation := range []string{"delete", "prefix", "clear", "set", "missing-update"} {
+	for _, operation := range []string{"delete", "clear", "set", "missing-update"} {
 		t.Run(operation, func(t *testing.T) {
-			c := bindTestBackend(newFencedMemory[int](0))
+			c := bindTestBackend(&memoryBackend[int]{fenced: true})
 			started, release, done := make(chan struct{}), make(chan struct{}), make(chan struct{})
 			go func() {
 				defer close(done)
@@ -179,8 +241,6 @@ func TestFencedRequestAfterInvalidationDoesNotJoinOldLoad(t *testing.T) {
 			switch operation {
 			case "delete":
 				c.Delete(t.Context(), "key")
-			case "prefix":
-				c.DeletePrefix(t.Context(), "ke")
 			case "clear":
 				c.Clear(t.Context())
 			case "set":
@@ -310,7 +370,7 @@ func TestLoaderPanicDoesNotPoisonFlight(t *testing.T) {
 
 func TestFencedReadsAndInvalidationsConverge(t *testing.T) {
 	const keyCount = 64
-	c := bindTestBackend(newFencedMemory[uint64](keyCount))
+	c := bindTestBackend(&memoryBackend[uint64]{maxEntries: keyCount, fenced: true})
 	var source [keyCount]atomic.Uint64
 	keys := make([]string, keyCount)
 	for i := range keys {
@@ -346,12 +406,10 @@ func TestFencedReadsAndInvalidationsConverge(t *testing.T) {
 			i := round % keyCount
 			source[i].Add(1)
 			var err error
-			switch round % 3 {
+			switch round % 2 {
 			case 0:
 				err = c.Delete(t.Context(), keys[i])
 			case 1:
-				err = c.DeletePrefix(t.Context(), "user:"+strconv.Itoa(i)+":")
-			case 2:
 				err = c.Clear(t.Context())
 			}
 			if err != nil {
@@ -418,8 +476,8 @@ func memoryForTest[V any](size uint64) Cache[V] {
 	return bindTestBackend[V](&memoryBackend[V]{maxEntries: size})
 }
 
-func bindTestBackend[V any](b Cache[V]) *cache[V] {
-	return &cache[V]{resolve: func() (Cache[V], error) { return b, nil }}
+func bindTestBackend[V any](b backend[V]) *cache[V] {
+	return &cache[V]{resolve: func() (backend[V], error) { return b, nil }}
 }
 
 func TestReplaceKeepsMemoryDeadline(t *testing.T) {
@@ -440,5 +498,29 @@ func TestReplaceKeepsMemoryDeadline(t *testing.T) {
 	}
 	if !b.cache.Get("x").ExpiresAt().After(deadline) {
 		t.Fatal("setting a new TTL did not extend expiration")
+	}
+}
+
+func TestGroupIndexBoundedUnderChurn(t *testing.T) {
+	b := &memoryBackend[int]{maxEntries: 32, groups: make(map[string]map[string]struct{})}
+	for i := range 1000 {
+		if err := b.Set(t.Context(), strconv.Itoa(i)+":a", i, time.Hour); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if b.indexed > 64 || uint64(len(b.groups)) != b.indexed {
+		t.Fatalf("keys=%d groups=%d", b.indexed, len(b.groups))
+	}
+	for i := 968; i < 1000; i++ {
+		prefix := strconv.Itoa(i) + ":"
+		if _, found, _ := b.Get(t.Context(), prefix+"a"); !found {
+			t.Fatal("premature eviction", i)
+		}
+		if err := b.deleteGroup(t.Context(), prefix); err != nil {
+			t.Fatal(err)
+		}
+		if _, found, _ := b.Get(t.Context(), prefix+"a"); found {
+			t.Fatal("retained", i)
+		}
 	}
 }

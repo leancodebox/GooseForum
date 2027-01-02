@@ -49,3 +49,8 @@ func ConfigureFromPreferences() error {
 	selection.configured.Store(true)
 	return nil
 }
+
+// SingleInstance permits process-local invalidation only after successful configuration.
+func SingleInstance() bool {
+	return ConfigureFromPreferences() == nil && selection.redis == nil
+}

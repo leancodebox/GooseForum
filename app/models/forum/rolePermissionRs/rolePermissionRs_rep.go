@@ -1,8 +1,9 @@
 package rolePermissionRs
 
 import (
+	"context"
+
 	"github.com/leancodebox/GooseForum/app/bundles/queryopt"
-	"github.com/samber/lo"
 )
 
 func create(entity *Entity) int64 {
@@ -55,30 +56,19 @@ func GetRsByRoleIds(roleIds []uint64) (entities []*Entity) {
 	return
 }
 
-func GetPermissionIdsByRoleIds(roleIds []uint64) (permissionIds []uint64) {
-	return lo.Map(getActivePermissionsByRoleIDs(roleIds), func(t activePermission, _ int) uint64 {
-		return t.PermissionId
-	})
-}
-
-type activePermission struct {
-	RoleId       uint64
-	PermissionId uint64
-}
-
-func getActivePermissionsByRoleIDs(roleIDs []uint64) []activePermission {
-	var rows []activePermission
-	builder().Model(&Entity{}).Where("role_id IN ? AND effective = ?", roleIDs, 1).Find(&rows)
-	return rows
+func ActivePermissions(ctx context.Context, roleIDs []uint64) (map[uint64][]uint64, error) {
+	rows, err := policyGrantsIn(builder().WithContext(ctx), roleIDs)
+	if err != nil {
+		return nil, err
+	}
+	result := make(map[uint64][]uint64, len(roleIDs))
+	for _, row := range rows {
+		result[row.RoleId] = append(result[row.RoleId], row.PermissionId)
+	}
+	return result, nil
 }
 
 func GetRsGroupByRoleIds(roleIds []uint64) map[uint64][]uint64 {
-	entityList := getActivePermissionsByRoleIDs(roleIds)
-	return lo.MapValues(lo.GroupBy(entityList, func(e activePermission) uint64 {
-		return e.RoleId
-	}), func(items []activePermission, _ uint64) []uint64 {
-		return lo.Map(items, func(e activePermission, _ int) uint64 {
-			return e.PermissionId
-		})
-	})
+	result, _ := ActivePermissions(context.Background(), roleIds)
+	return result
 }

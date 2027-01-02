@@ -38,7 +38,7 @@ func BenchmarkForumPages(b *testing.B) {
 		db.Unscoped().Where("topic_id IN ?", ids).Delete(&posts.Entity{})
 		db.Unscoped().Where("id IN ?", ids).Delete(&topics.Entity{})
 		db.Unscoped().Delete(&authors)
-		hotdataserve.ClearTopicWriteCaches(true)
+		hotdataserve.ClearCategoryCache()
 	})
 	for i := range 25 {
 		topic := topics.Entity{Title: fmt.Sprintf("Benchmark discussion %d", i), Excerpt: "Discussing forum features", CategoryIds: []uint64{cid}, MainCategoryId: cid, UserId: authors[i%len(authors)].Id, Status: 1, PostSeq: 20, ReplyCount: 19}
@@ -58,7 +58,7 @@ func BenchmarkForumPages(b *testing.B) {
 			b.Fatal(err)
 		}
 	}
-	hotdataserve.ClearTopicWriteCaches(true)
+	hotdataserve.ClearCategoryCache()
 	r := gin.New()
 	r.GET("/", Home)
 	r.GET("/p/post/:id", TopicDetail)
@@ -110,7 +110,7 @@ func BenchmarkCategoryMiss(b *testing.B) {
 	}
 	b.Cleanup(func() {
 		db.Unscoped().Delete(&author)
-		hotdataserve.ClearTopicCategoryCache()
+		hotdataserve.ClearCategoryCache()
 	})
 	r := gin.New()
 	r.GET("/c/:id", Category)
@@ -132,7 +132,7 @@ func BenchmarkCategoryMiss(b *testing.B) {
 				b.Fatal(err)
 			}
 			b.Cleanup(func() { db.Delete(&links) })
-			hotdataserve.ClearTopicCategoryCache()
+			hotdataserve.ClearCategoryCache()
 			req := httptest.NewRequest("GET", "/c/997301", nil)
 			req.Header.Set("X-Goose-Page", "true")
 			run := func() *httptest.ResponseRecorder {

@@ -1,6 +1,8 @@
 package transform
 
 import (
+	"context"
+	"errors"
 	"log/slog"
 	"time"
 
@@ -13,19 +15,32 @@ import (
 )
 
 func TopicAuthorMap(ids []uint64) map[uint64]*users.TopicAuthor {
-	rows, err := users.TopicAuthors(ids)
+	authors, err := topicAuthors(context.Background(), ids)
 	if err != nil {
 		slog.Error("load topic authors", "err", err)
 		return map[uint64]*users.TopicAuthor{}
 	}
+	return authors
+}
+
+func topicAuthors(ctx context.Context, ids []uint64) (map[uint64]*users.TopicAuthor, error) {
+	rows, err := users.TopicAuthors(ctx, ids)
 	authors := make(map[uint64]*users.TopicAuthor, len(rows))
 	for _, author := range rows {
 		authors[author.Id] = author
 	}
-	return authors
+	return authors, err
 }
 
 func Topics2Vo(data []*topics.Entity, categoryMap map[uint64]*category.Entity) []*vo.TopicsSimpleVo {
+	rows, err := LoadTopicRows(context.Background(), data, categoryMap)
+	if err != nil {
+		slog.Error("load topic rows", "err", err)
+	}
+	return rows
+}
+
+func LoadTopicRows(ctx context.Context, data []*topics.Entity, categoryMap map[uint64]*category.Entity) ([]*vo.TopicsSimpleVo, error) {
 	userIDs := make([]uint64, 0, len(data)*2)
 	seenUserIDs := make(map[uint64]struct{}, len(data)*2)
 	for _, topic := range data {
@@ -44,12 +59,12 @@ func Topics2Vo(data []*topics.Entity, categoryMap map[uint64]*category.Entity) [
 			userIDs = append(userIDs, poster.UserID)
 		}
 	}
-	userMap := TopicAuthorMap(userIDs)
-	return TopicsWithUser2Vo(data, categoryMap, userMap)
+	userMap, err := topicAuthors(ctx, userIDs)
+	worn, badgeErr := badgeservice.LoadWornBadges(ctx, SelectedWornBadgeCodes(userMap))
+	return topicRows(data, categoryMap, userMap, worn), errors.Join(err, badgeErr)
 }
 
-func TopicsWithUser2Vo(data []*topics.Entity, categoryMap map[uint64]*category.Entity, userMap map[uint64]*users.TopicAuthor) []*vo.TopicsSimpleVo {
-	wornBadges := badgeservice.GetWornBadges(SelectedWornBadgeCodes(userMap))
+func topicRows(data []*topics.Entity, categoryMap map[uint64]*category.Entity, userMap map[uint64]*users.TopicAuthor, wornBadges map[uint64]*badgeservice.UserBadge) []*vo.TopicsSimpleVo {
 	posterFor := func(id uint64) vo.PosterVo {
 		poster := vo.PosterVo{Id: id, WornBadge: wornBadges[id]}
 		if user := userMap[id]; user != nil {

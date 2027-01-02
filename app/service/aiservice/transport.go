@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/leancodebox/GooseForum/app/bundles/endpoint"
+	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 )
@@ -19,7 +20,11 @@ import (
 var clients endpoint.Pool
 
 func init() {
-	hotdataserve.OnPageConfigChange(clients.Reset, pageConfig.AISettings)
+	hotdataserve.OnPageConfigChange(func(context.Context) error {
+		cfg, _, err := read()
+		clients.Reset(cfg.Revision)
+		return err
+	}, pageConfig.AISettings)
 }
 
 var blocked = endpoint.ErrBlocked
@@ -59,6 +64,11 @@ func (p Provider) acquire() (func(), error) {
 }
 
 func (p Provider) client(ctx context.Context) (*http.Client, error) {
+	if p.revision != 0 && !sharedcache.SingleInstance() {
+		if err := pageConfig.CheckRevision(ctx, pageConfig.AISettings, p.revision); err != nil {
+			return nil, err
+		}
+	}
 	target, err := url.Parse(p.BaseURL)
 	if err != nil {
 		return nil, invalid

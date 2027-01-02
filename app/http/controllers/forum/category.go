@@ -37,17 +37,8 @@ func Category(c *gin.Context) {
 	if !ok {
 		return
 	}
-	audience, cacheable := snapshot.ListCacheAudience()
 	filter := questionFilter(c)
-	topicPage, err := hotdataserve.GetTopicsByCategorySimpleVo(
-		id,
-		sort,
-		pageNum,
-		audience,
-		snapshot.ReadableCategoryIDs(),
-		!snapshot.HasGlobalManage(),
-		cacheable, filter,
-	)
+	topicPage, err := loadTopicList(c, snapshot, id, sort, pageNum, filter)
 	if err != nil {
 		slog.Error("load topic list", "err", err)
 		c.AbortWithStatus(http.StatusServiceUnavailable)

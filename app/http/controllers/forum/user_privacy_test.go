@@ -44,7 +44,7 @@ func TestProfilePrivacyBlocksDirectURLsWithoutExtraQueries(t *testing.T) {
 	if err := userActivities.RecordForTopic(user.Id, userActivities.ActionPost, userActivities.SubjectTopic, topic.Id, topic.Id, "topic"); err != nil {
 		t.Fatal(err)
 	}
-	userservice.RefreshUserCaches(&user)
+	userservice.InvalidateUserCaches(user.Id)
 	c, _ := gin.CreateTestContext(nil)
 	c.Request = httptest.NewRequest("GET", "/u/1", nil)
 	queries := 0

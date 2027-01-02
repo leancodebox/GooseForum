@@ -33,9 +33,7 @@ type Change struct {
 
 func Edit(actorID uint64, change Change) error {
 	err := edit(actorID, change, time.Now())
-	if user, err := users.Get(change.UserId); err == nil {
-		userservice.RefreshUserCaches(&user)
-	}
+	userservice.InvalidateUserCaches(change.UserId)
 	return err
 }
 

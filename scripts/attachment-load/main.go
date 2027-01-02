@@ -121,7 +121,7 @@ func saveTrust(limit *int) {
 	raw, err := json.Marshal(c)
 	must(err)
 	must(pageConfig.SaveConfig(pageConfig.TrustSettings, string(raw)))
-	hotdataserve.ClearTrustSettingsCache()
+	must(hotdataserve.PageConfigsChanged(context.Background()))
 }
 
 func setup(connections int) (*harness, func()) {

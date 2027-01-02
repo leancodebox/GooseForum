@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/trustlevel"
-
+	"github.com/leancodebox/GooseForum/app/bundles/batchread"
 	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
+	"github.com/leancodebox/GooseForum/app/bundles/trustlevel"
 	"github.com/leancodebox/GooseForum/app/cacheconfig"
 	"github.com/leancodebox/GooseForum/app/http/controllers/transform"
 	"github.com/leancodebox/GooseForum/app/http/controllers/vo"
@@ -90,6 +90,7 @@ type UserPublicProfile struct {
 }
 
 var (
+	liveUsers              = batchread.New(users.ByIDs)
 	userInfoCache          = sharedcache.NewFenced[UserInfo]("user-info", cacheconfig.Current().UserInfo)
 	userPublicProfileCache = sharedcache.New[UserPublicProfile]("user-public-profile", cacheconfig.Current().UserPublicProfile)
 )
@@ -103,6 +104,16 @@ func GetUserInfo(userID uint64) (UserInfo, bool) {
 func GetUserInfoWithError(userID uint64) (UserInfo, error) {
 	if userID == 0 {
 		return UserInfo{}, gorm.ErrRecordNotFound
+	}
+	if !sharedcache.SingleInstance() {
+		user, err := liveUsers.Get(context.Background(), userID)
+		if err != nil {
+			return UserInfo{}, err
+		}
+		if user == nil {
+			return UserInfo{}, gorm.ErrRecordNotFound
+		}
+		return userInfoFromEntity(*user), nil
 	}
 	return userInfoCache.GetOrLoad(context.Background(), userInfoKey(userID), userInfoTTL, func(context.Context) (UserInfo, error) {
 		entity, err := users.Get(userID)
@@ -145,10 +156,24 @@ func GetUserPublicProfile(userID uint64) (UserPublicProfile, bool) {
 	if userID == 0 {
 		return UserPublicProfile{}, false
 	}
-	profile, err := userPublicProfileCache.GetOrLoad(context.Background(), userPublicProfileKey(userID), userPublicProfileTTL, func(context.Context) (UserPublicProfile, error) {
-		user, ok := GetUserInfo(userID)
+	// Shared profile invalidation may fail. Never derive a public identity
+	// or administrator badge from a stale shared copy.
+	local := sharedcache.SingleInstance()
+	var user UserInfo
+	if !local {
+		var ok bool
+		user, ok = GetUserInfo(userID)
 		if !ok {
-			return UserPublicProfile{}, errUserNotFound
+			return UserPublicProfile{}, false
+		}
+	}
+	profile, err := userPublicProfileCache.GetOrLoad(context.Background(), userPublicProfileKey(userID), userPublicProfileTTL, func(context.Context) (UserPublicProfile, error) {
+		if local {
+			var ok bool
+			user, ok = GetUserInfo(userID)
+			if !ok {
+				return UserPublicProfile{}, errUserNotFound
+			}
 		}
 		badges := badgeservice.GetUserBadges(userID)
 		return UserPublicProfile{
@@ -160,6 +185,10 @@ func GetUserPublicProfile(userID uint64) (UserPublicProfile, bool) {
 	})
 	if err != nil {
 		return UserPublicProfile{}, false
+	}
+	if !local {
+		profile.User = user.toPublicInfo()
+		profile.WornBadge = badgeservice.WornBadgeFromList(profile.Badges, user.WornBadgeCode)
 	}
 	profile.Badges = cloneUserBadges(profile.Badges)
 	profile.WornBadge = cloneUserBadgePtr(profile.WornBadge)
@@ -177,12 +206,17 @@ func InvalidateUserCaches(userID uint64) {
 	if userID == 0 {
 		return
 	}
-	userInfoCache.Delete(context.Background(), userInfoKey(userID))
+	if sharedcache.SingleInstance() {
+		userInfoCache.Delete(context.Background(), userInfoKey(userID))
+	}
 	InvalidateUserPublicProfileCache(userID)
 }
 
-func ClearUserPublicProfileCache() {
-	userPublicProfileCache.Clear(context.Background())
+func init() {
+	badgeservice.OnDefinitionsChanged(func() {
+		userPublicProfileCache.Clear(context.Background())
+		hotdataserve.ClearTopicListRows()
+	})
 }
 
 func touchUserPublicProfileActivity(ctx context.Context, key string, lastActiveTime time.Time) error {
@@ -193,15 +227,6 @@ func touchUserPublicProfileActivity(ctx context.Context, key string, lastActiveT
 		profile.Stats.LastActiveTime = lastActiveTime
 		return sharedcache.Replace(profile), nil
 	})
-}
-
-func refreshUserInfo(user users.EntityComplete) {
-	if user.Id == 0 {
-		return
-	}
-	info := userInfoFromEntity(user)
-	userInfoCache.Set(context.Background(), userInfoKey(user.Id), info, userInfoTTL)
-	InvalidateUserPublicProfileCache(user.Id)
 }
 
 func userInfoFromEntity(user users.EntityComplete) UserInfo {
@@ -358,16 +383,15 @@ func SetWornBadge(userID uint64, badgeCode string) bool {
 	if err := users.UpdateWornBadgeCode(userID, badgeCode); err != nil {
 		return false
 	}
-	userInfoCache.Update(context.Background(), userInfoKey(userID), func(user UserInfo, found bool) (sharedcache.Change[UserInfo], error) {
-		if !found {
-			return sharedcache.Keep[UserInfo](), nil
-		}
-		user.WornBadgeCode = badgeCode
-		return sharedcache.SetTTL(user, userInfoTTL), nil
-	})
-	InvalidateUserPublicProfileCache(userID)
-	hotdataserve.ClearTopicListCache()
+	// Invalidate instead of replaying a potentially superseded committed value.
+	InvalidateUserCaches(userID)
+	hotdataserve.ClearTopicListRows()
 	return true
+}
+
+func InvalidateBadgeViews(userID uint64) {
+	InvalidateUserPublicProfileCache(userID)
+	hotdataserve.ClearTopicListRows()
 }
 
 func cloneUserBadgePtr(item *badgeservice.UserBadge) *badgeservice.UserBadge {

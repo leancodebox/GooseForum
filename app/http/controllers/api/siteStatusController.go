@@ -62,7 +62,7 @@ func addUnreadSnapshot(ctx context.Context, result component.DataMap, viewer acc
 func publicSiteStatus(ctx context.Context) component.DataMap {
 	result := component.DataMap{"deploymentId": resource.DeploymentID()}
 	position, err := clientbroadcast.Read(ctx, clientbroadcast.Site(), "")
-	if id, err := hotdataserve.PublicTopicMaxID(); err == nil {
+	if id, err := hotdataserve.PublicTopicMaxID(ctx); err == nil {
 		result["publicMaxTopicId"] = id
 	}
 	if _, ok := result["publicMaxTopicId"]; ok && err == nil {

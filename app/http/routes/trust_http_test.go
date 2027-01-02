@@ -88,15 +88,15 @@ func TestTrustHTTPContract(t *testing.T) {
 			} else {
 				db.Where("page_type = ?", key).Delete(&pageConfig.Entity{})
 			}
-			hotdataserve.ClearTrustSettingsCache()
-			hotdataserve.ClearSecuritySettingsConfigCache()
+			hotdataserve.PageConfigsChanged(t.Context())
+			hotdataserve.PageConfigsChanged(t.Context())
 			trustlevelservice.ClearReviewCache()
 		})
 	}
 	if err := pageConfig.SaveConfig(pageConfig.SecuritySettings, `{"enableEmailVerification":false}`); err != nil {
 		t.Fatal(err)
 	}
-	hotdataserve.ClearSecuritySettingsConfigCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 	cfg := pageConfig.DefaultTrustSettings()
 	save := func() {
 		t.Helper()
@@ -104,7 +104,7 @@ func TestTrustHTTPContract(t *testing.T) {
 		if err := pageConfig.SaveConfig(pageConfig.TrustSettings, string(raw)); err != nil {
 			t.Fatal(err)
 		}
-		hotdataserve.ClearTrustSettingsCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 		trustlevelservice.ClearReviewCache()
 	}
 	save()
@@ -378,7 +378,7 @@ func TestTrustHTTPContract(t *testing.T) {
 			} else {
 				db.Where("page_type = ?", pageConfig.PostingSettings).Delete(&pageConfig.Entity{})
 			}
-			hotdataserve.ClearPostingSettingsConfigCache()
+			hotdataserve.PageConfigsChanged(t.Context())
 		})
 		base, _ := json.Marshal(defaultconfig.GetDefaultPostingSettingsConfig())
 		var settings map[string]any
@@ -390,7 +390,7 @@ func TestTrustHTTPContract(t *testing.T) {
 		if err := pageConfig.SaveConfig(pageConfig.PostingSettings, string(legacy)); err != nil {
 			t.Fatal(err)
 		}
-		hotdataserve.ClearPostingSettingsConfigCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 		auxiliary := category.Entity{Name: "discussion-auxiliary", Slug: "discussion-auxiliary"}
 		if err := db.Create(&auxiliary).Error; err != nil {
 			t.Fatal(err)
@@ -666,7 +666,7 @@ func TestTrustHTTPContract(t *testing.T) {
 		// before the write and the cache invalidation before wake-up.
 		checkWake := func(known bool, write func()) {
 			t.Helper()
-			publicMax, err := hotdataserve.PublicTopicMaxID()
+			publicMax, err := hotdataserve.PublicTopicMaxID(t.Context())
 			if err != nil {
 				t.Fatal(err)
 			}

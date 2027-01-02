@@ -38,19 +38,11 @@ func Home(c *gin.Context) {
 	// Capture before loading the list: a concurrent publication can then only
 	// cause an extra refresh hint, never advance the baseline past unseen data.
 	var publicMax *uint64
-	if id, err := hotdataserve.PublicTopicMaxID(); err == nil {
+	if id, err := hotdataserve.PublicTopicMaxID(c.Request.Context()); err == nil {
 		publicMax = &id
 	}
-	audience, cacheable := snapshot.ListCacheAudience()
 	filter := questionFilter(c)
-	topicPage, err := hotdataserve.GetLatestTopicsSimpleVoPaginatedForAudience(
-		pageNum,
-		sort,
-		audience,
-		snapshot.ReadableCategoryIDs(),
-		!snapshot.HasGlobalManage(),
-		cacheable, filter,
-	)
+	topicPage, err := loadTopicList(c, snapshot, 0, sort, pageNum, filter)
 	if err != nil {
 		slog.Error("load topic list", "err", err)
 		c.AbortWithStatus(http.StatusServiceUnavailable)

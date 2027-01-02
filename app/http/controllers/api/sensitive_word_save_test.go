@@ -6,6 +6,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/sensitiveWord"
+	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/sensitivewordservice"
 )
 
@@ -63,7 +64,7 @@ func TestExternalModerationPageConfig(t *testing.T) {
 		} else {
 			_ = pageConfig.SaveConfig(pageConfig.SensitiveWordSettings, old.Config)
 		}
-		sensitivewordservice.ClearConfigCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 	})
 	settings := pageConfig.SensitiveWordConfig{Provider: "external", URL: "https://example.com/check", Token: "secret"}
 	save := func(clear bool) {
@@ -97,7 +98,7 @@ func TestExternalModerationPageConfig(t *testing.T) {
 	if err := pageConfig.SaveConfig(pageConfig.SensitiveWordSettings, `{"provider":"external","url":42}`); err != nil {
 		t.Fatal(err)
 	}
-	sensitivewordservice.ClearConfigCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 	if _, err := sensitivewordservice.ReviewConfig(); err == nil || !sensitivewordservice.Enabled() {
 		t.Fatal("invalid settings must keep content pending")
 	}

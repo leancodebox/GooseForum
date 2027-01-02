@@ -13,8 +13,6 @@ import (
 type Capacities struct {
 	DefaultLocal          uint64
 	TopicList             uint64
-	Category              uint64
-	SiteStatistics        uint64
 	UserInfo              uint64
 	UserPublicProfile     uint64
 	UserActivity          uint64
@@ -26,7 +24,6 @@ type Capacities struct {
 	CategoryEventChannels uint64
 	ModerationStatus      uint64
 	ConversationAccess    uint64
-	BadgeDefinitions      uint64
 	SEOXML                uint64
 }
 
@@ -65,8 +62,6 @@ func forBudget(mib uint64) Capacities {
 	return Capacities{
 		DefaultLocal:          2048,
 		TopicList:             scale(512, 2),
-		Category:              4,
-		SiteStatistics:        4,
 		UserInfo:              scale(2048, 8),
 		UserPublicProfile:     scale(1024, 4),
 		UserActivity:          scale(8192, 16),
@@ -78,7 +73,6 @@ func forBudget(mib uint64) Capacities {
 		CategoryEventChannels: scale(256, 64),
 		ModerationStatus:      scale(2048, 8),
 		ConversationAccess:    scale(4096, 16),
-		BadgeDefinitions:      4,
 		SEOXML:                scale(128, 1),
 	}
 }

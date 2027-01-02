@@ -58,11 +58,7 @@ func adminReset(actorID, userID uint64, reason string) error {
 	if !advanced {
 		return errors.New("user not found")
 	}
-	defer func() {
-		if user, err := users.Get(userID); err == nil {
-			userservice.RefreshUserCaches(&user)
-		}
-	}()
+	defer userservice.InvalidateUserCaches(userID)
 	if err := authsessions.RevokeAllTokens(userID, time.Now()); err != nil {
 		return err
 	}

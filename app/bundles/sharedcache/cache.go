@@ -7,24 +7,40 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	"golang.org/x/sync/singleflight"
 )
 
-// Cache scopes all operations to one namespace. GetOrLoad calls load at most
-// once for each caller.
-type Cache[V any] interface {
+// Cached values (including slices, pointers and maps) are immutable after publication.
+type entries[V any] interface {
 	Get(ctx context.Context, key string) (V, bool, error)
 	Set(ctx context.Context, key string, value V, ttl time.Duration) error
 	Take(ctx context.Context, key string) (V, bool, error)
 	GetOrLoad(ctx context.Context, key string, ttl time.Duration, load func(context.Context) (V, error)) (V, error)
 	Update(ctx context.Context, key string, fn UpdateFunc[V]) error
 	Delete(ctx context.Context, key string) error
-	DeletePrefix(ctx context.Context, prefix string) error
+}
+
+// Cache supports invalidating a whole namespace. GroupedCache instead
+// invalidates a single group of keys sharing a "group:" prefix.
+type Cache[V any] interface {
+	entries[V]
 	Clear(ctx context.Context) error
 }
 
+type GroupedCache[V any] interface {
+	entries[V]
+	DeleteGroup(context.Context, string) error
+}
+
+type backend[V any] interface {
+	Cache[V]
+	deleteGroup(context.Context, string) error
+}
+
+const updateAttempts = 16
+const updateTimeout = 2 * time.Second
+
 var (
+	ErrConflict    = errors.New("cache: update conflict")
 	ErrInvalidTTL  = errors.New("cache: TTL must be positive")
 	ErrNotFound    = errors.New("cache: entry does not exist")
 	errLoadChanged = errors.New("cache: entry changed during load")
@@ -73,40 +89,83 @@ func (c Change[V]) validate(found bool) error {
 
 type cache[V any] struct {
 	name    string
-	resolve func() (Cache[V], error)
+	grouped bool
+	resolve func() (backend[V], error)
 }
 
-// New can be declared before startup. First use validates the deployment choice before binding.
-func New[V any](name string, maxEntries uint64) Cache[V] {
-	return newCache(name, maxEntries, func(n uint64) Cache[V] { return &memoryBackend[V]{maxEntries: n} })
+// NewLocal always uses an independent memory backend.
+func NewLocal[V any](name string, capacity uint64) Cache[V] {
+	b := &memoryBackend[V]{maxEntries: capacity}
+	return &cache[V]{name: name, resolve: func() (backend[V], error) { return b, nil }}
 }
 
-// NewFenced prevents loads started before deletion from restoring a stale value.
+type mode int
+
+const (
+	ordinary mode = iota
+	grouped
+	fenced
+)
+
+func New[V any](name string, capacity uint64) Cache[V] { return newCache[V](name, capacity, ordinary) }
+func NewGrouped[V any](name string, capacity uint64) GroupedCache[V] {
+	return newCache[V](name, capacity, grouped)
+}
+
+func groupPrefix(key string) string {
+	if i := strings.IndexByte(key, ':'); i > 0 {
+		return key[:i+1]
+	}
+	return ""
+}
+
+func (c *cache[V]) DeleteGroup(ctx context.Context, prefix string) error {
+	if !c.grouped || prefix == "" || groupPrefix(prefix) != prefix {
+		return errors.New("invalid cache group")
+	}
+	b, err := c.backend(ctx, prefix)
+	if err != nil {
+		return c.writeError("DeleteGroup", err)
+	}
+	return c.writeError("DeleteGroup", b.deleteGroup(ctx, prefix))
+}
+
+// NewFenced additionally reserves capacity during a load and rejects fills
+// after eviction or expiration of the reservation.
 func NewFenced[V any](name string, maxEntries uint64) Cache[V] {
-	return newCache(name, maxEntries, newFencedMemory[V])
+	return newCache[V](name, maxEntries, fenced)
 }
 
-func newCache[V any](name string, maxEntries uint64, memory func(uint64) Cache[V]) Cache[V] {
+func newCache[V any](name string, maxEntries uint64, policy mode) *cache[V] {
 	if strings.TrimSpace(name) == "" || name == stateNamespace {
 		panic("sharedcache: invalid cache namespace")
 	}
-	backend := sync.OnceValue(func() Cache[V] {
+	resolve := sync.OnceValue(func() backend[V] {
 		if selection.redis != nil {
-			return newRedisBackend[V](selection.redis, selection.prefix, name)
+			b := newRedisBackend[V](selection.redis, selection.prefix, name)
+			b.policy = policy
+			return b
 		}
-		return memory(maxEntries)
+		b := &memoryBackend[V]{maxEntries: maxEntries, fenced: policy == fenced}
+		if policy == grouped {
+			b.groups = make(map[string]map[string]struct{})
+		}
+		return b
 	})
-	return &cache[V]{name: name, resolve: func() (Cache[V], error) {
+	return &cache[V]{name: name, grouped: policy == grouped, resolve: func() (backend[V], error) {
 		if err := ConfigureFromPreferences(); err != nil {
 			return nil, err
 		}
-		return backend(), nil
+		return resolve(), nil
 	}}
 }
 
-func (c *cache[V]) backend(ctx context.Context) (Cache[V], error) {
+func (c *cache[V]) backend(ctx context.Context, key string) (backend[V], error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
+	}
+	if c.grouped && groupPrefix(key) == "" {
+		return nil, errors.New("invalid grouped cache key")
 	}
 	return c.resolve()
 }
@@ -121,7 +180,7 @@ func (c *cache[V]) writeError(op string, err error) error {
 }
 
 func (c *cache[V]) Get(ctx context.Context, key string) (V, bool, error) {
-	b, err := c.backend(ctx)
+	b, err := c.backend(ctx, key)
 	if err != nil {
 		return *new(V), false, err
 	}
@@ -129,7 +188,7 @@ func (c *cache[V]) Get(ctx context.Context, key string) (V, bool, error) {
 }
 
 func (c *cache[V]) Take(ctx context.Context, key string) (V, bool, error) {
-	b, err := c.backend(ctx)
+	b, err := c.backend(ctx, key)
 	if err != nil {
 		return *new(V), false, err
 	}
@@ -140,7 +199,7 @@ func (c *cache[V]) Set(ctx context.Context, key string, v V, ttl time.Duration) 
 	if ttl <= 0 {
 		return ErrInvalidTTL
 	}
-	b, err := c.backend(ctx)
+	b, err := c.backend(ctx, key)
 	if err != nil {
 		return err
 	}
@@ -148,23 +207,15 @@ func (c *cache[V]) Set(ctx context.Context, key string, v V, ttl time.Duration) 
 }
 
 func (c *cache[V]) Delete(ctx context.Context, key string) error {
-	b, err := c.backend(ctx)
+	b, err := c.backend(ctx, key)
 	if err != nil {
 		return c.writeError("Delete", err)
 	}
 	return c.writeError("Delete", b.Delete(ctx, key))
 }
 
-func (c *cache[V]) DeletePrefix(ctx context.Context, key string) error {
-	b, err := c.backend(ctx)
-	if err != nil {
-		return c.writeError("DeletePrefix", err)
-	}
-	return c.writeError("DeletePrefix", b.DeletePrefix(ctx, key))
-}
-
 func (c *cache[V]) Clear(ctx context.Context) error {
-	b, err := c.backend(ctx)
+	b, err := c.backend(ctx, "")
 	if err != nil {
 		return c.writeError("Clear", err)
 	}
@@ -172,7 +223,7 @@ func (c *cache[V]) Clear(ctx context.Context) error {
 }
 
 func (c *cache[V]) Update(ctx context.Context, key string, fn UpdateFunc[V]) error {
-	b, err := c.backend(ctx)
+	b, err := c.backend(ctx, key)
 	if err != nil {
 		return err
 	}
@@ -184,26 +235,52 @@ func (c *cache[V]) GetOrLoad(ctx context.Context, key string, ttl time.Duration,
 	if ttl <= 0 {
 		return zero, ErrInvalidTTL
 	}
-	b, err := c.backend(ctx)
+	b, err := c.backend(ctx, key)
 	if err != nil {
 		return zero, err
 	}
 	return b.GetOrLoad(ctx, key, ttl, load)
 }
 
-// loadGroup combines concurrent loads while retaining loader errors and nil values.
-type loadGroup[V any] struct{ group singleflight.Group }
+// Run the leader synchronously (including panic propagation). Waiters may
+// detach without cancelling the leader or keeping a goroutine per waiter.
+type loadGroup[K comparable, V any] struct{ active sync.Map }
+type flight[V any] struct {
+	done      chan struct{}
+	value     V
+	err       error
+	cancelled bool
+}
 
-func (g *loadGroup[V]) Do(ctx context.Context, key string, load func() (V, error)) (V, error) {
-	result, err, _ := g.group.Do(key, func() (any, error) {
-		value, err := load()
-		return &value, err
-	})
-	if err != nil {
-		return *new(V), err
+func (g *loadGroup[K, V]) Do(ctx context.Context, key K, load func(context.Context) (V, error)) (V, error) {
+	return g.do(ctx, key, load, true)
+}
+
+func (g *loadGroup[K, V]) do(ctx context.Context, key K, load func(context.Context) (V, error), retry bool) (V, error) {
+	f := &flight[V]{done: make(chan struct{}), err: errLoadChanged}
+	if existing, ok := g.active.LoadOrStore(key, f); ok {
+		other := existing.(*flight[V])
+		// A nested call by the loader cannot wait for itself.
+		if ctx.Value(other) != nil {
+			return load(ctx)
+		}
+		select {
+		case <-ctx.Done():
+			return *new(V), ctx.Err()
+		case <-other.done:
+			if err := ctx.Err(); err != nil {
+				return *new(V), err
+			}
+			// Only a live waiter can take over. Never replay its own loader.
+			if retry && other.cancelled {
+				return g.do(ctx, key, load, false)
+			}
+			return other.value, other.err
+		}
 	}
-	if err := ctx.Err(); err != nil {
-		return *new(V), err
-	}
-	return *result.(*V), nil
+	defer close(f.done)
+	defer g.active.Delete(key)
+	f.value, f.err = load(context.WithValue(ctx, f, true))
+	f.cancelled = ctx.Err() != nil && errors.Is(f.err, ctx.Err())
+	return f.value, f.err
 }

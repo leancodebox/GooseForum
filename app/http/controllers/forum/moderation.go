@@ -30,6 +30,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/searchservice"
 	"github.com/leancodebox/GooseForum/app/service/topicservice"
 	"github.com/leancodebox/GooseForum/app/service/urlconfig"
+	"github.com/samber/lo"
 	"gorm.io/gorm"
 )
 
@@ -61,7 +62,7 @@ func Moderation(c *gin.Context) {
 		Component: page.Moderation,
 		Props: page.ModerationPageProps{
 			CategoryTabs: buildModerationCategoryTabs(availableCategories, categoryID),
-			Topics:       buildTopicPayloads(transform.Topics2Vo(moderationEntityPointers(pageData.Data), hotdataserve.CategoryMap())),
+			Topics:       buildTopicPayloads(transform.Topics2Vo(lo.ToSlicePtr(pageData.Data), hotdataserve.CategoryMap())),
 			Pagination: buildPagePagination(pageData.Page, pageData.HasNext, func(nextPage int) string {
 				return buildModerationPageURL(categoryID, nextPage)
 			}),
@@ -180,7 +181,7 @@ func UpdateModerationTopicStatus(req component.BetterRequest[ModerationTopicStat
 	if err := topicservice.UpdateTopicProcessStatus(&topic, nextStatus); err != nil {
 		return component.FailResponseCode(component.MessageOperationFailed, nil)
 	}
-	hotdataserve.ClearTopicCategoryCache()
+	hotdataserve.ClearTopicWriteCaches(true)
 	firstPost := posts.Get(topic.FirstPostId)
 	if firstPost.Id == 0 {
 		firstPost, _ = posts.GetByTopicPostNoAtOrAfter(topic.Id, 1)
@@ -520,14 +521,6 @@ func moderationCategories(global bool, categoryIDs []uint64) []page.TopicCategor
 			URL:   categoryURL(category),
 			Color: category.Color,
 		})
-	}
-	return res
-}
-
-func moderationEntityPointers(data []topics.Entity) []*topics.Entity {
-	res := make([]*topics.Entity, 0, len(data))
-	for i := range data {
-		res = append(res, &data[i])
 	}
 	return res
 }

@@ -26,6 +26,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/http/views"
 	"github.com/leancodebox/GooseForum/app/migration"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
+	"github.com/leancodebox/GooseForum/app/service/badgeservice"
 	"github.com/leancodebox/GooseForum/app/service/cluster"
 	"github.com/leancodebox/GooseForum/app/service/filestorage"
 	"github.com/leancodebox/GooseForum/app/service/iplocationservice"
@@ -208,6 +209,14 @@ func (r *serveRuntime) start() {
 			return
 		}
 
+		if err := badgeservice.StartDefinitions(ctx); err != nil {
+			r.fail(fmt.Errorf("start badge definitions: %w", err))
+			return
+		}
+		if err := hotdataserve.StartForumSnapshots(ctx); err != nil {
+			r.fail(fmt.Errorf("start forum snapshots: %w", err))
+			return
+		}
 		iplocationservice.Start(ctx)
 		mailservice.StartEmailProcessor()
 		topicrankservice.StartWorker()

@@ -35,7 +35,7 @@ func TestTopicsWithUser2VoMapsListPayload(t *testing.T) {
 		2: {Id: 2, Username: "replyer", AvatarUrl: "/static/pic/replyer.webp"},
 	}
 
-	got := TopicsWithUser2Vo([]*topics.Entity{topic}, categoryMap, userMap)
+	got := topicRows([]*topics.Entity{topic}, categoryMap, userMap, nil)
 	if len(got) != 1 {
 		t.Fatalf("len = %d, want 1", len(got))
 	}

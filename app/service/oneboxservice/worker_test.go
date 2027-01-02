@@ -81,8 +81,8 @@ func TestPublicWorker(t *testing.T) {
 	if err := pageConfig.SavePostingConfig(cfg, nil); err != nil {
 		t.Fatal(err)
 	}
-	hotdataserve.ClearPostingSettingsConfigCache()
-	defer func() { pageConfig.SavePostingConfig(original, nil); hotdataserve.ClearPostingSettingsConfigCache() }()
+	hotdataserve.PageConfigsChanged(t.Context())
+	defer func() { pageConfig.SavePostingConfig(original, nil); hotdataserve.PageConfigsChanged(t.Context()) }()
 	cat := category.Entity{Name: "Worker"}
 	if err := db.Create(&cat).Error; err != nil {
 		t.Fatal(err)
@@ -257,7 +257,7 @@ func TestPublicWorker(t *testing.T) {
 	if err := pageConfig.SavePostingConfig(cfg, nil); err != nil {
 		t.Fatal(err)
 	}
-	hotdataserve.ClearPostingSettingsConfigCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 	now := time.Now()
 	ctx := t.Context()
 	if !allow(ctx, 42, now) || allow(ctx, 42, now) || !take(ctx, "a.test", now) || take(ctx, "a.test", now) ||

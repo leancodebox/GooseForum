@@ -62,13 +62,29 @@ type Scope struct {
 }
 
 func EnabledScopes(ctx context.Context, userIDs []uint64) (map[uint64]Scope, error) {
+	if len(userIDs) == 0 {
+		return nil, nil
+	}
+	return enabledScopes(ctx, userIDs)
+}
+
+func AllEnabledScopes(ctx context.Context) (map[uint64]Scope, error) {
+	return enabledScopes(ctx, nil)
+}
+
+func enabledScopes(ctx context.Context, userIDs []uint64) (map[uint64]Scope, error) {
 	var rows []struct {
 		UserId    uint64
 		ScopeType string
 		ScopeId   uint64
 	}
-	err := builder().WithContext(ctx).Model(&Entity{}).
-		Where(queryopt.In(fieldUserId, userIDs)).
+	q := builder().WithContext(ctx).Model(&Entity{})
+	if userIDs != nil {
+		q = q.Where(queryopt.In(fieldUserId, userIDs))
+	} else {
+		q = q.Order("id ASC")
+	}
+	err := q.
 		Where(queryopt.Eq(fieldStatus, StatusEnabled)).Find(&rows).Error
 	if err != nil {
 		return nil, err
@@ -84,17 +100,11 @@ func EnabledScopes(ctx context.Context, userIDs []uint64) (map[uint64]Scope, err
 				scope.CategoryIDs = append(scope.CategoryIDs, row.ScopeId)
 			}
 		}
-		scopes[row.UserId] = scope
+		if row.UserId != 0 && (scope.Global || len(scope.CategoryIDs) > 0) {
+			scopes[row.UserId] = scope
+		}
 	}
 	return scopes, nil
-}
-
-func AllEnabled() (entities []*Entity) {
-	builder().
-		Where(queryopt.Eq(fieldStatus, StatusEnabled)).
-		Order("id ASC").
-		Find(&entities)
-	return
 }
 
 func Delete(entity *Entity) error {

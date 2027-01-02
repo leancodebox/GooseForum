@@ -11,8 +11,6 @@ import (
 	"text/template"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/localcache"
-	"github.com/leancodebox/GooseForum/app/cacheconfig"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
@@ -31,10 +29,7 @@ var robotsTxt string
 //go:embed templ/sitemap.xml.tmpl
 var sitemapTpl string
 
-const seoXMLCacheTTL = 10 * time.Second
 const defaultFaviconPath = "/static/pic/icon.webp"
-
-var seoXMLCache = localcache.New[string]("seo-xml", cacheconfig.Current().SEOXML)
 
 // RenderFavicon keeps the conventional favicon URL stable while allowing the
 // image itself to be managed through the site settings.
@@ -81,37 +76,34 @@ type SitemapURL struct {
 
 // RenderSitemapXml renders sitemap.xml.
 func RenderSitemapXml(c *gin.Context) {
-	host := component.GetHost(c)
-	if !cacheableSEOHost(host) {
-		xml, err := buildSitemapXML(host)
-		if err != nil {
-			c.String(http.StatusInternalServerError, "Sitemap build error")
-			return
-		}
-		c.Header("Content-Type", "application/xml; charset=utf-8")
-		c.Header("Cache-Control", "public, max-age=10")
-		c.String(http.StatusOK, xml)
-		return
-	}
-	xml, err := seoXMLCache.GetOrLoad(c.Request.Context(), "sitemap:"+host, seoXMLCacheTTL, func(context.Context) (string, error) {
-		return buildSitemapXML(host)
-	})
-	if err != nil {
-		c.String(http.StatusInternalServerError, "Sitemap build error")
-		return
-	}
+	renderSEOXML(c, "sitemap", "Sitemap build error", buildSitemapXML)
+}
 
+func renderSEOXML(c *gin.Context, kind, message string, build func(context.Context, string, accesscontrol.Snapshot) (string, error)) {
+	host := component.GetHost(c)
+	snapshot, err := accesscontrol.Resolve(0)
+	if err != nil {
+		c.String(http.StatusInternalServerError, message)
+		return
+	}
+	load := func(ctx context.Context) (string, error) { return build(ctx, host, snapshot) }
+	var xml string
+	if cacheableSEOHost(host) {
+		xml, err = hotdataserve.CachedSEOXML(c.Request.Context(), kind+":"+host, snapshot.ReadableCategoryIDs(), load)
+	} else {
+		xml, err = load(c.Request.Context())
+	}
+	if err != nil {
+		c.String(http.StatusInternalServerError, message)
+		return
+	}
 	c.Header("Content-Type", "application/xml; charset=utf-8")
 	c.Header("Cache-Control", "public, max-age=10")
 	c.String(http.StatusOK, xml)
 }
 
-func buildSitemapXML(host string) (string, error) {
-	snapshot, err := accesscontrol.Resolve(0)
-	if err != nil {
-		return "", fmt.Errorf("resolve guest access for sitemap: %w", err)
-	}
-	list, err := topics.GetLatestPublishedForAudience(5000, snapshot.ReadableCategoryIDs(), true)
+func buildSitemapXML(ctx context.Context, host string, snapshot accesscontrol.Snapshot) (string, error) {
+	list, err := topics.GetLatestPublishedForAudience(ctx, 5000, snapshot.ReadableCategoryIDs(), true)
 	if err != nil {
 		return "", err
 	}
@@ -180,29 +172,7 @@ func buildSitemapXML(host string) (string, error) {
 }
 
 func RenderRss(c *gin.Context) {
-	host := component.GetHost(c)
-	if !cacheableSEOHost(host) {
-		rssString, err := buildRSSXML(host)
-		if err != nil {
-			c.String(http.StatusInternalServerError, "Error generating RSS feed")
-			return
-		}
-		c.Header("Content-Type", "application/xml; charset=utf-8")
-		c.Header("Cache-Control", "public, max-age=10")
-		c.String(http.StatusOK, rssString)
-		return
-	}
-	rssString, err := seoXMLCache.GetOrLoad(c.Request.Context(), "rss:"+host, seoXMLCacheTTL, func(context.Context) (string, error) {
-		return buildRSSXML(host)
-	})
-	if err != nil {
-		c.String(http.StatusInternalServerError, "Error generating RSS feed")
-		return
-	}
-
-	c.Header("Content-Type", "application/xml; charset=utf-8")
-	c.Header("Cache-Control", "public, max-age=10")
-	c.String(http.StatusOK, rssString)
+	renderSEOXML(c, "rss", "Error generating RSS feed", buildRSSXML)
 }
 
 func cacheableSEOHost(host string) bool {
@@ -216,13 +186,9 @@ func cacheableSEOHost(host string) bool {
 	return err == nil && parsed.Scheme != "" && parsed.Host != ""
 }
 
-func buildRSSXML(host string) (string, error) {
+func buildRSSXML(ctx context.Context, host string, snapshot accesscontrol.Snapshot) (string, error) {
 	settingConfig := hotdataserve.GetSiteSettingsConfigCache()
-	snapshot, err := accesscontrol.Resolve(0)
-	if err != nil {
-		return "", fmt.Errorf("resolve guest access for rss: %w", err)
-	}
-	topicList, err := topics.GetLatestPublishedForAudience(100, snapshot.ReadableCategoryIDs(), true)
+	topicList, err := topics.GetLatestPublishedForAudience(ctx, 100, snapshot.ReadableCategoryIDs(), true)
 	if err != nil {
 		return "", err
 	}
@@ -232,7 +198,10 @@ func buildRSSXML(host string) (string, error) {
 			firstPostIDs = append(firstPostIDs, topic.FirstPostId)
 		}
 	}
-	firstPostMap := posts.GetMapByIds(firstPostIDs)
+	firstPostMap, err := posts.MapByIDs(ctx, firstPostIDs)
+	if err != nil {
+		return "", err
+	}
 
 	feedUpdated := time.Now()
 	if len(topicList) > 0 {

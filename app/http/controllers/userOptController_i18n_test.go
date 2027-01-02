@@ -64,7 +64,7 @@ func TestActivationPageUsesConfiguredSiteIdentity(t *testing.T) {
 	if err := db.AutoMigrate(&pageConfig.Entity{}); err != nil {
 		t.Fatal(err)
 	}
-	setConfig := func(key string, value any, clearCache func()) {
+	setConfig := func(key string, value any) {
 		t.Helper()
 		previous := pageConfig.GetByPageType(key)
 		t.Cleanup(func() {
@@ -75,12 +75,12 @@ func TestActivationPageUsesConfiguredSiteIdentity(t *testing.T) {
 			} else if err := pageConfig.SaveConfig(key, previous.Config); err != nil {
 				t.Error(err)
 			}
-			clearCache()
+			hotdataserve.PageConfigsChanged(t.Context())
 		})
 		if err := pageConfig.SaveConfig(key, jsonopt.Encode(value)); err != nil {
 			t.Fatal(err)
 		}
-		clearCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 	}
 	router := gin.New()
 	router.GET("/activate", ActivateAccount)
@@ -100,8 +100,8 @@ func TestActivationPageUsesConfiguredSiteIdentity(t *testing.T) {
 		return html.UnescapeString(response.Body.String())
 	}
 
-	setConfig(pageConfig.SiteSettings, pageConfig.SiteSettingsConfig{SiteName: "Example Forum", SiteEmail: "support+forum@example.test"}, hotdataserve.ClearSiteSettingsConfigCache)
-	setConfig(pageConfig.SiteChrome, pageConfig.SiteChromeConfig{BrandType: "image", BrandImage: "/file/logo.png"}, hotdataserve.ClearSiteChromeConfigCache)
+	setConfig(pageConfig.SiteSettings, pageConfig.SiteSettingsConfig{SiteName: "Example Forum", SiteEmail: "support+forum@example.test"})
+	setConfig(pageConfig.SiteChrome, pageConfig.SiteChromeConfig{BrandType: "image", BrandImage: "/file/logo.png"})
 	body := render()
 	for _, want := range []string{` - Example Forum</title>`, `href="/favicon.ico"`, `src="/file/logo.png" alt="Example Forum"`, `href="mailto:support+forum@example.test"`} {
 		if !strings.Contains(body, want) {
@@ -109,8 +109,8 @@ func TestActivationPageUsesConfiguredSiteIdentity(t *testing.T) {
 		}
 	}
 
-	setConfig(pageConfig.SiteSettings, pageConfig.SiteSettingsConfig{SiteName: "Example Forum"}, hotdataserve.ClearSiteSettingsConfigCache)
-	setConfig(pageConfig.SiteChrome, pageConfig.SiteChromeConfig{BrandType: "text", BrandText: "Community"}, hotdataserve.ClearSiteChromeConfigCache)
+	setConfig(pageConfig.SiteSettings, pageConfig.SiteSettingsConfig{SiteName: "Example Forum"})
+	setConfig(pageConfig.SiteChrome, pageConfig.SiteChromeConfig{BrandType: "text", BrandText: "Community"})
 	body = render()
 	if !strings.Contains(body, "Community") || strings.Contains(body, "mailto:") {
 		t.Fatal("activation page should show the configured text brand and omit an empty contact address")

@@ -177,14 +177,14 @@ func (stream SiteEventsController) waitForSiteEvent(ctx context.Context, viewer 
 				return nil, err
 			}
 			if len(batch.Changes) != 0 {
-				id, err := hotdataserve.PublicTopicMaxID()
+				id, err := hotdataserve.PublicTopicMaxID(ctx)
 				if err != nil {
 					return nil, err
 				}
 				events = append(events, publicTopicEvent(id, batch.Cursor))
 			}
 		} else if q.PublicMax != nil {
-			id, err := hotdataserve.PublicTopicMaxID()
+			id, err := hotdataserve.PublicTopicMaxID(ctx)
 			if err != nil {
 				return nil, err
 			}

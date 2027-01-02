@@ -1,14 +1,11 @@
 package sensitivewordservice
 
 import (
-	"context"
 	"errors"
 
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 )
-
-func ClearConfigCache() { _ = hotdataserve.PageConfigsChanged(context.Background()) }
 
 func Config() pageConfig.SensitiveWordConfig {
 	config, err := ReviewConfig()

@@ -1,7 +1,14 @@
 package dailyStats
 
 import (
+	"context"
 	"time"
+
+	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
+	"github.com/leancodebox/GooseForum/app/bundles/queryopt"
+	"github.com/leancodebox/GooseForum/app/models/forum/posts"
+	"github.com/leancodebox/GooseForum/app/models/forum/topics"
+	"github.com/leancodebox/GooseForum/app/models/forum/users"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -61,15 +68,27 @@ func GetStatsInRange(keys []StatType, startDate, endDate string) ([]*Entity, err
 	return results, err
 }
 
-// GetCurrentMonthSum 获取指定统计项在本月内的总和
-func GetCurrentMonthSum(key StatType) int64 {
-	var sum int64
-	// 获取本月第一天，例如 "2026-02-01"
-	startDate := time.Now().Format("2006-01") + "-01"
-	builder().
-		Where("stat_key = ?", string(key)).
-		Where("stat_date >= ?", startDate).
-		Select("COALESCE(SUM(stat_value), 0)").
-		Scan(&sum)
-	return sum
+type Totals struct {
+	UserMaxID       uint64
+	UserMonthCount  int64
+	TopicMaxID      uint64
+	TopicMonthCount int64
+	PostMaxID       uint64
+}
+
+// SiteTotals keeps the historical max-ID semantics and each model's soft-delete scope.
+func SiteTotals(ctx context.Context, now time.Time) (Totals, error) {
+	var row Totals
+	maxID := func(model any) *gorm.DB {
+		return dbconnect.Connect().WithContext(ctx).Model(model).Select("id").Order(queryopt.Desc("id")).Limit(1)
+	}
+	err := builder().WithContext(ctx).Select(`
+      COALESCE((?), 0) AS user_max_id,
+      COALESCE((?), 0) AS topic_max_id,
+      COALESCE((?), 0) AS post_max_id,
+      COALESCE(SUM(CASE WHEN stat_key = ? THEN stat_value ELSE 0 END), 0) AS user_month_count,
+      COALESCE(SUM(CASE WHEN stat_key = ? THEN stat_value ELSE 0 END), 0) AS topic_month_count`,
+		maxID(&users.EntityComplete{}), maxID(&topics.Entity{}), maxID(&posts.Entity{}), StatTypeRegCount, StatTypeTopicCount).
+		Where("stat_date >= ?", now.Format("2006-01")+"-01").Scan(&row).Error
+	return row, err
 }

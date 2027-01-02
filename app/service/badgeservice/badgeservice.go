@@ -2,21 +2,23 @@ package badgeservice
 
 import (
 	"context"
-	"log/slog"
+	"maps"
 	"sort"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
-	"github.com/leancodebox/GooseForum/app/cacheconfig"
+	"github.com/leancodebox/GooseForum/app/bundles/configbroadcast"
 	"github.com/leancodebox/GooseForum/app/models/forum/badges"
 	"github.com/leancodebox/GooseForum/app/models/forum/userBadges"
 	"github.com/leancodebox/GooseForum/app/service/notificationservice"
 	"github.com/samber/lo"
 )
 
-const definitionsTTL = 10 * time.Minute
+type definitions struct {
+	items  []AdminBadge
+	byCode map[string]Badge
+}
 
-var adminBadgesCache = sharedcache.New[[]AdminBadge]("admin-badges", cacheconfig.Current().BadgeDefinitions)
+var activeDefinitions = configbroadcast.NewSnapshot("badgeDefinitions.changed", loadDefinitions)
 
 type Badge struct {
 	Code        string `json:"code"`
@@ -49,23 +51,45 @@ type UserBadge struct {
 	GrantedAt string `json:"grantedAt"`
 }
 
-func AllForAdmin() []AdminBadge {
-	items, err := adminBadgesCache.GetOrLoad(context.Background(), "adminBadges", definitionsTTL, func(context.Context) ([]AdminBadge, error) {
-		return buildAllForAdmin(), nil
-	})
-	if err != nil {
-		slog.Error("cache load failed", "cache", "adminBadgesCache", "err", err)
+func StartDefinitions(ctx context.Context) error { return activeDefinitions.Start(ctx, nil) }
+
+func currentDefinitions() *definitions {
+	if d := activeDefinitions.Load(); d != nil {
+		return d
 	}
-	return cloneAdminBadges(items)
+	// CLI and tests may use system badges before the server starts.
+	if err := activeDefinitions.Refresh(context.Background()); err != nil {
+		return buildDefinitions(nil)
+	}
+	return activeDefinitions.Load()
 }
 
-func InvalidateDefinitions() {
-	adminBadgesCache.Clear(context.Background())
+func AllForAdmin() []AdminBadge {
+	return cloneAdminBadges(currentDefinitions().items)
 }
 
-func buildAllForAdmin() []AdminBadge {
+func InvalidateDefinitions() error { return activeDefinitions.Changed(context.Background()) }
+
+// Register before startup so remote refreshes invalidate derived views too.
+func OnDefinitionsChanged(invalidate func()) {
+	activeDefinitions.AfterSwap = func(prev, next *definitions) {
+		if prev != nil && !maps.Equal(prev.byCode, next.byCode) {
+			invalidate()
+		}
+	}
+}
+
+func loadDefinitions(ctx context.Context) (*definitions, error) {
+	rows, err := badges.All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return buildDefinitions(rows), nil
+}
+
+func buildDefinitions(rows []*badges.Entity) *definitions {
 	systemDefs := systemDefinitions()
-	overrides := lo.KeyBy(badges.All(), func(item *badges.Entity) string { return item.Code })
+	overrides := lo.KeyBy(rows, func(item *badges.Entity) string { return item.Code })
 	seen := map[string]bool{}
 	result := make([]AdminBadge, 0, len(systemDefs)+len(overrides))
 
@@ -88,7 +112,11 @@ func buildAllForAdmin() []AdminBadge {
 		}
 		return result[i].SortOrder < result[j].SortOrder
 	})
-	return result
+	byCode := make(map[string]Badge, len(result))
+	for _, item := range result {
+		byCode[item.Code] = item.Badge
+	}
+	return &definitions{items: result, byCode: byCode}
 }
 
 func cloneAdminBadges(items []AdminBadge) []AdminBadge {
@@ -97,6 +125,12 @@ func cloneAdminBadges(items []AdminBadge) []AdminBadge {
 	}
 	result := make([]AdminBadge, len(items))
 	copy(result, items)
+	for i, item := range items {
+		if item.GrantRule != nil {
+			rule := *item.GrantRule
+			result[i].GrantRule = &rule
+		}
+	}
 	return result
 }
 
@@ -117,8 +151,7 @@ func GetUserBadges(userID uint64) []UserBadge {
 	if len(records) == 0 {
 		return []UserBadge{}
 	}
-	codes := lo.Map(records, func(item *userBadges.Entity, _ int) string { return item.BadgeCode })
-	badgeMap := lo.KeyBy(ResolveByCodes(codes), func(item Badge) string { return item.Code })
+	badgeMap := currentDefinitions().byCode
 
 	result := make([]UserBadge, 0, len(records))
 	for _, record := range records {
@@ -163,6 +196,11 @@ func GetWornBadge(userID uint64, badgeCode string) *UserBadge {
 }
 
 func GetWornBadges(selected map[uint64]string) map[uint64]*UserBadge {
+	rows, _ := LoadWornBadges(context.Background(), selected)
+	return rows
+}
+
+func LoadWornBadges(ctx context.Context, selected map[uint64]string) (map[uint64]*UserBadge, error) {
 	userIDs := make([]uint64, 0, len(selected))
 	badgeCodes := make([]string, 0, len(selected))
 	for userID, badgeCode := range selected {
@@ -173,12 +211,13 @@ func GetWornBadges(selected map[uint64]string) map[uint64]*UserBadge {
 		badgeCodes = append(badgeCodes, badgeCode)
 	}
 	if len(userIDs) == 0 {
-		return map[uint64]*UserBadge{}
+		return map[uint64]*UserBadge{}, nil
 	}
-
-	records := userBadges.GetActiveByUserIDsAndCodes(lo.Uniq(userIDs), lo.Uniq(badgeCodes))
-	definitions := lo.KeyBy(ResolveByCodes(badgeCodes), func(item Badge) string { return item.Code })
-	return wornBadgesFromRecords(selected, records, definitions)
+	records, err := userBadges.GetActiveByUserIDsAndCodes(ctx, userIDs, lo.Uniq(badgeCodes))
+	if err != nil {
+		return nil, err
+	}
+	return wornBadgesFromRecords(selected, records, currentDefinitions().byCode), nil
 }
 
 func wornBadgesFromRecords(selected map[uint64]string, records []*userBadges.Entity, definitions map[string]Badge) map[uint64]*UserBadge {
@@ -213,22 +252,6 @@ func WornBadgeFromList(items []UserBadge, badgeCode string) *UserBadge {
 	return nil
 }
 
-func ResolveByCodes(codes []string) []Badge {
-	if len(codes) == 0 {
-		return []Badge{}
-	}
-	uniqueCodes := lo.Uniq(codes)
-	allBadges := lo.KeyBy(AllForAdmin(), func(item AdminBadge) string { return item.Code })
-
-	result := make([]Badge, 0, len(uniqueCodes))
-	for _, code := range uniqueCodes {
-		if item, ok := allBadges[code]; ok {
-			result = append(result, item.Badge)
-		}
-	}
-	return result
-}
-
 func Grant(userID uint64, code string, source string, reason string, grantedBy uint64) (bool, error) {
 	badge := ResolveOne(code)
 	if badge.Code == "" || !badge.IsEnabled {
@@ -249,11 +272,7 @@ func Grant(userID uint64, code string, source string, reason string, grantedBy u
 }
 
 func ResolveOne(code string) Badge {
-	items := ResolveByCodes([]string{code})
-	if len(items) == 0 {
-		return Badge{}
-	}
-	return items[0]
+	return currentDefinitions().byCode[code]
 }
 
 func applyOverride(def Badge, override *badges.Entity) Badge {

@@ -1,14 +1,16 @@
 package contentmoderationservice
 
 import (
+	"strings"
+	"testing"
+
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
 	"github.com/leancodebox/GooseForum/app/models/forum/sensitiveWord"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
+	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/sensitivewordservice"
-	"strings"
-	"testing"
 )
 
 func TestReviewPreservesDraftAndChecksEdits(t *testing.T) {
@@ -19,7 +21,7 @@ func TestReviewPreservesDraftAndChecksEdits(t *testing.T) {
 	if err := pageConfig.SaveConfig(pageConfig.SensitiveWordSettings, `{"enabled":true}`); err != nil {
 		t.Fatal(err)
 	}
-	sensitivewordservice.ClearConfigCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 	for _, word := range []sensitiveWord.Entity{{Word: "forbidden", Action: "reject", Enabled: true}, {Word: "replace-me", Action: "replace", Replacement: "safe", Enabled: true}} {
 		w := word
 		if err := sensitiveWord.Save(&w); err != nil {

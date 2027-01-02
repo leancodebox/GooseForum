@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/localcache"
+	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 	"github.com/leancodebox/GooseForum/app/cacheconfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/userStatistics"
 )
@@ -12,7 +12,7 @@ import (
 const userActivitySyncInterval = time.Minute
 
 // Each process publishes at most one activity sample per user per interval.
-var syncedActivity = localcache.New[struct{}]("user-activity", cacheconfig.Current().UserActivity)
+var syncedActivity = sharedcache.NewLocal[struct{}]("user-activity", cacheconfig.Current().UserActivity)
 
 func UpdateUserActivityAt(ctx context.Context, userID uint64, activeTime time.Time) error {
 	if userID == 0 {

@@ -150,8 +150,7 @@ func SaveDefinition(badge Badge) error {
 	if err := badges.Save(&entity); err != nil {
 		return err
 	}
-	InvalidateDefinitions()
-	return nil
+	return InvalidateDefinitions()
 }
 
 // ListForAdmin reads persisted grant statistics independently of cached definitions.
@@ -197,8 +196,7 @@ func DeleteDefinition(code string) error {
 	if !deleted {
 		return ErrBadgeInUse
 	}
-	InvalidateDefinitions()
-	return nil
+	return InvalidateDefinitions()
 }
 
 func UpdateRecipient(code string, userID uint64, action, reason string, actor uint64) error {

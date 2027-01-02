@@ -41,7 +41,7 @@ func TestListAndDetailAgreeOnMainCategory(t *testing.T) {
 		conn.Unscoped().Delete(&topics.Entity{}, topicIDs)
 		conn.Where("topic_id in ?", topicIDs).Delete(&topicCategoryIndex.Entity{})
 		hotdataserve.ClearTopicListCache()
-		hotdataserve.ClearTopicCategoryCache()
+		hotdataserve.ClearCategoryCache()
 	}
 	cleanup()
 	t.Cleanup(cleanup)
@@ -65,7 +65,7 @@ func TestListAndDetailAgreeOnMainCategory(t *testing.T) {
 		conn.Create(&topicCategoryIndex.Entity{TopicId: topicID, CategoryId: restrictedCategoryID, Effective: 1})
 	}
 	hotdataserve.ClearTopicListCache()
-	hotdataserve.ClearTopicCategoryCache()
+	hotdataserve.ClearCategoryCache()
 
 	guest, err := accesscontrol.Resolve(0)
 	if err != nil {
@@ -112,7 +112,7 @@ func TestListAndDetailAgreeOnMainCategory(t *testing.T) {
 	// The one rule the model still needs: the public category is an auxiliary
 	// tag on the restricted-main topic, so browsing it must not surface that
 	// topic even though the tag itself is readable.
-	categoryPage, err := hotdataserve.GetTopicsByCategorySimpleVo(publicCategoryID, "new", 1, "public", readable, true, false, "")
+	categoryPage, err := (hotdataserve.TopicListQuery{CategoryID: publicCategoryID, Sort: "new", Page: 1, Readable: readable}).Get(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}

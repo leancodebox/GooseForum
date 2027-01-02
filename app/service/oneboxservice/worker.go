@@ -11,7 +11,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/localcache"
 	"github.com/leancodebox/GooseForum/app/bundles/markdown2html"
 	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
@@ -45,7 +44,7 @@ type cachedPage struct {
 
 var failures = sharedcache.New[string]("onebox-failures", 512)
 var drafts = sharedcache.New[cachedPage]("onebox-metadata", 256)
-var thumbnails = localcache.New[[]byte]("onebox-thumbnails", 256)
+var thumbnails = sharedcache.NewLocal[[]byte]("onebox-thumbnails", 256)
 var inFlight atomic.Int32
 var postLocks [128]sync.Mutex
 

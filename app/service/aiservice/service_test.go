@@ -3,13 +3,13 @@ package aiservice
 import (
 	"encoding/json"
 	"errors"
-	"github.com/leancodebox/GooseForum/app/bundles/endpoint"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
+	"github.com/leancodebox/GooseForum/app/bundles/endpoint"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 )
@@ -63,6 +63,12 @@ func TestSettings(t *testing.T) {
 	safe.Providers[0].ClearKey = true
 	safe.Providers[0].Proxy.ClearPassword = true
 	save(safe)
+	if !errors.Is(pageConfig.CheckRevision(t.Context(), pageConfig.AISettings, saved.Revision), pageConfig.ErrSettingsConflict) {
+		t.Fatal("stale revision accepted by database")
+	}
+	if _, err := clients.Client(saved.Providers[0].ID, saved.Revision, func() (*http.Client, error) { return &http.Client{}, nil }); err == nil {
+		t.Fatal("old proxy credentials accepted after reset")
+	}
 	safe, _ = Settings()
 	if safe.Providers[0].HasKey || safe.Providers[0].Proxy.HasPassword {
 		t.Fatal("secrets not cleared")
@@ -80,7 +86,7 @@ func TestSavedProviderConnections(t *testing.T) {
 		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"OK"}}]}`))
 	}))
 	defer server.Close()
-	defer clients.Reset(t.Context())
+	defer clients.Reset(0)
 	p := provider()
 	p.ID = "reuse"
 	p.BaseURL = server.URL

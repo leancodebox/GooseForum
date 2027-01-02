@@ -27,14 +27,14 @@ func TestReplyAnalysisLoadsAccountOnce(t *testing.T) {
 	if err := pageConfig.SaveConfig(pageConfig.TrustSettings, string(raw)); err != nil {
 		t.Fatal(err)
 	}
-	hotdataserve.ClearTrustSettingsCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 	t.Cleanup(func() {
 		if previous.Id > 0 {
 			_ = pageConfig.SaveConfig(pageConfig.TrustSettings, previous.Config)
 		} else {
 			db.Where("page_type = ?", pageConfig.TrustSettings).Delete(&pageConfig.Entity{})
 		}
-		hotdataserve.ClearTrustSettingsCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 	})
 	u := users.EntityComplete{Username: "reply-budget", UsernameLower: "reply-budget"}
 	if err := db.Create(&u).Error; err != nil {

@@ -14,9 +14,22 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 )
 
+// The runtime holds one reference until a replacement is published.
+// Lookups release their own references without taking the runtime lock.
+type reader struct {
+	iplocation.Provider
+	refs atomic.Int64
+}
+
+func (p *reader) release() {
+	if p != nil && p.refs.Add(-1) == 0 {
+		p.Close()
+	}
+}
+
 type runtime struct {
 	mu      sync.RWMutex
-	active  iplocation.Provider
+	active  *reader
 	status  Status
 	enabled atomic.Bool
 }
@@ -61,13 +74,13 @@ func Start(ctx context.Context) {
 // Disable immediately, even when a previous revision is still loading.
 func (r *runtime) configure(cfg pageConfig.IPLocationConfig, err error) {
 	r.mu.Lock()
-	defer r.mu.Unlock()
+	var old *reader
 	r.status.IPLocationConfig = cfg
 	switch {
 	case err != nil:
 		r.status.State = "error"
 	case cfg.Provider == "":
-		r.swap(nil, "", "off")
+		old = r.swap(nil, "", "off")
 	default:
 		r.status.State = "loading"
 		select {
@@ -75,6 +88,8 @@ func (r *runtime) configure(cfg pageConfig.IPLocationConfig, err error) {
 		default:
 		}
 	}
+	r.mu.Unlock()
+	old.release()
 }
 
 func (r *runtime) reload(parent context.Context) {
@@ -88,29 +103,35 @@ func (r *runtime) reload(parent context.Context) {
 	defer cancel()
 	next, err := open(ctx, status.IPLocationConfig, nil, false)
 	r.mu.Lock()
-	defer r.mu.Unlock()
 	if r.status.State != "loading" || r.status.Revision != status.Revision || parent.Err() != nil {
+		r.mu.Unlock()
 		if next != nil {
 			next.Close()
 		}
 		return
 	}
 	if err != nil {
-		slog.Warn("IP database load failed", "error", err)
 		r.status.State = "error"
+		r.mu.Unlock()
+		slog.Warn("IP database load failed", "error", err)
 		return
 	}
-	r.swap(next, status.Revision, "ready")
+	old := r.swap(next, status.Revision, "ready")
+	r.mu.Unlock()
+	old.release()
 }
 
-// Caller holds the write lock, so no lookup can still be using the previous reader.
-func (r *runtime) swap(p iplocation.Provider, rev, state string) {
-	if r.active != nil {
-		r.active.Close()
+// Caller holds mu and releases the retired reader after unlocking.
+func (r *runtime) swap(p iplocation.Provider, rev, state string) *reader {
+	old := r.active
+	r.active = nil
+	if p != nil {
+		r.active = &reader{Provider: p}
+		r.active.refs.Store(1)
 	}
-	r.active = p
 	r.status.ActiveRevision, r.status.State = rev, state
 	r.enabled.Store(p != nil)
+	return old
 }
 
 func (r *runtime) lookup(ctx context.Context, raw string) (*iplocation.Location, error) {
@@ -119,11 +140,16 @@ func (r *runtime) lookup(ctx context.Context, raw string) (*iplocation.Location,
 		return nil, nil
 	}
 	r.mu.RLock()
-	defer r.mu.RUnlock()
-	if r.active == nil {
+	p := r.active
+	if p != nil {
+		p.refs.Add(1)
+	}
+	r.mu.RUnlock()
+	if p == nil {
 		return nil, nil
 	}
-	return r.active.Lookup(ctx, ip)
+	defer p.release()
+	return p.Lookup(ctx, ip)
 }
 
 func Lookup(ctx context.Context, ip string) *iplocation.Location {

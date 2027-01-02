@@ -231,7 +231,7 @@ func TestStorageUpload(ctx context.Context, id string, adminID uint64) (*DirectU
 	if id == p.Database {
 		return nil, errors.New("select an external connection")
 	}
-	c, err := p.WithContext(ctx).Connection(id)
+	c, err := p.WithContext(ctx).VersionedConnection(id)
 	if err != nil {
 		return nil, err
 	}

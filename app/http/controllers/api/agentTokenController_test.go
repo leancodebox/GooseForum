@@ -29,14 +29,14 @@ func TestManualTokenManagementVerifiesPasswordAndOwnership(t *testing.T) {
 	if err := pageConfig.SaveConfig(pageConfig.AgentSettings, string(settingsJSON)); err != nil {
 		t.Fatal(err)
 	}
-	hotdataserve.ClearAgentSettingsConfigCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 	t.Cleanup(func() {
 		if old.Id == 0 {
 			db.Where("page_type = ?", pageConfig.AgentSettings).Delete(&pageConfig.Entity{})
 		} else {
 			_ = pageConfig.SaveConfig(pageConfig.AgentSettings, old.Config)
 		}
-		hotdataserve.ClearAgentSettingsConfigCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 	})
 	hash, err := algorithm.MakePassword("Password123")
 	if err != nil {

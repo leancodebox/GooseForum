@@ -16,6 +16,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/accessGroups"
 	"github.com/leancodebox/GooseForum/app/models/forum/category"
 	"github.com/leancodebox/GooseForum/app/models/forum/categoryGroupPermissions"
+	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
 	"github.com/leancodebox/GooseForum/app/models/forum/solutions"
 	"github.com/leancodebox/GooseForum/app/models/forum/topicUserAction"
@@ -192,11 +193,11 @@ func TestDraftTopicViewIsNotCounted(t *testing.T) {
 
 func TestBuildTopicDetailPropsReadsTopicPostTables(t *testing.T) {
 	conn := dbconnect.Connect()
-	if err := conn.AutoMigrate(&topics.Entity{}, &posts.Entity{}, &category.Entity{}, &users.EntityComplete{}, &topicUserAction.Entity{}); err != nil {
+	if err := conn.AutoMigrate(&pageConfig.Entity{}, &topics.Entity{}, &posts.Entity{}, &category.Entity{}, &users.EntityComplete{}, &topicUserAction.Entity{}); err != nil {
 		t.Fatalf("migrate topic detail tables: %v", err)
 	}
-	hotdataserve.ClearTopicCategoryCache()
 
+	hotdataserve.GetPostingSettingsConfigCache()
 	now := time.Date(2026, 7, 7, 12, 0, 0, 0, time.UTC)
 	firstPostEditedAt := now.Add(time.Minute)
 	lastPostedAt := now.Add(2 * time.Minute)
@@ -213,7 +214,7 @@ func TestBuildTopicDetailPropsReadsTopicPostTables(t *testing.T) {
 		conn.Unscoped().Delete(&category.Entity{}, categoryID)
 		conn.Unscoped().Delete(&users.EntityComplete{}, []uint64{authorID, replyerID})
 		conn.Where("user_id = ? AND topic_id = ?", authorID, topicID).Delete(&topicUserAction.Entity{})
-		hotdataserve.ClearTopicCategoryCache()
+		hotdataserve.ClearCategoryCache()
 	})
 	conn.Unscoped().Where("topic_id = ?", topicID).Delete(&posts.Entity{})
 	conn.Unscoped().Delete(&topics.Entity{}, topicID)
@@ -223,6 +224,7 @@ func TestBuildTopicDetailPropsReadsTopicPostTables(t *testing.T) {
 	conn.Create(&users.EntityComplete{Id: authorID, Username: "author"})
 	conn.Create(&users.EntityComplete{Id: replyerID, Username: "replyer"})
 	conn.Create(&category.Entity{Id: categoryID, Name: "General", Slug: "general"})
+	hotdataserve.ClearCategoryCache()
 	topic := topics.Entity{
 		Id:             topicID,
 		Title:          "topic title",
@@ -251,7 +253,7 @@ func TestBuildTopicDetailPropsReadsTopicPostTables(t *testing.T) {
 	c, _ := gin.CreateTestContext(nil)
 	c.Request = httptest.NewRequest(http.MethodGet, "/p/post/990010", nil)
 	var props page.TopicDetailProps
-	if total, qa := measureReads(t, "ordinary detail", func() { props = buildTopicDetailProps(c, &topic, loadTopicWindow(&topic, 0)) }); total > 3 || qa != 0 {
+	if total, qa := measureReads(t, "ordinary detail", func() { props = buildTopicDetailProps(c, &topic, loadTopicWindow(&topic, 0)) }); total > 2 || qa != 0 {
 		t.Fatalf("ordinary detail: got %d SELECTs (%d on Q&A tables)", total, qa)
 	}
 
@@ -295,7 +297,7 @@ func TestBuildTopicDetailPropsReadsTopicPostTables(t *testing.T) {
 	}
 
 	var anchoredProps page.TopicDetailProps
-	if total, qa := measureReads(t, "ordinary anchored detail", func() { anchoredProps = buildTopicDetailProps(c, &topic, loadTopicWindow(&topic, 3)) }); total > 3 || qa != 0 {
+	if total, qa := measureReads(t, "ordinary anchored detail", func() { anchoredProps = buildTopicDetailProps(c, &topic, loadTopicWindow(&topic, 3)) }); total > 2 || qa != 0 {
 		t.Fatalf("ordinary anchored detail: got %d SELECTs (%d on Q&A tables)", total, qa)
 	}
 	if anchoredProps.Topic.Author.ID != authorID || anchoredProps.Topic.Author.Username != "author" {
@@ -306,7 +308,7 @@ func TestBuildTopicDetailPropsReadsTopicPostTables(t *testing.T) {
 	}
 	c.Set("userId", authorID)
 	c.Set("authenticatedAccount", users.AccountState{Id: authorID, IsActivated: users.ActivationSuccess})
-	if total, qa := measureReads(t, "ordinary author detail", func() { buildTopicDetailProps(c, &topic, loadTopicWindow(&topic, 0)) }); total > 4 || qa != 0 {
+	if total, qa := measureReads(t, "ordinary author detail", func() { buildTopicDetailProps(c, &topic, loadTopicWindow(&topic, 0)) }); total > 3 || qa != 0 {
 		t.Fatalf("ordinary author detail: got %d SELECTs (%d on Q&A tables)", total, qa)
 	}
 	if err := conn.AutoMigrate(&solutions.Solution{}, &solutions.Answer{}); err != nil {
@@ -327,8 +329,8 @@ func TestBuildTopicDetailPropsReadsTopicPostTables(t *testing.T) {
 		t.Fatal(err)
 	}
 	hotdataserve.ClearCategoryCache()
-	if _, qa := measureReads(t, "question anchored detail", func() { anchoredProps = buildTopicDetailProps(c, &topic, loadTopicWindow(&topic, 3)) }); qa != 1 {
-		t.Fatalf("question detail used %d answer queries", qa)
+	if total, qa := measureReads(t, "question anchored detail", func() { anchoredProps = buildTopicDetailProps(c, &topic, loadTopicWindow(&topic, 3)) }); total > 4 || qa != 1 {
+		t.Fatalf("question detail used %d queries (%d answers)", total, qa)
 	}
 	if len(anchoredProps.Answers) != 2 || anchoredProps.Answers[1].PostNo != 3 || anchoredProps.Answers[0].PostNo != 2 || anchoredProps.Answers[0].Excerpt != "reply" {
 		t.Fatalf("answer outside window missing: %+v", anchoredProps.Answers)

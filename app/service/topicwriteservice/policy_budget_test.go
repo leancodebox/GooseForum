@@ -36,14 +36,14 @@ func TestTopicPreparationPolicyQueryBudget(t *testing.T) {
 	if err := pageConfig.SaveConfig(pageConfig.TrustSettings, string(raw)); err != nil {
 		t.Fatal(err)
 	}
-	hotdataserve.ClearTrustSettingsCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 	t.Cleanup(func() {
 		if old.Id > 0 {
 			_ = pageConfig.SaveConfig(pageConfig.TrustSettings, old.Config)
 		} else {
 			db.Where("page_type = ?", pageConfig.TrustSettings).Delete(&pageConfig.Entity{})
 		}
-		hotdataserve.ClearTrustSettingsCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 	})
 	previous := accesscontrol.Default
 	accesscontrol.Default = accesscontrol.NewResolver(legacyTopicAccessStore{cat.Id}, nil, nil)

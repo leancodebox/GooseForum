@@ -18,13 +18,23 @@ func CanAccessConversation(userId, convId uint64) bool {
 	if userId == 0 || convId == 0 {
 		return false
 	}
-	value, err := conversationAccessCache.GetOrLoad(context.Background(), conversationAccessCacheKey(userId, convId), conversationAccessTTL, func(ctx context.Context) (bool, error) {
+	load := func(ctx context.Context) (bool, error) {
 		var entity Entity
 		result := builder().WithContext(ctx).Select("id").Where("user_id = ? AND conv_id = ? AND is_deleted = 0", userId, convId).Limit(1).Find(&entity)
 		return result.RowsAffected > 0, result.Error
-	})
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	var value bool
+	var err error
+	if sharedcache.SingleInstance() {
+		value, err = conversationAccessCache.GetOrLoad(ctx, conversationAccessCacheKey(userId, convId), conversationAccessTTL, load)
+	} else {
+		value, err = load(ctx)
+	}
 	if err != nil {
-		slog.Error("cache load failed", "cache", "conversationAccessCache", "err", err)
+		slog.Error("read conversation access", "err", err)
+		return false
 	}
 	return value
 }
@@ -33,7 +43,9 @@ func InvalidateConversationAccess(userId, convId uint64) {
 	if userId == 0 || convId == 0 {
 		return
 	}
-	conversationAccessCache.Delete(context.Background(), conversationAccessCacheKey(userId, convId))
+	if sharedcache.SingleInstance() {
+		conversationAccessCache.Delete(context.Background(), conversationAccessCacheKey(userId, convId))
+	}
 }
 
 func conversationAccessCacheKey(userId, convId uint64) string {

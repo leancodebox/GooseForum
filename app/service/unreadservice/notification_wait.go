@@ -11,5 +11,5 @@ func InvalidateNotifications(userID uint64) {
 }
 
 func clearNotificationCaches(userID uint64) {
-	_ = notificationCache.DeletePrefix(context.Background(), notificationPrefix(userID))
+	_ = notificationCache.DeleteGroup(context.Background(), notificationPrefix(userID))
 }

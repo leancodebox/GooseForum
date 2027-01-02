@@ -1,6 +1,7 @@
 package solutions
 
 import (
+	"context"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"time"
 
@@ -57,8 +58,8 @@ func VisibleWithDB(db *gorm.DB, topicID uint64) ([]VisibleAnswer, error) {
 	return rows, err
 }
 
-func SolvedIDs(ids []uint64) (map[uint64]bool, error) {
-	return SolvedIDsWithDB(dbconnect.Connect(), ids)
+func SolvedIDs(ctx context.Context, ids []uint64) (map[uint64]bool, error) {
+	return SolvedIDsWithDB(dbconnect.Connect().WithContext(ctx), ids)
 }
 
 func SolvedIDsWithDB(db *gorm.DB, ids []uint64) (map[uint64]bool, error) {

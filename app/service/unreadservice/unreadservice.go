@@ -19,7 +19,7 @@ const statusTTL = 2 * time.Minute
 
 var messageCache = sharedcache.New[bool]("message-unread", cacheconfig.Current().UnreadStatus)
 
-var notificationCache = sharedcache.New[bool]("notification-unread", cacheconfig.Current().UnreadStatus)
+var notificationCache = sharedcache.NewGrouped[bool]("notification-unread", cacheconfig.Current().UnreadStatus)
 
 func NotificationDot(ctx context.Context, userID uint64, categories []uint64, filter bool) (bool, error) {
 	return notificationCache.GetOrLoad(ctx, audienceCacheKey(userID, categories, filter), statusTTL, func(context.Context) (bool, error) {

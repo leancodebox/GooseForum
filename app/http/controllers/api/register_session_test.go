@@ -43,7 +43,7 @@ func TestRegistrationIssuesSessionOnlyWithoutRequiredEmailVerification(t *testin
 			if err := pageConfig.SaveConfig(pageConfig.SecuritySettings, config); err != nil {
 				t.Fatal(err)
 			}
-			hotdataserve.ClearSecuritySettingsConfigCache()
+			hotdataserve.PageConfigsChanged(t.Context())
 			suffix := time.Now().UnixNano()
 			email := fmt.Sprintf("register-%d@example.com", suffix)
 			payload, err := json.Marshal(vo.RegReq{Accepted: true, Username: fmt.Sprintf("register-%d", suffix), Email: email, Password: "password123", CaptchaId: "id", CaptchaCode: "valid", Locale: "en"})
@@ -103,7 +103,7 @@ func TestRegistrationInvitationCommitsExactlyOnce(t *testing.T) {
 	if err := pageConfig.SaveConfig(pageConfig.SecuritySettings, `{"enableSignup":true,"enableEmailVerification":true,"registrationIPLimit":0,"registrationEmailLimit":0,"registrationGlobalLimit":0}`); err != nil {
 		t.Fatal(err)
 	}
-	hotdataserve.ClearSecuritySettingsConfigCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 	previousCaptcha := verifyImageCaptcha
 	verifyImageCaptcha = func(_, answer string) bool { return answer == "valid" }
 	t.Cleanup(func() { verifyImageCaptcha = previousCaptcha })
@@ -169,7 +169,7 @@ func TestInviteOnlyRegistrationRequiresCode(t *testing.T) {
 	if err := pageConfig.SaveConfig(pageConfig.SecuritySettings, `{"enableSignup":true,"inviteOnly":true,"enableEmailVerification":false,"registrationIPLimit":0,"registrationEmailLimit":0,"registrationGlobalLimit":0}`); err != nil {
 		t.Fatal(err)
 	}
-	hotdataserve.ClearSecuritySettingsConfigCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 	previousCaptcha := verifyImageCaptcha
 	verifyImageCaptcha = func(_, answer string) bool { return answer == "valid" }
 	t.Cleanup(func() { verifyImageCaptcha = previousCaptcha })

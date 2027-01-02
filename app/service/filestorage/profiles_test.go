@@ -21,6 +21,9 @@ import (
 func setupProfiles(t *testing.T) {
 	t.Helper()
 	setupDatabaseStoreTest(t)
+	clientCache.Lock()
+	clear(clientCache.entries)
+	clientCache.Unlock()
 	db := p.DB()
 	if err := db.AutoMigrate(&p.Connection{}, &p.Settings{}); err != nil {
 		t.Fatal(err)
@@ -398,7 +401,7 @@ func TestBrowserProbeChecksOwnerContentAndCleanup(t *testing.T) {
 	if err := p.WithContext(ctx).Save(&c); err != nil {
 		t.Fatal(err)
 	}
-	row, err := p.WithContext(ctx).Connection(c.ID)
+	row, err := p.WithContext(ctx).VersionedConnection(c.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -436,5 +439,46 @@ func TestBrowserProbeChecksOwnerContentAndCleanup(t *testing.T) {
 		if _, err := filedata.GetPendingFileMetadataByNameContext(ctx, name); err == nil {
 			t.Fatal("pending probe not removed")
 		}
+	}
+}
+
+func TestClientRejectsLateCredentialsWithSameTimestamp(t *testing.T) {
+	setupProfiles(t)
+	a := p.Connection{ID: "rotation", Purpose: "image", Driver: S3Driver, UpdatedAt: time.Now(), Location: p.Location{Endpoint: "s3.example.org", Bucket: "test-images"}}
+	if err := encrypt(&a, Credentials{AccessKey: "demo", SecretKey: "test-secret"}); err != nil {
+		t.Fatal(err)
+	}
+	b := a
+	if err := encrypt(&b, Credentials{AccessKey: "new", SecretKey: "new-secret"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := clientFor(p.VersionedConnection{Connection: a, Revision: 1}); err != nil {
+		t.Fatal(err)
+	}
+	next, err := clientFor(p.VersionedConnection{Connection: b, Revision: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := clientFor(p.VersionedConnection{Connection: a, Revision: 1}); err == nil {
+		t.Fatal("late credentials accepted")
+	}
+	if current, err := clientFor(p.VersionedConnection{Connection: b, Revision: 2}); err != nil || current != next {
+		t.Fatal("new client lost")
+	}
+}
+
+func TestWriteRejectsStaleTargetAfterMissedBroadcast(t *testing.T) {
+	setupProfiles(t)
+	setStoragePreference(t, "storage.driver", "database")
+	ctx := t.Context()
+	if err := Initialize(ctx); err != nil {
+		t.Fatal(err)
+	}
+	repo := p.WithContext(ctx)
+	if err := repo.Change(1, func(tx p.Repository) error { return tx.Select("missing-profile", p.Database) }); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ImageWriter(ctx); err == nil {
+		t.Fatal("stale write target used after revision change")
 	}
 }

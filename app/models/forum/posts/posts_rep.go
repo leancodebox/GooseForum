@@ -1,6 +1,7 @@
 package posts
 
 import (
+	"context"
 	"errors"
 
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
@@ -151,29 +152,35 @@ func saveReviewedWithDB(db *gorm.DB, entity *Entity, version uint64, recordRevis
 	return nil
 }
 
-func GetMaxId() uint64 {
-	var entity Entity
-	builder().Order(queryopt.Desc("id")).Limit(1).First(&entity)
-	return entity.Id
+func GetByIds(ids []uint64) []*Entity {
+	rows, _ := byIDs(context.Background(), ids)
+	return rows
 }
 
-func GetByIds(ids []uint64) (entities []*Entity) {
-	if len(ids) == 0 {
-		return
+func byIDs(ctx context.Context, ids []uint64) (rows []*Entity, err error) {
+	if len(ids) > 0 {
+		err = builder().WithContext(ctx).Where("id in ?", ids).Find(&rows).Error
 	}
-	builder().Where("id in ?", ids).Find(&entities)
 	return
 }
 
 func GetMapByIds(ids []uint64) map[uint64]*Entity {
-	list := GetByIds(ids)
+	result, _ := MapByIDs(context.Background(), ids)
+	return result
+}
+
+func MapByIDs(ctx context.Context, ids []uint64) (map[uint64]*Entity, error) {
+	list, err := byIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
 	result := make(map[uint64]*Entity, len(list))
 	for _, item := range list {
 		if item != nil {
 			result[item.Id] = item
 		}
 	}
-	return result
+	return result, nil
 }
 
 func UpdateProcessStatus(id uint64, processStatus int8) error {

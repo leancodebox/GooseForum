@@ -314,7 +314,9 @@ func SaveCategoryAccess(req component.BetterRequest[SaveCategoryAccessReq]) comp
 	if err := accessadminservice.ReplaceCategoryGrants(req.Params.CategoryID, req.Params.Grants); err != nil {
 		return accessAdminFailure("save category access", err)
 	}
-	hotdataserve.ClearCategoryCache()
+	if err := hotdataserve.ClearCategoryCache(); err != nil {
+		return configSaveResult(err)
+	}
 	return component.SuccessResponse(true)
 }
 

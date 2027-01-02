@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -52,7 +53,7 @@ type pending struct {
 }
 type budget struct{ Attempts int }
 
-var challenges = sharedcache.New[challenge]("mfa.challenges", 10000)
+var challenges = sharedcache.NewGrouped[challenge]("mfa.challenges", 10000)
 var bindings = sharedcache.New[pending]("mfa.pending", 10000)
 var budgets = sharedcache.New[budget]("mfa.budgets", 10000)
 
@@ -62,7 +63,7 @@ func clearUserState(userID uint64) error {
 	if err := bindings.Delete(context.Background(), userStateKey(userID)); err != nil {
 		return err
 	}
-	return challenges.DeletePrefix(context.Background(), userStateKey(userID))
+	return challenges.DeleteGroup(context.Background(), userStateKey(userID))
 }
 
 func encryption() (cipher.AEAD, error) {
@@ -199,6 +200,12 @@ func CompleteFirstFactor(c *gin.Context, userID, version uint64, details authses
 
 func Login(c *gin.Context, code string) (string, error) {
 	raw, _ := c.Cookie(challengeCookie)
+	prefix, token, _ := strings.Cut(raw, ":")
+	id, parseErr := strconv.ParseUint(prefix, 10, 64)
+	if parseErr != nil || id == 0 || len(token) != base64.RawURLEncoding.EncodedLen(32) {
+		loginlogservice.Failure(c, "mfa", "", "challenge_invalid")
+		return "", ErrVerification
+	}
 	var item challenge
 	err := challenges.Update(c.Request.Context(), raw, func(current challenge, found bool) (sharedcache.Change[challenge], error) {
 		if !found || !current.Expires.After(time.Now()) || current.IP != c.ClientIP() || current.UA != c.Request.UserAgent() || current.Busy || current.Attempts >= 5 {
@@ -370,7 +377,13 @@ func Begin(c *gin.Context, userID uint64, password string) (map[string]any, erro
 	if err != nil {
 		return nil, err
 	}
-	if err := bindings.Set(c.Request.Context(), userStateKey(userID), pending{Secret: secret, Version: user.TokenVersion, Expires: time.Now().Add(10 * time.Minute)}, 10*time.Minute); err != nil {
+	next := pending{Secret: secret, Version: user.TokenVersion, Expires: time.Now().Add(10 * time.Minute)}
+	if err := bindings.Update(c.Request.Context(), userStateKey(userID), func(current pending, found bool) (sharedcache.Change[pending], error) {
+		if found && current.Version > next.Version {
+			return sharedcache.Keep[pending](), ErrVerification
+		}
+		return sharedcache.SetTTL(next, time.Until(next.Expires)), nil
+	}); err != nil {
 		return nil, err
 	}
 	return map[string]any{"secret": key.Secret(), "uri": key.URL()}, nil
@@ -393,23 +406,21 @@ func recoveryCodes(userID uint64) ([]string, []usermfa.RecoveryCode, error) {
 func Change(c *gin.Context, userID uint64, password, code, action string) ([]string, error) {
 	unlock := lockOperation(userID)
 	defer unlock()
-	allowed := allow(c.Request.Context(), userID, c.ClientIP())
-	item, ok, cacheErr := bindings.Get(c.Request.Context(), userStateKey(userID))
-	if cacheErr != nil {
-		return nil, cacheErr
-	}
-	if !allowed {
+	if !allow(c.Request.Context(), userID, c.ClientIP()) {
 		return nil, ErrVerification
 	}
 	user, err := verifyPassword(userID, password)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := policy(userID, user.TokenVersion); err != nil {
-		return nil, ErrVerification
-	}
 	var factor usermfa.Factor
+	var item pending
 	if action == "enable" {
+		var ok bool
+		item, ok, err = bindings.Get(c.Request.Context(), userStateKey(userID))
+		if err != nil {
+			return nil, err
+		}
 		exists, err := usermfa.HasFactor(userID)
 		if err != nil {
 			return nil, err
@@ -451,15 +462,16 @@ func Change(c *gin.Context, userID uint64, password, code, action string) ([]str
 	if !advanced {
 		return nil, ErrVerification
 	}
-	defer func() {
-		if current, err := users.Get(userID); err == nil {
-			userservice.RefreshUserCaches(&current)
-		}
-	}()
+	defer userservice.InvalidateUserCaches(userID)
 	// Preserve a pending binding for retry after the session version changes.
 	if action == "enable" {
-		item.Version = user.TokenVersion + 1
-		if err := bindings.Set(c.Request.Context(), userStateKey(userID), item, time.Until(item.Expires)); err != nil {
+		if err := bindings.Update(c.Request.Context(), userStateKey(userID), func(current pending, found bool) (sharedcache.Change[pending], error) {
+			if !found || current.Version != item.Version || current.Secret != item.Secret || !current.Expires.After(time.Now()) {
+				return sharedcache.Keep[pending](), ErrVerification
+			}
+			current.Version++
+			return sharedcache.Replace(current), nil
+		}); err != nil {
 			return nil, err
 		}
 	}

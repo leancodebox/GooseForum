@@ -21,9 +21,9 @@ func TestInvalidateTopicClearsCategoryStatusCache(t *testing.T) {
 	conn.Unscoped().Where("topic_id = ?", 970010).Delete(&topicCategoryIndex.Entity{})
 	conn.Where("topic_id = ?", 970010).Delete(&reports.Entity{})
 	statusCache.Clear(t.Context())
-	hotdataserve.ClearCategoryCache()
 
 	conn.Create(&category.Entity{Id: 970003, Name: "Moderated", Slug: "moderated"})
+	hotdataserve.ClearCategoryCache()
 	conn.Create(&topics.Entity{Id: 970010, Title: "reported topic", CategoryIds: []uint64{970003}, MainCategoryId: 970003, Status: 1})
 	conn.Create(&topicCategoryIndex.Entity{TopicId: 970010, CategoryId: 970003, Effective: 1})
 

@@ -50,8 +50,8 @@ func TestTopicListPageRange(t *testing.T) {
 	if err := dbconnect.Connect().AutoMigrate(&topicCategoryIndex.Entity{}); err != nil {
 		t.Fatal(err)
 	}
-	hotdataserve.ClearTopicCategoryCache()
-	t.Cleanup(hotdataserve.ClearTopicCategoryCache)
+	hotdataserve.ClearCategoryCache()
+	t.Cleanup(func() { hotdataserve.ClearCategoryCache() })
 	r := gin.New()
 	r.GET("/", Home)
 	r.GET("/c/:id", Category)

@@ -1,6 +1,7 @@
 package badges
 
 import (
+	"context"
 	"time"
 
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
@@ -9,10 +10,10 @@ import (
 	"gorm.io/gorm"
 )
 
-func All() (entities []*Entity) {
-	builder().
+func All(ctx context.Context) (entities []*Entity, err error) {
+	err = builder().WithContext(ctx).
 		Order("sort_order ASC, id ASC").
-		Find(&entities)
+		Find(&entities).Error
 	return
 }
 

@@ -1,7 +1,6 @@
 package hotdataserve
 
 import (
-	"context"
 	"log/slog"
 	"slices"
 
@@ -121,23 +120,3 @@ func clonePtr[T any](p *T) *T {
 	}
 	return new(*p)
 }
-
-func ClearSiteSettingsConfigCache() { _ = PageConfigsChanged(context.Background()) }
-
-func ClearSiteChromeConfigCache() { _ = PageConfigsChanged(context.Background()) }
-
-func ClearSiteThemeConfigCache() { _ = PageConfigsChanged(context.Background()) }
-
-func ClearMailSettingsConfigCache() { _ = PageConfigsChanged(context.Background()) }
-
-func ClearSecuritySettingsConfigCache() { _ = PageConfigsChanged(context.Background()) }
-
-func ClearPostingSettingsConfigCache() { _ = PageConfigsChanged(context.Background()) }
-
-func ClearHttpNotifyConfigCache() { _ = PageConfigsChanged(context.Background()) }
-
-func ClearOAuthSettingsConfigCache() { _ = PageConfigsChanged(context.Background()) }
-
-func ClearAgentSettingsConfigCache() { _ = PageConfigsChanged(context.Background()) }
-
-func ClearTrustSettingsCache() { _ = PageConfigsChanged(context.Background()) }

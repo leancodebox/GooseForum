@@ -47,9 +47,7 @@ func runUserSetPassword(_ *cobra.Command, args []string) error {
 		return fmt.Errorf("user security state changed; retry")
 	}
 	authsessionservice.LogPasswordChange(nil, user.Id)
-	if current, err := users.Get(user.Id); err == nil {
-		userservice.RefreshUserCaches(&current)
-	}
+	userservice.InvalidateUserCaches(user.Id)
 	fmt.Printf("Password updated for user %d (%s).\n", user.Id, user.Username)
 	return nil
 }
@@ -82,9 +80,7 @@ func runUserSetAdmin(_ *cobra.Command, args []string) error {
 		return fmt.Errorf("save user role: %w", err)
 	}
 	authsessionservice.LogSecurityEvent(nil, user.Id, "role_change")
-	if current, err := users.Get(user.Id); err == nil {
-		userservice.RefreshUserCaches(&current)
-	}
+	userservice.InvalidateUserCaches(user.Id)
 	fmt.Printf("User %d (%s) is now an administrator.\n", user.Id, user.Username)
 	return nil
 }

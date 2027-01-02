@@ -72,7 +72,7 @@ func Runtime() RuntimeTheme {
 	runtimeTheme.CompareAndSwap(nil, &value)
 	return *runtimeTheme.Load()
 }
-func ClearCaches() { hotdataserve.ClearSiteThemeConfigCache() }
+
 func BuildRuntime(rawConfig pageConfig.SiteThemeConfig) RuntimeTheme {
 	config := NormalizeConfig(rawConfig)
 	css := BuildCSS(config)

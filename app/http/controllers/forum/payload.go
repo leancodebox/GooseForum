@@ -797,17 +797,20 @@ func buildReplyTargetPayload(topicID, postID uint64, postMap map[uint64]*posts.E
 	return target
 }
 
+func loadTopicList(c *gin.Context, snapshot accesscontrol.Snapshot, categoryID uint64, sort string, page int, filter string) (hotdataserve.TopicSimpleVoPage, error) {
+	q := hotdataserve.TopicListQuery{
+		CategoryID: categoryID, Sort: sort, Page: page, Filter: filter,
+		Readable: snapshot.ReadableCategoryIDs(), Global: snapshot.HasGlobalManage(),
+	}
+	if audience, ok := snapshot.ListCacheAudience(); ok {
+		q.Audience = audience
+	}
+	return q.Get(c.Request.Context())
+}
+
 func buildTopicHotTopics(c *gin.Context, currentTopicID uint64) []page.TopicPayload {
 	snapshot := cachedAccessSnapshot(c)
-	audience, cacheable := snapshot.ListCacheAudience()
-	topicPage, err := hotdataserve.GetLatestTopicsSimpleVoPaginatedForAudience(
-		1,
-		"hot",
-		audience,
-		snapshot.ReadableCategoryIDs(),
-		!snapshot.HasGlobalManage(),
-		cacheable, "all",
-	)
+	topicPage, err := loadTopicList(c, snapshot, 0, "hot", 1, "all")
 	if err != nil {
 		slog.Error("load topic list", "err", err)
 		return nil

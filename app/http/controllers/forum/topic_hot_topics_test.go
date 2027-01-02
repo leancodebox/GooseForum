@@ -47,7 +47,7 @@ func TestBuildTopicHotTopicsShowsSolvedStatusForReadableTopics(t *testing.T) {
 		conn.Unscoped().Delete(&topics.Entity{}, []uint64{publicTopicID, restrictedTopicID})
 		conn.Where("topic_id in ?", []uint64{publicTopicID, restrictedTopicID}).Delete(&topicCategoryIndex.Entity{})
 		hotdataserve.ClearTopicListCache()
-		hotdataserve.ClearTopicCategoryCache()
+		hotdataserve.ClearCategoryCache()
 	})
 
 	conn.Create(&users.EntityComplete{Id: authorID, Username: "hot-topics-author"})
@@ -69,7 +69,7 @@ func TestBuildTopicHotTopicsShowsSolvedStatusForReadableTopics(t *testing.T) {
 	conn.Create(&topicCategoryIndex.Entity{TopicId: publicTopicID, CategoryId: publicCategoryID, Effective: 1})
 	conn.Create(&topicCategoryIndex.Entity{TopicId: restrictedTopicID, CategoryId: restrictedCategoryID, Effective: 1})
 	hotdataserve.ClearTopicListCache()
-	hotdataserve.ClearTopicCategoryCache()
+	hotdataserve.ClearCategoryCache()
 
 	guest, err := accesscontrol.Resolve(0)
 	if err != nil {
@@ -97,7 +97,7 @@ func TestBuildTopicHotTopicsShowsSolvedStatusForReadableTopics(t *testing.T) {
 		Update("category_type", category.Question).Error; err != nil {
 		t.Fatal(err)
 	}
-	hotdataserve.ClearTopicCategoryCache()
+	hotdataserve.ClearCategoryCache()
 
 	var hotTopics []page.TopicPayload
 	_, qa := measureReads(t, "question recommendations cold", func() {

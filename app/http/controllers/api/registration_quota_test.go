@@ -25,7 +25,7 @@ func TestInvalidRegistrationCaptchaCannotExhaustSignupQuota(t *testing.T) {
 	if err := pageConfig.SaveConfig(pageConfig.SecuritySettings, `{"enableSignup":true,"enableEmailVerification":false,"registrationIPLimit":0,"registrationEmailLimit":1,"registrationGlobalLimit":0}`); err != nil {
 		t.Fatal(err)
 	}
-	hotdataserve.ClearSecuritySettingsConfigCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 	previousCaptcha := verifyImageCaptcha
 	verifyImageCaptcha = func(_, code string) bool { return code == "valid" }
 	t.Cleanup(func() { verifyImageCaptcha = previousCaptcha })
@@ -89,7 +89,7 @@ func TestRegistrationUsesServerCaptchaPolicy(t *testing.T) {
 			if err := pageConfig.SaveConfig(pageConfig.SecuritySettings, settings); err != nil {
 				t.Fatal(err)
 			}
-			hotdataserve.ClearSecuritySettingsConfigCache()
+			hotdataserve.PageConfigsChanged(t.Context())
 			req, rec := mfaAPIContext(fmt.Sprintf(`{"accepted":true,"userName":%q,"email":%q,"passWord":"password123","provider":"none"}`, user.Username, user.Email), nil)
 			Register(req)
 			var result component.ResultStruct
@@ -125,7 +125,7 @@ func TestPasswordLoginCaptchaAndAttemptLimit(t *testing.T) {
 		if err := pageConfig.SaveConfig(pageConfig.SecuritySettings, fmt.Sprintf(`{"registrationCaptcha":{"provider":%q}}`, provider)); err != nil {
 			t.Fatal(err)
 		}
-		hotdataserve.ClearSecuritySettingsConfigCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 		want := component.MessageAuthCaptchaInvalid
 		if provider == "none" {
 			want = component.MessageAuthInvalidCredentials
@@ -137,7 +137,7 @@ func TestPasswordLoginCaptchaAndAttemptLimit(t *testing.T) {
 	if err := pageConfig.SaveConfig(pageConfig.SecuritySettings, `{"registrationCaptcha":{"provider":"none"},"enableSignup":"malformed"}`); err != nil {
 		t.Fatal(err)
 	}
-	hotdataserve.ClearSecuritySettingsConfigCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 	if got := attempt(policyPeer, cipher); got.MessageCode != component.MessageAuthLoginFailed {
 		t.Fatalf("login accepted invalid policy: %s", got.MessageCode)
 	}
@@ -160,7 +160,7 @@ func TestForgotPasswordUsesConfiguredCaptcha(t *testing.T) {
 		if err := pageConfig.SaveConfig(pageConfig.SecuritySettings, fmt.Sprintf(`{"registrationCaptcha":{"provider":%q}}`, provider)); err != nil {
 			t.Fatal(err)
 		}
-		hotdataserve.ClearSecuritySettingsConfigCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 	}
 	ctx, _ := mfaAPIContext("", nil)
 	req := component.BetterRequest[ForgotPasswordReq]{GinContext: ctx, Params: ForgotPasswordReq{Email: fmt.Sprintf("absent-%d@example.com", time.Now().UnixNano())}}

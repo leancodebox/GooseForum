@@ -23,7 +23,7 @@ func TestAgentSettingsPersistAndInvalidateCache(t *testing.T) {
 		} else {
 			_ = pageConfig.SaveConfig(pageConfig.AgentSettings, old.Config)
 		}
-		hotdataserve.ClearAgentSettingsConfigCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 	})
 	_ = hotdataserve.GetAgentSettingsConfigCache()
 	settings := pageConfig.DefaultAgentSettings()
@@ -62,7 +62,7 @@ func TestAgentSettingsPersistAndInvalidateCache(t *testing.T) {
 	if err := pageConfig.SaveConfig(pageConfig.AgentSettings, `{"enabled":"invalid"}`); err != nil {
 		t.Fatal(err)
 	}
-	hotdataserve.ClearAgentSettingsConfigCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 	if cfg := hotdataserve.GetAgentSettingsConfigCache(); cfg.Enabled || cfg.ManualTokens {
 		t.Fatal("malformed configuration enabled Agent access")
 	}
@@ -77,7 +77,7 @@ func TestAgentSettingsPersistAndInvalidateCache(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { db.Callback().Query().Remove("agent_settings_read_failure") })
-	hotdataserve.ClearAgentSettingsConfigCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 	if cfg := hotdataserve.GetAgentSettingsConfigCache(); cfg.Enabled || cfg.ManualTokens {
 		t.Fatal("database failure enabled Agent access")
 	}

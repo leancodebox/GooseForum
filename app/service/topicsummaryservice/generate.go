@@ -14,6 +14,7 @@ import (
 
 	"github.com/leancodebox/GooseForum/app/bundles/endpoint"
 	"github.com/leancodebox/GooseForum/app/bundles/markdown2html"
+	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/aiservice"
@@ -26,7 +27,11 @@ var parseSlots = make(chan struct{}, 4)
 var clients endpoint.Pool
 
 func init() {
-	hotdataserve.OnPageConfigChange(clients.Reset, pageConfig.TopicSummarySettings)
+	hotdataserve.OnPageConfigChange(func(context.Context) error {
+		cfg, _, err := read()
+		clients.Reset(cfg.Revision)
+		return err
+	}, pageConfig.TopicSummarySettings)
 }
 
 func external(ctx context.Context, c Config, body string) (string, error) {
@@ -35,6 +40,11 @@ func external(ctx context.Context, c Config, body string) (string, error) {
 		defer func() { <-slots }()
 	default:
 		return "", errors.New("aiLimit")
+	}
+	if c.Revision != 0 && !sharedcache.SingleInstance() {
+		if err := pageConfig.CheckRevision(ctx, pageConfig.TopicSummarySettings, c.Revision); err != nil {
+			return "", err
+		}
 	}
 	data, err := json.Marshal(struct {
 		Content   string `json:"content"`

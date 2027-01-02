@@ -32,7 +32,7 @@ func TestCompleteDirectUploadRechecksTrustPolicyBeforeStorage(t *testing.T) {
 		} else {
 			db.Where("page_type = ?", pageConfig.TrustSettings).Delete(&pageConfig.Entity{})
 		}
-		hotdataserve.ClearTrustSettingsCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 	})
 	c := pageConfig.DefaultTrustSettings()
 	c.LevelLimits[0].AllowImageUpload = false
@@ -40,7 +40,7 @@ func TestCompleteDirectUploadRechecksTrustPolicyBeforeStorage(t *testing.T) {
 	if err := pageConfig.SaveConfig(pageConfig.TrustSettings, string(raw)); err != nil {
 		t.Fatal(err)
 	}
-	hotdataserve.ClearTrustSettingsCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 	w := httptest.NewRecorder()
 	ctx, _ := gin.CreateTestContext(w)
 	ctx.Request = httptest.NewRequest(http.MethodPost, "/file/img-upload/complete", bytes.NewBufferString(`{"name":"pending-before-policy-change"}`))

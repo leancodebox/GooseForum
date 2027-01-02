@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/localcache"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 )
 
@@ -28,7 +27,7 @@ func TestConfigurationIsFrozenBeforeLazyCacheInitialization(t *testing.T) {
 	if _, err := NewState().ReadMany(t.Context(), []string{"key"}); err == nil {
 		t.Fatal("unconfigured state ignored invalid driver")
 	}
-	if err := localcache.New[int]("local", 1).Set(t.Context(), "key", 1, time.Minute); err != nil {
+	if err := NewLocal[int]("local", 1).Set(t.Context(), "key", 1, time.Minute); err != nil {
 		t.Fatalf("local cache consulted deployment config: %v", err)
 	}
 	if err := ConfigureFromPreferences(); err == nil {

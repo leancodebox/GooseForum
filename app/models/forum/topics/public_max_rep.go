@@ -1,6 +1,7 @@
 package topics
 
 import (
+	"context"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/models/forum/accessGroups"
 	"github.com/leancodebox/GooseForum/app/models/forum/categoryGroupPermissions"
@@ -21,4 +22,6 @@ func PublicMaxIDWithDB(db *gorm.DB) (uint64, error) {
 		Select("COALESCE(MAX(topics.id), 0)").Scan(&id).Error
 	return id, err
 }
-func PublicMaxID() (uint64, error) { return PublicMaxIDWithDB(dbconnect.Connect()) }
+func PublicMaxID(ctx context.Context) (uint64, error) {
+	return PublicMaxIDWithDB(dbconnect.Connect().WithContext(ctx))
+}

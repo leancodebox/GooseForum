@@ -32,12 +32,12 @@ func useMailSettings(t *testing.T, config pageConfig.MailSettingsConfig) {
 		} else if err := db.Where("page_type = ?", pageConfig.EmailSettings).Delete(&pageConfig.Entity{}).Error; err != nil {
 			t.Error(err)
 		}
-		hotdataserve.ClearMailSettingsConfigCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 	})
 	if err := pageConfig.SaveConfig(pageConfig.EmailSettings, jsonopt.Encode(config)); err != nil {
 		t.Fatal(err)
 	}
-	hotdataserve.ClearMailSettingsConfigCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 }
 
 func TestEditUserEmailSendsBeforeChangingIdentity(t *testing.T) {

@@ -1,6 +1,7 @@
 package datamigration
 
 import (
+	"context"
 	"errors"
 	"strings"
 
@@ -29,7 +30,7 @@ func MigrateLegacyOAuthSettings() OAuthSettingsMigrationResult {
 		preferences.GetString("github.client_secret", ""),
 	)
 	if result.Migrated {
-		hotdataserve.ClearOAuthSettingsConfigCache()
+		hotdataserve.PageConfigsChanged(context.Background())
 	}
 	return result
 }

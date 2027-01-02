@@ -123,7 +123,7 @@ func PublishTopicReviewResult(topic *topics.Entity, post *posts.Entity, firstPub
 	userservice.InvalidateUserPublicProfileCache(topic.UserId)
 	if firstPublication && topic.IsPublished() {
 		userStatistics.WriteTopic(topic.UserId)
-		if maxID, err := topics.PublicMaxID(); err != nil {
+		if maxID, err := topics.PublicMaxID(context.Background()); err != nil {
 			slog.Warn("read public maximum after topic publication", "err", err)
 		} else if maxID == topic.Id {
 			clientbroadcast.Record(clientbroadcast.Site(), clientbroadcast.PublicTopics)

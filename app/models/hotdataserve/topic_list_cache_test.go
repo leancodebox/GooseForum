@@ -3,7 +3,6 @@ package hotdataserve
 import (
 	"context"
 	"errors"
-	"gorm.io/gorm"
 	"testing"
 	"time"
 
@@ -16,6 +15,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/topicCategoryIndex"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
+	"gorm.io/gorm"
 )
 
 func TestTopicListCacheReadsTopics(t *testing.T) {
@@ -27,12 +27,11 @@ func TestTopicListCacheReadsTopics(t *testing.T) {
 	conn.Where("1 = 1").Delete(&category.Entity{})
 	conn.Where("1 = 1").Delete(&topicCategoryIndex.Entity{})
 	conn.Where("1 = 1").Delete(&users.EntityComplete{})
-	ClearTopicCategoryCache()
-	ClearTopicListCache()
 
 	now := time.Date(2026, 7, 7, 12, 0, 0, 0, time.UTC)
 	conn.Create(&users.EntityComplete{Id: 1, Username: "author"})
 	conn.Create(&category.Entity{Id: 3, Name: "General", Slug: "general"})
+	ClearCategoryCache()
 	conn.Create(&topics.Entity{
 		Id:             10,
 		Title:          "topic title",
@@ -61,8 +60,8 @@ func TestTopicListCacheReadsTopics(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	_, homeErr := GetLatestTopicsSimpleVoPaginatedForAudience(1, "latest", "public", []uint64{3}, true, true, "all")
-	_, catErr := GetTopicsByCategorySimpleVo(3, "latest", 1, "public", []uint64{3}, true, true, "all")
+	_, homeErr := (TopicListQuery{Page: 1, Sort: "latest", Readable: []uint64{3}, Audience: "public", Filter: "all"}).Get(t.Context())
+	_, catErr := (TopicListQuery{Page: 1, Sort: "latest", Readable: []uint64{3}, CategoryID: 3, Audience: "public", Filter: "all"}).Get(t.Context())
 	if err := conn.Callback().Query().Remove(callback); err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +71,7 @@ func TestTopicListCacheReadsTopics(t *testing.T) {
 	var page TopicSimpleVoPage
 	if total, qa := measureReads(t, "ordinary home cold", func() {
 		var err error
-		page, err = GetLatestTopicsSimpleVoPaginatedForAudience(1, "latest", "public", []uint64{3}, true, true, "all")
+		page, err = (TopicListQuery{Page: 1, Sort: "latest", Readable: []uint64{3}, Audience: "public", Filter: "all"}).Get(t.Context())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -80,7 +79,7 @@ func TestTopicListCacheReadsTopics(t *testing.T) {
 		t.Fatalf("ordinary home cold: got %d SELECTs (%d on Q&A tables)", total, qa)
 	}
 	if n, _ := measureReads(t, "ordinary home cached", func() {
-		GetLatestTopicsSimpleVoPaginatedForAudience(1, "latest", "public", []uint64{3}, true, true, "all")
+		(TopicListQuery{Page: 1, Sort: "latest", Readable: []uint64{3}, Audience: "public", Filter: "all"}).Get(t.Context())
 	}); n != 0 {
 		t.Fatal("cached list queried database")
 	}
@@ -95,7 +94,7 @@ func TestTopicListCacheReadsTopics(t *testing.T) {
 	var categoryPage TopicSimpleVoPage
 	if total, qa := measureReads(t, "ordinary category", func() {
 		var err error
-		categoryPage, err = GetTopicsByCategorySimpleVo(3, "latest", 1, "public", []uint64{3}, true, true, "all")
+		categoryPage, err = (TopicListQuery{Page: 1, Sort: "latest", Readable: []uint64{3}, CategoryID: 3, Audience: "public", Filter: "all"}).Get(t.Context())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -107,7 +106,7 @@ func TestTopicListCacheReadsTopics(t *testing.T) {
 	}
 	// Category 3 is browsed as an auxiliary tag by a viewer who cannot read the
 	// topic's main category: the listing must stay empty.
-	hiddenPage, err := GetTopicsByCategorySimpleVo(3, "latest", 1, "other", []uint64{4}, true, false, "")
+	hiddenPage, err := (TopicListQuery{Page: 1, Sort: "latest", Readable: []uint64{4}, CategoryID: 3}).Get(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -134,7 +133,7 @@ func TestTopicListCacheReadsTopics(t *testing.T) {
 	}
 	ClearTopicListCache()
 	load := func(filter string) TopicSimpleVoPage {
-		p, err := GetLatestTopicsSimpleVoPaginatedForAudience(1, "latest", "public", []uint64{3, 4}, true, true, filter)
+		p, err := (TopicListQuery{Page: 1, Sort: "latest", Readable: []uint64{3, 4}, Audience: "public", Filter: filter}).Get(t.Context())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -147,12 +146,12 @@ func TestTopicListCacheReadsTopics(t *testing.T) {
 		t.Fatalf("cached mixed page used %d queries", n)
 	}
 	if _, n := measureReads(t, "hot list without solution status", func() {
-		GetLatestTopicsSimpleVoPaginatedForAudience(1, "hot", "public", []uint64{3, 4}, true, true, "")
+		(TopicListQuery{Page: 1, Sort: "hot", Readable: []uint64{3, 4}, Audience: "public"}).Get(t.Context())
 	}); n != 0 {
 		t.Fatal("list without solution status read Q&A tables")
 	}
 	for filter, id := range map[string]uint64{"discussion": 10, "solved": 11, "unsolved": 12} {
-		p, err := GetTopicsByCategorySimpleVo(3, "latest", 1, "public", []uint64{3, 4}, true, false, filter)
+		p, err := (TopicListQuery{Page: 1, Sort: "latest", Readable: []uint64{3, 4}, CategoryID: 3, Filter: filter}).Get(t.Context())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -171,9 +170,9 @@ func TestCategoryCacheReadsCleanCategories(t *testing.T) {
 		t.Fatalf("migrate category cache tables: %v", err)
 	}
 	conn.Unscoped().Delete(&category.Entity{}, 980003)
-	ClearCategoryCache()
 
 	conn.Create(&category.Entity{Id: 980003, Name: "Clean", Slug: "clean", Sort: 9})
+	ClearCategoryCache()
 	categories := GetCategory()
 	if len(categories) == 0 {
 		t.Fatal("categories empty, want clean category")
@@ -183,26 +182,68 @@ func TestCategoryCacheReadsCleanCategories(t *testing.T) {
 	}
 }
 
+func TestCategoryRefreshKeepsLastGoodSnapshot(t *testing.T) {
+	conn := dbconnect.Connect()
+	if err := conn.AutoMigrate(&category.Entity{}); err != nil {
+		t.Fatal(err)
+	}
+	item := category.Entity{Id: 980004, Name: "Counts", TopicCount: 1}
+	if err := conn.Create(&item).Error; err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { conn.Delete(&item); ClearCategoryCache() })
+	ClearCategoryCache()
+	old := GetCleanCategoryById(item.Id)
+	if old == nil || old.TopicCount != 1 {
+		t.Fatal("initial category missing")
+	}
+	if err := conn.Model(&item).Update("topic_count", 3).Error; err != nil {
+		t.Fatal(err)
+	}
+	if n, _ := measureReads(t, "category reads during pending refresh", func() {
+		ClearTopicWriteCaches(true)
+		ClearTopicWriteCaches(true)
+		if len(GetCategory()) == 0 || CategoryMap()[item.Id] != old {
+			t.Fatal("lost category before refresh")
+		}
+	}); n != 0 {
+		t.Fatalf("category reads used %d queries", n)
+	}
+	if n, _ := measureReads(t, "category counts", func() {
+		if err := categories.Refresh(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}); n != 1 {
+		t.Fatalf("coalesced refresh used %d queries", n)
+	}
+	current := GetCleanCategoryById(item.Id)
+	if current == nil || current.TopicCount != 3 || old.TopicCount != 1 {
+		t.Fatal("category snapshot not replaced atomically")
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if err := categories.Refresh(ctx); err == nil || GetCleanCategoryById(item.Id) != current {
+		t.Fatal("failed refresh replaced categories")
+	}
+}
+
 func TestTopicWriteCacheInvalidationKeepsCategorySnapshotWhenCountsDoNotChange(t *testing.T) {
-	categoryCache.Clear(t.Context())
+	before := categories.Load()
+
 	topicSimpleVoCache.Clear(t.Context())
-	categoryCache.Set(t.Context(), "categorySnapshot", categorySnapshot{}, time.Minute)
-	topicSimpleVoCache.Set(t.Context(), "topic-page", TopicSimpleVoPage{}, time.Minute)
+	if _, err := topicSimpleVoCache.GetOrLoad(t.Context(), "topic-page", func(context.Context) (TopicSimpleVoPage, error) { return TopicSimpleVoPage{}, nil }); err != nil {
+		t.Fatal(err)
+	}
 
 	ClearTopicWriteCaches(false)
 
-	categoryLoads := 0
-	categoryCache.GetOrLoad(t.Context(), "categorySnapshot", time.Minute, func(context.Context) (categorySnapshot, error) {
-		categoryLoads++
-		return categorySnapshot{}, nil
-	})
 	topicLoads := 0
-	topicSimpleVoCache.GetOrLoad(t.Context(), "topic-page", time.Minute, func(context.Context) (TopicSimpleVoPage, error) {
+	topicSimpleVoCache.GetOrLoad(t.Context(), "topic-page", func(context.Context) (TopicSimpleVoPage, error) {
 		topicLoads++
 		return TopicSimpleVoPage{}, nil
 	})
-	if categoryLoads != 0 || topicLoads != 1 {
-		t.Fatalf("loads after topic-only invalidation: category=%d topic=%d", categoryLoads, topicLoads)
+	if categories.Load() != before || topicLoads != 1 {
+		t.Fatalf("unexpected category refresh or topic loads=%d", topicLoads)
 	}
 }
 
@@ -214,16 +255,63 @@ func TestSiteStatsReadsTopicPostMaxIds(t *testing.T) {
 	conn.Unscoped().Delete(&topics.Entity{}, 990010)
 	conn.Unscoped().Delete(&posts.Entity{}, 990020)
 	conn.Unscoped().Delete(&users.EntityComplete{}, 990001)
-	siteStatisticsDataCache.Clear(t.Context())
 
 	now := time.Date(2026, 7, 7, 12, 0, 0, 0, time.UTC)
 	conn.Create(&users.EntityComplete{Id: 990001, Username: "stat-user"})
 	conn.Create(&topics.Entity{Id: 990010, Title: "stats topic", UserId: 990001, Status: 1, CreatedAt: now, UpdatedAt: now})
 	conn.Create(&posts.Entity{Id: 990020, TopicId: 990010, PostNo: 1, UserId: 990001, CreatedAt: now, UpdatedAt: now})
 
+	deleted := posts.Entity{Id: 990021, TopicId: 990010, PostNo: 2, UserId: 990001}
+	conn.Unscoped().Delete(&deleted)
+	if err := conn.Create(&deleted).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := conn.Delete(&deleted).Error; err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { conn.Unscoped().Delete(&deleted) })
+	for key, delta := range map[dailyStats.StatType]int64{dailyStats.StatTypeRegCount: 2, dailyStats.StatTypeTopicCount: 7} {
+		for _, day := range []time.Time{now, now.AddDate(0, -1, 0)} {
+			if err := dailyStats.Increment(day, key, delta); err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() {
+				conn.Where("stat_date = ? AND stat_key = ?", day.Format("2006-01-02"), key).Delete(&dailyStats.Entity{})
+			})
+		}
+	}
+	row, err := dailyStats.SiteTotals(t.Context(), now)
+	if err != nil || row.UserMonthCount != 2 || row.TopicMonthCount != 7 {
+		t.Fatalf("monthly totals: %+v, err=%v", row, err)
+	}
+	if n, _ := measureReads(t, "refresh statistics", func() {
+		if err := siteStats.Refresh(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}); n != 1 {
+		t.Fatalf("refresh used %d queries", n)
+	}
+	before := siteStats.Load()
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if err := siteStats.Refresh(ctx); err == nil || before != siteStats.Load() {
+		t.Fatal("failed refresh replaced statistics")
+	}
+	currentPageConfigs()
+	nextStatsRefresh.Store(0)
+	if n, _ := measureReads(t, "due statistics", func() {
+		for range 10 {
+			GetSiteStatisticsData()
+		}
+	}); n != 1 {
+		t.Fatalf("due statistics used %d reads", n)
+	}
 	stats := GetSiteStatisticsData()
-	if stats.TopicMaxID != 990010 || stats.PostMaxID != 990020 {
-		t.Fatalf("stats topicMaxId=%d postMaxId=%d, want topic/post max ids", stats.TopicMaxID, stats.PostMaxID)
+	if n, _ := measureReads(t, "cached statistics", func() { stats = GetSiteStatisticsData() }); n != 0 {
+		t.Fatalf("stats used %d reads", n)
+	}
+	if stats.UserCount != 990001 || stats.TopicMaxID != 990010 || stats.PostMaxID != 990020 {
+		t.Fatalf("unexpected site statistics: %+v", stats)
 	}
 }
 
@@ -243,6 +331,20 @@ func TestSparseAudienceHint(t *testing.T) {
 	} {
 		if got := sparseAudience(categories, tc.readable); got != tc.want {
 			t.Errorf("readable %v: got %v, want %v", tc.readable, got, tc.want)
+		}
+	}
+}
+
+func TestRefreshScopeIncludesReadableCategories(t *testing.T) {
+	ClearTopicListRows()
+	t.Cleanup(ClearTopicListRows)
+	for _, id := range []uint64{42, 17, 42} {
+		q := TopicListQuery{Page: 1, Audience: "guest", Readable: []uint64{id}}
+		page, err := topicSimpleVoCache.GetOrLoad(t.Context(), q.key(), func(context.Context) (TopicSimpleVoPage, error) {
+			return TopicSimpleVoPage{HasNext: q.Readable[0] == 42}, nil
+		})
+		if err != nil || page.HasNext != (id == 42) {
+			t.Fatalf("category %d reused another audience: %v %v", id, page, err)
 		}
 	}
 }

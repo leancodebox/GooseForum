@@ -3,7 +3,9 @@ package hotdataserve
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
@@ -13,6 +15,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/category"
 	"github.com/leancodebox/GooseForum/app/models/forum/solutions"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
+	"github.com/samber/lo"
 )
 
 const (
@@ -25,101 +28,77 @@ type TopicSimpleVoPage struct {
 	HasNext bool
 }
 
-var topicSimpleVoCache = sharedcache.New[TopicSimpleVoPage]("topic-simple-vo", cacheconfig.Current().TopicList)
+var topicSimpleVoCache = sharedcache.NewRefreshing[TopicSimpleVoPage]("topic-simple-vo", cacheconfig.Current().TopicList, topicListCacheTTL)
 
-func GetLatestTopicsSimpleVoPaginatedForAudience(
-	page int,
-	sort string,
-	audience string,
-	readableCategoryIDs []uint64,
-	filterAudience bool,
-	cacheable bool,
-	filter string,
-) (TopicSimpleVoPage, error) {
-	page = normalizeTopicPage(page)
-	sort = normalizeTopicSort(sort)
-	key := "home:GetLatestTopics:" + audience + ":" + sort + ":" + strconv.Itoa(page) + ":qa:" + filter
-	return getCachedTopicPage(cacheable, audience, page, key, func() (TopicSimpleVoPage, error) {
-		return loadTopicPage(0, sort, page, readableCategoryIDs, filterAudience, filter)
-	})
+// SEO XML is process-local, including in Redis deployments.
+var seoXMLCache = sharedcache.NewLocalRefreshing[string]("seo-xml", cacheconfig.Current().SEOXML, 10*time.Second)
+
+func CachedSEOXML(ctx context.Context, key string, readable []uint64, load func(context.Context) (string, error)) (string, error) {
+	return seoXMLCache.GetOrLoad(ctx, audienceKey(key, readable, true), load)
 }
 
-// GetTopicsByCategorySimpleVo lists a category page. The category being browsed
-// may be an auxiliary tag on topics whose main category the viewer cannot read,
-// so the audience filter still applies here — it is the one place where the
-// tag being listed and the category deciding visibility differ.
-func GetTopicsByCategorySimpleVo(
-	categoryId uint64,
-	sort string,
-	page int,
-	audience string,
-	readableCategoryIDs []uint64,
-	filterAudience bool,
-	cacheable bool,
-	filter string,
-) (TopicSimpleVoPage, error) {
-	page = normalizeTopicPage(page)
-	sort = normalizeTopicSort(sort)
-	key := "GetTopicsByCategory:" + audience + ":" + strconv.FormatUint(categoryId, 10) + ":" + sort + ":" + strconv.Itoa(page) + ":qa:" + filter
-	return getCachedTopicPage(cacheable, audience, page, key, func() (TopicSimpleVoPage, error) {
-		return loadTopicPage(categoryId, sort, page, readableCategoryIDs, filterAudience, filter)
-	})
-}
-
-func getCachedTopicPage(cacheable bool, audience string, page int, key string, load func() (TopicSimpleVoPage, error)) (TopicSimpleVoPage, error) {
-	if !cacheable || audience == "" || !shouldCacheTopicPage(page) {
-		return load()
+func audienceKey(key string, ids []uint64, filtered bool) string {
+	if !filtered {
+		return key + ":global"
 	}
-	return topicSimpleVoCache.GetOrLoad(context.Background(), key, topicListCacheTTL, func(context.Context) (TopicSimpleVoPage, error) {
-		return load()
-	})
-}
-
-func normalizeTopicPage(page int) int {
-	if page < 1 {
-		return 1
+	var b strings.Builder
+	b.WriteString(key)
+	b.WriteString(":read")
+	for _, id := range ids {
+		b.WriteByte(':')
+		b.WriteString(strconv.FormatUint(id, 10))
 	}
-	return page
+	return b.String()
 }
 
-func normalizeTopicSort(sort string) string {
-	switch sort {
+// TopicListQuery always filters by the main category, even when browsing
+// an auxiliary tag. Only a global manager may opt out of the filter.
+type TopicListQuery struct {
+	CategoryID uint64
+	Sort       string
+	Page       int
+	Filter     string
+	Audience   string // Empty disables caching.
+	Readable   []uint64
+	Global     bool
+}
+
+func (q TopicListQuery) Get(ctx context.Context) (TopicSimpleVoPage, error) {
+	q.Page = max(1, q.Page)
+	switch q.Sort {
 	case "hot", "popular", "new":
-		return sort
 	default:
-		return "latest"
+		q.Sort = "latest"
 	}
+	if q.Audience == "" || q.Page > maxCachedTopicPage {
+		return q.load(ctx)
+	}
+	// Background refresh must retain exactly the scope used to build the key.
+	q.Readable = slices.Clone(q.Readable)
+	return topicSimpleVoCache.GetOrLoad(ctx, q.key(), q.load)
 }
 
-func shouldCacheTopicPage(page int) bool {
-	return page <= maxCachedTopicPage
+func (q TopicListQuery) key() string {
+	key := "list:" + strconv.FormatUint(q.CategoryID, 10) + ":" + q.Audience + ":" + q.Sort + ":" + strconv.Itoa(q.Page) + ":qa:" + q.Filter
+	return audienceKey(key, q.Readable, !q.Global)
 }
 
-func loadTopicPage(categoryId uint64, sort string, page int, readableCategoryIDs []uint64, filterAudience bool, filter string) (TopicSimpleVoPage, error) {
+func (q TopicListQuery) load(ctx context.Context) (TopicSimpleVoPage, error) {
 	categories := CategoryMap()
-	res, err := topics.ListPage(topics.PageQuery{
-		Page:                page,
-		PageSize:            20,
-		CategoryId:          categoryId,
-		FilterStatus:        true,
-		QuestionFilter:      filter,
-		FilterAudience:      filterAudience,
-		ReadableCategoryIds: readableCategoryIDs,
-		SparseAudience:      filterAudience && sparseAudience(categories, readableCategoryIDs),
-		Sort:                sort,
+	res, err := topics.ListPage(ctx, topics.PageQuery{
+		Page: q.Page, PageSize: 20, CategoryId: q.CategoryID, Sort: q.Sort,
+		FilterStatus: true, QuestionFilter: q.Filter,
+		FilterAudience: !q.Global, ReadableCategoryIds: q.Readable,
+		SparseAudience: !q.Global && sparseAudience(categories, q.Readable),
 	})
 	if err != nil {
 		return TopicSimpleVoPage{}, err
 	}
-	return buildTopicListPage(res, filter, categories)
-}
-
-func topicEntitiesToPointers(data []topics.Entity) []*topics.Entity {
-	res := make([]*topics.Entity, 0, len(data))
-	for i := range data {
-		res = append(res, &data[i])
+	rows, err := transform.LoadTopicRows(ctx, lo.ToSlicePtr(res.Data), categories)
+	if err == nil && q.Filter != "" {
+		err = populateSolutionStatus(ctx, rows, q.Filter)
 	}
-	return res
+	return TopicSimpleVoPage{Topics: rows, HasNext: res.HasNext}, err
 }
 
 func ClearTopicListCache() {
@@ -130,6 +109,7 @@ func ClearTopicListCache() {
 // ClearTopicListRows refreshes displayed fields without invalidating publication state.
 func ClearTopicListRows() {
 	topicSimpleVoCache.Clear(context.Background())
+	seoXMLCache.Clear(context.Background())
 }
 
 // Counts include auxiliary tags and may lag writes. Only use them as a
@@ -150,15 +130,13 @@ func sparseAudience(categories map[uint64]*category.Entity, readable []uint64) b
 	return count > 0
 }
 
-func buildTopicListPage(page topics.TopicPage, filter string, categories map[uint64]*category.Entity) (TopicSimpleVoPage, error) {
-	rows := transform.Topics2Vo(topicEntitiesToPointers(page.Data), categories)
-	if filter != "" {
-		PopulateSolutionStatus(rows, filter)
+func PopulateSolutionStatus(rows []*vo.TopicsSimpleVo, filter string) {
+	if err := populateSolutionStatus(context.Background(), rows, filter); err != nil {
+		slog.Error("load solved topics", "error", err)
 	}
-	return TopicSimpleVoPage{Topics: rows, HasNext: page.HasNext}, nil
 }
 
-func PopulateSolutionStatus(rows []*vo.TopicsSimpleVo, filter string) {
+func populateSolutionStatus(ctx context.Context, rows []*vo.TopicsSimpleVo, filter string) error {
 	var ids []uint64
 	for _, row := range rows {
 		if row.IsQuestion {
@@ -171,12 +149,11 @@ func PopulateSolutionStatus(rows []*vo.TopicsSimpleVo, filter string) {
 		}
 	}
 	if len(ids) == 0 {
-		return
+		return nil
 	}
-	solved, err := solutions.SolvedIDs(ids)
+	solved, err := solutions.SolvedIDs(ctx, ids)
 	if err != nil {
-		slog.Error("load solved topics", "error", err)
-		return
+		return err
 	}
 	for _, row := range rows {
 		if row.IsQuestion {
@@ -184,4 +161,5 @@ func PopulateSolutionStatus(rows []*vo.TopicsSimpleVo, filter string) {
 			row.Solved = &value
 		}
 	}
+	return nil
 }

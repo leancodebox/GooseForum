@@ -28,8 +28,8 @@ func TestProviderFallbacks(t *testing.T) {
 	if err := pageConfig.SavePostingConfig(cfg, nil); err != nil {
 		t.Fatal(err)
 	}
-	hotdataserve.ClearPostingSettingsConfigCache()
-	defer func() { pageConfig.SavePostingConfig(original, nil); hotdataserve.ClearPostingSettingsConfigCache() }()
+	hotdataserve.PageConfigsChanged(t.Context())
+	defer func() { pageConfig.SavePostingConfig(original, nil); hotdataserve.PageConfigsChanged(t.Context()) }()
 	old := client.Transport
 	defer func() { client.Transport = old }()
 	hits := map[string]int{}

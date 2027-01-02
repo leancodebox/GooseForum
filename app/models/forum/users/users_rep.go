@@ -1,6 +1,7 @@
 package users
 
 import (
+	"context"
 	"strings"
 	"time"
 
@@ -93,12 +94,6 @@ func UpdateWornBadgeCode(userID uint64, badgeCode string) error {
 func All() (entities []*EntityComplete) {
 	builder().Find(&entities)
 	return
-}
-
-func GetMaxId() uint64 {
-	var entity EntityComplete
-	builder().Order(queryopt.Desc(pid)).Limit(1).First(&entity)
-	return entity.Id
 }
 
 type PageQuery struct {
@@ -227,27 +222,40 @@ func (author *TopicAuthor) GetWebAvatarUrl() string {
 	return webAvatarURL(author.AvatarUrl, author.RestrictionStatus, author.RestrictionUntil)
 }
 
-func TopicAuthors(ids []uint64) ([]*TopicAuthor, error) {
+func TopicAuthors(ctx context.Context, ids []uint64) ([]*TopicAuthor, error) {
 	if len(ids) == 0 {
 		return nil, nil
 	}
 	var rows []*TopicAuthor
-	err := builder().Model(&EntityComplete{}).Where(queryopt.In(pid, ids)).Find(&rows).Error
+	err := builder().WithContext(ctx).Model(&EntityComplete{}).Where(queryopt.In(pid, ids)).Find(&rows).Error
 	return rows, err
 }
 
-func GetByIds(userIds []uint64) (entities []*EntityComplete) {
-	if len(userIds) == 0 {
-		return
+func ByIDs(ctx context.Context, ids []uint64) (map[uint64]*EntityComplete, error) {
+	rows, err := byIDs(ctx, ids)
+	if err != nil {
+		return nil, err
 	}
-	builder().Where(queryopt.In(pid, userIds)).Find(&entities)
-	return
+	return lo.KeyBy(rows, func(u *EntityComplete) uint64 { return u.Id }), nil
+}
+
+func byIDs(ctx context.Context, ids []uint64) ([]*EntityComplete, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	var rows []*EntityComplete
+	err := builder().WithContext(ctx).Where(queryopt.In(pid, ids)).Find(&rows).Error
+	return rows, err
+}
+
+func GetByIds(userIds []uint64) []*EntityComplete {
+	rows, _ := byIDs(context.Background(), userIds)
+	return rows
 }
 
 func GetMapByIds(userIds []uint64) map[uint64]*EntityComplete {
-	return lo.KeyBy(GetByIds(userIds), func(v *EntityComplete) uint64 {
-		return v.Id
-	})
+	result, _ := ByIDs(context.Background(), userIds)
+	return result
 }
 
 // ExistUsername 检查用户名是否已存在

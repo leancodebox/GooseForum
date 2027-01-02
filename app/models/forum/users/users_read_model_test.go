@@ -45,7 +45,7 @@ func TestTopicAuthorsPreserveAvatarRestrictionsAndSoftDelete(t *testing.T) {
 		if err := db.Model(&active).Select("avatar_url", "restriction_status", "restriction_until", "worn_badge_code").Updates(&active).Error; err != nil {
 			t.Fatal(err)
 		}
-		rows, err := TopicAuthors([]uint64{active.Id, deleted.Id})
+		rows, err := TopicAuthors(t.Context(), []uint64{active.Id, deleted.Id})
 		if err != nil || len(rows) != 1 || rows[0].Id != active.Id || rows[0].Username != active.Username || rows[0].WornBadgeCode != active.WornBadgeCode || rows[0].GetWebAvatarUrl() != active.GetWebAvatarUrl() {
 			t.Fatalf("topic authors: %+v, error %v", rows, err)
 		}

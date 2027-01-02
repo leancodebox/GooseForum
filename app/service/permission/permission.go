@@ -7,6 +7,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/leancodebox/GooseForum/app/bundles/batchread"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 	"github.com/leancodebox/GooseForum/app/cacheconfig"
@@ -80,33 +81,51 @@ func All() []Enum {
 	})
 }
 
-// GetPermissionByRoleId 获取单个角色的权限（带缓存）
+var livePermissions = batchread.New(rolePermissionRs.ActivePermissions)
+
 func GetPermissionByRoleId(roleId uint64) []Enum {
-	key := fmt.Sprintf("role_permission:%d", roleId)
-	value, err := rolePermissionCache.GetOrLoad(context.Background(), key, 10*time.Minute, func(context.Context) ([]Enum, error) {
-		// 从数据库加载
-		pIds := rolePermissionRs.GetPermissionIdsByRoleIds([]uint64{roleId})
-		return lo.Map(pIds, func(t uint64, _ int) Enum {
-			return Enum(t)
-		}), nil
-	})
-	if err != nil {
-		slog.Error("cache load failed", "cache", "rolePermissionCache", "err", err)
+	ctx := context.Background()
+	load := func(ctx context.Context) ([]Enum, error) {
+		ids, err := livePermissions.Get(ctx, roleId)
+		if err != nil {
+			return nil, err
+		}
+		return lo.Map(ids, func(id uint64, _ int) Enum { return Enum(id) }), nil
 	}
-	return value // 缓存 10 分钟
+	var value []Enum
+	var err error
+	if sharedcache.SingleInstance() {
+		value, err = rolePermissionCache.GetOrLoad(ctx, fmt.Sprintf("role_permission:%d", roleId), 10*time.Minute, load)
+	} else {
+		value, err = load(ctx)
+	}
+	if err != nil {
+		slog.Error("read role permissions", "err", err)
+	}
+	return value
 }
 
 func InvalidateRole(roleId uint64) {
-	rolePermissionCache.Delete(context.Background(), fmt.Sprintf("role_permission:%d", roleId))
+	if sharedcache.SingleInstance() {
+		rolePermissionCache.Delete(context.Background(), fmt.Sprintf("role_permission:%d", roleId))
+	}
 }
 
 // CheckRole 检查某人是否有某权限
-func CheckRole(roleId uint64, permission Enum) bool {
+func CheckRole(roleId uint64, permission Enum, alternatives ...Enum) bool {
 	pList := GetPermissionByRoleId(roleId)
 	if len(pList) == 0 {
 		return false
 	}
-	return slices.Contains(pList, permission) || slices.Contains(pList, Admin)
+	if slices.Contains(pList, permission) || slices.Contains(pList, Admin) {
+		return true
+	}
+	for _, p := range alternatives {
+		if slices.Contains(pList, p) {
+			return true
+		}
+	}
+	return false
 }
 
 func CheckAnyRole(roleId uint64) bool {

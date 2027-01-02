@@ -103,12 +103,6 @@ func GetInteractionTarget(id any) (target InteractionTarget) {
 	return
 }
 
-func GetMaxId() uint64 {
-	var entity Entity
-	builder().Order(queryopt.Desc("id")).Limit(1).First(&entity)
-	return entity.Id
-}
-
 func QueryById(startId uint64, limit int) (entities []*Entity) {
 	builder().Where(queryopt.Gt("id", startId)).Limit(limit).Order(queryopt.Asc("id")).Find(&entities)
 	return
@@ -143,14 +137,14 @@ func GetPointerMapByIds(ids []uint64) map[uint64]*Entity {
 }
 
 func GetLatestPublished(limit int) (entities []*Entity, err error) {
-	return GetLatestPublishedForAudience(limit, nil, false)
+	return GetLatestPublishedForAudience(context.Background(), limit, nil, false)
 }
 
-func GetLatestPublishedForAudience(limit int, readableCategoryIDs []uint64, filterAudience bool) (entities []*Entity, err error) {
+func GetLatestPublishedForAudience(ctx context.Context, limit int, readableCategoryIDs []uint64, filterAudience bool) (entities []*Entity, err error) {
 	if filterAudience && len(readableCategoryIDs) == 0 {
 		return []*Entity{}, nil
 	}
-	query := builder().
+	query := builder().WithContext(ctx).
 		Where(queryopt.Eq("status", 1)).
 		Where(queryopt.Eq("process_status", 0))
 	query = applyAudienceFilter(query, readableCategoryIDs, filterAudience)
@@ -276,12 +270,12 @@ func Page(q PageQuery) (TopicPage, error) {
 
 // ListPage projects the fields consumed by the public list transformer.
 // Keep Page and PageWithDB returning complete entities for other callers.
-func ListPage(q PageQuery) (TopicPage, error) {
+func ListPage(ctx context.Context, q PageQuery) (TopicPage, error) {
 	const fields = "topics.id, topics.title, topics.category_id, topics.main_category_id, topics.user_id, " +
 		"topics.process_status, topics.discussion_state, topics.view_count, topics.reply_count, " +
 		"topics.last_post_id, topics.last_posted_at, topics.pin_weight, topics.excerpt, " +
 		"topics.first_image_url, topics.posters, topics.created_at, topics.updated_at"
-	return pageWithColumns(dbconnect.Connect(), q, fields)
+	return pageWithColumns(dbconnect.Connect().WithContext(ctx), q, fields)
 }
 
 func PageWithDB(conn *gorm.DB, q PageQuery) (TopicPage, error) {

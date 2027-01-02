@@ -26,14 +26,14 @@ func withRegistrationConfig(t *testing.T, raw string) {
 	if err := pageConfig.SaveConfig(pageConfig.SecuritySettings, raw); err != nil {
 		t.Fatal(err)
 	}
-	hotdataserve.ClearSecuritySettingsConfigCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 	t.Cleanup(func() {
 		if previous.Id != 0 {
 			_ = pageConfig.SaveConfig(pageConfig.SecuritySettings, previous.Config)
 		} else {
 			conn.Where("page_type = ?", pageConfig.SecuritySettings).Delete(&pageConfig.Entity{})
 		}
-		hotdataserve.ClearSecuritySettingsConfigCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 		conn.Where("provider = ?", "registration-test").Delete(&userOAuth.Entity{})
 		conn.Where("username LIKE ?", "registration-test-%").Delete(&users.EntityComplete{})
 	})
@@ -144,14 +144,14 @@ func withOAuthRegistrationMail(t *testing.T, raw string) {
 	if err := pageConfig.SaveConfig(pageConfig.EmailSettings, raw); err != nil {
 		t.Fatal(err)
 	}
-	hotdataserve.ClearMailSettingsConfigCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 	t.Cleanup(func() {
 		if previous.Id != 0 {
 			_ = pageConfig.SaveConfig(pageConfig.EmailSettings, previous.Config)
 		} else {
 			dbconnect.Connect().Where("page_type = ?", pageConfig.EmailSettings).Delete(&pageConfig.Entity{})
 		}
-		hotdataserve.ClearMailSettingsConfigCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 	})
 }
 

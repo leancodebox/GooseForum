@@ -6,12 +6,16 @@ import (
 	"io"
 	"log/slog"
 	"math/bits"
+	"runtime"
+	"runtime/metrics"
 	"strconv"
 	"sync/atomic"
 	"testing"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/localcache"
+	"github.com/google/uuid"
+	"github.com/leancodebox/GooseForum/app/internal/redistest"
+	"github.com/redis/go-redis/v9"
 )
 
 func silenceBenchmarkLogs(b *testing.B) {
@@ -24,7 +28,7 @@ func silenceBenchmarkLogs(b *testing.B) {
 func BenchmarkCacheParallelHits(b *testing.B) {
 	silenceBenchmarkLogs(b)
 	keys := make([]string, 1024)
-	cache := localcache.New[int]("benchmark-hits", 1024)
+	cache := NewLocal[int]("benchmark-hits", 1024)
 	var loads atomic.Int64
 	load := func(context.Context) (int, error) { loads.Add(1); return 1, nil }
 	for i := range keys {
@@ -81,37 +85,26 @@ func BenchmarkCacheParallelInvalidation(b *testing.B) {
 	b.ReportMetric(float64(loads.Load())/float64(b.N), "loads/op")
 }
 
-func BenchmarkCachePrefixInvalidation(b *testing.B) {
-	silenceBenchmarkLogs(b)
-	c := New[int]("benchmark-prefix", 2048)
-	for i := range 2048 {
-		c.Set(b.Context(), "user:"+strconv.Itoa(i)+":audience:all", 1, time.Hour)
-	}
-	b.ReportAllocs()
-	b.ResetTimer()
-	for range b.N {
-		// A nonmatching prefix measures scanning a full cache on every operation.
-		c.DeletePrefix(b.Context(), "user:missing:")
-	}
-}
-
-func BenchmarkCacheParallelPrefixWorkload(b *testing.B) {
+func BenchmarkCacheMixed(b *testing.B) {
 	silenceBenchmarkLogs(b)
 	for _, invalidate := range []bool{false, true} {
 		name := "reads-only"
 		if invalidate {
-			name = "prefix-1-percent"
+			name = "group-1-percent"
 		}
 		b.Run(name, func(b *testing.B) {
-			c := New[int]("benchmark-prefix-workload", 2048)
+			c := NewGrouped[int]("benchmark-group-workload", 2048)
 			keys, prefixes := make([]string, 2048), make([]string, 2048)
 			for i := range keys {
-				prefixes[i] = "user:" + strconv.Itoa(i) + ":"
+				prefixes[i] = strconv.Itoa(i) + ":"
 				keys[i] = prefixes[i] + "audience:all"
 				c.Set(b.Context(), keys[i], 1, time.Hour)
 			}
 			var loads atomic.Int64
 			var latency [64]atomic.Uint64
+			wait := []metrics.Sample{{Name: "/sync/mutex/wait/total:seconds"}}
+			metrics.Read(wait)
+			startWait := wait[0].Value.Float64()
 			load := func(context.Context) (int, error) { loads.Add(1); return 1, nil }
 			b.ReportAllocs()
 			b.ResetTimer()
@@ -120,7 +113,7 @@ func BenchmarkCacheParallelPrefixWorkload(b *testing.B) {
 				for pb.Next() {
 					index := i % len(keys)
 					if invalidate && i%100 == 0 {
-						if err := c.DeletePrefix(b.Context(), prefixes[index]); err != nil {
+						if err := c.DeleteGroup(b.Context(), prefixes[index]); err != nil {
 							b.Error(err)
 						}
 					}
@@ -129,13 +122,15 @@ func BenchmarkCacheParallelPrefixWorkload(b *testing.B) {
 					elapsed := uint64(time.Since(started).Nanoseconds())
 					latency[bits.Len64(elapsed)].Add(1)
 					if !errors.Is(err, errLoadChanged) && (value != 1 || err != nil) {
-						b.Errorf("prefix workload load = %d, %v", value, err)
+						b.Errorf("group workload load = %d, %v", value, err)
 					}
 					i++
 				}
 			})
 			b.StopTimer()
 			b.ReportMetric(float64(loads.Load())/float64(b.N), "loads/op")
+			metrics.Read(wait)
+			b.ReportMetric((wait[0].Value.Float64()-startWait)*1e9/float64(b.N), "mutex-ns/op")
 			var cumulative uint64
 			for bucket := range latency {
 				cumulative += latency[bucket].Load()
@@ -143,6 +138,84 @@ func BenchmarkCacheParallelPrefixWorkload(b *testing.B) {
 					// Report the logarithmic bucket's upper bound, not exact latency.
 					b.ReportMetric(float64(uint64(1)<<bucket), "read-p95-upper-ns")
 					break
+				}
+			}
+		})
+	}
+}
+
+func BenchmarkCacheGroupInvalidation(b *testing.B) {
+	silenceBenchmarkLogs(b)
+	c := NewGrouped[int]("benchmark-group", 2048)
+	for i := range 2048 {
+		c.Set(b.Context(), strconv.Itoa(i)+":audience:all", 1, time.Hour)
+	}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		c.DeleteGroup(b.Context(), "missing:")
+	}
+}
+
+func BenchmarkCacheIdle(b *testing.B) {
+	silenceBenchmarkLogs(b)
+	if b.N != 1 {
+		b.Skip("run with -benchtime=1x")
+	}
+	before := runtime.NumGoroutine()
+	for i := range 32 {
+		c := NewLocal[int](strconv.Itoa(i), 10)
+		c.Set(b.Context(), "x", 1, time.Hour)
+	}
+	time.Sleep(50 * time.Millisecond)
+	b.ReportMetric(float64(runtime.NumGoroutine()-before)/32, "workers/cache")
+}
+
+func BenchmarkRedisCache(b *testing.B) {
+	_, options := redistest.Probe(b)
+	client := redis.NewClient(options)
+	defer client.Close()
+	c := newRedisBackend[int](client, uuid.NewString(), "benchmark")
+	ctx := b.Context()
+	defer c.Clear(ctx)
+	if err := c.Set(ctx, "k", 1, time.Minute); err != nil {
+		b.Fatal(err)
+	}
+	b.Run("hit", func(b *testing.B) {
+		for b.Loop() {
+			if _, err := c.GetOrLoad(ctx, "k", time.Minute, func(context.Context) (int, error) { return 0, ErrNotFound }); err != nil {
+				b.Fatal(err)
+			}
+		}
+	})
+	b.Run("update", func(b *testing.B) {
+		for b.Loop() {
+			if err := c.Update(ctx, "k", func(n int, _ bool) (Change[int], error) { return Replace(n + 1), nil }); err != nil {
+				b.Fatal(err)
+			}
+		}
+	})
+}
+
+// Include repopulation so every iteration deletes a real group.
+func BenchmarkCacheGroupChurn(b *testing.B) {
+	silenceBenchmarkLogs(b)
+	for _, size := range []int{1, 256, 10000} {
+		b.Run(strconv.Itoa(size), func(b *testing.B) {
+			c := NewGrouped[int]("group-churn", uint64(size))
+			keys := make([]string, size)
+			for i := range keys {
+				keys[i] = "group:" + strconv.Itoa(i)
+			}
+			b.ReportAllocs()
+			for b.Loop() {
+				for i, key := range keys {
+					if err := c.Set(b.Context(), key, i, time.Minute); err != nil {
+						b.Fatal(err)
+					}
+				}
+				if err := c.DeleteGroup(b.Context(), "group:"); err != nil {
+					b.Fatal(err)
 				}
 			}
 		})

@@ -22,7 +22,7 @@ func TestManualAvatarFollowsAssignmentSwitchAndPool(t *testing.T) {
 		} else if err := pageConfig.SaveConfig(pageConfig.SiteSettings, previous.Config); err != nil {
 			t.Error(err)
 		}
-		hotdataserve.ClearSiteSettingsConfigCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 	})
 	user := users.MakeUser("manual-preset", "password", "preset@example.test")
 	if err := users.Create(user); err != nil {
@@ -36,7 +36,7 @@ func TestManualAvatarFollowsAssignmentSwitchAndPool(t *testing.T) {
 		if err := pageConfig.SaveSiteConfig(config); err != nil {
 			t.Fatal(err)
 		}
-		hotdataserve.ClearSiteSettingsConfigCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 	}
 	choose := func(file string) bool {
 		return SetPresetAvatar(component.BetterRequest[SetPresetAvatarReq]{UserId: user.Id, Params: SetPresetAvatarReq{AvatarUrl: file}}).Data.Code == component.SUCCESS

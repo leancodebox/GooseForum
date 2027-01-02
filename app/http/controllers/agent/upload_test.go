@@ -63,14 +63,14 @@ func enableAgentSettings(t *testing.T) {
 	if err := pageConfig.SaveConfig(pageConfig.AgentSettings, string(data)); err != nil {
 		t.Fatal(err)
 	}
-	hotdataserve.ClearAgentSettingsConfigCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 	t.Cleanup(func() {
 		if old.Id == 0 {
 			dbconnect.Connect().Where("page_type = ?", pageConfig.AgentSettings).Delete(&pageConfig.Entity{})
 		} else {
 			_ = pageConfig.SaveConfig(pageConfig.AgentSettings, old.Config)
 		}
-		hotdataserve.ClearAgentSettingsConfigCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 	})
 }
 
@@ -105,7 +105,7 @@ func TestManualImageUploadPermissionsValidationAndQuota(t *testing.T) {
 		} else {
 			_ = pageConfig.SaveConfig(pageConfig.TrustSettings, oldTrust.Config)
 		}
-		hotdataserve.ClearTrustSettingsCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 		db.Unscoped().Where("user_id = ?", user.Id).Delete(&agenttokens.Entity{})
 		db.Where("user_id = ?", user.Id).Delete(&fileUsage.Entity{})
 		fileDB.Where("user_id = ?", user.Id).Delete(&filedata.Entity{})
@@ -115,7 +115,7 @@ func TestManualImageUploadPermissionsValidationAndQuota(t *testing.T) {
 		} else {
 			_ = pageConfig.SaveConfig(pageConfig.PostingSettings, old.Config)
 		}
-		hotdataserve.ClearPostingSettingsConfigCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 	})
 	config := hotdataserve.GetPostingSettingsConfigCache()
 	config.UploadControl.AllowAttachments = true
@@ -131,12 +131,12 @@ func TestManualImageUploadPermissionsValidationAndQuota(t *testing.T) {
 		if err := pageConfig.SaveConfig(pageConfig.TrustSettings, string(trustJSON)); err != nil {
 			t.Fatal(err)
 		}
-		hotdataserve.ClearTrustSettingsCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 		data, _ := json.Marshal(config)
 		if err := pageConfig.SaveConfig(pageConfig.PostingSettings, string(data)); err != nil {
 			t.Fatal(err)
 		}
-		hotdataserve.ClearPostingSettingsConfigCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 	}
 	saveConfig()
 	_, token, err := agenttokens.CreateToken(user.Id, user.TokenVersion, "Upload", []string{core.ScopeForumRead, core.ScopeImagesUpload}, 30)

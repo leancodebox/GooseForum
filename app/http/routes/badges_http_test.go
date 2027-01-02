@@ -41,7 +41,7 @@ func TestBadgeRecipientRoutesRequireSiteAndUserManagement(t *testing.T) {
 	router := gin.New()
 	apiRoute(router, nil)
 	badgeservice.InvalidateDefinitions()
-	t.Cleanup(badgeservice.InvalidateDefinitions)
+	t.Cleanup(func() { badgeservice.InvalidateDefinitions() })
 	for _, test := range []struct {
 		name        string
 		permissions []permission.Enum

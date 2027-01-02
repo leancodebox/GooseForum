@@ -36,14 +36,14 @@ func TestReviewManualLockAndContentLimits(t *testing.T) {
 	if err := pageConfig.SaveConfig(pageConfig.TrustSettings, string(raw)); err != nil {
 		t.Fatal(err)
 	}
-	hotdataserve.ClearTrustSettingsCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 	t.Cleanup(func() {
 		if previous.Id > 0 {
 			_ = pageConfig.SaveConfig(pageConfig.TrustSettings, previous.Config)
 		} else {
 			db.Where("page_type = ?", pageConfig.TrustSettings).Delete(&pageConfig.Entity{})
 		}
-		hotdataserve.ClearTrustSettingsCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 	})
 	u := users.EntityComplete{Username: "trust-integration", UsernameLower: "trust-integration", CreatedAt: time.Now().Add(-48 * time.Hour), TrustVisitDays: 2, TrustTopicIds: []uint64{1, 2, 3, 4, 5}}
 	if err := db.Create(&u).Error; err != nil {
@@ -86,7 +86,7 @@ func TestReviewManualLockAndContentLimits(t *testing.T) {
 	if err := pageConfig.SaveConfig(pageConfig.TrustSettings, string(raw)); err != nil {
 		t.Fatal(err)
 	}
-	hotdataserve.ClearTrustSettingsCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 	if err := ValidateNewTopic(u.Id); !errors.As(err, &quota) || quota.Limit != 0 {
 		t.Fatalf("zero daily limit=%v", err)
 	}
@@ -95,7 +95,7 @@ func TestReviewManualLockAndContentLimits(t *testing.T) {
 	if err := pageConfig.SaveConfig(pageConfig.TrustSettings, string(raw)); err != nil {
 		t.Fatal(err)
 	}
-	hotdataserve.ClearTrustSettingsCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 	if err := ValidateNewTopic(u.Id); err != nil {
 		t.Fatalf("null daily limit=%v", err)
 	}

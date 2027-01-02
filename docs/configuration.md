@@ -55,7 +55,7 @@ validTime = 604800 # Sliding session lifetime in seconds
 ```
 
 - `validTime`: Session lifetime; defaults to 604800 seconds (7 days). Active sessions renew when less than one day remains. Existing `jwtopt.validTime` values remain supported for older configurations.
-- Authentication results are cached for up to 15 seconds. Logout and revocation invalidate the affected snapshots. Password changes advance the account version, which every authentication checks. With `cache.driver = "redis"`, instances and CLI commands using the same Redis configuration share invalidations. Memory mode supports a single serving instance. When upgrading from the dedicated session cache, stop all old instances before serving requests with the new version so that revocations reach all readers.
+- Authentication reads session and account state from the database. Concurrent requests may share a batch query. Stop old instances that cache authentication results before upgrading so they cannot serve revoked sessions.
 
 ### [cache] Cache Settings
 
@@ -79,9 +79,11 @@ prefix = "gooseforum"
 The example URL and prefix are the defaults. Use a distinct prefix per forum or environment.
 The URL accepts authentication and `rediss://` for TLS. The app checks the selected backend
 at startup. Changing it requires a restart. The selected backend applies to business
-caches, login sessions, unseen-topic state, and activation email resend quotas.
+caches, unseen-topic state, and activation email resend quotas.
 The `memory` mode keeps unseen-topic state and resend quotas on disk in Badger.
 After switching to Redis and restarting, the app uses the reading progress and resend quotas already in Redis. An empty Redis starts with fresh progress and quotas.
+
+**Redis upgrades** from the previous shared authorization cache or grouped key format require a coordinated cutover. Drain traffic and stop all old nodes, workers and CLI writers before starting the new version. Mixed versions can honor revoked permissions. Pending MFA challenges may require a new login. Before rollback, stop all writers and let old authorization and authentication keys expire or remove them selectively. The previous role cache lasts up to ten minutes. Preserve reading history and quotas.
 
 Client events and configuration broadcasts follow `cache.driver`. The default `memory` driver delivers events locally. The `redis` driver uses `cache.redis.url` and `cache.redis.prefix` for cross-instance delivery. Deployments that previously enabled Redis only for broadcasts must set `cache.driver = "redis"` to retain cross-instance delivery after upgrading.
 

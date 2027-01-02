@@ -9,6 +9,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
 	"github.com/leancodebox/GooseForum/app/models/forum/sensitiveWord"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
+	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/contentmoderationservice"
 	"github.com/leancodebox/GooseForum/app/service/postservice"
 	"github.com/leancodebox/GooseForum/app/service/sensitivewordservice"
@@ -20,7 +21,7 @@ func setReviewMode(t *testing.T, mode string) {
 	if err := pageConfig.SaveConfig(pageConfig.SensitiveWordSettings, jsonopt.Encode(pageConfig.SensitiveWordConfig{Enabled: true, Mode: mode})); err != nil {
 		t.Fatal(err)
 	}
-	sensitivewordservice.ClearConfigCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 }
 
 func TestAsyncTopicVisibilityAndReplacement(t *testing.T) {

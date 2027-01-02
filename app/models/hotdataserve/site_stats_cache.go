@@ -3,38 +3,54 @@ package hotdataserve
 import (
 	"context"
 	"log/slog"
+	"sync/atomic"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/localcache"
-	"github.com/leancodebox/GooseForum/app/cacheconfig"
+	"github.com/leancodebox/GooseForum/app/bundles/configbroadcast"
 	"github.com/leancodebox/GooseForum/app/http/controllers/vo"
 	"github.com/leancodebox/GooseForum/app/models/forum/dailyStats"
-	"github.com/leancodebox/GooseForum/app/models/forum/posts"
-	"github.com/leancodebox/GooseForum/app/models/forum/topics"
-	"github.com/leancodebox/GooseForum/app/models/forum/users"
 )
 
-const siteStatsCacheTTL = 5 * time.Second
+var nextStatsRefresh atomic.Int64
+var siteStats = configbroadcast.NewSnapshot("site.stats", loadSiteStats)
 
-var siteStatisticsDataCache = localcache.New[*vo.SiteStats]("site-statistics", cacheconfig.Current().SiteStatistics)
+// StartForumSnapshots warms both snapshots before requests are admitted.
+func StartForumSnapshots(parent context.Context) error {
+	if err := categories.Start(parent, nil); err != nil {
+		return err
+	}
+	return siteStats.Refresh(parent)
+}
+
+func loadSiteStats(ctx context.Context) (*vo.SiteStats, error) {
+	nextStatsRefresh.Store(time.Now().Add(5 * time.Second).UnixNano())
+	row, err := dailyStats.SiteTotals(ctx, time.Now())
+	if err != nil {
+		return nil, err
+	}
+	return &vo.SiteStats{
+		UserCount:       row.UserMaxID,
+		UserMonthCount:  row.UserMonthCount,
+		TopicMaxID:      row.TopicMaxID,
+		TopicMonthCount: row.TopicMonthCount,
+		PostMaxID:       row.PostMaxID,
+	}, nil
+}
 
 func GetSiteStatisticsData() *vo.SiteStats {
-	value, err := siteStatisticsDataCache.GetOrLoad(context.Background(), "", siteStatsCacheTTL, func(context.Context) (*vo.SiteStats, error) {
-		return &vo.SiteStats{
-			UserCount:       users.GetMaxId(),
-			UserMonthCount:  dailyStats.GetCurrentMonthSum(dailyStats.StatTypeRegCount),
-			TopicMaxID:      topics.GetMaxId(),
-			TopicMonthCount: dailyStats.GetCurrentMonthSum(dailyStats.StatTypeTopicCount),
-			PostMaxID:       posts.GetMaxId(),
-		}, nil
-	})
-	if err != nil {
-		slog.Error("cache load failed", "cache", "siteStatisticsDataCache", "err", err)
+	// The first reader refreshes. Concurrent readers keep the last good
+	// snapshot, including during a database failure. No idle polling.
+	now := time.Now()
+	if due := nextStatsRefresh.Load(); now.UnixNano() >= due && nextStatsRefresh.CompareAndSwap(due, now.Add(5*time.Second).UnixNano()) {
+		if err := siteStats.Refresh(context.Background()); err != nil {
+			slog.Warn("refresh site statistics", "err", err)
+		}
 	}
-	if value == nil {
+	current := siteStats.Load()
+	if current == nil {
 		return nil
 	}
-	stats := *value
+	stats := *current
 	stats.LinksCount = currentPageConfigs().linkCount
 	return &stats
 }

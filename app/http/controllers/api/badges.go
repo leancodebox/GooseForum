@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/leancodebox/GooseForum/app/bundles/configbroadcast"
 	"github.com/leancodebox/GooseForum/app/bundles/pageutil"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/models/forum/badgeStats"
@@ -29,6 +30,8 @@ func badgeFailure(err error, fallback component.MessageCode) component.Response 
 		return component.FailResponseCode(component.MessageRequestInvalidParams, component.MessageParams{"field": field.Field})
 	}
 	switch {
+	case errors.Is(err, configbroadcast.ErrRefresh), errors.Is(err, configbroadcast.ErrPublish):
+		return configSaveResult(err)
 	case errors.Is(err, badgeservice.ErrBadgeInUse):
 		return component.FailResponseCode(component.MessageAdminBadgeInUse, nil)
 	case errors.Is(err, badgeservice.ErrSystemBadge):
@@ -46,7 +49,7 @@ func SaveBadge(req component.BetterRequest[BadgeSaveReq]) component.Response {
 	if err := badgeservice.SaveDefinition(req.Params); err != nil {
 		return badgeFailure(err, component.MessageAdminBadgeSaveFailed)
 	}
-	userservice.ClearUserPublicProfileCache()
+
 	return component.SuccessResponseCode("success", component.MessageOperationSuccess, nil)
 }
 
@@ -62,7 +65,7 @@ func DeleteBadge(req component.BetterRequest[BadgeDeleteReq]) component.Response
 	if err := badgeservice.DeleteDefinition(code); err != nil {
 		return badgeFailure(err, component.MessageAdminBadgeDeleteFailed)
 	}
-	userservice.ClearUserPublicProfileCache()
+
 	return component.SuccessResponseCode("success", component.MessageOperationSuccess, nil)
 }
 
@@ -85,7 +88,7 @@ type SaveUserBadgesReq struct {
 
 func SaveUserBadges(req component.BetterRequest[SaveUserBadgesReq]) component.Response {
 	// A multi-selection can partially succeed; always evict affected user views.
-	defer userservice.InvalidateUserPublicProfileCache(req.Params.UserId)
+	defer userservice.InvalidateBadgeViews(req.Params.UserId)
 	if err := badgeservice.SaveManualSelection(req.Params.UserId, req.UserId, req.Params.BadgeCodes); err != nil {
 		return badgeFailure(err, component.MessageUserUpdateFailed)
 	}
@@ -145,6 +148,6 @@ func UpdateBadgeRecipient(req component.BetterRequest[UpdateBadgeRecipientReq]) 
 	if err := badgeservice.UpdateRecipient(strings.TrimSpace(req.Params.Code), uint64(req.Params.UserId), req.Params.Action, req.Params.Reason, req.UserId); err != nil {
 		return badgeFailure(err, component.MessageUserUpdateFailed)
 	}
-	userservice.InvalidateUserPublicProfileCache(uint64(req.Params.UserId))
+	userservice.InvalidateBadgeViews(uint64(req.Params.UserId))
 	return component.SuccessResponseCode("success", component.MessageOperationSuccess, nil)
 }

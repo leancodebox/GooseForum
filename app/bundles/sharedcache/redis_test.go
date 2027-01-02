@@ -10,7 +10,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/redisconnect"
-	"github.com/leancodebox/GooseForum/app/bundles/localcache"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 	"github.com/leancodebox/GooseForum/app/internal/redistest"
 	"github.com/redis/go-redis/v9"
@@ -78,7 +77,7 @@ func TestRedisConfiguration(t *testing.T) {
 	if got, found, err := b.Get(t.Context(), "key"); err != nil || !found || got != 42 {
 		t.Fatalf("shared cache configured via preferences = (%d, %v, %v)", got, found, err)
 	}
-	local, otherLocal := localcache.New[int]("config", 1), localcache.New[int]("config", 1)
+	local, otherLocal := NewLocal[int]("config", 1), NewLocal[int]("config", 1)
 	if _, found, err := local.Get(t.Context(), "key"); found || err != nil {
 		t.Fatalf("local cache read Redis entry: found=%t err=%v", found, err)
 	}
@@ -131,7 +130,7 @@ func TestRedisSharesTTLAndInvalidation(t *testing.T) {
 		}
 		time.Sleep(5 * time.Millisecond)
 	}
-	if err := b.DeletePrefix(t.Context(), "user[*]:"); err != nil {
+	if err := b.Delete(t.Context(), "user[*]:a"); err != nil {
 		t.Fatal(err)
 	}
 	if _, found, err := a.Get(t.Context(), "user[*]:a"); err != nil || found {
@@ -153,9 +152,10 @@ func TestRedisSharesTTLAndInvalidation(t *testing.T) {
 
 func TestRedisInvalidationFencesLoadsAcrossClients(t *testing.T) {
 	_, options := redistest.Probe(t)
-	for _, operation := range []string{"delete", "prefix", "clear", "missing-update", "unrelated-prefix"} {
+	for _, operation := range []string{"delete", "clear", "missing-update", "unrelated-key"} {
 		t.Run(operation, func(t *testing.T) {
 			a, b, _ := redisTestPair[int](t, options)
+			a.redis.policy, b.redis.policy = fenced, fenced
 			started, release, done := make(chan struct{}), make(chan struct{}), make(chan struct{})
 			unblock := sync.OnceFunc(func() { close(release); <-done })
 			defer unblock()
@@ -166,7 +166,7 @@ func TestRedisInvalidationFencesLoadsAcrossClients(t *testing.T) {
 					<-release
 					return 1, nil
 				})
-				if (operation == "unrelated-prefix" && err != nil) || (operation != "unrelated-prefix" && !errors.Is(err, errLoadChanged)) {
+				if (operation == "unrelated-key" && err != nil) || (operation != "unrelated-key" && !errors.Is(err, errLoadChanged)) {
 					t.Errorf("unexpected load outcome: %v", err)
 				}
 			}()
@@ -179,21 +179,19 @@ func TestRedisInvalidationFencesLoadsAcrossClients(t *testing.T) {
 			switch operation {
 			case "delete":
 				err = b.Delete(t.Context(), "user:1")
-			case "prefix":
-				err = b.DeletePrefix(t.Context(), "user:")
 			case "clear":
 				err = b.Clear(t.Context())
 			case "missing-update":
 				if updateExisting(t.Context(), b, "user:1", func(v int) int { return v + 1 }, time.Minute) {
 					t.Fatal("conditional update created an entry")
 				}
-			case "unrelated-prefix":
-				err = b.DeletePrefix(t.Context(), "user:2")
+			case "unrelated-key":
+				err = b.Delete(t.Context(), "user:2")
 			}
 			if err != nil {
 				t.Fatal(err)
 			}
-			if operation == "unrelated-prefix" {
+			if operation == "unrelated-key" {
 				unblock()
 				if got, found, err := b.Get(t.Context(), "user:1"); err != nil || !found || got != 1 {
 					t.Fatalf("unrelated invalidation interrupted fill: (%d, %v, %v)", got, found, err)
@@ -308,4 +306,44 @@ type testRedisCache[V any] struct {
 
 func withBackend[V any](b *redisBackend[V]) *testRedisCache[V] {
 	return &testRedisCache[V]{bindTestBackend[V](b), b}
+}
+
+func TestRedisRejectedMissLeavesNoMarker(t *testing.T) {
+	_, opts := redistest.Probe(t)
+	a, _, _ := redisTestPair[int](t, opts)
+	rejected := errors.New("missing")
+	for _, key := range []string{"a", "b", "c"} {
+		if err := a.Update(t.Context(), key, func(int, bool) (Change[int], error) { return Keep[int](), rejected }); !errors.Is(err, rejected) {
+			t.Fatal(err)
+		}
+	}
+	if n, e := a.redis.client.HLen(t.Context(), a.redis.namespace).Result(); e != nil || n != 0 {
+		t.Fatalf("fields=%d err=%v", n, e)
+	}
+}
+
+func TestRedisRejectedUpdateDoesNotCancelNewLoader(t *testing.T) {
+	_, opts := redistest.Probe(t)
+	a, b, _ := redisTestPair[int](t, opts)
+	started, release, done := make(chan struct{}), make(chan struct{}), make(chan error, 1)
+	rejected := errors.New("not found")
+	err := a.Update(t.Context(), "k", func(int, bool) (Change[int], error) {
+		go func() {
+			_, err := b.GetOrLoad(t.Context(), "k", time.Minute, func(context.Context) (int, error) { close(started); <-release; return 2, nil })
+			done <- err
+		}()
+		select {
+		case <-started:
+		case <-time.After(time.Second):
+			t.Fatal("loader did not start")
+		}
+		return Keep[int](), rejected
+	})
+	close(release)
+	if e := <-done; e != nil || !errors.Is(err, rejected) {
+		t.Fatal(e, err)
+	}
+	if v, ok, e := a.Get(t.Context(), "k"); e != nil || !ok || v != 2 {
+		t.Fatal(v, ok, e)
+	}
 }

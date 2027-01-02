@@ -146,7 +146,7 @@ func TestPasswordRegistrationMissingMailDoesNotCreateAccount(t *testing.T) {
 	if err := pageConfig.SaveConfig(pageConfig.SecuritySettings, `{"enableSignup":true,"enableEmailVerification":true,"registrationIPLimit":0,"registrationEmailLimit":0,"registrationGlobalLimit":0}`); err != nil {
 		t.Fatal(err)
 	}
-	hotdataserve.ClearSecuritySettingsConfigCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 	t.Cleanup(func() {
 		if previous.Id != 0 {
 			if err := pageConfig.SaveConfig(pageConfig.SecuritySettings, previous.Config); err != nil {
@@ -155,7 +155,7 @@ func TestPasswordRegistrationMissingMailDoesNotCreateAccount(t *testing.T) {
 		} else if err := db.Where("page_type = ?", pageConfig.SecuritySettings).Delete(&pageConfig.Entity{}).Error; err != nil {
 			t.Error(err)
 		}
-		hotdataserve.ClearSecuritySettingsConfigCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 	})
 	email := fmt.Sprintf("register-missing-mail-%d@example.com", time.Now().UnixNano())
 	body := fmt.Sprintf(`{"accepted":true,"userName":"mail-check","email":%q,"passWord":"password123","captchaId":"id","captchaCode":"code"}`, email)

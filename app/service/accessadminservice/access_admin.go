@@ -80,9 +80,7 @@ func SaveCategoryWithDefaults(entity *category.Entity, create bool, kind *catego
 	if err != nil {
 		return err
 	}
-	for _, groupID := range invalidatedGroupIDs {
-		accesscontrol.InvalidateGroup(groupID)
-	}
+	accesscontrol.InvalidateGroup(invalidatedGroupIDs...)
 	return nil
 }
 
@@ -98,9 +96,11 @@ func DeleteCategory(entity *category.Entity) error {
 	if err != nil {
 		return err
 	}
+	ids := make([]uint64, 0, len(grants))
 	for _, grant := range grants {
-		accesscontrol.InvalidateGroup(grant.AccessGroupId)
+		ids = append(ids, grant.AccessGroupId)
 	}
+	accesscontrol.InvalidateGroup(ids...)
 	return nil
 }
 
@@ -198,12 +198,14 @@ func ReplaceCategoryGrants(categoryID uint64, grants []GrantInput) error {
 	if err != nil {
 		return err
 	}
-	for groupID := range canonical {
-		accesscontrol.InvalidateGroup(groupID)
+	ids := make([]uint64, 0, len(canonical)+len(existing))
+	for id := range canonical {
+		ids = append(ids, id)
 	}
 	for _, grant := range existing {
-		accesscontrol.InvalidateGroup(grant.AccessGroupId)
+		ids = append(ids, grant.AccessGroupId)
 	}
+	accesscontrol.InvalidateGroup(ids...)
 	return nil
 }
 

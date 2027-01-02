@@ -113,11 +113,7 @@ func EditUserEmail(req component.BetterRequest[EditUserEmailReq]) component.Resp
 	if err != nil {
 		return component.FailResponseCode(component.MessageUserUpdateFailed, nil)
 	}
-	userEntity, err = users.Get(userEntity.Id)
-	if err != nil {
-		return component.FailResponseCode(component.MessageUserFetchFailed, nil)
-	}
-	userservice.RefreshUserCaches(&userEntity)
+	userservice.InvalidateUserCaches(userEntity.Id)
 	authsessionservice.LogSecurityEvent(req.GinContext, userEntity.Id, "email_change")
 	authsessionservice.ClearCookie(req.GinContext)
 
@@ -187,9 +183,7 @@ func EditUsername(req component.BetterRequest[EditUsernameReq]) component.Respon
 		return component.FailResponseCode(component.MessageUserUpdateFailed, nil)
 	}
 	usersearchservice.Sync(userEntity.Id)
-	if current, err := users.Get(userEntity.Id); err == nil {
-		userservice.RefreshUserCaches(&current)
-	}
+	userservice.InvalidateUserCaches(userEntity.Id)
 
 	return component.SuccessResponseCode("更新成功", component.MessageUserUpdateSuccess, nil)
 }
@@ -540,9 +534,7 @@ func ChangePassword(req component.BetterRequest[ChangePasswordReq]) component.Re
 		return component.FailResponseCode(component.MessageAuthPasswordUpdateFailed, nil)
 	}
 	authsessionservice.LogPasswordChange(req.GinContext, userEntity.Id)
-	if refreshed, getErr := users.Get(userEntity.Id); getErr == nil {
-		userservice.RefreshUserCaches(&refreshed)
-	}
+	userservice.InvalidateUserCaches(userEntity.Id)
 	authsessionservice.ClearCookie(req.GinContext)
 
 	return component.SuccessResponseCode("密码修改成功", component.MessageAuthPasswordUpdateSuccess, nil)
@@ -637,9 +629,7 @@ func ResetPassword(req component.BetterRequest[ResetPasswordReq]) component.Resp
 		return component.FailResponseCode(component.MessageAuthResetFailed, nil)
 	}
 	authsessionservice.LogPasswordChange(req.GinContext, userEntity.Id)
-	if refreshed, getErr := users.Get(userEntity.Id); getErr == nil {
-		userservice.RefreshUserCaches(&refreshed)
-	}
+	userservice.InvalidateUserCaches(userEntity.Id)
 
 	return component.SuccessResponseCode("密码重置成功", component.MessageAuthResetSuccess, nil)
 }
@@ -666,7 +656,7 @@ func EditUserPrivacy(req component.BetterRequest[EditUserPrivacyReq]) component.
 	if err := users.UpdatePrivacy(user.Id, user.HideTopics, user.HideFollowing, user.HideActivity); err != nil {
 		return component.FailResponseCode(component.MessageUserUpdateFailed, nil)
 	}
-	userservice.RefreshUserCaches(&user)
+	userservice.InvalidateUserCaches(user.Id)
 	return component.SuccessResponseCode("更新成功", component.MessageUserUpdateSuccess, nil)
 }
 

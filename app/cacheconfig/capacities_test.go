@@ -10,8 +10,6 @@ func TestBaselineCapacities(t *testing.T) {
 	want := Capacities{
 		DefaultLocal:          2048,
 		TopicList:             512,
-		Category:              4,
-		SiteStatistics:        4,
 		UserInfo:              2048,
 		UserPublicProfile:     1024,
 		UserActivity:          8192,
@@ -23,7 +21,6 @@ func TestBaselineCapacities(t *testing.T) {
 		CategoryEventChannels: 256,
 		ModerationStatus:      2048,
 		ConversationAccess:    4096,
-		BadgeDefinitions:      4,
 		SEOXML:                128,
 	}
 	if got != want {
@@ -54,7 +51,7 @@ func TestBudgetLimits(t *testing.T) {
 func TestCapacityGrowth(t *testing.T) {
 	for _, mib := range []uint64{128, 512, 1024, 8192, 32768} {
 		c := forBudget(mib)
-		if c.UserEventChannels != 4*mib || c.CategoryEventChannels != mib/2 || c.TopicList != min(mib, 1024) || c.UserPublicProfile != min(2*mib, 4096) || c.SiteStatistics != 4 {
+		if c.UserEventChannels != 4*mib || c.CategoryEventChannels != mib/2 || c.TopicList != min(mib, 1024) || c.UserPublicProfile != min(2*mib, 4096) {
 			t.Fatal(mib, c)
 		}
 	}

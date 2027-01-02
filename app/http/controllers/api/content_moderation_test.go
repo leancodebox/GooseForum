@@ -13,6 +13,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
 	"github.com/leancodebox/GooseForum/app/models/forum/sensitiveWord"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
+	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/eventhandlers"
 	"github.com/leancodebox/GooseForum/app/service/postservice"
 	"github.com/leancodebox/GooseForum/app/service/sensitivewordservice"
@@ -54,12 +55,12 @@ func enableReviewTest(t *testing.T) {
 	if err := sensitiveWord.Save(&word); err != nil {
 		t.Fatal(err)
 	}
-	sensitivewordservice.ClearConfigCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 	sensitivewordservice.Refresh()
 	t.Cleanup(func() {
 		pageConfig.SaveConfig(pageConfig.SensitiveWordSettings, `{"enabled":false}`)
 		sensitiveWord.Delete(word.Id)
-		sensitivewordservice.ClearConfigCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 		sensitivewordservice.Refresh()
 	})
 }

@@ -1,4 +1,4 @@
-package localcache
+package sharedcache
 
 import (
 	"context"
@@ -8,7 +8,7 @@ import (
 )
 
 func TestLoadErrorAndCachedNil(t *testing.T) {
-	cache := New[any]("local-test", 1)
+	cache := NewLocal[any]("local-test", 1)
 	failure := errors.New("load failed")
 	if _, err := cache.GetOrLoad(t.Context(), "key", time.Minute, func(context.Context) (any, error) {
 		return nil, failure
@@ -37,7 +37,7 @@ func TestLoadErrorAndCachedNil(t *testing.T) {
 }
 
 func TestCapacityAndExpiration(t *testing.T) {
-	cache := New[int]("bounded", 1)
+	cache := NewLocal[int]("bounded", 1)
 	if err := cache.Set(t.Context(), "old", 1, time.Hour); err != nil {
 		t.Fatal(err)
 	}

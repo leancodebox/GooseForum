@@ -93,9 +93,16 @@ func ImageUploadMode() p.UploadMode {
 }
 
 func (service *Service) SupportsDirectUpload() bool {
-	service, err := service.forWrite(context.Background())
-	if err != nil {
-		return false
+	// Rendering an upload hint must not check the database. forWrite
+	// validates the revision before issuing an actual upload.
+	if service.purpose != "" && service.writeStore == nil {
+		targets := storageChanges.Load()
+		if targets == nil {
+			return false
+		}
+		target := targets.byPurpose[service.purpose]
+		_, ok := target.store.(DirectUploadStore)
+		return ok && target.mode == p.UploadDirect
 	}
 	_, ok := service.directUploader()
 	return ok

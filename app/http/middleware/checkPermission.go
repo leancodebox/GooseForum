@@ -20,13 +20,7 @@ func CheckPermission(permissionType permission.Enum, alternatives ...permission.
 			return
 		}
 
-		allowed := permission.CheckRole(roleId, permissionType)
-		for _, alternative := range alternatives {
-			if allowed {
-				break
-			}
-			allowed = permission.CheckRole(roleId, alternative)
-		}
+		allowed := permission.CheckRole(roleId, permissionType, alternatives...)
 		if !allowed {
 			c.JSON(http.StatusForbidden, component.FailDataCode(
 				component.MessagePermissionDenied,

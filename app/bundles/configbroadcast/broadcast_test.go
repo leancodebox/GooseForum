@@ -65,10 +65,14 @@ func TestRedisBroadcastReachesEverySubscriber(t *testing.T) {
 	const topic = "storage.writeTargets.changed"
 	var source atomic.Int32
 	var snapshots [2]atomic.Int32
+	var sender string
 	for i := range snapshots {
 		client := redis.NewClient(opts)
 		t.Cleanup(func() { client.Close() })
 		domain := New(topic, func(context.Context) error { snapshots[i].Store(source.Load()); return nil })
+		if i == 0 {
+			sender = domain.sender
+		}
 		stop, err := domain.listen(t.Context(), transport{client: client, prefix: prefix}, nil, time.Hour)
 		if err != nil {
 			t.Fatal(err)
@@ -90,6 +94,26 @@ func TestRedisBroadcastReachesEverySubscriber(t *testing.T) {
 			t.Fatal("one or more online subscribers missed the change")
 		}
 		time.Sleep(time.Millisecond)
+	}
+	source.Store(2)
+	if err := publisher.Publish(t.Context(), prefix+topic, sender).Err(); err != nil {
+		t.Fatal(err)
+	}
+	for snapshots[1].Load() != 2 {
+		if time.Now().After(limit) {
+			t.Fatal("remote notification missed")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	// Repeated local notifications must not trigger another database load.
+	for range 5 {
+		if err := publisher.Publish(t.Context(), prefix+topic, sender).Err(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	time.Sleep(20 * time.Millisecond)
+	if snapshots[0].Load() != 1 {
+		t.Fatal("sender refreshed its own publication")
 	}
 }
 
@@ -138,4 +162,88 @@ func TestStopWhileRefreshIsQueued(t *testing.T) {
 			t.Fatal("queued refresh entered the loader during shutdown")
 		}
 	})
+}
+
+func TestSnapshotReadersAndCancellation(t *testing.T) {
+	started, release := make(chan struct{}), make(chan struct{})
+	n := 0
+	s := NewSnapshot("test", func(context.Context) (*int, error) {
+		n++
+		if n == 2 {
+			close(started)
+			<-release
+		}
+		return new(n), nil
+	})
+	if err := s.Refresh(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	done := make(chan error, 1)
+	go func() { done <- s.Refresh(ctx) }()
+	<-started
+	if *s.Load() != 1 {
+		t.Error("incomplete publication")
+	}
+	cancel()
+	close(release)
+	if err := <-done; err == nil || *s.Load() != 1 {
+		t.Error("cancelled publication")
+	}
+	if err := s.Refresh(t.Context()); err != nil || *s.Load() != 3 {
+		t.Fatal("refresh did not recover", err)
+	}
+}
+
+func TestScheduledChangesShareOneTimer(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var calls atomic.Int32
+		d := New("counts", func(context.Context) error { calls.Add(1); return nil })
+		stop, err := d.listen(t.Context(), transport{}, nil, time.Hour)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for range 10 {
+			d.ScheduleRefresh(time.Second)
+			time.Sleep(90 * time.Millisecond)
+		}
+		if calls.Load() != 1 {
+			t.Fatal("early reload")
+		}
+		time.Sleep(2 * time.Second)
+		synctest.Wait()
+		if calls.Load() != 2 {
+			t.Fatalf("loads including warmup: %d", calls.Load())
+		}
+		d.ScheduleRefresh(time.Second)
+		synctest.Wait()
+		if err := stop(); err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(2 * time.Second)
+		if calls.Load() != 2 {
+			t.Fatal("refresh after stop")
+		}
+	})
+}
+
+func TestRefreshRecoversLoaderPanic(t *testing.T) {
+	calls := 0
+	d := NewSnapshot("panic", func(context.Context) (*int, error) {
+		calls++
+		if calls == 2 {
+			panic("bad load")
+		}
+		return new(calls), nil
+	})
+	if err := d.Refresh(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Refresh(t.Context()); err == nil || *d.Load() != 1 {
+		t.Fatal("panic replaced snapshot")
+	}
+	if err := d.Refresh(t.Context()); err != nil || *d.Load() != 3 {
+		t.Fatal("failed to resume")
+	}
 }

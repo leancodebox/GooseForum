@@ -92,14 +92,14 @@ func TestUploadBindingVisibilityAndLegacyEdits(t *testing.T) {
 	if err := pageConfig.SaveConfig(pageConfig.TrustSettings, string(raw)); err != nil {
 		t.Fatal(err)
 	}
-	hotdataserve.ClearTrustSettingsCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 	t.Cleanup(func() {
 		if previous.Id != 0 {
 			_ = pageConfig.SaveConfig(pageConfig.TrustSettings, previous.Config)
 		} else {
 			db.Where("page_type = ?", pageConfig.TrustSettings).Delete(&pageConfig.Entity{})
 		}
-		hotdataserve.ClearTrustSettingsCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 	})
 	if _, err := Policy(11); err == nil {
 		t.Fatal("disabled member attachment permission ignored")
@@ -110,7 +110,7 @@ func TestUploadBindingVisibilityAndLegacyEdits(t *testing.T) {
 	if err := pageConfig.SaveConfig(pageConfig.TrustSettings, string(raw)); err != nil {
 		t.Fatal(err)
 	}
-	hotdataserve.ClearTrustSettingsCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 	if _, err := Policy(12); err != nil {
 		t.Fatalf("enabled newcomer permission ignored: %v", err)
 	}
@@ -119,7 +119,7 @@ func TestUploadBindingVisibilityAndLegacyEdits(t *testing.T) {
 	if err := pageConfig.SaveConfig(pageConfig.TrustSettings, string(raw)); err != nil {
 		t.Fatal(err)
 	}
-	hotdataserve.ClearTrustSettingsCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 	if _, err := Upload(ctx, 12, "no.txt", bytes.NewBufferString("no")); err == nil {
 		t.Fatal("newcomer uploaded")
 	}

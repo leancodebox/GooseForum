@@ -146,3 +146,37 @@ func TestDisableRetriesAfterFactorDeleteFailure(t *testing.T) {
 		t.Fatalf("disable retry left factor: %v %v", enabled, err)
 	}
 }
+
+func TestEnableCannotRestoreReplacedBinding(t *testing.T) {
+	user := testUser(t)
+	c, _ := testContext(nil)
+	setup, err := Begin(c, user.Id, "password123")
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, err := totp.GenerateCode(setup["secret"].(string), time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := userStateKey(user.Id)
+	replacement := pending{Secret: "other-setup", Version: user.TokenVersion + 1, Expires: time.Now().Add(time.Minute)}
+	cb := dbconnect.Connect().Callback().Update()
+	const hook = "test:replace-mfa-setup"
+	if err := cb.After("gorm:commit_or_rollback_transaction").Register(hook, func(tx *gorm.DB) {
+		if tx.Statement.Table == "users" {
+			if err := bindings.Set(t.Context(), key, replacement, time.Minute); err != nil {
+				tx.AddError(err)
+			}
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	defer cb.Remove(hook)
+	defer bindings.Delete(t.Context(), key)
+	if _, err := Change(c, user.Id, "password123", code, "enable"); !errors.Is(err, ErrVerification) {
+		t.Fatalf("superseded setup accepted: %v", err)
+	}
+	if current, found, err := bindings.Get(t.Context(), key); err != nil || !found || current.Secret != replacement.Secret {
+		t.Fatal("replacement lost", err)
+	}
+}

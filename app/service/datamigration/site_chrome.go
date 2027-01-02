@@ -1,6 +1,7 @@
 package datamigration
 
 import (
+	"context"
 	"log/slog"
 
 	"github.com/leancodebox/GooseForum/app/bundles/jsonopt"
@@ -45,7 +46,7 @@ func MigrateSiteChromeContent() SiteChromeContentMigrationResult {
 		slog.Error("site chrome content migration failed")
 		return result
 	}
-	hotdataserve.ClearSiteChromeConfigCache()
+	hotdataserve.PageConfigsChanged(context.Background())
 	result.Migrated = true
 	return result
 }

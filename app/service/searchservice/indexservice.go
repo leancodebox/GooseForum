@@ -67,7 +67,7 @@ func BuildSingleTopicSearchDocument(topic *topics.Entity, firstPost *posts.Entit
 
 	var hasAnswer bool
 	if topic.IsPublished() {
-		solved, err := solutions.SolvedIDs([]uint64{topic.Id})
+		solved, err := solutions.SolvedIDs(context.Background(), []uint64{topic.Id})
 		if err != nil {
 			return nil, fmt.Errorf("read solution status: %w", err)
 		}
@@ -138,7 +138,7 @@ func BuildMeilisearchIndex() (*IndexBuildResult, error) {
 				publishedIDs = append(publishedIDs, topic.Id)
 			}
 		}
-		solved, err := solutions.SolvedIDs(publishedIDs)
+		solved, err := solutions.SolvedIDs(context.Background(), publishedIDs)
 		if err != nil {
 			return nil, fmt.Errorf("read solution status for index batch: %w", err)
 		}

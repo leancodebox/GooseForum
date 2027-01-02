@@ -37,7 +37,7 @@ func badgeAdminTestDB(t *testing.T) *gorm.DB {
 		}
 	}
 	InvalidateDefinitions()
-	t.Cleanup(InvalidateDefinitions)
+	t.Cleanup(func() { InvalidateDefinitions() })
 	for _, user := range []users.EntityComplete{{Id: 1, Username: "member"}, {Id: 2, Username: "operator"}} {
 		if err := db.Create(&user).Error; err != nil {
 			t.Fatal(err)
@@ -424,5 +424,36 @@ func TestFirstGrantAndDefinitionDeleteCannotLeaveOrphan(t *testing.T) {
 				t.Fatalf("grant stats=%+v %v", stat, err)
 			}
 		}
+	}
+}
+
+func TestDefinitionSnapshotIsolationAndFailure(t *testing.T) {
+	db := badgeAdminTestDB(t)
+	if err := SaveDefinition(customDefinition()); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if err := activeDefinitions.Refresh(ctx); err == nil {
+		t.Fatal("expected reload failure")
+	}
+	previous := db.Logger
+	recorder := &badgeSQLRecorder{Interface: previous}
+	db.Logger = recorder
+	t.Cleanup(func() { db.Logger = previous })
+	items := AllForAdmin()
+	for i := range items {
+		items[i].Name = "mutated"
+		if items[i].GrantRule != nil {
+			items[i].GrantRule.Threshold = -1
+		}
+	}
+	for _, item := range AllForAdmin() {
+		if item.Name == "mutated" || (item.GrantRule != nil && item.GrantRule.Threshold < 0) {
+			t.Fatal("mutable snapshot")
+		}
+	}
+	if ResolveOne("custom_test").Code == "" || len(recorder.statements) != 0 {
+		t.Fatalf("lost definitions or read database: %v", recorder.statements)
 	}
 }

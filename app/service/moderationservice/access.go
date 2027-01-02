@@ -1,34 +1,63 @@
 package moderationservice
 
 import (
+	"context"
+	"log/slog"
 	"slices"
-	"sync"
-	"sync/atomic"
 	"time"
 
+	"github.com/leancodebox/GooseForum/app/bundles/batchread"
+	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 	"github.com/leancodebox/GooseForum/app/models/forum/moderators"
 	"github.com/leancodebox/GooseForum/app/service/permission"
 	"github.com/leancodebox/GooseForum/app/service/userservice"
 )
 
-const snapshotTTL = time.Minute
+var localScopes = sharedcache.NewLocal[map[uint64]moderators.Scope]("moderator-scopes", 1)
+var liveScopes = batchread.New(moderators.EnabledScopes)
 
-type Grant struct {
-	UserID    uint64
-	ScopeType string
-	ScopeID   uint64
+func FreshScope(ctx context.Context, id uint64) (moderators.Scope, error) {
+	return liveScopes.Get(ctx, id)
 }
 
-type Snapshot struct {
-	Grants    []Grant
-	byUser    map[uint64]moderators.Scope
-	ExpiresAt time.Time
+// Only a single process can invalidate a local grant index synchronously.
+// Cluster reads never depend on delivery of a revocation message.
+func scopes(ids []uint64) map[uint64]moderators.Scope {
+	ctx := context.Background()
+	var rows map[uint64]moderators.Scope
+	var err error
+	if sharedcache.SingleInstance() {
+		rows, err = localScopes.GetOrLoad(ctx, "enabled", time.Minute, func(ctx context.Context) (map[uint64]moderators.Scope, error) {
+			ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+			defer cancel()
+			return moderators.AllEnabledScopes(ctx)
+		})
+	} else {
+		ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+		defer cancel()
+		rows, err = moderators.EnabledScopes(ctx, ids)
+	}
+	if err != nil {
+		slog.Error("load moderator scopes", "err", err)
+		return nil
+	}
+	return rows
 }
 
-var (
-	snapshotValue atomic.Value
-	refreshMu     sync.Mutex
-)
+func scopeFor(id uint64) moderators.Scope {
+	if id == 0 {
+		return moderators.Scope{}
+	}
+	if sharedcache.SingleInstance() {
+		return scopes(nil)[id]
+	}
+	scope, err := FreshScope(context.Background(), id)
+	if err != nil {
+		slog.Error("load moderator scope", "err", err)
+		return moderators.Scope{}
+	}
+	return scope
+}
 
 func IsAdmin(userID uint64) bool {
 	if userID == 0 {
@@ -43,21 +72,15 @@ func CanAccessModeration(userID uint64) bool {
 }
 
 func IsModerator(userID uint64) bool {
-	if userID == 0 {
-		return false
-	}
-	_, ok := snapshot().byUser[userID]
-	return ok
+	scope := scopeFor(userID)
+	return scope.Global || len(scope.CategoryIDs) > 0
 }
 
 func CanModerateAnyCategory(userID uint64, categoryIDs []uint64) bool {
 	if IsAdmin(userID) {
 		return true
 	}
-	if userID == 0 {
-		return false
-	}
-	scope := snapshot().byUser[userID]
+	scope := scopeFor(userID)
 	if scope.Global {
 		return true
 	}
@@ -73,8 +96,13 @@ func ScopeForUser(userID uint64) (bool, []uint64) {
 	if IsAdmin(userID) {
 		return true, nil
 	}
-	scope := snapshot().byUser[userID]
-	return scope.Global, append([]uint64{}, scope.CategoryIDs...)
+	return ModeratorScope(userID)
+}
+
+// ModeratorScope is used when the caller has already evaluated role grants.
+func ModeratorScope(userID uint64) (bool, []uint64) {
+	scope := scopeFor(userID)
+	return scope.Global, slices.Clone(scope.CategoryIDs)
 }
 
 // FilterUserIDsForCategory evaluates a whole batch against one immutable
@@ -83,7 +111,7 @@ func FilterUserIDsForCategory(userIDs []uint64, categoryID uint64) []uint64 {
 	if len(userIDs) == 0 || categoryID == 0 {
 		return nil
 	}
-	byUser := snapshot().byUser
+	byUser := scopes(userIDs)
 	seen := make(map[uint64]struct{})
 	result := make([]uint64, 0, min(len(userIDs), len(byUser)))
 	for _, userID := range userIDs {
@@ -100,54 +128,4 @@ func FilterUserIDsForCategory(userIDs []uint64, categoryID uint64) []uint64 {
 	return result
 }
 
-func Invalidate() {
-	// A refresh started before a revocation must not republish stale grants.
-	refreshMu.Lock()
-	defer refreshMu.Unlock()
-	snapshotValue.Store(Snapshot{})
-}
-
-func snapshot() Snapshot {
-	if value, ok := snapshotValue.Load().(Snapshot); ok && time.Now().Before(value.ExpiresAt) {
-		return value
-	}
-	refreshMu.Lock()
-	defer refreshMu.Unlock()
-	if value, ok := snapshotValue.Load().(Snapshot); ok && time.Now().Before(value.ExpiresAt) {
-		return value
-	}
-	next := loadSnapshot()
-	snapshotValue.Store(next)
-	return next
-}
-
-func loadSnapshot() Snapshot {
-	rows := moderators.AllEnabled()
-	grants := make([]Grant, 0, len(rows))
-	for _, row := range rows {
-		if row == nil || row.UserId == 0 {
-			continue
-		}
-		grants = append(grants, Grant{
-			UserID:    row.UserId,
-			ScopeType: row.ScopeType,
-			ScopeID:   row.ScopeId,
-		})
-	}
-	return newSnapshot(grants)
-}
-
-func newSnapshot(grants []Grant) Snapshot {
-	byUser := make(map[uint64]moderators.Scope)
-	for _, grant := range grants {
-		scope := byUser[grant.UserID]
-		switch grant.ScopeType {
-		case moderators.ScopeGlobal:
-			scope.Global = true
-		case moderators.ScopeCategory:
-			scope.CategoryIDs = append(scope.CategoryIDs, grant.ScopeID)
-		}
-		byUser[grant.UserID] = scope
-	}
-	return Snapshot{Grants: grants, byUser: byUser, ExpiresAt: time.Now().Add(snapshotTTL)}
-}
+func Invalidate() { _ = localScopes.Clear(context.Background()) }

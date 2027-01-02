@@ -95,19 +95,30 @@ func (r Repository) HasLegacyS3Files() (bool, error) {
 	return len(exists) > 0, err
 }
 
-type WriteTarget struct {
-	Use        string `gorm:"column:target_purpose"`
-	Target     string
+// The settings row advances in the same transaction as every profile change.
+type VersionedConnection struct {
 	Connection `gorm:"embedded"`
+	Revision   uint64
+}
+
+func (r Repository) VersionedConnection(id string) (row VersionedConnection, err error) {
+	err = r.db.Table("storage_connections AS c").Select("c.*, s.revision").Joins("JOIN storage_settings AS s ON s.id = 1").Where("c.id = ?", id).Take(&row).Error
+	return
+}
+
+type WriteTarget struct {
+	Use                 string `gorm:"column:target_purpose"`
+	Target              string
+	VersionedConnection `gorm:"embedded"`
 }
 
 // WriteTargets reads both selected profiles from one database snapshot.
 func (r Repository) WriteTargets() ([]WriteTarget, error) {
 	var rows []WriteTarget
-	err := r.db.Raw(`SELECT t.target_purpose, t.target, c.* FROM (
- SELECT 'image' AS target_purpose, image_connection_id AS target FROM storage_settings WHERE id = 1
+	err := r.db.Raw(`SELECT t.target_purpose, t.target, t.revision, c.* FROM (
+ SELECT 'image' AS target_purpose, image_connection_id AS target, revision FROM storage_settings WHERE id = 1
  UNION ALL
- SELECT 'attachment', attachment_connection_id FROM storage_settings WHERE id = 1
+ SELECT 'attachment', attachment_connection_id, revision FROM storage_settings WHERE id = 1
  ) AS t LEFT JOIN storage_connections AS c ON c.id = t.target`).Scan(&rows).Error
 	return rows, err
 }

@@ -27,12 +27,12 @@ func preserveSecuritySettings(t *testing.T, db *gorm.DB) {
 		} else if err := db.Where("page_type = ?", pageConfig.SecuritySettings).Delete(&pageConfig.Entity{}).Error; err != nil {
 			t.Error(err)
 		}
-		hotdataserve.ClearSecuritySettingsConfigCache()
+		hotdataserve.PageConfigsChanged(t.Context())
 	})
 	if err := pageConfig.SaveConfig(pageConfig.SecuritySettings, `{"enableSignup":true,"enableEmailVerification":false}`); err != nil {
 		t.Fatal(err)
 	}
-	hotdataserve.ClearSecuritySettingsConfigCache()
+	hotdataserve.PageConfigsChanged(t.Context())
 }
 
 func TestEmailVerificationSettingsPreserveUsableAdministrator(t *testing.T) {
