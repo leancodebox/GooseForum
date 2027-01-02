@@ -143,18 +143,16 @@ func AddHandlers(handlers ...cqrs.EventHandler) {
 	}
 }
 
-// Start 启动事件处理器
-func Start(handlers ...cqrs.EventHandler) {
+// Start 等待订阅就绪，确保命令启动后立即发布的事件也能被接收。
+func Start(handlers ...cqrs.EventHandler) error {
 	Init(handlers...)
-	if router == nil {
-		slog.Error("event bus start failed", "err", errors.New("router not initialized"))
-		return
-	}
 
 	var ctx context.Context
 	ctx, cancelFunc = context.WithCancel(context.Background())
 
+	stopped := make(chan struct{})
 	stopWg.Go(func() {
+		defer close(stopped)
 		defer paniclog.Recover("eventbus_router")
 		slog.Info("starting event bus...")
 		err := router.Run(ctx)
@@ -162,7 +160,12 @@ func Start(handlers ...cqrs.EventHandler) {
 			slog.Error("event bus router run error", "err", err)
 		}
 	})
-
+	select {
+	case <-router.Running():
+		return nil
+	case <-stopped:
+		return errors.New("event bus stopped before subscriptions were ready")
+	}
 }
 
 // Close 关闭事件总线

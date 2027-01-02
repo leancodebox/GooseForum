@@ -26,8 +26,8 @@ var rootCmd = &cobra.Command{
 			return err
 		}
 		// Initialize the event bus for commands that publish domain events.
-		eventbus.Start(eventhandlers.Handlers()...)
-		return nil
+		handlers := append(eventhandlers.Handlers(), shadow.Local.EventHandlers()...)
+		return eventbus.Start(handlers...)
 	},
 	// Run: runWeb,
 }

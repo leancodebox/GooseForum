@@ -15,7 +15,7 @@
 
 ## 开发与接入
 
-- [Shadow 后端扩展](../shadow/README.md)：添加本地路由、命令和后台任务。
+- [Shadow 后端扩展](../shadow/README.md)：添加本地路由、命令、事件处理器和后台任务。
 - [主站主题与插件](site-theme-plugin-design.md) · [前端开发](../resource/README.md)
 - [站点状态与事件](site-status.md) · [外部敏感词检测](external-moderation.md)
 - Agent 接入：[使用指南](../app/http/controllers/agent/SKILL.md) · [接口示例](../app/http/controllers/agent/API.md)。精确接口结构见目标站点的 `/api/agent/v1/openapi.json`。
