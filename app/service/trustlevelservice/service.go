@@ -37,8 +37,7 @@ func ReviewAuthenticated(state users.AccountState, now time.Time) error {
 	return err
 }
 
-// ReviewAuthenticatedWithResult reports whether a review ran and could have
-// changed the authenticated trust level, including a concurrent promotion.
+// ReviewAuthenticatedWithResult reports when the request needs a fresh account.
 func ReviewAuthenticatedWithResult(state users.AccountState, now time.Time) (bool, error) {
 	if state.TrustLevelLocked || state.TrustLevel >= trustlevel.Regular {
 		return false, nil
@@ -51,11 +50,12 @@ func ReviewAuthenticatedWithResult(state users.AccountState, now time.Time) (boo
 	// Set before reviewing: a policy change can clear the mark during a review.
 	// Concurrent misses are harmless; UpdateTrust checks the database version.
 	_ = reviewCache.Set(ctx, key, true, time.Minute)
-	if err := ReviewWithState(state, 0, now); err != nil {
+	changed, err := ReviewWithState(state, 0, now)
+	if err != nil {
 		_ = reviewCache.Delete(ctx, key)
 		return true, err
 	}
-	return true, nil
+	return changed, nil
 }
 
 func Next(s users.TrustState, c pageConfig.TrustConfig, now time.Time, topicID uint64) users.TrustState {
@@ -91,17 +91,18 @@ func Review(userID, topicID uint64, now time.Time) error {
 	if err != nil {
 		return err
 	}
-	return ReviewWithState(state, topicID, now)
+	_, err = ReviewWithState(state, topicID, now)
+	return err
 }
 
-func ReviewWithState(state users.AccountState, topicID uint64, now time.Time) error {
+func ReviewWithState(state users.AccountState, topicID uint64, now time.Time) (bool, error) {
 	userID := state.Id
 	if state.TrustLevelLocked || state.TrustLevel >= trustlevel.Regular {
-		return nil
+		return false, nil
 	}
 	c, err := hotdataserve.GetTrustSettings()
 	if err != nil {
-		return err
+		return true, err
 	}
 	if topicID == 0 {
 		possible := false
@@ -112,24 +113,24 @@ func ReviewWithState(state users.AccountState, topicID uint64, now time.Time) er
 			}
 		}
 		if !possible {
-			return nil
+			return false, nil
 		}
 	}
 	for attempt := 0; attempt < 2; attempt++ {
 		s, err := users.GetTrustState(userID)
 		if err != nil {
-			return err
+			return true, err
 		}
 		if !trustlevel.Valid(s.TrustLevel) || s.EffectiveRestriction(now) != users.RestrictionNormal || s.NeedsEmailVerification(hotdataserve.GetSecuritySettingsConfigCache().EnableEmailVerification) {
-			return nil
+			return s.TrustLevel != state.TrustLevel, nil
 		}
 		n := Next(s, c, now, topicID)
 		if s.TrustLevel == n.TrustLevel && s.TrustVisitDays == n.TrustVisitDays && slices.Equal(s.TrustTopicIds, n.TrustTopicIds) && s.TrustLastVisitDay == n.TrustLastVisitDay {
-			return nil
+			return s.TrustLevel != state.TrustLevel, nil
 		}
 		ok, err := users.UpdateTrust(s, n)
 		if err != nil {
-			return err
+			return true, err
 		}
 		if !ok {
 			continue
@@ -141,9 +142,9 @@ func ReviewWithState(state users.AccountState, topicID uint64, now time.Time) er
 			}
 			notifyPromotion(s, n)
 		}
-		return nil
+		return n.TrustLevel != state.TrustLevel, nil
 	}
-	return ErrConflict
+	return true, ErrConflict
 }
 
 func notifyPromotion(old, next users.TrustState) {

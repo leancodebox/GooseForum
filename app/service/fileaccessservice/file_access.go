@@ -12,7 +12,8 @@ type Decision struct {
 	Public  bool
 }
 
-func Resolve(userID uint64, fileName string, uploaderID uint64) (Decision, error) {
+func Resolve(user accesscontrol.UserContext, fileName string, uploaderID uint64) (Decision, error) {
+	userID := user.ID
 	usages, err := fileUsage.GetByFileName(fileName)
 	if err != nil {
 		return Decision{}, err
@@ -46,24 +47,30 @@ func Resolve(userID uint64, fileName string, uploaderID uint64) (Decision, error
 		topicIDList = append(topicIDList, topicID)
 	}
 	topicMap := topics.GetMapByIds(topicIDList)
+	owner := userID != 0 && userID == uploaderID
+	if len(topicMap) == 0 {
+		return Decision{Allowed: owner}, nil
+	}
 	guest, err := accesscontrol.Resolve(0)
 	if err != nil {
 		return Decision{}, err
 	}
-	viewer, err := accesscontrol.Resolve(userID)
+	for _, topic := range topicMap {
+		if topic.Id != 0 && topic.IsPublished() && guest.CanReadCategory(topic.MainCategoryId) {
+			return Decision{Allowed: true, Public: true}, nil
+		}
+	}
+	if userID == 0 || owner {
+		return Decision{Allowed: owner}, nil
+	}
+	viewer, err := user.Resolve()
 	if err != nil {
 		return Decision{}, err
 	}
 	for _, topic := range topicMap {
-		if topic.Id == 0 {
-			continue
-		}
-		if topic.IsPublished() && guest.CanReadCategory(topic.MainCategoryId) {
-			return Decision{Allowed: true, Public: true}, nil
-		}
-		if userID != 0 && ((topic.IsPublished() && viewer.CanReadCategory(topic.MainCategoryId)) || topic.UserId == userID || viewer.CanManageAnyCategory(topic.CategoryIds)) {
+		if topic.Id != 0 && ((topic.IsPublished() && viewer.CanReadCategory(topic.MainCategoryId)) || topic.UserId == userID || viewer.CanManageAnyCategory(topic.CategoryIds)) {
 			return Decision{Allowed: true}, nil
 		}
 	}
-	return Decision{Allowed: userID != 0 && userID == uploaderID}, nil
+	return Decision{}, nil
 }

@@ -11,6 +11,33 @@ import (
 
 const categoryGrantStatusEnabled int8 = 1
 
+type GroupGrant struct {
+	SystemKey                 string
+	AccessGroupId, CategoryId uint64
+	PermissionLevel           int8
+}
+
+// ViewerGrants reads group membership and grants from the same statement.
+// Keep groups without grants (including required system groups), and fetch
+// one extra membership so the caller can reject accounts over the limit.
+func ViewerGrants(ctx context.Context, keys []string, userID uint64) ([]GroupGrant, error) {
+	groups := builder().Table("access_groups").Select("id, system_key").Where("system_key IN ? AND status = ?", keys, accessGroups.StatusEnabled)
+	q := builder().WithContext(ctx).Table("(?) AS g", groups)
+	if userID != 0 {
+		// Start with this user's indexed memberships, even when the site
+		// has many custom groups and the viewer belongs to none.
+		custom := builder().Table("access_group_members AS m").Select("m.access_group_id AS id, NULL AS system_key").
+			Where("m.user_id = ? AND m.status = ?", userID, StatusEnabled).
+			Where("EXISTS (SELECT 1 FROM access_groups a WHERE a.id = m.access_group_id AND a.status = ? AND a.system_key IS NULL)", accessGroups.StatusEnabled).
+			Limit(MaxActiveCustomGroups + 1)
+		q = builder().WithContext(ctx).Table("(? UNION ALL SELECT * FROM (?) AS custom_groups) AS g", groups, custom)
+	}
+	var rows []GroupGrant
+	err := q.Select("g.system_key, g.id AS access_group_id, p.category_id, p.permission_level").
+		Joins("LEFT JOIN category_group_permissions AS p ON p.access_group_id = g.id AND p.status = ?", categoryGrantStatusEnabled).Find(&rows).Error
+	return rows, err
+}
+
 func ActiveGroupIDsByUser(userID uint64) ([]uint64, error) {
 	if userID == 0 {
 		return []uint64{}, nil

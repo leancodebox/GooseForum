@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/leancodebox/GooseForum/app/bundles/endpoint"
-	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 )
@@ -64,10 +63,8 @@ func (p Provider) acquire() (func(), error) {
 }
 
 func (p Provider) client(ctx context.Context) (*http.Client, error) {
-	if p.revision != 0 && !sharedcache.SingleInstance() {
-		if err := pageConfig.CheckRevision(ctx, pageConfig.AISettings, p.revision); err != nil {
-			return nil, err
-		}
+	if err := hotdataserve.CheckCredentialRevision(ctx, pageConfig.AISettings, p.revision); err != nil {
+		return nil, err
 	}
 	target, err := url.Parse(p.BaseURL)
 	if err != nil {

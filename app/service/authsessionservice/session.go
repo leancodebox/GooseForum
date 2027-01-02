@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/leancodebox/GooseForum/app/bundles/batchread"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 	"github.com/leancodebox/GooseForum/app/bundles/setting"
 	"github.com/leancodebox/GooseForum/app/models/forum/authsessions"
@@ -155,8 +154,6 @@ func AccessToken(c *gin.Context) (string, bool) {
 	return token, true
 }
 
-var sessionAccounts = batchread.New(authsessions.ActiveSessionAccounts)
-
 func Authenticate(c *gin.Context, raw string, fromCookie bool) (Authenticated, error) {
 	if len(raw) != 43 {
 		return Authenticated{}, ErrInvalidSession
@@ -216,7 +213,9 @@ func Recheck(c *gin.Context, userID uint64) (users.AccountState, error) {
 }
 
 func loadSession(ctx context.Context, key string) (authsessions.SessionAccount, error) {
-	current, err := sessionAccounts.Get(ctx, key)
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	current, err := authsessions.ActiveSessionAccount(ctx, key)
 	if err != nil {
 		return authsessions.SessionAccount{}, ErrUnavailable
 	}

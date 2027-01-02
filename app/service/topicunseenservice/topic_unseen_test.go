@@ -134,3 +134,20 @@ func TestResolveUnseenUsesLastPostedAndLastVisited(t *testing.T) {
 		t.Fatal("topic 3 unseen = true before baseline")
 	}
 }
+
+func TestHeartbeatCoalescesBurstsWithoutLosingVisitBoundary(t *testing.T) {
+	id := nextTestUserID.Add(1)
+	start := time.Now().UTC().Truncate(time.Second)
+	for _, offset := range []time.Duration{0, time.Millisecond, -time.Second, time.Second, activeVisitWindow + 2*time.Second} {
+		state, err := touchTracking(id, start.Add(offset))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if offset < time.Second && !state.LastActiveAt.Equal(start) {
+			t.Fatalf("unexpected burst heartbeat: %+v", state)
+		}
+		if offset > activeVisitWindow && !state.LastSeenAt.Equal(start.Add(time.Second)) {
+			t.Fatalf("wrong previous visit: %+v", state)
+		}
+	}
+}

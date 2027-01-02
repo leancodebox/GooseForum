@@ -58,6 +58,26 @@ func TestActiveUserIDsWithCategoryCapabilityFiltersWholeBatch(t *testing.T) {
 		t.Fatalf("disable grant: %v", err)
 	}
 
+	for i, id := range userIDs {
+		rows, err := ViewerGrants(t.Context(), []string{"unused-test-group"}, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		switch i {
+		case 0:
+			if len(rows) != 1 || rows[0].CategoryId != categoryID {
+				t.Fatalf("missing member grant: %+v", rows)
+			}
+		case 1, 2:
+			if len(rows) != 0 {
+				t.Fatalf("pending member or disabled group granted access: %+v", rows)
+			}
+		case 3:
+			if len(rows) != 1 || rows[0].AccessGroupId != groupIDs[2] || rows[0].CategoryId != 0 {
+				t.Fatalf("membership without enabled grants: %+v", rows)
+			}
+		}
+	}
 	got, err := ActiveUserIDsWithCategoryCapability(userIDs, categoryID, categoryGroupPermissions.PermissionRead)
 	if err != nil {
 		t.Fatalf("filter user ids: %v", err)

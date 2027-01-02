@@ -34,8 +34,8 @@ func TopicDetail(c *gin.Context) {
 		renderNotFound(c)
 		return
 	}
-	loginUser := component.GetLoginUser(c)
-	if !canViewTopic(&topic, loginUser.UserId) {
+	userID := component.LoginUserId(c)
+	if !canViewTopic(&topic, userID) {
 		renderNotFound(c)
 		return
 	}
@@ -44,7 +44,7 @@ func TopicDetail(c *gin.Context) {
 		return
 	}
 	if !snapshot.CanReadCategory(topic.MainCategoryId) {
-		if loginUser.UserId == 0 {
+		if userID == 0 {
 			redirectGuestToLogin(c)
 			return
 		}
@@ -56,33 +56,38 @@ func TopicDetail(c *gin.Context) {
 
 	window := loadTopicWindow(&topic, postNo)
 	postservice.EnsureRenderedHTML(window.first)
-	if loginUser.UserId > 0 && topic.UserId != loginUser.UserId && topic.IsPublished() && window.first.Id > 0 && c.Request.Method == http.MethodGet && !strings.Contains(c.GetHeader("Purpose"), "prefetch") && !strings.Contains(c.GetHeader("Sec-Purpose"), "prefetch") {
-		account := component.AuthenticatedAccount(c, loginUser.UserId)
+	if userID > 0 && topic.UserId != userID && topic.IsPublished() && window.first.Id > 0 && c.Request.Method == http.MethodGet && !strings.Contains(c.GetHeader("Purpose"), "prefetch") && !strings.Contains(c.GetHeader("Sec-Purpose"), "prefetch") {
+		account := component.AuthenticatedAccount(c, userID)
 		if account.Id == 0 {
-			account, _ = users.GetAccountState(loginUser.UserId)
+			account, _ = users.GetAccountState(userID)
 		}
-		if err := trustlevelservice.ReviewWithState(account, topic.Id, time.Now()); err != nil {
-			slog.Warn("record trust visit failed", "userId", loginUser.UserId, "error", err)
+		changed, err := trustlevelservice.ReviewWithState(account, topic.Id, time.Now())
+		if err != nil {
+			slog.Warn("record trust visit failed", "userId", userID, "error", err)
+		}
+		if changed {
+			component.InvalidateRequestTrust(c)
+			c.Set(accessSnapshotContextKey, nil)
+			snapshot, ok = requestAccessSnapshot(c)
+			if !ok {
+				return
+			}
+			if !snapshot.CanReadCategory(topic.MainCategoryId) {
+				renderNotFound(c)
+				return
+			}
 		}
 	}
-	if loginUser.UserId > 0 {
-		if err := topicunseenservice.MarkVisited(loginUser.UserId, topic.Id, topic.LastPostId, time.Now()); err != nil {
-			slog.Warn("mark topic visited failed", "userId", loginUser.UserId, "topicId", topic.Id, "error", err)
-		}
-	}
-	if current := component.GetUserShowByUserId(loginUser.UserId); current.TrustLevel != loginUser.TrustLevel {
-		component.InvalidateRequestTrust(c)
-		c.Set(accessSnapshotContextKey, nil)
-		snapshot, ok = requestAccessSnapshot(c)
-		if !ok {
-			return
+	if userID > 0 {
+		if err := topicunseenservice.MarkVisited(userID, topic.Id, topic.LastPostId, time.Now()); err != nil {
+			slog.Warn("mark topic visited failed", "userId", userID, "topicId", topic.Id, "error", err)
 		}
 	}
 	props := buildTopicDetailProps(c, &topic, window)
 	meta := buildTopicMeta(c, props.Topic, props.PostStream.Posts)
 	guest := snapshot
-	if loginUser.UserId != 0 {
-		guest, _ = accesscontrol.Resolve(0)
+	if userID != 0 {
+		guest = snapshot.Guest()
 	}
 	if !topic.IsPublished() || !guest.CanReadCategory(topic.MainCategoryId) {
 		meta.OpenGraph = nil
@@ -159,7 +164,7 @@ func PostWindow(req component.BetterRequest[PostWindowReq]) component.Response {
 	if !canViewTopic(&topicEntity, req.UserId) {
 		return component.FailResponseCode(component.MessageTopicNotFound, nil)
 	}
-	snapshot, err := component.RequestUser(req.GinContext, req.UserId).Resolve()
+	snapshot, err := component.RequestUser(req.GinContext, req.UserId).ResolveForPage()
 	if err != nil {
 		slog.Error("resolve post window access snapshot failed", "userId", req.UserId, "topicId", topicID, "err", err)
 		return component.FailResponse()

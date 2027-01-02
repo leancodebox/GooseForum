@@ -51,11 +51,19 @@ func TestClusterGrantRevocationWithoutInvalidation(t *testing.T) {
 	if s, e := Resolve(0); e != nil || !s.CanReadCategory(44) {
 		t.Fatal("grant missing", e)
 	}
+	if s, e := (UserContext{}).ResolveForPage(); e != nil || !s.CanReadCategory(44) {
+		t.Fatal("page grant missing", e)
+	}
 	if e := db.Delete(&grant).Error; e != nil {
 		t.Fatal(e)
 	}
 	if s, e := Resolve(0); e != nil || s.CanReadCategory(44) {
 		t.Fatal("stale grant", e)
+	}
+
+	InvalidateGroup(grant.AccessGroupId)
+	if s, e := (UserContext{}).ResolveForPage(); e != nil || s.CanReadCategory(44) {
+		t.Fatal("stale page grant", e)
 	}
 
 	group := accessGroups.Entity{Name: "private", Status: accessGroups.StatusEnabled}
@@ -80,11 +88,19 @@ func TestClusterGrantRevocationWithoutInvalidation(t *testing.T) {
 	if s, err := Resolve(0); err != nil || s.CanReadCategory(45) {
 		t.Fatal("guest inherited member grant", err)
 	}
+	viewer.page = true
+	if s, err := Default.resolveBase(viewer); err != nil || !s.CanReadCategory(45) {
+		t.Fatal("private page grant missing", err)
+	}
 	if err := db.Model(&member).Update("status", accessGroupMembers.StatusDisabled).Error; err != nil {
 		t.Fatal(err)
 	}
 	if s, err := Default.resolveBase(viewer); err != nil || s.CanReadCategory(45) {
 		t.Fatal("membership revocation missed", err)
+	}
+	viewer.page = false
+	if s, err := Default.resolveBase(viewer); err != nil || s.CanReadCategory(45) {
+		t.Fatal("strict membership revocation missed", err)
 	}
 	chat := imUserChatConfigs.Entity{UserId: 10, ConvId: 20}
 	if err := db.Create(&chat).Error; err != nil {
@@ -115,17 +131,37 @@ func TestClusterGrantRevocationWithoutInvalidation(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Unscoped().Delete(&u)
-	if !defaultGlobalContentManager(u.Id) {
+	if info, ok := userservice.GetUserInfo(u.Id); !ok || info.RoleId != r.Id {
+		t.Fatal("display cache not primed")
+	}
+	if snap, err := Default.resolveBase(UserContext{ID: u.Id}); err != nil || !snap.HasGlobalManage() {
 		t.Fatal("active role missing")
 	}
 	if err := db.Model(&u).Update("role_id", 0).Error; err != nil {
 		t.Fatal(err)
 	}
+	// Missing invalidation may stale the display, never the authorization.
+	if info, ok := userservice.GetUserInfo(u.Id); !ok || info.RoleId != r.Id {
+		t.Fatal("display cache bypassed")
+	}
+	if snap, err := Default.resolveBase(UserContext{ID: u.Id}); err != nil || snap.HasGlobalManage() {
+		t.Fatal("display role granted access", err)
+	}
+	userservice.InvalidateUserCaches(u.Id)
+	if info, ok := userservice.GetUserInfo(u.Id); !ok || info.RoleId != 0 {
+		t.Fatal("role display not invalidated")
+	}
 	if id, ok := userservice.GetUserRoleId(u.Id); !ok || id != 0 {
 		t.Fatalf("stale user role %d", id)
 	}
+	if !permission.Allows(permission.PagePermissions(r.Id), permission.Admin) {
+		t.Fatal("active page role missing")
+	}
 	if err := db.Model(&r).Update("effective", 0).Error; err != nil {
 		t.Fatal(err)
+	}
+	if permission.Allows(permission.PagePermissions(r.Id), permission.Admin) {
+		t.Fatal("disabled role still grants page admin")
 	}
 	if permission.CheckRole(r.Id, permission.Admin) {
 		t.Fatal("disabled role still grants admin")

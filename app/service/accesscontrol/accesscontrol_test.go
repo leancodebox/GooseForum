@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/leancodebox/GooseForum/app/models/forum/accessGroups"
+	"github.com/leancodebox/GooseForum/app/models/forum/users"
 )
 
 type fakeStore struct {
@@ -70,6 +71,11 @@ func TestResolveMergesSystemCustomAndModeratorGrants(t *testing.T) {
 	assertCapability(t, snapshot, 4, CapabilityCreate)
 	assertCapability(t, snapshot, 5, CapabilityManage)
 	assertCapability(t, snapshot, 6, CapabilityManage)
+	guest := snapshot.Guest()
+	assertCapability(t, guest, 1, CapabilityRead)
+	for _, id := range []uint64{2, 3, 4, 5, 6} {
+		assertCapability(t, guest, id, CapabilityNone)
+	}
 	if !snapshot.CanManageAnyCategory([]uint64{4, 5}) || !snapshot.CanManageAnyCategory([]uint64{6}) || snapshot.CanManageAnyCategory([]uint64{3, 4}) {
 		t.Fatalf("unexpected manage scope: %v", snapshot.ManageableCategoryIDs())
 	}
@@ -82,6 +88,11 @@ func TestResolveMergesSystemCustomAndModeratorGrants(t *testing.T) {
 	if _, cacheable := snapshot.ListCacheAudience(); cacheable {
 		t.Fatal("custom-group audience must not cache list results")
 	}
+	page, err := resolver.resolveUser(UserContext{ID: 7, page: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertCapability(t, page, 5, CapabilityManage)
 }
 
 func TestGuestOnlyReceivesEveryoneGrants(t *testing.T) {
@@ -219,7 +230,7 @@ func TestGlobalManagerBypassesCategoryMap(t *testing.T) {
 func TestFilterReadableUserIDsUsesBatchSourcesAndPreservesOrder(t *testing.T) {
 	store := &batchFakeStore{fakeStore: newFakeStore(), readable: []uint64{3}}
 	resolver := NewResolver(store, nil, nil)
-	resolver.batchContentManagers = func([]uint64) []uint64 { return []uint64{4} }
+	resolver.batchContentManagers = func([]users.TrustIdentity) []uint64 { return []uint64{4} }
 	resolver.batchModerators = func([]uint64, uint64) []uint64 { return []uint64{5} }
 
 	got, err := resolver.FilterReadableUserIDs([]uint64{0, 5, 3, 4, 3, 2}, 9)

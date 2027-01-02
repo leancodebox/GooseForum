@@ -16,7 +16,10 @@ func policyGrantsIn(tx *gorm.DB, roleIDs []uint64) ([]PolicyGrant, error) {
 	if len(roleIDs) == 0 {
 		return grants, nil
 	}
-	err := tx.Model(&Entity{}).Joins("JOIN role ON role.id = role_permission_rs.role_id AND role.effective = 1 AND role.deleted_at IS NULL").Where("role_permission_rs.role_id IN ? AND role_permission_rs.effective = ?", roleIDs, 1).Find(&grants).Error
+	err := tx.Model(&Entity{}).
+		Select("role_permission_rs.role_id", "role_permission_rs.permission_id").
+		Joins("JOIN role ON role.id = role_permission_rs.role_id AND role.effective = 1 AND role.deleted_at IS NULL").
+		Where("role_permission_rs.role_id IN ? AND role_permission_rs.effective = ?", roleIDs, 1).Find(&grants).Error
 	return grants, err
 }
 

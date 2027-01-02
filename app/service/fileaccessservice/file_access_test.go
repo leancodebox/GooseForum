@@ -109,7 +109,7 @@ func TestResolveProtectsRestrictedTopicFilesAndPendingUploads(t *testing.T) {
 
 func assertDecision(t *testing.T, userID uint64, fileName string, uploaderID uint64, want Decision) {
 	t.Helper()
-	got, err := Resolve(userID, fileName, uploaderID)
+	got, err := Resolve(accesscontrol.UserContext{ID: userID}, fileName, uploaderID)
 	if err != nil {
 		t.Fatalf("Resolve(%d, %q): %v", userID, fileName, err)
 	}

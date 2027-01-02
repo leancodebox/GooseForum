@@ -82,6 +82,9 @@ func resolveRoleId(c *gin.Context) (uint64, bool) {
 		return 0, false
 	}
 
+	if account := component.AuthenticatedAccount(c, userId); account.Id == userId {
+		return account.RoleId, true
+	}
 	if val, exists := c.Get("roleId"); exists {
 		if roleId, ok := val.(uint64); ok && roleId != 0 {
 			return roleId, true

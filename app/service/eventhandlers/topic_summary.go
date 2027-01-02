@@ -7,7 +7,6 @@ import (
 	"github.com/leancodebox/GooseForum/app/bundles/eventbus"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
-	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/accesscontrol"
 	"github.com/leancodebox/GooseForum/app/service/topicsummaryservice"
 )
@@ -64,13 +63,9 @@ func handleTopicSummaryRequested(ctx context.Context, event *TopicSummaryRequest
 	if value == "" || event.Revision != topicsummaryservice.CurrentVersion() {
 		return nil
 	}
-	updated, err := posts.UpdateTopicExcerpt(ctx, source, value)
+	_, err = posts.UpdateTopicExcerpt(ctx, source, value)
 	if err != nil {
 		slog.Warn("topic summary write failed", "topic", source.TopicID, "err", err)
-		return nil
-	}
-	if updated {
-		hotdataserve.ClearTopicListRows()
 	}
 	return nil
 }

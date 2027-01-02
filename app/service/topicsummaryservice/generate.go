@@ -14,7 +14,6 @@ import (
 
 	"github.com/leancodebox/GooseForum/app/bundles/endpoint"
 	"github.com/leancodebox/GooseForum/app/bundles/markdown2html"
-	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/aiservice"
@@ -41,10 +40,8 @@ func external(ctx context.Context, c Config, body string) (string, error) {
 	default:
 		return "", errors.New("aiLimit")
 	}
-	if c.Revision != 0 && !sharedcache.SingleInstance() {
-		if err := pageConfig.CheckRevision(ctx, pageConfig.TopicSummarySettings, c.Revision); err != nil {
-			return "", err
-		}
+	if err := hotdataserve.CheckCredentialRevision(ctx, pageConfig.TopicSummarySettings, c.Revision); err != nil {
+		return "", err
 	}
 	data, err := json.Marshal(struct {
 		Content   string `json:"content"`

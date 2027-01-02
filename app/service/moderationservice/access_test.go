@@ -90,10 +90,16 @@ func TestClusterModeratorRevocation(t *testing.T) {
 	if !IsModerator(row.UserId) || len(FilterUserIDsForCategory(ids, 47)) != 1 {
 		t.Fatal("grant not visible")
 	}
+	if _, ids := PageScope(row.UserId); !slices.Equal(ids, []uint64{47}) {
+		t.Fatal("page scope missing")
+	}
 	if err := moderators.Delete(&row); err != nil {
 		t.Fatal(err)
 	}
 	// No local invalidation: another instance removed the grant.
+	if global, ids := PageScope(row.UserId); global || len(ids) != 0 {
+		t.Fatal("revoked page scope retained")
+	}
 	if IsModerator(row.UserId) || len(FilterUserIDsForCategory(ids, 47)) != 0 {
 		t.Fatal("revoked grant retained")
 	}

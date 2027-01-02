@@ -99,6 +99,34 @@ func NewLocal[V any](name string, capacity uint64) Cache[V] {
 	return &cache[V]{name: name, resolve: func() (backend[V], error) { return b, nil }}
 }
 
+// NewLocalFenced keeps invalidation local, including while a load is in flight.
+func NewLocalFenced[V any](name string, capacity uint64) Cache[V] {
+	b := &memoryBackend[V]{maxEntries: capacity, fenced: true}
+	return &cache[V]{name: name, resolve: func() (backend[V], error) { return b, nil }}
+}
+
+// GrantCache only reuses authorizations when every writer invalidates this
+// process synchronously. A missed broadcast must never extend a grant.
+type GrantCache[V any] struct{ local memoryBackend[V] }
+
+func NewGrant[V any](capacity uint64) *GrantCache[V] {
+	return &GrantCache[V]{local: memoryBackend[V]{maxEntries: capacity, fenced: true}}
+}
+
+func (g *GrantCache[V]) GetOrLoad(ctx context.Context, key string, ttl time.Duration, load func(context.Context) (V, error)) (V, error) {
+	if !SingleInstance() {
+		return load(ctx)
+	}
+	return g.local.GetOrLoad(ctx, key, ttl, load)
+}
+
+func (g *GrantCache[V]) Delete(ctx context.Context, key string) error {
+	if !SingleInstance() {
+		return nil
+	}
+	return g.local.Delete(ctx, key)
+}
+
 type mode int
 
 const (

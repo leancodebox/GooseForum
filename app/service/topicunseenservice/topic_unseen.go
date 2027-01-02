@@ -104,6 +104,12 @@ func touchTracking(userID uint64, now time.Time) (trackingState, error) {
 		if exists {
 			state, _ = decodeTracking(current)
 		}
+		// One heartbeat per second is sufficient for a 30-minute visit.
+		// Parallel page loads must not contend on the same CAS or move time back.
+		if !state.LastActiveAt.IsZero() && now.Sub(state.LastActiveAt) < time.Second {
+			result = state
+			return sharedcache.Keep[[]byte](), nil
+		}
 		result = nextTracking(state, now)
 		return sharedcache.SetTTL(encodeTracking(result), trackingTTL), nil
 	})

@@ -9,7 +9,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/batchread"
 	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 	"github.com/leancodebox/GooseForum/app/bundles/trustlevel"
 	"github.com/leancodebox/GooseForum/app/cacheconfig"
@@ -22,7 +21,6 @@ import (
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/moderationservice"
 	"github.com/leancodebox/GooseForum/app/service/permission"
-	"github.com/leancodebox/GooseForum/app/service/userservice"
 )
 
 const (
@@ -77,9 +75,22 @@ type trustStore interface {
 
 type Snapshot struct {
 	levels            map[uint64]Capability
+	everyone          []CategoryGrant
+	rolePermissions   []permission.Enum
 	globalManage      bool
 	listCacheAudience string
 	listCacheable     bool
+}
+
+// Guest returns only the public grants from the same authorization read.
+func (snapshot Snapshot) Guest() Snapshot {
+	levels := make(map[uint64]Capability)
+	mergeGrants(levels, snapshot.everyone)
+	return Snapshot{levels: levels, everyone: snapshot.everyone, listCacheAudience: "guest", listCacheable: true}
+}
+
+func (snapshot Snapshot) RolePermissions() []permission.Enum {
+	return slices.Clone(snapshot.rolePermissions)
 }
 
 func (snapshot Snapshot) Capability(categoryID uint64) Capability {
@@ -254,12 +265,13 @@ type Resolver struct {
 	store Store
 
 	membershipCache sharedcache.Cache[[]uint64]
+	pageGrants      sharedcache.Cache[[]accessGroupMembers.GroupGrant]
 	grantCache      sharedcache.Cache[[]CategoryGrant]
 	systemCache     sharedcache.Cache[map[string]uint64]
 
 	globalContentManager func(userID uint64) bool
 	moderationScope      func(userID uint64) (global bool, categoryIDs []uint64)
-	batchContentManagers func(userIDs []uint64) []uint64
+	batchContentManagers func(identities []users.TrustIdentity) []uint64
 	batchModerators      func(userIDs []uint64, categoryID uint64) []uint64
 }
 
@@ -280,7 +292,7 @@ func (resolver *Resolver) FilterReadableUserIDs(userIDs []uint64, categoryID uin
 		return resolver.filterReadableUserIDsIndividually(userIDs, categoryID)
 	}
 
-	systemGroupIDs, live, err := resolver.loadSystemGroups()
+	systemGroupIDs, live, _, err := resolver.loadGroups(0, systemKeys, false)
 	if err != nil {
 		return nil, err
 	}
@@ -308,8 +320,9 @@ func (resolver *Resolver) FilterReadableUserIDs(userIDs []uint64, categoryID uin
 	for _, userID := range readableUserIDs {
 		readable[userID] = struct{}{}
 	}
+	var identities []users.TrustIdentity
 	if store, ok := resolver.store.(trustStore); ok {
-		identities, err := store.TrustLevels(userIDs)
+		identities, err = store.TrustLevels(userIDs)
 		if err != nil {
 			return nil, err
 		}
@@ -333,7 +346,7 @@ func (resolver *Resolver) FilterReadableUserIDs(userIDs []uint64, categoryID uin
 		}
 	}
 	if resolver.batchContentManagers != nil {
-		for _, userID := range resolver.batchContentManagers(userIDs) {
+		for _, userID := range resolver.batchContentManagers(identities) {
 			readable[userID] = struct{}{}
 		}
 	}
@@ -383,31 +396,65 @@ func (resolver *Resolver) filterReadableUserIDsIndividually(userIDs []uint64, ca
 	return result, nil
 }
 
-// Only the process owning all writers can rely on local invalidation.
-func (resolver *Resolver) live() bool {
-	_, production := resolver.store.(modelStore)
-	return production && !sharedcache.SingleInstance()
-}
-
-func (resolver *Resolver) loadSystemGroups() (map[string]uint64, map[uint64][]CategoryGrant, error) {
-	if resolver.live() {
-		groups, err := systemGroups.GetMany(context.Background(), systemKeys)
+func (resolver *Resolver) loadGroups(userID uint64, keys []string, page bool) (map[string]uint64, map[uint64][]CategoryGrant, []uint64, error) {
+	if resolver.pageGrants != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		if page && userID != 0 {
+			members, err := resolver.membershipCache.GetOrLoad(ctx, strconv.FormatUint(userID, 10), metadataTTL, func(ctx context.Context) ([]uint64, error) {
+				byUser, err := accessGroupMembers.ActiveGroupIDsByUsers(ctx, []uint64{userID})
+				return byUser[userID], err
+			})
+			if err != nil {
+				return nil, nil, nil, err
+			}
+			page = len(members) == 0
+		}
+		var rows []accessGroupMembers.GroupGrant
+		var err error
+		if page {
+			rows, err = resolver.pageGrants.GetOrLoad(ctx, "system", 15*time.Second, func(ctx context.Context) ([]accessGroupMembers.GroupGrant, error) {
+				return accessGroupMembers.ViewerGrants(ctx, systemKeys, 0)
+			})
+			// Management can expose hidden content. Never authorize it from a cached grant.
+			for _, row := range rows {
+				if row.PermissionLevel >= categoryGroupPermissions.PermissionManage && slices.Contains(keys, row.SystemKey) {
+					page = false
+					break
+				}
+			}
+		}
+		if !page {
+			rows, err = accessGroupMembers.ViewerGrants(ctx, keys, userID)
+		}
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
-		ids := make(map[string]uint64, len(groups))
-		grants := make(map[uint64][]CategoryGrant, len(groups))
-		for key, g := range groups {
-			ids[key] = g.id
-			grants[g.id] = g.grants
+		ids := make(map[string]uint64, len(keys))
+		grants := make(map[uint64][]CategoryGrant)
+		var custom []uint64
+		for _, row := range rows {
+			id := row.AccessGroupId
+			if row.SystemKey != "" {
+				ids[row.SystemKey] = id
+			} else if _, seen := grants[id]; !seen {
+				custom = append(custom, id)
+			}
+			if row.CategoryId != 0 {
+				grants[id] = append(grants[id], CategoryGrant{CategoryID: row.CategoryId, Capability: Capability(row.PermissionLevel)})
+			} else if _, exists := grants[id]; !exists {
+				grants[id] = nil
+			}
 		}
-		return ids, grants, nil
+		return ids, grants, custom, nil
 	}
-	groupIDs, err := resolver.systemCache.GetOrLoad(context.Background(), "system", metadataTTL, func(context.Context) (map[string]uint64, error) { return resolver.store.SystemGroupIDs() })
-	if err != nil {
-		return nil, nil, fmt.Errorf("load system access groups: %w", err)
+	ctx := context.Background()
+	ids, err := resolver.systemCache.GetOrLoad(ctx, "system", metadataTTL, func(context.Context) (map[string]uint64, error) { return resolver.store.SystemGroupIDs() })
+	if err != nil || userID == 0 {
+		return ids, nil, nil, err
 	}
-	return groupIDs, nil, nil
+	custom, err := resolver.membershipCache.GetOrLoad(ctx, strconv.FormatUint(userID, 10), metadataTTL, func(context.Context) ([]uint64, error) { return resolver.store.ActiveCustomGroupIDs(userID) })
+	return ids, nil, custom, err
 }
 
 func (resolver *Resolver) loadGroupGrants(groupID uint64, live map[uint64][]CategoryGrant) ([]CategoryGrant, error) {
@@ -428,9 +475,9 @@ func NewResolver(
 ) *Resolver {
 	return &Resolver{
 		store:                store,
-		membershipCache:      sharedcache.NewLocal[[]uint64]("access-group-members", cacheconfig.Current().AccessGroupMembers),
-		grantCache:           sharedcache.NewLocal[[]CategoryGrant]("access-group-grants", cacheconfig.Current().AccessGroupGrants),
-		systemCache:          sharedcache.NewLocal[map[string]uint64]("access-system-groups", 1),
+		membershipCache:      sharedcache.NewLocalFenced[[]uint64]("access-group-members", cacheconfig.Current().AccessGroupMembers),
+		grantCache:           sharedcache.NewLocalFenced[[]CategoryGrant]("access-group-grants", cacheconfig.Current().AccessGroupGrants),
+		systemCache:          sharedcache.NewLocalFenced[map[string]uint64]("access-system-groups", 1),
 		globalContentManager: globalContentManager,
 		moderationScope:      moderationScope,
 	}
@@ -440,6 +487,13 @@ func NewResolver(
 type UserContext struct {
 	ID      uint64
 	Account users.AccountState
+	page    bool
+}
+
+// ResolveForPage reuses public display data only within ordinary page requests.
+func (u UserContext) ResolveForPage() (Snapshot, error) {
+	u.page = true
+	return Default.resolveUser(u)
 }
 
 func (u UserContext) Resolve() (Snapshot, error) {
@@ -454,7 +508,11 @@ func (resolver *Resolver) resolveUser(u UserContext) (Snapshot, error) {
 	userID := u.ID
 	snapshot, err := resolver.resolveBase(u)
 	if err == nil && userID != 0 && !snapshot.globalManage && resolver.moderationScope != nil {
-		snapshot.applyModeratorScope(resolver.moderationScope(userID))
+		if u.page && resolver.pageGrants != nil {
+			snapshot.applyModeratorScope(moderationservice.PageScope(userID))
+		} else {
+			snapshot.applyModeratorScope(resolver.moderationScope(userID))
+		}
 	}
 	return snapshot, err
 }
@@ -483,22 +541,16 @@ func (resolver *Resolver) resolveBase(u UserContext) (Snapshot, error) {
 	if resolver == nil || resolver.store == nil {
 		return Snapshot{}, errors.New("access control resolver is not configured")
 	}
-	systemGroupIDs, live, err := resolver.loadSystemGroups()
-	if err != nil {
-		return Snapshot{}, err
-	}
-	everyoneID := systemGroupIDs[accessGroups.SystemKeyEveryone]
-	registeredID := systemGroupIDs[accessGroups.SystemKeyRegistered]
-	if everyoneID == 0 || registeredID == 0 {
-		return Snapshot{}, errors.New("required system access groups are missing")
-	}
-
-	groupIDs := []uint64{everyoneID}
-	listCacheAudience := "guest"
-	listCacheable := true
+	// Only fetch the system groups that can contribute to this viewer.
+	// Both required groups must exist even for a guest.
+	keys := []string{accessGroups.SystemKeyEveryone, accessGroups.SystemKeyRegistered}
+	audience := "guest"
+	var roleID uint64
 	if userID != 0 {
-		listCacheAudience = "registered"
-		groupIDs = append(groupIDs, registeredID)
+		audience = "registered"
+		if u.Account.Id == userID {
+			roleID = u.Account.RoleId
+		}
 		if store, ok := resolver.store.(trustStore); ok {
 			level := u.Account.TrustLevel
 			if u.Account.Id != userID {
@@ -509,61 +561,68 @@ func (resolver *Resolver) resolveBase(u UserContext) (Snapshot, error) {
 				if len(identities) != 1 || identities[0].Id != userID {
 					return Snapshot{}, errors.New("invalid user trust identity")
 				}
-				level = identities[0].TrustLevel
+				level, roleID = identities[0].TrustLevel, identities[0].RoleId
 			}
 			if !trustlevel.Valid(level) {
 				return Snapshot{}, errors.New("invalid user trust level")
 			}
-			listCacheAudience = fmt.Sprintf("registered:trust:%d", level)
+			audience = fmt.Sprintf("registered:trust:%d", level)
 			for _, d := range trustlevel.Definitions() {
-				if d.SystemKey != "" && level >= d.Level && systemGroupIDs[d.SystemKey] > 0 {
-					groupIDs = append(groupIDs, systemGroupIDs[d.SystemKey])
+				if d.SystemKey != "" && level >= d.Level {
+					keys = append(keys, d.SystemKey)
 				}
 			}
 		}
-		var customGroupIDs []uint64
-		if live != nil {
-			customGroupIDs, err = resolver.store.ActiveCustomGroupIDs(userID)
-		} else {
-			customGroupIDs, err = resolver.membershipCache.GetOrLoad(context.Background(), strconv.FormatUint(userID, 10), metadataTTL, func(context.Context) ([]uint64, error) { return resolver.store.ActiveCustomGroupIDs(userID) })
-		}
-		if err != nil {
-			return Snapshot{}, fmt.Errorf("load access group memberships: %w", err)
+	}
+	systemGroupIDs, live, customGroupIDs, err := resolver.loadGroups(userID, keys, u.page)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	everyoneID := systemGroupIDs[accessGroups.SystemKeyEveryone]
+	if everyoneID == 0 || systemGroupIDs[accessGroups.SystemKeyRegistered] == 0 {
+		return Snapshot{}, errors.New("required system access groups are missing")
+	}
+	groupIDs := []uint64{everyoneID}
+	if userID != 0 {
+		for _, key := range keys[1:] {
+			groupIDs = append(groupIDs, systemGroupIDs[key])
 		}
 		customGroupIDs = uniqueNonZero(customGroupIDs)
 		if len(customGroupIDs) > MaxActiveCustomGroups {
 			return Snapshot{}, fmt.Errorf("%w: user %d has %d", ErrTooManyActiveGroups, userID, len(customGroupIDs))
 		}
-		if len(customGroupIDs) > 0 {
-			listCacheable = false
-			if live != nil {
-				rows, err := liveGrants.GetMany(context.Background(), customGroupIDs)
-				if err != nil {
-					return Snapshot{}, err
-				}
-				for id, grants := range rows {
-					live[id] = grants
-				}
-			}
-			groupIDs = append(groupIDs, customGroupIDs...)
-		}
+		groupIDs = append(groupIDs, customGroupIDs...)
 	}
+	var everyone []CategoryGrant
 	levels := make(map[uint64]Capability)
 	for _, groupID := range uniqueNonZero(groupIDs) {
 		grants, err := resolver.loadGroupGrants(groupID, live)
 		if err != nil {
 			return Snapshot{}, err
 		}
+		if groupID == everyoneID {
+			everyone = grants
+		}
 		mergeGrants(levels, grants)
 	}
 
 	snapshot := Snapshot{
+		everyone:          everyone,
 		levels:            levels,
-		listCacheAudience: listCacheAudience,
-		listCacheable:     listCacheable,
+		listCacheAudience: audience,
+		listCacheable:     len(customGroupIDs) == 0,
 	}
-	if userID != 0 && resolver.isGlobalManager(u) {
-		snapshot.globalManage = true
+	if userID != 0 && resolver.globalContentManager != nil && u.Account.Id != userID {
+		snapshot.globalManage = resolver.globalContentManager(userID)
+	} else if roleID != 0 {
+		if u.page {
+			snapshot.rolePermissions = permission.PagePermissions(roleID)
+		} else {
+			snapshot.rolePermissions = permission.GetPermissionByRoleId(roleID)
+		}
+		snapshot.globalManage = permission.Allows(snapshot.rolePermissions, permission.TopicsManager)
+	}
+	if snapshot.globalManage {
 		snapshot.listCacheable = false
 	}
 	return snapshot, nil
@@ -584,19 +643,31 @@ func (snapshot *Snapshot) applyModeratorScope(global bool, categoryIDs []uint64)
 }
 
 func (resolver *Resolver) InvalidateUser(userID uint64) {
-	if resolver != nil && userID != 0 && !resolver.live() {
+	if resolver != nil && userID != 0 {
 		resolver.membershipCache.Delete(context.Background(), strconv.FormatUint(userID, 10))
 	}
 }
 
-func (resolver *Resolver) InvalidateGroup(groupID uint64) {
-	if resolver != nil && groupID != 0 && !resolver.live() {
-		resolver.grantCache.Delete(context.Background(), strconv.FormatUint(groupID, 10))
+func (resolver *Resolver) InvalidateGroup(groupIDs ...uint64) {
+	if resolver == nil || len(groupIDs) == 0 {
+		return
+	}
+	if resolver.pageGrants != nil {
+		resolver.pageGrants.Clear(context.Background())
+		return
+	}
+	for _, id := range uniqueNonZero(groupIDs) {
+		resolver.grantCache.Delete(context.Background(), strconv.FormatUint(id, 10))
 	}
 }
 
 func (resolver *Resolver) InvalidateSystemGroups() {
-	if resolver != nil && !resolver.live() {
+	if resolver == nil {
+		return
+	}
+	if resolver.pageGrants != nil {
+		resolver.pageGrants.Clear(context.Background())
+	} else {
 		resolver.systemCache.Clear(context.Background())
 	}
 }
@@ -642,28 +713,6 @@ func (modelStore) TrustLevels(userIDs []uint64) ([]users.TrustIdentity, error) {
 
 var systemKeys = append([]string{accessGroups.SystemKeyEveryone, accessGroups.SystemKeyRegistered}, trustlevel.SystemKeys()...)
 
-type systemGroup struct {
-	id     uint64
-	grants []CategoryGrant
-}
-
-var systemGroups = batchread.New(func(ctx context.Context, keys []string) (map[string]systemGroup, error) {
-	rows, err := categoryGroupPermissions.SystemGrants(ctx, keys)
-	if err != nil {
-		return nil, err
-	}
-	result := make(map[string]systemGroup, len(keys))
-	for _, row := range rows {
-		g := result[row.SystemKey]
-		g.id = row.AccessGroupId
-		if row.CategoryId != 0 {
-			g.grants = append(g.grants, CategoryGrant{CategoryID: row.CategoryId, Capability: Capability(row.PermissionLevel)})
-		}
-		result[row.SystemKey] = g
-	}
-	return result, nil
-})
-
 func (modelStore) SystemGroupIDs() (map[string]uint64, error) {
 	groups, err := accessGroups.GetBySystemKeys(systemKeys)
 	if err != nil {
@@ -678,73 +727,39 @@ func (modelStore) SystemGroupIDs() (map[string]uint64, error) {
 	return result, nil
 }
 
-var liveGrants = batchread.New(readGrants)
-
-func readGrants(ctx context.Context, ids []uint64) (map[uint64][]CategoryGrant, error) {
-	rows, err := categoryGroupPermissions.EnabledByGroups(ctx, ids)
-	if err != nil {
-		return nil, err
-	}
-	result := make(map[uint64][]CategoryGrant, len(ids))
-	for _, row := range rows {
-		result[row.AccessGroupId] = append(result[row.AccessGroupId], CategoryGrant{CategoryID: row.CategoryId, Capability: Capability(row.PermissionLevel)})
-	}
-	return result, nil
-}
-
-var customGroups = batchread.New(accessGroupMembers.ActiveGroupIDsByUsers)
-
 func (modelStore) ActiveCustomGroupIDs(userID uint64) ([]uint64, error) {
-	return customGroups.Get(context.Background(), userID)
+	return accessGroupMembers.ActiveGroupIDsByUser(userID)
 }
 
 func (modelStore) EnabledCategoryGrants(groupID uint64) ([]CategoryGrant, error) {
-	rows, err := readGrants(context.Background(), []uint64{groupID})
-	return rows[groupID], err
+	rows, err := categoryGroupPermissions.EnabledByGroups(context.Background(), []uint64{groupID})
+	grants := make([]CategoryGrant, 0, len(rows))
+	for _, row := range rows {
+		grants = append(grants, CategoryGrant{CategoryID: row.CategoryId, Capability: Capability(row.PermissionLevel)})
+	}
+	return grants, err
 }
 
 func (modelStore) ActiveUserIDsWithCategoryCapability(userIDs []uint64, categoryID uint64, required Capability) ([]uint64, error) {
 	return accessGroupMembers.ActiveUserIDsWithCategoryCapability(userIDs, categoryID, int8(required))
 }
 
-func (resolver *Resolver) isGlobalManager(u UserContext) bool {
-	if u.Account.Id == u.ID {
-		return canManageContent(u.Account.RoleId)
-	}
-	return resolver.globalContentManager != nil && resolver.globalContentManager(u.ID)
-}
-
-func defaultGlobalContentManager(userID uint64) bool {
-	roleID, ok := userservice.GetUserRoleId(userID)
-	return ok && canManageContent(roleID)
-}
-
-func canManageContent(roleID uint64) bool {
-	return permission.CheckRole(roleID, permission.TopicsManager)
-}
-
-func defaultBatchContentManagers(userIDs []uint64) []uint64 {
-	userMap := users.GetMapByIds(userIDs)
-	roleIDs := make([]uint64, 0, len(userMap))
-	for _, user := range userMap {
-		if user != nil && user.RoleId > 0 {
+func defaultBatchContentManagers(identities []users.TrustIdentity) []uint64 {
+	var roleIDs []uint64
+	for _, user := range identities {
+		if user.RoleId != 0 {
 			roleIDs = append(roleIDs, user.RoleId)
 		}
 	}
-	roleIDs = uniqueNonZero(roleIDs)
 	if len(roleIDs) == 0 {
 		return nil
 	}
-	permissionsByRole := rolePermissionRs.GetRsGroupByRoleIds(roleIDs)
-	result := make([]uint64, 0)
-	for _, userID := range userIDs {
-		user := userMap[userID]
-		if user == nil {
-			continue
-		}
-		permissions := permissionsByRole[user.RoleId]
-		if slices.Contains(permissions, permission.Admin.Id()) || slices.Contains(permissions, permission.TopicsManager.Id()) {
-			result = append(result, userID)
+	grants := rolePermissionRs.GetRsGroupByRoleIds(uniqueNonZero(roleIDs))
+	var result []uint64
+	for _, user := range identities {
+		ids := grants[user.RoleId]
+		if slices.Contains(ids, permission.Admin.Id()) || slices.Contains(ids, permission.TopicsManager.Id()) {
+			result = append(result, user.Id)
 		}
 	}
 	return result
@@ -753,10 +768,8 @@ func defaultBatchContentManagers(userIDs []uint64) []uint64 {
 func newDefaultResolver() *Resolver {
 	return &Resolver{
 		store:                modelStore{},
-		membershipCache:      sharedcache.NewFenced[[]uint64]("access-group-members", cacheconfig.Current().AccessGroupMembers),
-		grantCache:           sharedcache.NewFenced[[]CategoryGrant]("access-group-grants", cacheconfig.Current().AccessGroupGrants),
-		systemCache:          sharedcache.NewFenced[map[string]uint64]("access-system-groups", 1),
-		globalContentManager: defaultGlobalContentManager,
+		pageGrants:           sharedcache.NewFenced[[]accessGroupMembers.GroupGrant]("page-system-grants", 1),
+		membershipCache:      sharedcache.NewFenced[[]uint64]("page-memberships", cacheconfig.Current().AccessGroupMembers),
 		moderationScope:      moderationservice.ModeratorScope,
 		batchContentManagers: defaultBatchContentManagers,
 		batchModerators:      moderationservice.FilterUserIDsForCategory,
@@ -794,9 +807,7 @@ func InvalidateGroup(groupIDs ...uint64) {
 	if len(groupIDs) == 0 {
 		return
 	}
-	for _, id := range uniqueNonZero(groupIDs) {
-		Default.InvalidateGroup(id)
-	}
+	Default.InvalidateGroup(groupIDs...)
 	hotdataserve.ClearTopicListCache()
 }
 

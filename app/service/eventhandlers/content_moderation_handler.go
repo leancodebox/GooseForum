@@ -29,7 +29,7 @@ type ContentReviewRequestedEvent struct {
 }
 
 // ShouldPublishVisiblePost reports whether a post transition is handled by
-// PublishVisiblePost and therefore owns topic-list cache invalidation.
+// PublishVisiblePost.
 func ShouldPublishVisiblePost(topic topics.Entity, post posts.Entity, wasPublished bool) bool {
 	return topic.IsPublished() && post.ProcessStatus == 0 && !wasPublished
 }
@@ -143,7 +143,8 @@ func PublishVisiblePost(topic topics.Entity, post posts.Entity, knownParentUserI
 	userStatistics.WriteComment(post.UserId)
 	oneboxservice.Enqueue(&post)
 	userservice.InvalidateUserPublicProfileCache(post.UserId)
-	hotdataserve.ClearTopicListCache()
+	// Reply counts and ranking refresh with the short-lived list. A reply
+	// does not change topic visibility or the latest public topic ID.
 	var parentUserID uint64
 	if len(knownParentUserID) > 0 {
 		parentUserID = knownParentUserID[0]

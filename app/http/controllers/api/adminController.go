@@ -542,11 +542,7 @@ func EditTopicCategories(req component.BetterRequest[EditTopicCategoriesReq]) co
 	if err != nil {
 		return component.FailResponseCode(component.MessagePermissionResolveFailed, nil)
 	}
-	everyone, err := accesscontrol.Resolve(0)
-	if err != nil {
-		return component.FailResponseCode(component.MessagePermissionResolveFailed, nil)
-	}
-	categoryIds, err = accesscontrol.ValidateTopicCategoryWrite(actor, everyone, accesscontrol.TopicCategoryWrite{Current: topic.CategoryIds, Next: categoryIds})
+	categoryIds, err = accesscontrol.ValidateTopicCategoryWrite(actor, actor.Guest(), accesscontrol.TopicCategoryWrite{Current: topic.CategoryIds, Next: categoryIds})
 	if err != nil {
 		if errors.Is(err, accesscontrol.ErrRestrictedCategorySingle) {
 			return component.FailResponseCode(component.MessageTopicRestrictedSingle, nil)

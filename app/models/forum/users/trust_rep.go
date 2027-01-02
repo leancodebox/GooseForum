@@ -45,6 +45,7 @@ func updateTrust(db *gorm.DB, old, next TrustState) (bool, error) {
 
 type TrustIdentity struct {
 	Id         uint64
+	RoleId     uint64
 	TrustLevel trustlevel.Level
 }
 

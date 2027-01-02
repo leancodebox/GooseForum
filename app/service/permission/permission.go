@@ -7,7 +7,6 @@ import (
 	"slices"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/bundles/batchread"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 	"github.com/leancodebox/GooseForum/app/cacheconfig"
@@ -16,7 +15,7 @@ import (
 	"github.com/samber/lo"
 )
 
-var rolePermissionCache = sharedcache.NewFenced[[]Enum]("role-permission", cacheconfig.Current().RolePermission)
+var rolePermissionCache = sharedcache.NewFenced[[]Enum]("page-role-permissions", cacheconfig.Current().RolePermission)
 
 type Enum int
 
@@ -81,39 +80,59 @@ func All() []Enum {
 	})
 }
 
-var livePermissions = batchread.New(rolePermissionRs.ActivePermissions)
+func loadPermissions(ctx context.Context, roleID uint64) ([]Enum, error) {
+	grants, err := rolePermissionRs.ActivePermissions(ctx, []uint64{roleID})
+	if err != nil {
+		return nil, err
+	}
+	return lo.Map(grants[roleID], func(id uint64, _ int) Enum { return Enum(id) }), nil
+}
+
+// PagePermissions can cache menu items, but a content manager may see private posts.
+func PagePermissions(roleID uint64) []Enum {
+	if roleID == 0 {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	loaded := false
+	items, err := rolePermissionCache.GetOrLoad(ctx, fmt.Sprintf("role_permission:%d", roleID), time.Minute, func(ctx context.Context) ([]Enum, error) {
+		loaded = true
+		return loadPermissions(ctx, roleID)
+	})
+	if err != nil {
+		slog.Error("read page permissions", "err", err)
+		return nil
+	}
+	if !loaded && Allows(items, TopicsManager) {
+		return GetPermissionByRoleId(roleID)
+	}
+	return items
+}
 
 func GetPermissionByRoleId(roleId uint64) []Enum {
-	ctx := context.Background()
-	load := func(ctx context.Context) ([]Enum, error) {
-		ids, err := livePermissions.Get(ctx, roleId)
-		if err != nil {
-			return nil, err
-		}
-		return lo.Map(ids, func(id uint64, _ int) Enum { return Enum(id) }), nil
+	if roleId == 0 {
+		return nil
 	}
-	var value []Enum
-	var err error
-	if sharedcache.SingleInstance() {
-		value, err = rolePermissionCache.GetOrLoad(ctx, fmt.Sprintf("role_permission:%d", roleId), 10*time.Minute, load)
-	} else {
-		value, err = load(ctx)
-	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	items, err := loadPermissions(ctx, roleId)
 	if err != nil {
 		slog.Error("read role permissions", "err", err)
 	}
-	return value
+	return items
 }
 
 func InvalidateRole(roleId uint64) {
-	if sharedcache.SingleInstance() {
-		rolePermissionCache.Delete(context.Background(), fmt.Sprintf("role_permission:%d", roleId))
-	}
+	rolePermissionCache.Delete(context.Background(), fmt.Sprintf("role_permission:%d", roleId))
 }
 
 // CheckRole 检查某人是否有某权限
 func CheckRole(roleId uint64, permission Enum, alternatives ...Enum) bool {
-	pList := GetPermissionByRoleId(roleId)
+	return Allows(GetPermissionByRoleId(roleId), permission, alternatives...)
+}
+
+func Allows(pList []Enum, permission Enum, alternatives ...Enum) bool {
 	if len(pList) == 0 {
 		return false
 	}

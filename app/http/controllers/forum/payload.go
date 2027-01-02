@@ -73,34 +73,34 @@ func buildLayout(c *gin.Context, activeKey string) page.LayoutPayload {
 	siteConfig := hotdataserve.GetSiteSettingsConfigCache()
 	chrome := hotdataserve.GetSiteChromeConfigCache()
 	currentUser := component.GetLoginUser(c)
-	viewer := page.ViewerPayload{}
-	if currentUser != nil {
-		viewer = page.ViewerPayload{
-			TrustLevel:                currentUser.TrustLevel,
-			ID:                        currentUser.UserId,
-			Username:                  currentUser.Username,
-			Nickname:                  currentUser.Nickname,
-			Email:                     currentUser.Email,
-			AvatarURL:                 currentUser.AvatarUrl,
-			IsAuthenticated:           currentUser.UserId > 0,
-			CanAccessAdmin:            currentUser.CanAccessAdmin,
-			IsModerator:               false,
-			RequiresEmailVerification: currentUser.UserId > 0 && currentUser.IsActivated == users.ActivationPending && (hotdataserve.GetSecuritySettingsConfigCache().EnableEmailVerification || currentUser.RequiresEmailVerification),
-			AdminPermissions:          buildAdminPermissions(currentUser.UserId),
+	viewer := page.ViewerPayload{
+		ID:               currentUser.UserId,
+		Username:         currentUser.Username,
+		Nickname:         currentUser.Nickname,
+		Email:            currentUser.Email,
+		AvatarURL:        currentUser.AvatarUrl,
+		IsAuthenticated:  currentUser.UserId != 0,
+		AdminPermissions: []uint64{},
+	}
+	if viewer.IsAuthenticated {
+		state := component.RequestUser(c, viewer.ID).Account
+		var err error
+		if mail := hotdataserve.GetMailSettingsConfigCache().InteractionsEnabled(); mail || state.Id == 0 {
+			state, viewer.InteractionMail, err = users.ViewerState(viewer.ID, mail)
 		}
-		if currentUser.UserId > 0 {
-			if state, subscribed, err := users.ViewerState(currentUser.UserId, hotdataserve.GetMailSettingsConfigCache().InteractionsEnabled()); err == nil {
-				viewer.InteractionMail = subscribed
-				viewer.TrustLevel = int16(state.TrustLevel)
-				viewer.RestrictionStatus = state.EffectiveRestriction(time.Now())
-				viewer.RestrictionUntil = state.RestrictionUntil
-				viewer.RestrictionReason = state.RestrictionReason
-			}
+		if err == nil {
+			viewer.CanAccessAdmin = state.RoleId != 0
+			viewer.RequiresEmailVerification = state.NeedsEmailVerification(hotdataserve.GetSecuritySettingsConfigCache().EnableEmailVerification)
+			viewer.TrustLevel = int16(state.TrustLevel)
+			viewer.RestrictionStatus = state.EffectiveRestriction(time.Now())
+			viewer.RestrictionUntil = state.RestrictionUntil
+			viewer.RestrictionReason = state.RestrictionReason
 		}
 	}
 	snapshot, accessOK := requestAccessSnapshot(c)
 	if accessOK {
 		viewer.IsModerator = snapshot.HasAnyManage()
+		viewer.AdminPermissions = buildAdminPermissions(snapshot.RolePermissions())
 	}
 	unread := page.UnreadStatusPayload{}
 	if accessOK {
@@ -196,12 +196,10 @@ func themeColor(colors map[string]string, current string) string {
 	return "#fbfdff"
 }
 
-func buildAdminPermissions(userID uint64) []uint64 {
-	roleID, ok := userservice.GetUserRoleId(userID)
-	if !ok || roleID == 0 {
+func buildAdminPermissions(items []permission.Enum) []uint64 {
+	if len(items) == 0 {
 		return []uint64{}
 	}
-	items := permission.GetPermissionByRoleId(roleID)
 	if slices.Contains(items, permission.Admin) {
 		items = permission.All()
 	}
@@ -1855,10 +1853,7 @@ func buildPublishPageProps(c *gin.Context, topicID uint64) (page.PublishPageProp
 	if !ok {
 		return page.PublishPageProps{}, errors.New("access control unavailable")
 	}
-	everyone, err := accesscontrol.Resolve(0)
-	if err != nil {
-		return page.PublishPageProps{}, err
-	}
+	everyone := actor.Guest()
 	props := page.PublishPageProps{
 		TopicID:   topicID,
 		IsEditing: topicID > 0,

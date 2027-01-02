@@ -10,6 +10,7 @@ import (
 
 	"github.com/leancodebox/GooseForum/app/bundles/configbroadcast"
 	"github.com/leancodebox/GooseForum/app/bundles/jsonopt"
+	"github.com/leancodebox/GooseForum/app/bundles/sharedcache"
 	"github.com/leancodebox/GooseForum/app/models/defaultconfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 )
@@ -227,6 +228,15 @@ func currentPageConfigs() *pageSnapshot {
 		return &fallback
 	}
 	return pages.Load()
+}
+
+// CheckCredentialRevision validates saved credentials before each outbound
+// attempt. Unsaved probes have no revision. Local pools are fenced on reload.
+func CheckCredentialRevision(ctx context.Context, key string, revision uint64) error {
+	if revision == 0 || sharedcache.SingleInstance() {
+		return nil
+	}
+	return pageConfig.CheckRevision(ctx, key, revision)
 }
 
 // RawPageConfig reads a stored page type, including types without a typed getter.

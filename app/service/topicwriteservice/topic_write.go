@@ -281,11 +281,7 @@ func authorizeCategories(userID uint64, topic *topics.Entity, next []uint64, new
 	if err != nil {
 		return nil, err
 	}
-	everyone, err := accesscontrol.Resolve(0)
-	if err != nil {
-		return nil, err
-	}
-	categoryIDs, err := accesscontrol.ValidateTopicCategoryWrite(actor, everyone, accesscontrol.TopicCategoryWrite{
+	categoryIDs, err := accesscontrol.ValidateTopicCategoryWrite(actor, actor.Guest(), accesscontrol.TopicCategoryWrite{
 		Current: topic.CategoryIds, Next: next, Publishing: publishing, NewTopic: newTopic,
 	})
 	if err != nil {

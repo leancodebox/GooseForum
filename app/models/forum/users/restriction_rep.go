@@ -17,7 +17,7 @@ func ViewerState(userID uint64, mailEnabled bool) (AccountState, bool, error) {
 		Subscribed bool
 	}
 	err := builder().Model(&EntityComplete{}).
-		Select("users.trust_level, users.restriction_status, users.restriction_until, users.restriction_reason, EXISTS (SELECT 1 FROM notification_mail_state n WHERE n.user_id = users.id AND n.enabled = ? AND n.address = users.email) AS subscribed", true).
+		Select("users.role_id, users.is_activated, users.requires_email_verification, users.trust_level, users.restriction_status, users.restriction_until, users.restriction_reason, EXISTS (SELECT 1 FROM notification_mail_state n WHERE n.user_id = users.id AND n.enabled = ? AND n.address = users.email) AS subscribed", true).
 		Where("users.id = ?", userID).Take(&row).Error
 	return row.AccountState, row.Subscribed, err
 }

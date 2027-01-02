@@ -38,7 +38,7 @@ func GetFileByFileName(c *gin.Context) {
 		})
 		return
 	}
-	decision, err := fileaccessservice.Resolve(component.LoginUserId(c), filename, metadata.UserId)
+	decision, err := fileaccessservice.Resolve(component.RequestUser(c, component.LoginUserId(c)), filename, metadata.UserId)
 	if err != nil || !decision.Allowed {
 		c.JSON(http.StatusNotFound, gin.H{
 			"error":       "File not found",

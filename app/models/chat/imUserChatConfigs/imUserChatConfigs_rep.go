@@ -12,7 +12,7 @@ import (
 
 const conversationAccessTTL = 2 * time.Minute
 
-var conversationAccessCache = sharedcache.NewFenced[bool]("conversation-access", cacheconfig.Current().ConversationAccess)
+var conversationAccessCache = sharedcache.NewGrant[bool](cacheconfig.Current().ConversationAccess)
 
 func CanAccessConversation(userId, convId uint64) bool {
 	if userId == 0 || convId == 0 {
@@ -25,13 +25,7 @@ func CanAccessConversation(userId, convId uint64) bool {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	var value bool
-	var err error
-	if sharedcache.SingleInstance() {
-		value, err = conversationAccessCache.GetOrLoad(ctx, conversationAccessCacheKey(userId, convId), conversationAccessTTL, load)
-	} else {
-		value, err = load(ctx)
-	}
+	value, err := conversationAccessCache.GetOrLoad(ctx, conversationAccessCacheKey(userId, convId), conversationAccessTTL, load)
 	if err != nil {
 		slog.Error("read conversation access", "err", err)
 		return false
@@ -43,9 +37,7 @@ func InvalidateConversationAccess(userId, convId uint64) {
 	if userId == 0 || convId == 0 {
 		return
 	}
-	if sharedcache.SingleInstance() {
-		conversationAccessCache.Delete(context.Background(), conversationAccessCacheKey(userId, convId))
-	}
+	conversationAccessCache.Delete(context.Background(), conversationAccessCacheKey(userId, convId))
 }
 
 func conversationAccessCacheKey(userId, convId uint64) string {

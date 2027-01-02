@@ -31,8 +31,12 @@ func TestActivityPublishesFirstSampleAndThrottlesLaterRequests(t *testing.T) {
 	first := time.Now().UTC().Truncate(time.Second)
 	check := func(at, want time.Time) {
 		t.Helper()
-		if err := UpdateUserActivityAt(ctx, row.UserId, at); err != nil {
+		published, err := UpdateUserActivityAt(ctx, row.UserId, at)
+		if err != nil {
 			t.Fatal(err)
+		}
+		if at.Equal(first.Add(time.Second)) && published {
+			t.Fatal("throttled activity was published")
 		}
 		profile, found, err := userPublicProfileCache.Get(ctx, key)
 		if err != nil || !found || !profile.Stats.LastActiveTime.Equal(want) {
@@ -44,7 +48,7 @@ func TestActivityPublishesFirstSampleAndThrottlesLaterRequests(t *testing.T) {
 	}
 	canceled, cancel := context.WithCancel(ctx)
 	cancel()
-	if err := UpdateUserActivityAt(canceled, row.UserId, first); err != context.Canceled {
+	if _, err := UpdateUserActivityAt(canceled, row.UserId, first); err != context.Canceled {
 		t.Fatalf("canceled activity returned %v", err)
 	}
 	check(first, first)

@@ -31,8 +31,8 @@ type SessionAccount struct {
 	Account users.AccountState `gorm:"embedded;embeddedPrefix:account_"`
 }
 
-func ActiveSessionAccounts(ctx context.Context, hashes []string) (map[string]SessionAccount, error) {
-	var rows []SessionAccount
+func ActiveSessionAccount(ctx context.Context, hash string) (SessionAccount, error) {
+	var row SessionAccount
 	err := builder().WithContext(ctx).Model(&Token{}).
 		Select(`user_auth_tokens.*, u.id AS account_id, u.role_id AS account_role_id,
  u.created_at AS account_created_at, u.token_version AS account_token_version,
@@ -41,16 +41,9 @@ func ActiveSessionAccounts(ctx context.Context, hashes []string) (map[string]Ses
  u.restriction_status AS account_restriction_status, u.restriction_until AS account_restriction_until,
  u.restriction_reason AS account_restriction_reason`).
 		Joins("JOIN users u ON u.id = user_auth_tokens.user_id AND u.deleted_at IS NULL AND u.token_version = user_auth_tokens.token_version").
-		Where("user_auth_tokens.token_hash IN ? AND user_auth_tokens.revoked_at IS NULL AND user_auth_tokens.expires_at > ?", hashes, time.Now()).
-		Find(&rows).Error
-	if err != nil {
-		return nil, err
-	}
-	result := make(map[string]SessionAccount, len(rows))
-	for _, row := range rows {
-		result[row.Session.TokenHash] = row
-	}
-	return result, nil
+		Where("user_auth_tokens.token_hash = ? AND user_auth_tokens.revoked_at IS NULL AND user_auth_tokens.expires_at > ?", hash, time.Now()).
+		Limit(1).Find(&row).Error
+	return row, err
 }
 
 func GetTokenByHash(hash string) (Token, error) {

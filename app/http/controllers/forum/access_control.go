@@ -18,7 +18,7 @@ func requestAccessSnapshot(c *gin.Context) (accesscontrol.Snapshot, bool) {
 			return snapshot, true
 		}
 	}
-	snapshot, err := component.RequestUser(c, component.LoginUserId(c)).Resolve()
+	snapshot, err := component.RequestUser(c, component.LoginUserId(c)).ResolveForPage()
 	if err != nil {
 		slog.Error("resolve request access snapshot failed", "path", c.Request.URL.Path, "err", err)
 		c.AbortWithStatus(http.StatusServiceUnavailable)

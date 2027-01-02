@@ -114,8 +114,8 @@ func reviewTrust(c *gin.Context, id uint64) {
 	if account.Id != id {
 		return
 	}
-	reviewed, err := trustlevelservice.ReviewAuthenticatedWithResult(account, time.Now())
-	if reviewed {
+	changed, err := trustlevelservice.ReviewAuthenticatedWithResult(account, time.Now())
+	if changed {
 		component.InvalidateRequestTrust(c)
 	}
 	if err != nil {

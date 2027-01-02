@@ -85,12 +85,15 @@ func TestRestrictingCategoryRequiresSingleCategoryTopics(t *testing.T) {
 	if err := topicservice.SaveTopicCategories(&topic, []uint64{restrictedCategoryID}); err != nil {
 		t.Fatalf("resolve topic categories: %v", err)
 	}
+	viewer := accesscontrol.UserContext{}
+	if s, err := viewer.ResolveForPage(); err != nil || !s.CanReadCategory(restrictedCategoryID) {
+		t.Fatal("failed to warm public grants", err)
+	}
 	if err := ReplaceCategoryGrants(restrictedCategoryID, grants); err != nil {
 		t.Fatalf("replace grants after resolving topics: %v", err)
 	}
-	accesscontrol.InvalidateSystemGroups()
-	for _, group := range groups {
-		accesscontrol.InvalidateGroup(group.Id)
+	if s, err := viewer.ResolveForPage(); err != nil || s.CanReadCategory(restrictedCategoryID) {
+		t.Fatal("page retained revoked public grant", err)
 	}
 	guest, err := accesscontrol.Resolve(0)
 	if err != nil {
