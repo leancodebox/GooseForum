@@ -7,6 +7,7 @@ import (
 
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/http/controllers/vo"
+	"github.com/leancodebox/GooseForum/app/http/page"
 	"github.com/leancodebox/GooseForum/app/models/defaultconfig"
 	"github.com/leancodebox/GooseForum/app/models/forum/category"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
@@ -30,7 +31,7 @@ func TestSiteHeaderPayloadKeepsDisabledLinksHidden(t *testing.T) {
 	}
 
 	header[1].Enabled = false
-	raw, err := json.Marshal(LayoutPayload{Header: buildHeaderNavItems(header)})
+	raw, err := json.Marshal(page.LayoutPayload{Header: buildHeaderNavItems(header)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +91,7 @@ func TestTopicListAndDetailCategoryPayloadsCarrySavedIcon(t *testing.T) {
 	hotdataserve.ClearCategoryCache()
 
 	ids := []uint64{saved.Id}
-	want := []TopicCategoryPayload{{ID: saved.Id, Name: saved.Name, URL: categoryURL(saved), Color: saved.Color, Icon: saved.Icon}}
+	want := []page.TopicCategoryPayload{{ID: saved.Id, Name: saved.Name, URL: categoryURL(saved), Color: saved.Color, Icon: saved.Icon}}
 	list := buildTopicPayloads([]*vo.TopicsSimpleVo{{CategoriesId: ids}})
 	if !slices.Equal(list[0].Categories, want) {
 		t.Errorf("list categories = %+v, want %+v", list[0].Categories, want)
@@ -126,18 +127,18 @@ func TestChromeNavPayloadPreservesOptionalIcon(t *testing.T) {
 }
 
 func TestPageIconsIncludesOnlyReferencedLucideDefinitions(t *testing.T) {
-	page := PagePayload{
-		Layout: LayoutPayload{
-			Header: []NavItemPayload{{Icon: "book-open"}},
-			Sidebar: SidebarPayload{
-				Groups:     []SidebarGroupPayload{{Items: []NavItemPayload{{Icon: "book-open"}, {Icon: "unknown-icon"}}}},
-				Resources:  []NavItemPayload{{Icon: "alarm-check"}},
-				Categories: []CategoryNavPayload{{Icon: "lucide:code"}, {Icon: "🎉"}, {Icon: "/avatar.png"}},
+	payload := page.Payload{
+		Layout: page.LayoutPayload{
+			Header: []page.NavItemPayload{{Icon: "book-open"}},
+			Sidebar: page.SidebarPayload{
+				Groups:     []page.SidebarGroupPayload{{Items: []page.NavItemPayload{{Icon: "book-open"}, {Icon: "unknown-icon"}}}},
+				Resources:  []page.NavItemPayload{{Icon: "alarm-check"}},
+				Categories: []page.CategoryNavPayload{{Icon: "lucide:code"}, {Icon: "🎉"}, {Icon: "/avatar.png"}},
 			},
 		},
-		Props: CategoriesPageProps{Categories: []CategoryDirectoryPayload{{Icon: "lucide:star"}}},
+		Props: page.CategoriesPageProps{Categories: []page.CategoryDirectoryPayload{{Icon: "lucide:star"}}},
 	}
-	result := pageIcons(page)
+	result := pageIcons(payload)
 	if len(result) != 4 {
 		t.Fatalf("got %d definitions, want 4", len(result))
 	}

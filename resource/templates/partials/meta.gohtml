@@ -1,0 +1,29 @@
+{{define "partials/meta.gohtml"}}
+{{- $meta := .}}
+    <title>{{$meta.Title}}</title>
+    {{with $meta.Description}}<meta name="description" content="{{.}}">{{end}}
+    {{with $meta.Canonical}}<link rel="canonical" href="{{.}}">{{end}}
+    {{with $meta.PrevURL}}<link rel="prev" href="{{.}}">{{end}}
+    {{with $meta.NextURL}}<link rel="next" href="{{.}}">{{end}}
+    {{with $meta.Robots}}<meta name="robots" content="{{.}}">{{end}}
+    {{with $meta.OpenGraph}}
+    {{with .Title}}<meta property="og:title" content="{{.}}">{{end}}
+    {{with .Description}}<meta property="og:description" content="{{.}}">{{end}}
+    {{with .Type}}<meta property="og:type" content="{{.}}">{{end}}
+    {{with .URL}}<meta property="og:url" content="{{.}}">{{end}}
+    {{with .SiteName}}<meta property="og:site_name" content="{{.}}">{{end}}
+    {{with .Image}}<meta property="og:image" content="{{.}}">{{end}}
+    {{with .PublishedTime}}<meta property="article:published_time" content="{{.}}">{{end}}
+    {{with .ModifiedTime}}<meta property="article:modified_time" content="{{.}}">{{end}}
+    {{with .Author}}<meta property="article:author" content="{{.}}">{{end}}
+    {{with .Section}}<meta property="article:section" content="{{.}}">{{end}}
+    {{range .Tags}}<meta property="article:tag" content="{{.}}">{{end}}
+    {{end}}
+    {{with $meta.Twitter}}
+    {{with .Card}}<meta name="twitter:card" content="{{.}}">{{end}}
+    {{with .Title}}<meta name="twitter:title" content="{{.}}">{{end}}
+    {{with .Description}}<meta name="twitter:description" content="{{.}}">{{end}}
+    {{with .Image}}<meta name="twitter:image" content="{{.}}">{{end}}
+    {{end}}
+    {{with $meta.JSONLD}}<script type="application/ld+json" data-goose-jsonld="page">{{json .}}</script>{{end}}
+{{end}}

@@ -3,6 +3,7 @@ package forum
 import (
 	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
+	"github.com/leancodebox/GooseForum/app/http/page"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/spf13/cast"
 )
@@ -32,15 +33,12 @@ func UserProfile(c *gin.Context) {
 	}
 
 	props := buildUserProfileProps(c, snapshot, user, resolveUserProfileSection(c.Param("section")), resolveUserProfileActivitySection(c.Param("subsection")))
-	payload := PagePayload{
-		Component: PageComponentUser,
+	renderPage(c, Page{
+		Component: page.User,
 		Props:     props,
 		Meta:      buildUserMeta(c, props.User),
-		Layout:    buildLayout(c, "user"),
-		URL:       buildPageURL(c),
-		Version:   payloadVersion,
-	}
-	renderPage(c, "user.gohtml", payload)
+		ActiveKey: "user",
+	})
 }
 
 func resolveUserProfileSection(raw string) string {

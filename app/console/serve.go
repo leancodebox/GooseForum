@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 	paniclog "github.com/leancodebox/GooseForum/app/bundles/recovery"
 	"github.com/leancodebox/GooseForum/app/bundles/setting"
@@ -22,6 +23,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/console/job"
 	"github.com/leancodebox/GooseForum/app/http/middleware"
 	"github.com/leancodebox/GooseForum/app/http/routes"
+	"github.com/leancodebox/GooseForum/app/http/views"
 	"github.com/leancodebox/GooseForum/app/migration"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/cluster"
@@ -33,8 +35,6 @@ import (
 	"github.com/leancodebox/GooseForum/app/service/topicrankservice"
 	"github.com/leancodebox/GooseForum/app/shadow"
 	"github.com/spf13/cast"
-
-	"github.com/gin-gonic/gin"
 	"github.com/spf13/cobra"
 )
 
@@ -123,6 +123,9 @@ type serveRuntime struct {
 }
 
 func newServeRuntime(port string) (*serveRuntime, error) {
+	if err := views.ReloadTemplates(); err != nil {
+		return nil, fmt.Errorf("load page templates: %w", err)
+	}
 	engine, err := newGinEngine()
 	if err != nil {
 		return nil, err

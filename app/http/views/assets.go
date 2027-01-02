@@ -1,10 +1,9 @@
-package forum
+package views
 
 import (
 	"fmt"
 	"html/template"
 	"io/fs"
-	"maps"
 	"path/filepath"
 	"strings"
 
@@ -123,13 +122,4 @@ func dedupeStrings(values []string) []string {
 		res = append(res, normalized)
 	}
 	return res
-}
-
-func templateFuncs() template.FuncMap {
-	funcs := template.FuncMap{}
-	maps.Copy(funcs, templateFuncMap)
-	funcs["ResourceEntry"] = resourceEntry
-	funcs["LayoutStylesheet"] = layoutStylesheet
-	funcs["ResourceAsset"] = resourceAsset
-	return funcs
 }

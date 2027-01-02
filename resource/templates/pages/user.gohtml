@@ -1,15 +1,11 @@
 {{template "layout/app.gohtml" .}}
 
 {{define "noscript"}}
-{{template "page" .}}
-{{end}}
-
-{{define "page"}}
 {{- $user := .Payload.Props.User}}
 <main class="gf-crawler-user-page">
     <header class="gf-crawler-user-head">
         {{with $user.AvatarUrl}}<img class="gf-crawler-user-avatar" src="{{.}}" alt="{{$user.Username}}" width="96" height="96">{{else}}
-            <span aria-hidden="true" class="gf-avatar-initial" {{if $user.UserId}}data-avatar-tone="{{mod $user.UserId 8}}"{{end}}>{{or $user.Nickname $user.Username}}</span>
+            <span aria-hidden="true" class="gf-avatar-initial" {{if $user.UserId}}data-avatar-tone="{{avatarTone $user.UserId}}"{{end}}>{{or $user.Nickname $user.Username}}</span>
             {{end}}
         <div>
             <h1>{{$user.Nickname}}</h1>
@@ -29,7 +25,7 @@
 
     <section class="gf-crawler-user-section">
         <h2>{{ t .Lang "recentTopics" }}</h2>
-        {{template "partials/topic_list.gohtml" (dict "Topics" .Payload.Props.Topics "Lang" .Lang)}}
+        {{template "partials/topic_list.gohtml" .}}
     </section>
 
     <section class="gf-crawler-user-section">

@@ -4,7 +4,6 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/preferences"
 	"github.com/leancodebox/GooseForum/app/bundles/setting"
@@ -12,6 +11,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/http/controllers/api"
 	"github.com/leancodebox/GooseForum/app/http/controllers/forum"
 	"github.com/leancodebox/GooseForum/app/http/middleware"
+	"github.com/leancodebox/GooseForum/app/http/views"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/leancodebox/GooseForum/app/service/permission"
 	"github.com/leancodebox/GooseForum/resource"
@@ -45,7 +45,7 @@ func viewRoute(ginApp *gin.Engine) {
 			c.String(http.StatusNotFound, "404")
 			return
 		}
-		if err := forum.ReloadTemplates(); err != nil {
+		if err := views.ReloadTemplates(); err != nil {
 			c.String(http.StatusInternalServerError, "模板刷新失败")
 			return
 		}
@@ -55,7 +55,7 @@ func viewRoute(ginApp *gin.Engine) {
 	viewRouteApp := ginApp.Group("")
 	viewRouteApp.Use(middleware.SessionAuth)
 	if gzipEnabled() {
-		viewRouteApp.Use(gzip.Gzip(gzip.DefaultCompression))
+		viewRouteApp.Use(middleware.PageGzip())
 		slog.Info("view gzip enabled")
 	} else {
 		slog.Info("view gzip disabled")

@@ -3,7 +3,6 @@ package controllers
 import (
 	"bytes"
 	"html"
-	"html/template"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -16,13 +15,12 @@ import (
 	"github.com/leancodebox/GooseForum/app/bundles/jsonopt"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
-	"github.com/leancodebox/GooseForum/resource"
 )
 
 // TestActivationPageLocalized renders the activation view with the English
 // translator and confirms the labels localize with no residual Chinese.
 func TestActivationPageLocalized(t *testing.T) {
-	tmpl, err := template.ParseFS(resource.GetTemplateFS(), "templates/view/activate.gohtml")
+	tmpl, err := activationTemplate()
 	if err != nil {
 		t.Fatalf("parse activation template: %v", err)
 	}
@@ -92,6 +90,9 @@ func TestActivationPageUsesConfiguredSiteIdentity(t *testing.T) {
 		router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/activate?lang=en", nil))
 		if response.Code != http.StatusOK {
 			t.Fatalf("activation status = %d", response.Code)
+		}
+		if response.Header().Get("Cache-Control") != "no-store" {
+			t.Error("activation response should not be cached")
 		}
 		if response.Header().Get("Referrer-Policy") != "no-referrer" {
 			t.Error("activation page should omit referrers for its configured assets")

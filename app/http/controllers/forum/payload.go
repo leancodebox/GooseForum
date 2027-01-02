@@ -1,7 +1,6 @@
 package forum
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -11,8 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/leancodebox/GooseForum/app/service/usersearchservice"
-
 	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 	"github.com/leancodebox/GooseForum/app/bundles/markdown2html"
@@ -21,8 +18,8 @@ import (
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/http/controllers/transform"
 	"github.com/leancodebox/GooseForum/app/http/controllers/vo"
+	"github.com/leancodebox/GooseForum/app/http/page"
 	"github.com/leancodebox/GooseForum/app/models/defaultconfig"
-	"github.com/leancodebox/GooseForum/app/models/forum/attachments"
 	"github.com/leancodebox/GooseForum/app/models/forum/category"
 	"github.com/leancodebox/GooseForum/app/models/forum/eventNotification"
 	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
@@ -56,8 +53,6 @@ import (
 	"github.com/samber/lo"
 )
 
-const payloadVersion = "1.0"
-
 func siteTitle() string {
 	siteConfig := hotdataserve.GetSiteSettingsConfigCache()
 	if siteConfig.SiteName != "" {
@@ -74,620 +69,13 @@ func pageTitle(title string) string {
 	return title + " - " + siteName
 }
 
-type PagePayload struct {
-	Component PageComponent `json:"component"`
-	Props     any           `json:"props"`
-	Meta      PageMeta      `json:"meta"`
-	Layout    LayoutPayload `json:"layout"`
-	URL       string        `json:"url"`
-	Version   string        `json:"version"`
-}
-
-type PageMeta struct {
-	Title       string         `json:"title"`
-	Description string         `json:"description,omitempty"`
-	Canonical   string         `json:"canonical,omitempty"`
-	PrevURL     string         `json:"prevUrl,omitempty"`
-	NextURL     string         `json:"nextUrl,omitempty"`
-	Robots      string         `json:"robots,omitempty"`
-	OpenGraph   *OpenGraphMeta `json:"openGraph,omitempty"`
-	Twitter     *TwitterMeta   `json:"twitter,omitempty"`
-	JSONLD      any            `json:"jsonLd,omitempty"`
-}
-
-type OpenGraphMeta struct {
-	Title         string   `json:"title,omitempty"`
-	Description   string   `json:"description,omitempty"`
-	Type          string   `json:"type,omitempty"`
-	URL           string   `json:"url,omitempty"`
-	SiteName      string   `json:"siteName,omitempty"`
-	Image         string   `json:"image,omitempty"`
-	PublishedTime string   `json:"publishedTime,omitempty"`
-	ModifiedTime  string   `json:"modifiedTime,omitempty"`
-	Author        string   `json:"author,omitempty"`
-	Section       string   `json:"section,omitempty"`
-	Tags          []string `json:"tags,omitempty"`
-}
-
-type TwitterMeta struct {
-	Card        string `json:"card,omitempty"`
-	Title       string `json:"title,omitempty"`
-	Description string `json:"description,omitempty"`
-	Image       string `json:"image,omitempty"`
-}
-
-type ErrorPageProps struct {
-	Code        string                  `json:"code"`
-	Title       string                  `json:"title"`
-	MessageCode component.MessageCode   `json:"messageCode,omitempty"`
-	Params      component.MessageParams `json:"params,omitempty"`
-}
-
-type agreementTitles struct {
-	Terms   string `json:"terms"`
-	Privacy string `json:"privacy"`
-}
-
-type LoginPageProps struct {
-	AgreementTitles     map[string]agreementTitles `json:"agreementTitles"`
-	RegistrationCaptcha string                     `json:"registrationCaptcha,omitempty"`
-	CaptchaSiteKey      string                     `json:"captchaSiteKey,omitempty"`
-	InitialMode         string                     `json:"initialMode"`
-	RedirectURL         string                     `json:"redirectUrl"`
-	OAuthProviders      []OAuthProviderPayload     `json:"oauthProviders"`
-	InviteOnly          bool                       `json:"inviteOnly,omitempty"`
-	InvitationCode      string                     `json:"invitationCode,omitempty"`
-}
-
-type OAuthProviderPayload struct {
-	Key         string `json:"key"`
-	DisplayName string `json:"displayName"`
-	LoginURL    string `json:"loginUrl"`
-}
-
-type ResetPasswordPageProps struct {
-	Token string `json:"token"`
-}
-
-type LayoutPayload struct {
-	Icons   map[string]json.RawMessage `json:"icons"`
-	Site    SitePayload                `json:"site"`
-	Viewer  ViewerPayload              `json:"viewer"`
-	Header  []NavItemPayload           `json:"header"`
-	Sidebar SidebarPayload             `json:"sidebar"`
-	Footer  FooterPayload              `json:"footer"`
-	Unread  UnreadStatusPayload        `json:"unread"`
-	Theme   ThemePayload               `json:"theme"`
-}
-
-type ThemePayload struct {
-	Enabled    bool              `json:"enabled"`
-	Href       string            `json:"href,omitempty"`
-	Colors     map[string]string `json:"colors,omitempty"`
-	Current    string            `json:"current"`
-	ThemeColor string            `json:"themeColor"`
-}
-
-type UnreadStatusPayload struct {
-	Notifications     bool `json:"notifications"`
-	Messages          bool `json:"messages"`
-	ModerationReports bool `json:"moderationReports"`
-}
-
-type SitePayload struct {
-	DefaultLocale   string `json:"defaultLocale"`
-	Name            string `json:"name"`
-	Description     string `json:"description"`
-	Logo            string `json:"logo"`
-	TouchIcon       string `json:"touchIcon,omitempty"`
-	Favicon         string `json:"favicon"`
-	ExternalLinks   string `json:"externalLinks,omitempty"`
-	ImageUploadMode string `json:"imageUploadMode"`
-	BrandType       string `json:"brandType"`
-	BrandText       string `json:"brandText"`
-	BrandImage      string `json:"brandImage"`
-}
-
-type ViewerPayload struct {
-	InteractionMail           bool       `json:"interactionMail,omitempty"`
-	TrustLevel                int16      `json:"trustLevel"`
-	RestrictionStatus         string     `json:"restrictionStatus"`
-	RestrictionUntil          *time.Time `json:"restrictionUntil"`
-	RestrictionReason         string     `json:"restrictionReason"`
-	ID                        uint64     `json:"id"`
-	Username                  string     `json:"username"`
-	Nickname                  string     `json:"nickname"`
-	Email                     string     `json:"email"`
-	AvatarURL                 string     `json:"avatarUrl"`
-	IsAuthenticated           bool       `json:"isAuthenticated"`
-	CanAccessAdmin            bool       `json:"canAccessAdmin"`
-	IsModerator               bool       `json:"isModerator"`
-	RequiresEmailVerification bool       `json:"requiresEmailVerification"`
-	AdminPermissions          []uint64   `json:"adminPermissions"`
-}
-
-type NavItemPayload struct {
-	Key       string `json:"key"`
-	Label     string `json:"label"`
-	I18nLabel string `json:"i18nLabel,omitempty"`
-	URL       string `json:"url"`
-	Icon      string `json:"icon,omitempty"`
-}
-
-type CategoryNavPayload struct {
-	ID    uint64 `json:"id"`
-	Label string `json:"label"`
-	URL   string `json:"url"`
-	Color string `json:"color"`
-	Icon  string `json:"icon,omitempty"`
-}
-
-type SidebarGroupPayload struct {
-	Key       string           `json:"key"`
-	Title     string           `json:"title"`
-	I18nLabel string           `json:"i18nLabel,omitempty"`
-	Items     []NavItemPayload `json:"items"`
-}
-
-type SidebarPayload struct {
-	Main              []NavItemPayload      `json:"main,omitempty"`
-	Resources         []NavItemPayload      `json:"resources,omitempty"`
-	HiddenSystemLinks []string              `json:"hiddenSystemLinks,omitempty"`
-	Groups            []SidebarGroupPayload `json:"groups,omitempty"`
-	Categories        []CategoryNavPayload  `json:"categories"`
-	ActiveKey         string                `json:"activeKey"`
-}
-
-type FooterPayload struct {
-	Links   []pageConfig.FooterItem `json:"links"`
-	Primary []string                `json:"primary"`
-}
-
-type HomeProps struct {
-	PublicMaxTopicID *uint64             `json:"publicMaxTopicId,omitempty"`
-	Sort             string              `json:"sort"`
-	Tabs             []TabPayload        `json:"tabs"`
-	Topics           []TopicPayload      `json:"topics"`
-	Pagination       PaginationPayload   `json:"pagination"`
-	Announcement     AnnouncementPayload `json:"announcement"`
-}
-
-type TabPayload struct {
-	Key    string `json:"key"`
-	Label  string `json:"label"`
-	Color  string `json:"color,omitempty"`
-	URL    string `json:"url"`
-	Active bool   `json:"active"`
-}
-
-type PaginationPayload struct {
-	Page     int    `json:"page"`
-	NextPage int    `json:"nextPage"`
-	HasNext  bool   `json:"hasNext"`
-	NextURL  string `json:"nextUrl"`
-}
-
-type AnnouncementPayload struct {
-	Enabled     bool                      `json:"enabled"`
-	HTML        string                    `json:"html"`
-	PublishedAt int64                     `json:"publishedAt,omitempty"`
-	Items       []AnnouncementItemPayload `json:"items"`
-}
-
-type AnnouncementItemPayload struct {
-	ID    string `json:"id"`
-	Title string `json:"title"`
-	HTML  string `json:"html"`
-}
-
-type TopicPayload struct {
-	ID               uint64                 `json:"id"`
-	Title            string                 `json:"title"`
-	Description      string                 `json:"description"`
-	FirstImageURL    string                 `json:"firstImageUrl,omitempty"`
-	URL              string                 `json:"url"`
-	PinWeight        int                    `json:"pinWeight"`
-	ProcessStatus    int8                   `json:"processStatus"`
-	DiscussionClosed bool                   `json:"discussionClosed"`
-	IsQuestion       bool                   `json:"isQuestion,omitempty"`
-	Solved           *bool                  `json:"solved,omitempty"`
-	Author           TopicAuthorPayload     `json:"author"`
-	Participants     []TopicAuthorPayload   `json:"participants"`
-	Categories       []TopicCategoryPayload `json:"categories"`
-	ReplyCount       uint64                 `json:"replyCount"`
-	ViewCount        uint64                 `json:"viewCount"`
-	ActivityText     string                 `json:"activityText"`
-	LastUpdateTime   string                 `json:"lastUpdateTime"`
-	Unseen           bool                   `json:"unseen,omitempty"`
-}
-
-type TopicAuthorPayload struct {
-	ID        uint64                  `json:"id"`
-	Username  string                  `json:"username"`
-	Nickname  string                  `json:"nickname"`
-	AvatarURL string                  `json:"avatarUrl"`
-	WornBadge *badgeservice.UserBadge `json:"wornBadge,omitempty"`
-}
-
-func (author TopicAuthorPayload) DisplayName() string {
-	if name := strings.TrimSpace(author.Nickname); name != "" {
-		return name
-	}
-	return author.Username
-}
-
-type TopicCategoryPayload struct {
-	ID    uint64 `json:"id"`
-	Name  string `json:"name"`
-	URL   string `json:"url"`
-	Color string `json:"color"`
-	Icon  string `json:"icon,omitempty"`
-}
-
-type TopicDetailProps struct {
-	Answers     []solutions.VisibleAnswer `json:"answers,omitempty"`
-	Topic       TopicDetailPayload        `json:"topic"`
-	PostStream  PostWindowPayload         `json:"postStream"`
-	HotTopics   []TopicPayload            `json:"hotTopics"`
-	Permissions TopicPermissions          `json:"permissions"`
-}
-
-type TopicDetailPayload struct {
-	ID                       uint64                 `json:"id"`
-	Title                    string                 `json:"title"`
-	Description              string                 `json:"description"`
-	FirstImageURL            string                 `json:"firstImageUrl,omitempty"`
-	URL                      string                 `json:"url"`
-	TopicStatus              int8                   `json:"topicStatus"`
-	ProcessStatus            int8                   `json:"processStatus"`
-	IsQuestion               bool                   `json:"isQuestion,omitempty"`
-	DiscussionClosed         bool                   `json:"discussionClosed"`
-	DiscussionClosedByAuthor bool                   `json:"discussionClosedByAuthor,omitempty"`
-	Author                   TopicAuthorPayload     `json:"author"`
-	Participants             []TopicAuthorPayload   `json:"participants"`
-	Categories               []TopicCategoryPayload `json:"categories"`
-	ReplyCount               uint64                 `json:"replyCount"`
-	MaxPostNo                uint64                 `json:"maxPostNo"`
-	ViewCount                uint64                 `json:"viewCount"`
-	LikeCount                uint64                 `json:"likeCount"`
-	IsLiked                  bool                   `json:"isLiked"`
-	IsBookmarked             bool                   `json:"isBookmarked"`
-	IsWatched                bool                   `json:"isWatched"`
-	CreatedAt                string                 `json:"createdAt"`
-	UpdatedAt                string                 `json:"updatedAt"`
-	LastPostedAt             string                 `json:"lastPostedAt"`
-}
-
-type PostPayload struct {
-	Attachments     []attachments.Info `json:"attachments"`
-	Version         uint64             `json:"version"`
-	SourceVersion   uint8              `json:"sourceVersion"`
-	ID              uint64             `json:"id"`
-	TopicID         uint64             `json:"topicId"`
-	PostNo          uint64             `json:"postNo"`
-	Content         string             `json:"content"`
-	RenderedContent string             `json:"renderedContent"`
-	ProcessStatus   int8               `json:"processStatus"`
-	IsHidden        bool               `json:"isHidden"`
-	CanModerate     bool               `json:"canModerate"`
-	Author          TopicAuthorPayload `json:"author"`
-	CreatedAt       string             `json:"createdAt"`
-	ReplyToPostID   uint64             `json:"replyToPostId,omitempty"`
-	ReplyToUserID   uint64             `json:"replyToUserId,omitempty"`
-	ReplyToUsername string             `json:"replyToUsername,omitempty"`
-	IsOwnPost       bool               `json:"isOwnPost"`
-	UpdatedAt       string             `json:"updatedAt"`
-}
-
-type ReplyTargetPayload struct {
-	ID              uint64             `json:"id"`
-	PostNo          uint64             `json:"postNo,omitempty"`
-	Author          TopicAuthorPayload `json:"author"`
-	RenderedContent string             `json:"renderedContent,omitempty"`
-	Unavailable     bool               `json:"unavailable,omitempty"`
-}
-
-type PostWindowPayload struct {
-	Posts        []PostPayload        `json:"posts"`
-	ReplyTargets []ReplyTargetPayload `json:"replyTargets"`
-	AnchorPostID uint64               `json:"anchorPostId,omitempty"`
-	BeforePostNo uint64               `json:"beforePostNo,omitempty"`
-	AfterPostNo  uint64               `json:"afterPostNo,omitempty"`
-	HasBefore    bool                 `json:"hasBefore"`
-	HasAfter     bool                 `json:"hasAfter"`
-	Total        int64                `json:"total"`
-	MaxPostNo    uint64               `json:"maxPostNo"`
-}
-
-type TopicPermissions struct {
-	topicservice.DiscussionPermissions
-	IsOwnTopic       bool `json:"isOwnTopic"`
-	CanPost          bool `json:"canPost"`
-	CanModerateTopic bool `json:"canModerateTopic"`
-}
-
-type UserProfileProps struct {
-	User         *vo.UserCard             `json:"user"`
-	Section      string                   `json:"section"`
-	ActivityTab  string                   `json:"activityTab"`
-	Tabs         []TabPayload             `json:"tabs"`
-	ActivityTabs []TabPayload             `json:"activityTabs"`
-	Pagination   PaginationPayload        `json:"pagination"`
-	Badges       []badgeservice.UserBadge `json:"badges"`
-	Topics       []TopicPayload           `json:"topics"`
-	Activities   []UserActivityPayload    `json:"activities"`
-	Likes        []UserLikePayload        `json:"likes"`
-	Following    []UserConnectionPayload  `json:"following"`
-	Followers    []UserConnectionPayload  `json:"followers"`
-	IsOwnProfile bool                     `json:"isOwnProfile"`
-	CanMessage   bool                     `json:"canMessage"`
-	CanFollow    bool                     `json:"canFollow"`
-	MessageURL   string                   `json:"messageUrl"`
-	SettingsURL  string                   `json:"settingsUrl"`
-}
-
-type UserActivityPayload struct {
-	ID             uint64 `json:"id"`
-	Action         int    `json:"action"`
-	SubjectType    string `json:"subjectType"`
-	SubjectID      uint64 `json:"subjectId"`
-	ContentPreview string `json:"contentPreview"`
-	URL            string `json:"url"`
-	Label          string `json:"label"`
-	CreatedAt      string `json:"createdAt"`
-}
-
-type UserLikePayload struct {
-	ID      uint64 `json:"id"`
-	TopicID uint64 `json:"topicId"`
-	Title   string `json:"title"`
-	URL     string `json:"url"`
-	LikedAt string `json:"likedAt"`
-}
-
-type UserConnectionPayload struct {
-	ID        uint64 `json:"id"`
-	Username  string `json:"username"`
-	Nickname  string `json:"nickname"`
-	AvatarURL string `json:"avatarUrl"`
-	Bio       string `json:"bio"`
-	URL       string `json:"url"`
-}
-
-type CategoryPageProps struct {
-	Category   CategoryHeaderPayload `json:"category"`
-	Sort       string                `json:"sort"`
-	Tabs       []TabPayload          `json:"tabs"`
-	Topics     []TopicPayload        `json:"topics"`
-	Pagination PaginationPayload     `json:"pagination"`
-}
-
-type CategoryHeaderPayload struct {
-	ID          uint64 `json:"id"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	Icon        string `json:"icon"`
-	Color       string `json:"color"`
-	URL         string `json:"url"`
-}
-
-type CategoriesPageProps struct {
-	Categories []CategoryDirectoryPayload `json:"categories"`
-	Total      int                        `json:"total"`
-}
-
-type CategoryDirectoryPayload struct {
-	ID          uint64 `json:"id"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	Icon        string `json:"icon"`
-	Color       string `json:"color"`
-	URL         string `json:"url"`
-	TopicCount  int64  `json:"topicCount"`
-}
-
-type MembersPageProps struct {
-	Query       string                   `json:"query,omitempty"`
-	Results     []usersearchservice.Hit  `json:"results,omitempty"`
-	Members     []MemberDirectoryPayload `json:"members"`
-	PreviousURL string                   `json:"previousUrl"`
-	Pagination  PaginationPayload        `json:"pagination"`
-}
-
-type MemberDirectoryPayload struct {
-	ID           uint64                  `json:"id"`
-	Username     string                  `json:"username"`
-	Nickname     string                  `json:"nickname"`
-	AvatarURL    string                  `json:"avatarUrl"`
-	WornBadge    *badgeservice.UserBadge `json:"wornBadge,omitempty"`
-	Bio          string                  `json:"bio"`
-	Prestige     int64                   `json:"prestige"`
-	TopicCount   uint                    `json:"topicCount"`
-	ReplyCount   uint                    `json:"replyCount"`
-	LastActiveAt string                  `json:"lastActiveAt,omitempty"`
-	JoinedAt     string                  `json:"joinedAt"`
-	URL          string                  `json:"url"`
-}
-
-type LinksPageProps struct {
-	Groups     []LinkGroupPayload `json:"groups"`
-	TotalCount int                `json:"totalCount"`
-}
-
-type LinkGroupPayload struct {
-	Name  string              `json:"name"`
-	Emoji string              `json:"emoji"`
-	Color string              `json:"color"`
-	Links []FriendLinkPayload `json:"links"`
-}
-
-type FriendLinkPayload struct {
-	Name    string `json:"name"`
-	Desc    string `json:"desc"`
-	URL     string `json:"url"`
-	LogoURL string `json:"logoUrl"`
-}
-
-type SponsorsPageProps struct {
-	Sections   []SponsorSectionPayload  `json:"sections"`
-	TotalCount int                      `json:"totalCount"`
-	Content    SponsorsPageIntroPayload `json:"content"`
-	Contact    SponsorsContactPayload   `json:"contact"`
-	Rules      []SponsorsRulePayload    `json:"rules"`
-}
-
-type SponsorSectionPayload struct {
-	Key      string           `json:"key"`
-	Label    string           `json:"label"`
-	Tone     string           `json:"tone"`
-	Sponsors []SponsorPayload `json:"sponsors"`
-}
-
-type SponsorPayload struct {
-	Name      string `json:"name"`
-	Message   string `json:"message"`
-	Link      string `json:"link"`
-	AvatarURL string `json:"avatarUrl"`
-}
-
-type SponsorsPageIntroPayload = pageConfig.SponsorsPageIntro
-
-type SponsorsContactPayload = pageConfig.SponsorsContact
-
-type SponsorsRulePayload = pageConfig.SponsorsRule
-
-type NotificationsPageProps struct {
-	Total         int64                 `json:"total"`
-	UnreadCount   int64                 `json:"unreadCount"`
-	Notifications []NotificationPayload `json:"notifications"`
-	Pagination    PaginationPayload     `json:"pagination"`
-}
-
-type DraftsPageProps struct {
-	Total      int64             `json:"total"`
-	Drafts     []DraftPayload    `json:"drafts"`
-	Pagination PaginationPayload `json:"pagination"`
-}
-
-type DraftPayload struct {
-	ID            uint64                 `json:"id"`
-	Title         string                 `json:"title"`
-	Description   string                 `json:"description"`
-	EditURL       string                 `json:"editUrl"`
-	ReplyCount    uint64                 `json:"replyCount"`
-	ViewCount     uint64                 `json:"viewCount"`
-	ProcessStatus int8                   `json:"processStatus"`
-	UpdatedAt     string                 `json:"updatedAt"`
-	CreatedAt     string                 `json:"createdAt"`
-	Categories    []TopicCategoryPayload `json:"categories"`
-}
-
-type NotificationPayload struct {
-	ID        uint64                                `json:"id"`
-	EventType string                                `json:"eventType"`
-	IsRead    bool                                  `json:"isRead"`
-	CreatedAt string                                `json:"createdAt"`
-	Title     string                                `json:"title"`
-	Content   string                                `json:"content"`
-	Actor     TopicAuthorPayload                    `json:"actor"`
-	Topic     *NotificationTopicPayload             `json:"topic,omitempty"`
-	Payload   eventNotification.NotificationPayload `json:"payload"`
-}
-
-type NotificationTopicPayload struct {
-	ID    uint64 `json:"id"`
-	Title string `json:"title"`
-	URL   string `json:"url"`
-}
-
-type MessagesPageProps struct {
-	Conversations  []*vo.ChatItemVo        `json:"conversations"`
-	SuggestedUsers []UserConnectionPayload `json:"suggestedUsers"`
-}
-
-type PrivacySettingsPayload struct {
-	ShowActivity  bool `json:"showActivity"`
-	ShowTopics    bool `json:"showTopics"`
-	ShowFollowing bool `json:"showFollowing"`
-}
-
-type AvatarPreset struct {
-	File string `json:"file"`
-	URL  string `json:"url"`
-}
-
-type SettingsPageProps struct {
-	AvatarPresets     []AvatarPreset         `json:"avatarPresets"`
-	CurrentPresetFile string                 `json:"currentPresetFile"`
-	Privacy           PrivacySettingsPayload `json:"privacy"`
-	User              *vo.UserDetailedVo     `json:"user"`
-	Stats             SettingsStatsPayload   `json:"stats"`
-	Tabs              []TabPayload           `json:"tabs"`
-}
-
-type SettingsStatsPayload struct {
-	TopicCount        uint   `json:"topicCount"`
-	ReplyCount        uint   `json:"replyCount"`
-	FollowerCount     uint   `json:"followerCount"`
-	FollowingCount    uint   `json:"followingCount"`
-	LikeReceivedCount uint   `json:"likeReceivedCount"`
-	LikeGivenCount    uint   `json:"likeGivenCount"`
-	CollectionCount   uint   `json:"collectionCount"`
-	CreatedAt         string `json:"createdAt"`
-}
-
-type PublishPageProps struct {
-	TopicID    uint64                   `json:"topicId"`
-	IsEditing  bool                     `json:"isEditing"`
-	Categories []PublishCategoryPayload `json:"categories"`
-	Topic      PublishTopicPayload      `json:"topic"`
-}
-
-type PublishCategoryPayload struct {
-	ID           uint64 `json:"id"`
-	Name         string `json:"name"`
-	Color        string `json:"color"`
-	IsRestricted bool   `json:"isRestricted"`
-	IsQuestion   bool   `json:"isQuestion,omitempty"`
-	CanCreate    bool   `json:"canCreate"`
-}
-
-type ModerationPageProps struct {
-	CategoryTabs []TabPayload      `json:"categoryTabs"`
-	Topics       []TopicPayload    `json:"topics"`
-	Pagination   PaginationPayload `json:"pagination"`
-}
-
-type PublishTopicPayload struct {
-	PostID        uint64             `json:"postId,omitempty"`
-	OneboxHTML    string             `json:"oneboxHtml,omitempty"`
-	Attachments   []attachments.Info `json:"attachments"`
-	Version       uint64             `json:"version"`
-	SourceVersion uint8              `json:"sourceVersion"`
-	Title         string             `json:"title"`
-	Content       string             `json:"content"`
-	CategoryIDs   []uint64           `json:"categoryIds"`
-	TopicStatus   int8               `json:"topicStatus"`
-}
-
-type SearchPageProps struct {
-	QuestionFilter string                                `json:"questionFilter"`
-	Query          string                                `json:"query"`
-	Sort           string                                `json:"sort"`
-	Matches        map[uint64]*searchservice.SearchMatch `json:"matches"`
-	Topics         []TopicPayload                        `json:"topics"`
-	Total          int64                                 `json:"total"`
-	TotalPages     int                                   `json:"totalPages"`
-	Pagination     PaginationPayload                     `json:"pagination"`
-}
-
-func buildLayout(c *gin.Context, activeKey string) LayoutPayload {
+func buildLayout(c *gin.Context, activeKey string) page.LayoutPayload {
 	siteConfig := hotdataserve.GetSiteSettingsConfigCache()
 	chrome := hotdataserve.GetSiteChromeConfigCache()
 	currentUser := component.GetLoginUser(c)
-	viewer := ViewerPayload{}
+	viewer := page.ViewerPayload{}
 	if currentUser != nil {
-		viewer = ViewerPayload{
+		viewer = page.ViewerPayload{
 			TrustLevel:                currentUser.TrustLevel,
 			ID:                        currentUser.UserId,
 			Username:                  currentUser.Username,
@@ -714,7 +102,7 @@ func buildLayout(c *gin.Context, activeKey string) LayoutPayload {
 	if accessOK {
 		viewer.IsModerator = snapshot.HasAnyManage()
 	}
-	unread := UnreadStatusPayload{}
+	unread := page.UnreadStatusPayload{}
 	if accessOK {
 		unread = buildUnreadStatus(viewer.ID, snapshot)
 	}
@@ -743,8 +131,8 @@ func buildLayout(c *gin.Context, activeKey string) LayoutPayload {
 		}
 		touchIcon = icon.Touch
 	}
-	return LayoutPayload{
-		Site: SitePayload{
+	return page.LayoutPayload{
+		Site: page.SitePayload{
 			DefaultLocale:   i18n.Normalize(siteConfig.DefaultLocale),
 			Name:            siteConfig.SiteName,
 			Description:     siteConfig.SiteDescription,
@@ -760,7 +148,7 @@ func buildLayout(c *gin.Context, activeKey string) LayoutPayload {
 		Viewer:  viewer,
 		Header:  buildHeaderNavItems(chrome.Header),
 		Sidebar: buildSidebarPayload(chrome, visibleCategories, activeKey),
-		Footer: FooterPayload{
+		Footer: page.FooterPayload{
 			Links:   footerInfo.List,
 			Primary: footerPrimary,
 		},
@@ -769,11 +157,11 @@ func buildLayout(c *gin.Context, activeKey string) LayoutPayload {
 	}
 }
 
-func buildThemePayload(c *gin.Context) ThemePayload {
+func buildThemePayload(c *gin.Context) page.ThemePayload {
 	runtimeTheme := themeservice.Runtime()
 	colors := runtimeTheme.Colors.Payload()
 	current := currentThemeFromCookie(c)
-	return ThemePayload{
+	return page.ThemePayload{
 		Enabled:    runtimeTheme.Enabled,
 		Href:       runtimeTheme.Href,
 		Colors:     colors,
@@ -826,22 +214,22 @@ func buildAdminPermissions(userID uint64) []uint64 {
 	})
 }
 
-func buildUnreadStatus(userID uint64, snapshot accesscontrol.Snapshot) UnreadStatusPayload {
+func buildUnreadStatus(userID uint64, snapshot accesscontrol.Snapshot) page.UnreadStatusPayload {
 	status := unreadservice.GetStatusForAudience(userID, snapshot.ReadableCategoryIDs(), !snapshot.HasGlobalManage())
-	return UnreadStatusPayload{
+	return page.UnreadStatusPayload{
 		Notifications:     status.Notifications,
 		Messages:          status.Messages,
 		ModerationReports: moderationservice.HasOpenReportsForScope(snapshot.HasGlobalManage(), snapshot.ManageableCategoryIDs()),
 	}
 }
 
-func buildSidebarPayload(chrome pageConfig.SiteChromeConfig, categories []*category.Entity, activeKey string) SidebarPayload {
-	categoryItems := make([]CategoryNavPayload, 0, len(categories))
+func buildSidebarPayload(chrome pageConfig.SiteChromeConfig, categories []*category.Entity, activeKey string) page.SidebarPayload {
+	categoryItems := make([]page.CategoryNavPayload, 0, len(categories))
 	for _, category := range categories {
 		if category == nil {
 			continue
 		}
-		categoryItems = append(categoryItems, CategoryNavPayload{
+		categoryItems = append(categoryItems, page.CategoryNavPayload{
 			ID:    category.Id,
 			Label: category.Name,
 			URL:   categoryURL(category),
@@ -850,7 +238,7 @@ func buildSidebarPayload(chrome pageConfig.SiteChromeConfig, categories []*categ
 		})
 	}
 
-	return SidebarPayload{
+	return page.SidebarPayload{
 		Main:              buildChromeNavItems(chrome.MainMenu),
 		Resources:         buildChromeNavItems(chrome.Resources),
 		HiddenSystemLinks: chrome.HiddenSidebarSystemLinks,
@@ -860,14 +248,14 @@ func buildSidebarPayload(chrome pageConfig.SiteChromeConfig, categories []*categ
 	}
 }
 
-func buildChromeSidebarGroups(groups []pageConfig.ChromeGroup) []SidebarGroupPayload {
-	result := make([]SidebarGroupPayload, 0, len(groups))
+func buildChromeSidebarGroups(groups []pageConfig.ChromeGroup) []page.SidebarGroupPayload {
+	result := make([]page.SidebarGroupPayload, 0, len(groups))
 	for _, group := range groups {
 		items := buildChromeNavItems(group.Items)
 		if (group.Title == "" && group.I18nLabel == "") || len(items) == 0 {
 			continue
 		}
-		result = append(result, SidebarGroupPayload{
+		result = append(result, page.SidebarGroupPayload{
 			Key:       group.ID,
 			Title:     group.Title,
 			I18nLabel: group.I18nLabel,
@@ -877,7 +265,7 @@ func buildChromeSidebarGroups(groups []pageConfig.ChromeGroup) []SidebarGroupPay
 	return result
 }
 
-func buildHeaderNavItems(items []pageConfig.ChromeItem) []NavItemPayload {
+func buildHeaderNavItems(items []pageConfig.ChromeItem) []page.NavItemPayload {
 	defaults := defaultconfig.GetDefaultSiteChromeHeader()
 	if len(items) == 0 {
 		return buildChromeNavItems(defaults)
@@ -897,8 +285,8 @@ func buildHeaderNavItems(items []pageConfig.ChromeItem) []NavItemPayload {
 	return result
 }
 
-func buildChromeNavItems(items []pageConfig.ChromeItem) []NavItemPayload {
-	result := make([]NavItemPayload, 0, len(items))
+func buildChromeNavItems(items []pageConfig.ChromeItem) []page.NavItemPayload {
+	result := make([]page.NavItemPayload, 0, len(items))
 	for _, item := range items {
 		if !item.Enabled || (item.Label == "" && item.I18nLabel == "") {
 			continue
@@ -907,7 +295,7 @@ func buildChromeNavItems(items []pageConfig.ChromeItem) []NavItemPayload {
 		if url == "" {
 			url = "#"
 		}
-		result = append(result, NavItemPayload{
+		result = append(result, page.NavItemPayload{
 			Key:       item.ID,
 			Label:     item.Label,
 			I18nLabel: item.I18nLabel,
@@ -918,46 +306,46 @@ func buildChromeNavItems(items []pageConfig.ChromeItem) []NavItemPayload {
 	return result
 }
 
-func buildPagePagination(page int, hasNext bool, nextURL func(int) string) PaginationPayload {
+func buildPagePagination(pageNum int, hasNext bool, nextURL func(int) string) page.PaginationPayload {
 	nextPage := 0
 	if hasNext {
-		nextPage = page + 1
+		nextPage = pageNum + 1
 	}
 	nextURLValue := ""
 	if nextPage > 0 {
 		nextURLValue = nextURL(nextPage)
 	}
-	return PaginationPayload{
-		Page:     page,
+	return page.PaginationPayload{
+		Page:     pageNum,
 		NextPage: nextPage,
 		HasNext:  nextPage > 0,
 		NextURL:  nextURLValue,
 	}
 }
 
-func buildTopicListPagination(page int, hasNext bool, nextURL func(int) string) PaginationPayload {
-	return buildPagePagination(page, hasNext && page < maxTopicListPage, nextURL)
+func buildTopicListPagination(pageNum int, hasNext bool, nextURL func(int) string) page.PaginationPayload {
+	return buildPagePagination(pageNum, hasNext && pageNum < maxTopicListPage, nextURL)
 }
 
-func buildHomeProps(userID uint64, page int, sort string, topics []*vo.TopicsSimpleVo, hasNext bool) HomeProps {
+func buildHomeProps(userID uint64, pageNum int, sort string, topics []*vo.TopicsSimpleVo, hasNext bool) page.HomeProps {
 
 	announcement := hotdataserve.GetAnnouncementConfigCache()
-	announcementItems := make([]AnnouncementItemPayload, 0, len(announcement.Items))
+	announcementItems := make([]page.AnnouncementItemPayload, 0, len(announcement.Items))
 	for _, item := range announcement.ActiveItems() {
-		announcementItems = append(announcementItems, AnnouncementItemPayload{ID: item.ID, Title: item.Title, HTML: item.HTML})
+		announcementItems = append(announcementItems, page.AnnouncementItemPayload{ID: item.ID, Title: item.Title, HTML: item.HTML})
 	}
 	announcementHTML := ""
 	if len(announcementItems) > 0 {
 		announcementHTML = announcementItems[0].HTML
 	}
-	return HomeProps{
+	return page.HomeProps{
 		Sort:   sort,
 		Tabs:   buildHomeTabs(sort),
 		Topics: buildTrackedTopicPayloads(userID, topics),
-		Pagination: buildTopicListPagination(page, hasNext, func(nextPage int) string {
+		Pagination: buildTopicListPagination(pageNum, hasNext, func(nextPage int) string {
 			return buildHomePageURL(sort, nextPage)
 		}),
-		Announcement: AnnouncementPayload{
+		Announcement: page.AnnouncementPayload{
 			Enabled:     announcement.Enabled,
 			HTML:        announcementHTML,
 			PublishedAt: announcement.PublishedAt,
@@ -966,7 +354,7 @@ func buildHomeProps(userID uint64, page int, sort string, topics []*vo.TopicsSim
 	}
 }
 
-func buildTrackedTopicPayloads(userID uint64, topics []*vo.TopicsSimpleVo) []TopicPayload {
+func buildTrackedTopicPayloads(userID uint64, topics []*vo.TopicsSimpleVo) []page.TopicPayload {
 	payloads := buildTopicPayloads(topics)
 	if userID == 0 || len(payloads) == 0 {
 		return payloads
@@ -993,7 +381,7 @@ func buildTrackedTopicPayloads(userID uint64, topics []*vo.TopicsSimpleVo) []Top
 	return payloads
 }
 
-func buildLoginPageProps(c *gin.Context) LoginPageProps {
+func buildLoginPageProps(c *gin.Context) page.LoginPageProps {
 	mode := loginInitialMode(c)
 	redirectURL := redirectopt.Local(c.Query("redirect"))
 	securityConfig := hotdataserve.GetSecuritySettingsConfigCache()
@@ -1005,13 +393,13 @@ func buildLoginPageProps(c *gin.Context) LoginPageProps {
 	if c.Query("force") == "true" {
 		providers = nil
 	}
-	providerPayloads := make([]OAuthProviderPayload, 0, len(providers))
+	providerPayloads := make([]page.OAuthProviderPayload, 0, len(providers))
 	for _, provider := range providers {
 		loginURL := "/api/auth/" + url.PathEscape(provider.Key) + "?mode=login"
 		if redirectURL != "" {
 			loginURL += "&redirect=" + url.QueryEscape(redirectURL)
 		}
-		providerPayloads = append(providerPayloads, OAuthProviderPayload{
+		providerPayloads = append(providerPayloads, page.OAuthProviderPayload{
 			Key: provider.Key, DisplayName: provider.DisplayName, LoginURL: loginURL,
 		})
 	}
@@ -1019,13 +407,13 @@ func buildLoginPageProps(c *gin.Context) LoginPageProps {
 	if cfg := securityConfig.RegistrationCaptcha; cfg != nil {
 		provider, siteKey = cfg.Provider, cfg.SiteKey
 	}
-	titles := make(map[string]agreementTitles, len(i18n.SupportedLocales))
+	titles := make(map[string]page.AgreementTitles, len(i18n.SupportedLocales))
 	for _, lang := range i18n.SupportedLocales {
 		terms, _ := hotdataserve.RegistrationAgreement("terms", lang)
 		privacy, _ := hotdataserve.RegistrationAgreement("privacy", lang)
-		titles[lang] = agreementTitles{Terms: terms.Title, Privacy: privacy.Title}
+		titles[lang] = page.AgreementTitles{Terms: terms.Title, Privacy: privacy.Title}
 	}
-	return LoginPageProps{AgreementTitles: titles,
+	return page.LoginPageProps{AgreementTitles: titles,
 		RegistrationCaptcha: provider, CaptchaSiteKey: siteKey,
 		InitialMode: mode, RedirectURL: redirectURL, OAuthProviders: providerPayloads,
 		InviteOnly: securityConfig.InviteOnly, InvitationCode: invitationCode,
@@ -1043,22 +431,22 @@ func loginInitialMode(c *gin.Context) string {
 	return "login"
 }
 
-func buildHomeTabs(sort string) []TabPayload {
-	return []TabPayload{
+func buildHomeTabs(sort string) []page.TabPayload {
+	return []page.TabPayload{
 		{Key: "latest", URL: "/", Active: sort == "latest" || sort == ""},
 		{Key: "hot", URL: "/?sort=hot", Active: sort == "hot"},
 		{Key: "popular", URL: "/?sort=popular", Active: sort == "popular"},
 	}
 }
 
-func buildTopicPayloads(topics []*vo.TopicsSimpleVo) []TopicPayload {
+func buildTopicPayloads(topics []*vo.TopicsSimpleVo) []page.TopicPayload {
 	categoryMap := hotdataserve.CategoryMap()
-	res := make([]TopicPayload, 0, len(topics))
+	res := make([]page.TopicPayload, 0, len(topics))
 	for _, topic := range topics {
 		if topic == nil {
 			continue
 		}
-		categories := make([]TopicCategoryPayload, 0, len(topic.CategoriesId))
+		categories := make([]page.TopicCategoryPayload, 0, len(topic.CategoriesId))
 		for i, categoryID := range topic.CategoriesId {
 			if category := categoryMap[categoryID]; category != nil {
 				if category.Name != "" {
@@ -1068,7 +456,7 @@ func buildTopicPayloads(topics []*vo.TopicsSimpleVo) []TopicPayload {
 			}
 			if i < len(topic.Categories) && topic.Categories[i] != "" {
 				name := topic.Categories[i]
-				categories = append(categories, TopicCategoryPayload{
+				categories = append(categories, page.TopicCategoryPayload{
 					ID:    categoryID,
 					Name:  name,
 					URL:   urlconfig.Category(name, categoryID),
@@ -1077,7 +465,7 @@ func buildTopicPayloads(topics []*vo.TopicsSimpleVo) []TopicPayload {
 			}
 		}
 
-		res = append(res, TopicPayload{
+		res = append(res, page.TopicPayload{
 			ID:               topic.Id,
 			Title:            topic.Title,
 			Description:      topic.Description,
@@ -1088,7 +476,7 @@ func buildTopicPayloads(topics []*vo.TopicsSimpleVo) []TopicPayload {
 			IsQuestion:       topic.IsQuestion,
 			Solved:           topic.Solved,
 			DiscussionClosed: topic.DiscussionClosed,
-			Author: TopicAuthorPayload{
+			Author: page.TopicAuthorPayload{
 				ID:        topic.AuthorId,
 				Username:  topic.Username,
 				Nickname:  topic.Nickname,
@@ -1106,11 +494,11 @@ func buildTopicPayloads(topics []*vo.TopicsSimpleVo) []TopicPayload {
 	return res
 }
 
-func buildParticipants(topic *vo.TopicsSimpleVo) []TopicAuthorPayload {
+func buildParticipants(topic *vo.TopicsSimpleVo) []page.TopicAuthorPayload {
 	const limit = 4
-	var unique [limit]TopicAuthorPayload
+	var unique [limit]page.TopicAuthorPayload
 	participants := unique[:0]
-	add := func(user TopicAuthorPayload) {
+	add := func(user page.TopicAuthorPayload) {
 		if user.ID == 0 {
 			return
 		}
@@ -1122,20 +510,20 @@ func buildParticipants(topic *vo.TopicsSimpleVo) []TopicAuthorPayload {
 		participants = append(participants, user)
 	}
 	for _, poster := range topic.Posters {
-		add(TopicAuthorPayload{ID: poster.Id, Username: poster.Username, Nickname: poster.Nickname, AvatarURL: poster.AvatarUrl, WornBadge: poster.WornBadge})
+		add(page.TopicAuthorPayload{ID: poster.Id, Username: poster.Username, Nickname: poster.Nickname, AvatarURL: poster.AvatarUrl, WornBadge: poster.WornBadge})
 		if len(participants) == limit {
 			return slices.Clone(participants)
 		}
 	}
-	add(TopicAuthorPayload{ID: topic.AuthorId, Username: topic.Username, Nickname: topic.Nickname, AvatarURL: topic.AvatarUrl, WornBadge: topic.WornBadge})
+	add(page.TopicAuthorPayload{ID: topic.AuthorId, Username: topic.Username, Nickname: topic.Nickname, AvatarURL: topic.AvatarUrl, WornBadge: topic.WornBadge})
 	return slices.Clone(participants)
 }
 
-func buildHomePageURL(sort string, page int) string {
-	if page <= 0 {
+func buildHomePageURL(sort string, pageNum int) string {
+	if pageNum <= 0 {
 		return ""
 	}
-	if page == 1 {
+	if pageNum == 1 {
 		if sort != "" && sort != "latest" {
 			values := url.Values{}
 			values.Set("sort", sort)
@@ -1147,7 +535,7 @@ func buildHomePageURL(sort string, page int) string {
 	if sort != "" && sort != "latest" {
 		values.Set("sort", sort)
 	}
-	values.Set("page", strconv.Itoa(page))
+	values.Set("page", strconv.Itoa(pageNum))
 	return "/?" + values.Encode()
 }
 
@@ -1174,27 +562,27 @@ func buildPageURL(c *gin.Context) string {
 	return component.GetBaseUri(c) + c.Request.URL.String()
 }
 
-func buildHomeMeta(c *gin.Context, page int, sort string, hasNext bool) PageMeta {
+func buildHomeMeta(c *gin.Context, pageNum int, sort string, hasNext bool) page.Meta {
 	siteConfig := hotdataserve.GetSiteSettingsConfigCache()
 	canonicalPath := "/"
-	if sort == "latest" && page > 1 {
-		canonicalPath = buildHomePageURL(sort, page)
+	if sort == "latest" && pageNum > 1 {
+		canonicalPath = buildHomePageURL(sort, pageNum)
 	}
-	meta := PageMeta{
+	meta := page.Meta{
 		Title:       siteTitle(),
 		Description: siteConfig.SiteDescription,
 		Canonical:   component.GetBaseUri(c) + canonicalPath,
 	}
-	if page > 1 {
-		meta.PrevURL = buildHomePageURL(sort, page-1)
+	if pageNum > 1 {
+		meta.PrevURL = buildHomePageURL(sort, pageNum-1)
 	}
 	if hasNext {
-		meta.NextURL = buildHomePageURL(sort, page+1)
+		meta.NextURL = buildHomePageURL(sort, pageNum+1)
 	}
 	return meta
 }
 
-func buildTopicDetailProps(c *gin.Context, topic *topics.Entity, window topicWindow) TopicDetailProps {
+func buildTopicDetailProps(c *gin.Context, topic *topics.Entity, window topicWindow) page.TopicDetailProps {
 	currentUserID := component.LoginUserId(c)
 	postEntities := window.items
 	var anchorID uint64
@@ -1225,7 +613,7 @@ func buildTopicDetailProps(c *gin.Context, topic *topics.Entity, window topicWin
 			answers[i].Excerpt = markdown2html.ExtractPreviewVersion(answers[i].Content, 200, answers[i].SourceVersion)
 		}
 	}
-	return TopicDetailProps{
+	return page.TopicDetailProps{
 		Answers: answers,
 		Topic:   detail,
 		PostStream: buildPostWindowPayloadFromEntities(
@@ -1241,7 +629,7 @@ func buildTopicDetailProps(c *gin.Context, topic *topics.Entity, window topicWin
 			anchorID,
 		),
 		HotTopics: buildTopicHotTopics(c, topic.Id),
-		Permissions: TopicPermissions{
+		Permissions: page.TopicPermissions{
 			DiscussionPermissions: discussion,
 			IsOwnTopic:            currentUserID == topic.UserId,
 			CanPost:               canPost,
@@ -1250,7 +638,7 @@ func buildTopicDetailProps(c *gin.Context, topic *topics.Entity, window topicWin
 	}
 }
 
-func buildPostWindowPayloadFromEntities(topic *topics.Entity, postEntities []*posts.Entity, relations postRelations, currentUserID uint64, canModerate bool, hasBefore bool, hasAfter bool, total int64, maxPostNo uint64, anchorPostID uint64) PostWindowPayload {
+func buildPostWindowPayloadFromEntities(topic *topics.Entity, postEntities []*posts.Entity, relations postRelations, currentUserID uint64, canModerate bool, hasBefore bool, hasAfter bool, total int64, maxPostNo uint64, anchorPostID uint64) page.PostWindowPayload {
 	payloadPosts, replyTargets := buildPostPayloads(topic, postEntities, relations, currentUserID, canModerate)
 	var beforePostNo uint64
 	var afterPostNo uint64
@@ -1258,7 +646,7 @@ func buildPostWindowPayloadFromEntities(topic *topics.Entity, postEntities []*po
 		beforePostNo = postEntities[0].PostNo
 		afterPostNo = postEntities[len(postEntities)-1].PostNo
 	}
-	return PostWindowPayload{
+	return page.PostWindowPayload{
 		Posts:        payloadPosts,
 		ReplyTargets: replyTargets,
 		AnchorPostID: anchorPostID,
@@ -1278,7 +666,7 @@ type postRelations struct {
 	participants []uint64
 }
 
-func (r postRelations) author(id uint64) TopicAuthorPayload {
+func (r postRelations) author(id uint64) page.TopicAuthorPayload {
 	return userPayloadWithWornBadge(id, r.authors, r.badges[id])
 }
 
@@ -1323,11 +711,11 @@ func loadPostRelations(items []*posts.Entity, topicAuthorID uint64) postRelation
 	return r
 }
 
-func buildPostPayloads(topic *topics.Entity, postEntities []*posts.Entity, relations postRelations, currentUserID uint64, canModerate bool) ([]PostPayload, []ReplyTargetPayload) {
+func buildPostPayloads(topic *topics.Entity, postEntities []*posts.Entity, relations postRelations, currentUserID uint64, canModerate bool) ([]page.PostPayload, []page.ReplyTargetPayload) {
 	render := oneboxservice.Renderer(topic, postEntities, currentUserID)
 	postMap := relations.posts
-	res := make([]PostPayload, 0, len(postEntities))
-	replyTargets := make([]ReplyTargetPayload, 0)
+	res := make([]page.PostPayload, 0, len(postEntities))
+	replyTargets := make([]page.ReplyTargetPayload, 0)
 	seenReplyTargets := make(map[uint64]struct{})
 	for _, item := range postEntities {
 		if item == nil {
@@ -1356,7 +744,7 @@ func buildPostPayloads(topic *topics.Entity, postEntities []*posts.Entity, relat
 			content = ""
 			renderedContent = ""
 		}
-		res = append(res, PostPayload{
+		res = append(res, page.PostPayload{
 			SourceVersion: item.SourceVersion,
 			Attachments:   files, Version: item.ModerationVersion,
 			ID:              item.Id,
@@ -1393,8 +781,8 @@ func buildPostPayloads(topic *topics.Entity, postEntities []*posts.Entity, relat
 	return res, replyTargets
 }
 
-func buildReplyTargetPayload(topicID, postID uint64, postMap map[uint64]*posts.Entity, userMap map[uint64]*users.TopicAuthor, wornBadges map[uint64]*badgeservice.UserBadge, canModerate bool) ReplyTargetPayload {
-	target := ReplyTargetPayload{ID: postID, Unavailable: true}
+func buildReplyTargetPayload(topicID, postID uint64, postMap map[uint64]*posts.Entity, userMap map[uint64]*users.TopicAuthor, wornBadges map[uint64]*badgeservice.UserBadge, canModerate bool) page.ReplyTargetPayload {
+	target := page.ReplyTargetPayload{ID: postID, Unavailable: true}
 	parent, ok := postMap[postID]
 	if !ok || parent == nil || parent.TopicId != topicID {
 		return target
@@ -1409,7 +797,7 @@ func buildReplyTargetPayload(topicID, postID uint64, postMap map[uint64]*posts.E
 	return target
 }
 
-func buildTopicHotTopics(c *gin.Context, currentTopicID uint64) []TopicPayload {
+func buildTopicHotTopics(c *gin.Context, currentTopicID uint64) []page.TopicPayload {
 	snapshot := cachedAccessSnapshot(c)
 	audience, cacheable := snapshot.ListCacheAudience()
 	topicPage, err := hotdataserve.GetLatestTopicsSimpleVoPaginatedForAudience(
@@ -1437,8 +825,8 @@ func buildTopicHotTopics(c *gin.Context, currentTopicID uint64) []TopicPayload {
 	return buildTopicPayloads(filtered)
 }
 
-func buildTopicDetailPayload(c *gin.Context, topic *topics.Entity, firstPost *posts.Entity, relations postRelations) TopicDetailPayload {
-	participants := make([]TopicAuthorPayload, 0, min(12, len(relations.participants)))
+func buildTopicDetailPayload(c *gin.Context, topic *topics.Entity, firstPost *posts.Entity, relations postRelations) page.TopicDetailPayload {
+	participants := make([]page.TopicAuthorPayload, 0, min(12, len(relations.participants)))
 	for _, id := range relations.participants {
 		if id != topic.UserId && relations.authors[id] == nil {
 			continue
@@ -1472,7 +860,7 @@ func buildTopicDetailPayload(c *gin.Context, topic *topics.Entity, firstPost *po
 	}
 
 	categoryMap := hotdataserve.CategoryMap()
-	return TopicDetailPayload{
+	return page.TopicDetailPayload{
 		IsQuestion:               categoryMap[topic.MainCategoryId].IsQuestion(),
 		ID:                       topic.Id,
 		Title:                    topic.Title,
@@ -1499,8 +887,8 @@ func buildTopicDetailPayload(c *gin.Context, topic *topics.Entity, firstPost *po
 	}
 }
 
-func categoryPayloads(ids []uint64, categoryMap map[uint64]*category.Entity) []TopicCategoryPayload {
-	res := make([]TopicCategoryPayload, 0, len(ids))
+func categoryPayloads(ids []uint64, categoryMap map[uint64]*category.Entity) []page.TopicCategoryPayload {
+	res := make([]page.TopicCategoryPayload, 0, len(ids))
 	for _, id := range ids {
 		if category := categoryMap[id]; category != nil {
 			res = append(res, buildTopicCategoryPayload(category))
@@ -1509,8 +897,8 @@ func categoryPayloads(ids []uint64, categoryMap map[uint64]*category.Entity) []T
 	return res
 }
 
-func buildTopicCategoryPayload(category *category.Entity) TopicCategoryPayload {
-	return TopicCategoryPayload{
+func buildTopicCategoryPayload(category *category.Entity) page.TopicCategoryPayload {
+	return page.TopicCategoryPayload{
 		ID:    category.Id,
 		Name:  category.Name,
 		URL:   categoryURL(category),
@@ -1519,23 +907,23 @@ func buildTopicCategoryPayload(category *category.Entity) TopicCategoryPayload {
 	}
 }
 
-func userPayload(userID uint64, userMap map[uint64]*users.EntityComplete) TopicAuthorPayload {
+func userPayload(userID uint64, userMap map[uint64]*users.EntityComplete) page.TopicAuthorPayload {
 	user, ok := userMap[userID]
 	if !ok || user == nil {
-		return TopicAuthorPayload{ID: userID, Username: "匿名用户", AvatarURL: urlconfig.GetDefaultAvatar()}
+		return page.TopicAuthorPayload{ID: userID, Username: "匿名用户", AvatarURL: urlconfig.GetDefaultAvatar()}
 	}
-	return TopicAuthorPayload{ID: userID, Username: user.Username, Nickname: user.Nickname, AvatarURL: user.GetWebAvatarUrl(), WornBadge: badgeservice.GetWornBadge(userID, user.WornBadgeCode)}
+	return page.TopicAuthorPayload{ID: userID, Username: user.Username, Nickname: user.Nickname, AvatarURL: user.GetWebAvatarUrl(), WornBadge: badgeservice.GetWornBadge(userID, user.WornBadgeCode)}
 }
 
-func userPayloadWithWornBadge(userID uint64, userMap map[uint64]*users.TopicAuthor, wornBadge *badgeservice.UserBadge) TopicAuthorPayload {
+func userPayloadWithWornBadge(userID uint64, userMap map[uint64]*users.TopicAuthor, wornBadge *badgeservice.UserBadge) page.TopicAuthorPayload {
 	user, ok := userMap[userID]
 	if !ok || user == nil {
-		return TopicAuthorPayload{ID: userID, Username: "匿名用户", AvatarURL: urlconfig.GetDefaultAvatar()}
+		return page.TopicAuthorPayload{ID: userID, Username: "匿名用户", AvatarURL: urlconfig.GetDefaultAvatar()}
 	}
-	return TopicAuthorPayload{ID: userID, Username: user.Username, Nickname: user.Nickname, AvatarURL: user.GetWebAvatarUrl(), WornBadge: wornBadge}
+	return page.TopicAuthorPayload{ID: userID, Username: user.Username, Nickname: user.Nickname, AvatarURL: user.GetWebAvatarUrl(), WornBadge: wornBadge}
 }
 
-func buildTopicMeta(c *gin.Context, topic TopicDetailPayload, postStream ...[]PostPayload) PageMeta {
+func buildTopicMeta(c *gin.Context, topic page.TopicDetailPayload, postStream ...[]page.PostPayload) page.Meta {
 	baseURL := component.GetBaseUri(c)
 	canonical := baseURL + topic.URL
 	description := topic.Description
@@ -1547,7 +935,7 @@ func buildTopicMeta(c *gin.Context, topic TopicDetailPayload, postStream ...[]Po
 	if shareImage == "" {
 		shareImage = absolutePublicURL(hotdataserve.GetSiteSettingsConfigCache().SiteLogo, baseURL)
 	}
-	categoryNames := lo.Map(topic.Categories, func(item TopicCategoryPayload, _ int) string { return item.Name })
+	categoryNames := lo.Map(topic.Categories, func(item page.TopicCategoryPayload, _ int) string { return item.Name })
 	section := ""
 	if len(categoryNames) > 0 {
 		section = categoryNames[0]
@@ -1587,11 +975,11 @@ func buildTopicMeta(c *gin.Context, topic TopicDetailPayload, postStream ...[]Po
 	if len(postStream) > 0 {
 		jsonLD.Comment = buildTopicJSONLDComments(postStream[0], canonical)
 	}
-	return PageMeta{
+	return page.Meta{
 		Title:       pageTitle(topic.Title),
 		Description: description,
 		Canonical:   canonical,
-		OpenGraph: &OpenGraphMeta{
+		OpenGraph: &page.OpenGraphMeta{
 			Title:         topic.Title,
 			Description:   description,
 			Type:          "article",
@@ -1604,7 +992,7 @@ func buildTopicMeta(c *gin.Context, topic TopicDetailPayload, postStream ...[]Po
 			Tags:          categoryNames,
 			Image:         shareImage,
 		},
-		Twitter: &TwitterMeta{
+		Twitter: &page.TwitterMeta{
 			Card:        "summary",
 			Title:       topic.Title,
 			Description: description,
@@ -1614,7 +1002,7 @@ func buildTopicMeta(c *gin.Context, topic TopicDetailPayload, postStream ...[]Po
 	}
 }
 
-func setReplyShareMeta(meta *PageMeta, lang, topicTitle string, postNo uint64, stream []PostPayload) {
+func setReplyShareMeta(meta *page.Meta, lang, topicTitle string, postNo uint64, stream []page.PostPayload) {
 	for _, post := range stream {
 		if post.PostNo != postNo || post.IsHidden || post.ProcessStatus != 0 {
 			continue
@@ -1638,7 +1026,7 @@ const (
 	topicJSONLDCommentTextLimit = 300
 )
 
-func buildTopicJSONLDComments(posts []PostPayload, canonical string) []vo.Comment {
+func buildTopicJSONLDComments(posts []page.PostPayload, canonical string) []vo.Comment {
 	comments := make([]vo.Comment, 0, min(len(posts), topicJSONLDCommentLimit))
 	for _, post := range posts {
 		if post.PostNo <= 1 || post.IsHidden || post.ProcessStatus != 0 {
@@ -1667,7 +1055,7 @@ func buildTopicJSONLDComments(posts []PostPayload, canonical string) []vo.Commen
 	return comments
 }
 
-func topicPlainText(lang string, topic TopicDetailPayload) string {
+func topicPlainText(lang string, topic page.TopicDetailPayload) string {
 	text := truncateSEOText(topic.Description, 1000)
 	if text != "" {
 		return text
@@ -1678,7 +1066,7 @@ func topicPlainText(lang string, topic TopicDetailPayload) string {
 	return i18n.T(lang, "meta.communityDesc", "site", siteTitle())
 }
 
-func topicImageURLs(topic TopicDetailPayload, baseURL string) []string {
+func topicImageURLs(topic page.TopicDetailPayload, baseURL string) []string {
 	if imageURL := absolutePublicURL(topic.FirstImageURL, baseURL); imageURL != "" {
 		return []string{imageURL}
 	}
@@ -1745,7 +1133,7 @@ const (
 	userProfileConnectionLimit  = 24
 )
 
-func buildUserProfileProps(c *gin.Context, snapshot accesscontrol.Snapshot, user users.EntityComplete, section string, activityTab string) UserProfileProps {
+func buildUserProfileProps(c *gin.Context, snapshot accesscontrol.Snapshot, user users.EntityComplete, section string, activityTab string) page.UserProfileProps {
 	currentUserID := component.LoginUserId(c)
 	showActivity := currentUserID == user.Id || !user.HideActivity
 	showTopics := currentUserID == user.Id || !user.HideTopics
@@ -1770,12 +1158,12 @@ func buildUserProfileProps(c *gin.Context, snapshot accesscontrol.Snapshot, user
 	userCard.IsSelf = currentUserID == user.Id
 
 	badges := []badgeservice.UserBadge{}
-	topicPayloads := []TopicPayload{}
-	activities := []UserActivityPayload{}
-	likes := []UserLikePayload{}
-	following := []UserConnectionPayload{}
-	followers := []UserConnectionPayload{}
-	pagination := PaginationPayload{Page: 1}
+	topicPayloads := []page.TopicPayload{}
+	activities := []page.UserActivityPayload{}
+	likes := []page.UserLikePayload{}
+	following := []page.UserConnectionPayload{}
+	followers := []page.UserConnectionPayload{}
+	pagination := page.PaginationPayload{Page: 1}
 
 	switch section {
 	case userProfileSectionActivity:
@@ -1830,7 +1218,7 @@ func buildUserProfileProps(c *gin.Context, snapshot accesscontrol.Snapshot, user
 		}
 	}
 
-	return UserProfileProps{
+	return page.UserProfileProps{
 		User:         userCard,
 		Section:      section,
 		ActivityTab:  activityTab,
@@ -1851,12 +1239,12 @@ func buildUserProfileProps(c *gin.Context, snapshot accesscontrol.Snapshot, user
 	}
 }
 
-func buildUserActivityCursorPagination[T any](items []T, hasNext bool, id func(T) uint64, nextURL func(uint64) string) PaginationPayload {
+func buildUserActivityCursorPagination[T any](items []T, hasNext bool, id func(T) uint64, nextURL func(uint64) string) page.PaginationPayload {
 	nextCursor := uint64(0)
 	if hasNext && len(items) > 0 {
 		nextCursor = id(items[len(items)-1])
 	}
-	return PaginationPayload{
+	return page.PaginationPayload{
 		Page:     1,
 		NextPage: 0,
 		HasNext:  nextCursor > 0,
@@ -1864,7 +1252,7 @@ func buildUserActivityCursorPagination[T any](items []T, hasNext bool, id func(T
 	}
 }
 
-func buildUserActivityTopicPagination(userID uint64, topicItems []*topics.Entity, hasNext bool) PaginationPayload {
+func buildUserActivityTopicPagination(userID uint64, topicItems []*topics.Entity, hasNext bool) page.PaginationPayload {
 	return buildUserActivityCursorPagination(topicItems, hasNext, func(topic *topics.Entity) uint64 {
 		return topic.Id
 	}, func(cursor uint64) string {
@@ -1872,8 +1260,8 @@ func buildUserActivityTopicPagination(userID uint64, topicItems []*topics.Entity
 	})
 }
 
-func buildUserActivityLikePagination(userID uint64, nextCursor string) PaginationPayload {
-	return PaginationPayload{
+func buildUserActivityLikePagination(userID uint64, nextCursor string) page.PaginationPayload {
+	return page.PaginationPayload{
 		Page:     1,
 		NextPage: 0,
 		HasNext:  nextCursor != "",
@@ -1881,7 +1269,7 @@ func buildUserActivityLikePagination(userID uint64, nextCursor string) Paginatio
 	}
 }
 
-func buildUserActivityTimelinePagination(userID uint64, activities []*userActivities.Entity, hasNext bool) PaginationPayload {
+func buildUserActivityTimelinePagination(userID uint64, activities []*userActivities.Entity, hasNext bool) page.PaginationPayload {
 	return buildUserActivityCursorPagination(activities, hasNext, func(activity *userActivities.Entity) uint64 {
 		return activity.Id
 	}, func(cursor uint64) string {
@@ -1910,21 +1298,21 @@ func buildUserActivityTimelineCursorURL(userID uint64, cursor uint64) string {
 	return fmt.Sprintf("/u/%d/%s?cursor=%d", userID, userProfileSectionActivity, cursor)
 }
 
-func buildUserProfileTabs(userID uint64, active string) []TabPayload {
+func buildUserProfileTabs(userID uint64, active string) []page.TabPayload {
 	baseURL := "/u/" + strconv.FormatUint(userID, 10)
-	return []TabPayload{
+	return []page.TabPayload{
 		{Key: userProfileSectionSummary, URL: baseURL, Active: active == userProfileSectionSummary},
 		{Key: userProfileSectionActivity, URL: baseURL + "/" + userProfileSectionActivity, Active: active == userProfileSectionActivity},
 		{Key: userProfileSectionBadges, URL: baseURL + "/" + userProfileSectionBadges, Active: active == userProfileSectionBadges},
 	}
 }
 
-func buildUserProfileActivityTabs(userID uint64, section string, active string) []TabPayload {
+func buildUserProfileActivityTabs(userID uint64, section string, active string) []page.TabPayload {
 	if section != userProfileSectionActivity {
 		return nil
 	}
 	baseURL := "/u/" + strconv.FormatUint(userID, 10) + "/" + userProfileSectionActivity
-	return []TabPayload{
+	return []page.TabPayload{
 		{Key: userProfileActivityTimeline, URL: baseURL, Active: active == userProfileActivityTimeline},
 		{Key: userProfileActivityTopics, URL: baseURL + "/" + userProfileActivityTopics, Active: active == userProfileActivityTopics},
 		{Key: userProfileActivityLikes, URL: baseURL + "/" + userProfileActivityLikes, Active: active == userProfileActivityLikes},
@@ -1933,7 +1321,7 @@ func buildUserProfileActivityTabs(userID uint64, section string, active string) 
 	}
 }
 
-func buildUserLikes(refs []topicUserAction.LikedTopicRef) []UserLikePayload {
+func buildUserLikes(refs []topicUserAction.LikedTopicRef) []page.UserLikePayload {
 	ids := make([]uint64, 0, len(refs))
 	for _, ref := range refs {
 		if ref.TopicID > 0 {
@@ -1941,13 +1329,13 @@ func buildUserLikes(refs []topicUserAction.LikedTopicRef) []UserLikePayload {
 		}
 	}
 	topicMap := topics.GetPointerMapByIds(ids)
-	res := make([]UserLikePayload, 0, len(refs))
+	res := make([]page.UserLikePayload, 0, len(refs))
 	for _, ref := range refs {
 		topic := topicMap[ref.TopicID]
 		if topic == nil || !topic.IsPublished() {
 			continue
 		}
-		res = append(res, UserLikePayload{
+		res = append(res, page.UserLikePayload{
 			ID:      ref.ID,
 			TopicID: ref.TopicID,
 			Title:   topic.Title,
@@ -1958,8 +1346,8 @@ func buildUserLikes(refs []topicUserAction.LikedTopicRef) []UserLikePayload {
 	return res
 }
 
-func buildUserActivities(activities []*userActivities.Entity) []UserActivityPayload {
-	res := make([]UserActivityPayload, 0, len(activities))
+func buildUserActivities(activities []*userActivities.Entity) []page.UserActivityPayload {
+	res := make([]page.UserActivityPayload, 0, len(activities))
 	replyByID := userActivityReplyMap(activities)
 	for _, activity := range activities {
 		if activity == nil {
@@ -1970,7 +1358,7 @@ func buildUserActivities(activities []*userActivities.Entity) []UserActivityPayl
 		case userActivities.ActionSignUp, userActivities.ActionFollow:
 			contentPreview = ""
 		}
-		res = append(res, UserActivityPayload{
+		res = append(res, page.UserActivityPayload{
 			ID:             activity.Id,
 			Action:         activity.Action,
 			SubjectType:    activity.SubjectType,
@@ -2046,13 +1434,13 @@ func userActivityLabel(action int) string {
 	}
 }
 
-func buildUserConnections(list []*users.EntityComplete) []UserConnectionPayload {
-	res := make([]UserConnectionPayload, 0, len(list))
+func buildUserConnections(list []*users.EntityComplete) []page.UserConnectionPayload {
+	res := make([]page.UserConnectionPayload, 0, len(list))
 	for _, user := range list {
 		if user == nil || user.Id == 0 {
 			continue
 		}
-		res = append(res, UserConnectionPayload{
+		res = append(res, page.UserConnectionPayload{
 			ID:        user.Id,
 			Username:  user.Username,
 			Nickname:  user.Nickname,
@@ -2064,7 +1452,7 @@ func buildUserConnections(list []*users.EntityComplete) []UserConnectionPayload 
 	return res
 }
 
-func buildUserMeta(c *gin.Context, user *vo.UserCard) PageMeta {
+func buildUserMeta(c *gin.Context, user *vo.UserCard) page.Meta {
 	description := user.Bio
 	if description == "" {
 		description = user.Signature
@@ -2072,7 +1460,7 @@ func buildUserMeta(c *gin.Context, user *vo.UserCard) PageMeta {
 	if description == "" {
 		description = i18n.T(requestLang(c), "meta.userDesc", "username", user.Username, "site", siteTitle())
 	}
-	meta := PageMeta{
+	meta := page.Meta{
 		Title:       pageTitle(user.Username),
 		Description: description,
 		Canonical:   component.GetBaseUri(c) + "/u/" + strconv.FormatUint(user.UserId, 10),
@@ -2080,9 +1468,9 @@ func buildUserMeta(c *gin.Context, user *vo.UserCard) PageMeta {
 	return meta
 }
 
-func buildCategoryPageProps(userID uint64, category *category.Entity, page int, sort string, topics []*vo.TopicsSimpleVo, hasNext bool) CategoryPageProps {
-	return CategoryPageProps{
-		Category: CategoryHeaderPayload{
+func buildCategoryPageProps(userID uint64, category *category.Entity, pageNum int, sort string, topics []*vo.TopicsSimpleVo, hasNext bool) page.CategoryPageProps {
+	return page.CategoryPageProps{
+		Category: page.CategoryHeaderPayload{
 			ID:          category.Id,
 			Name:        category.Name,
 			Description: category.Desc,
@@ -2093,14 +1481,14 @@ func buildCategoryPageProps(userID uint64, category *category.Entity, page int, 
 		Sort:   sort,
 		Tabs:   buildCategoryTabs(category, sort),
 		Topics: buildTrackedTopicPayloads(userID, topics),
-		Pagination: buildTopicListPagination(page, hasNext, func(nextPage int) string {
+		Pagination: buildTopicListPagination(pageNum, hasNext, func(nextPage int) string {
 			return buildCategoryPageURL(category, sort, nextPage)
 		}),
 	}
 }
 
-func buildCategoryTabs(category *category.Entity, sort string) []TabPayload {
-	return []TabPayload{
+func buildCategoryTabs(category *category.Entity, sort string) []page.TabPayload {
+	return []page.TabPayload{
 		{Key: "latest", URL: categorySortURL(category, "latest"), Active: sort == "" || sort == "latest"},
 		{Key: "new", URL: categorySortURL(category, "new"), Active: sort == "new"},
 	}
@@ -2113,51 +1501,51 @@ func categorySortURL(category *category.Entity, sort string) string {
 	return categoryURL(category) + "/l/" + url.PathEscape(sort)
 }
 
-func buildCategoryPageURL(category *category.Entity, sort string, page int) string {
-	if page <= 0 {
+func buildCategoryPageURL(category *category.Entity, sort string, pageNum int) string {
+	if pageNum <= 0 {
 		return ""
 	}
-	if page == 1 {
+	if pageNum == 1 {
 		return categorySortURL(category, sort)
 	}
 	values := url.Values{}
-	values.Set("page", strconv.Itoa(page))
+	values.Set("page", strconv.Itoa(pageNum))
 	return categorySortURL(category, sort) + "?" + values.Encode()
 }
 
-func buildCategoryMeta(c *gin.Context, category *category.Entity, page int, sort string, hasNext bool) PageMeta {
+func buildCategoryMeta(c *gin.Context, category *category.Entity, pageNum int, sort string, hasNext bool) page.Meta {
 	description := category.Desc
 	if description == "" {
 		description = i18n.T(requestLang(c), "meta.categoryDesc", "category", category.Name)
 	}
 	canonicalPath := categoryURL(category)
-	if sort == "latest" && page > 1 {
-		canonicalPath = buildCategoryPageURL(category, sort, page)
+	if sort == "latest" && pageNum > 1 {
+		canonicalPath = buildCategoryPageURL(category, sort, pageNum)
 	}
-	meta := PageMeta{
+	meta := page.Meta{
 		Title:       pageTitle(category.Name),
 		Description: description,
 		Canonical:   component.GetBaseUri(c) + canonicalPath,
 	}
-	if page > 1 {
-		meta.PrevURL = buildCategoryPageURL(category, sort, page-1)
+	if pageNum > 1 {
+		meta.PrevURL = buildCategoryPageURL(category, sort, pageNum-1)
 	}
 	if hasNext {
-		meta.NextURL = buildCategoryPageURL(category, sort, page+1)
+		meta.NextURL = buildCategoryPageURL(category, sort, pageNum+1)
 	}
 	return meta
 }
 
-func buildLinksPageProps(groups []pageConfig.FriendLinksGroup) LinksPageProps {
-	res := make([]LinkGroupPayload, 0, len(groups))
+func buildLinksPageProps(groups []pageConfig.FriendLinksGroup) page.LinksPageProps {
+	res := make([]page.LinkGroupPayload, 0, len(groups))
 	total := 0
 	for _, group := range groups {
-		links := make([]FriendLinkPayload, 0, len(group.Links))
+		links := make([]page.FriendLinkPayload, 0, len(group.Links))
 		for _, link := range group.Links {
 			if link.Status != 1 {
 				continue
 			}
-			links = append(links, FriendLinkPayload{
+			links = append(links, page.FriendLinkPayload{
 				Name:    link.Name,
 				Desc:    link.Desc,
 				URL:     link.Url,
@@ -2168,34 +1556,34 @@ func buildLinksPageProps(groups []pageConfig.FriendLinksGroup) LinksPageProps {
 			continue
 		}
 		total += len(links)
-		res = append(res, LinkGroupPayload{
+		res = append(res, page.LinkGroupPayload{
 			Name:  group.Name,
 			Emoji: group.Emoji,
 			Color: group.Color,
 			Links: links,
 		})
 	}
-	return LinksPageProps{Groups: res, TotalCount: total}
+	return page.LinksPageProps{Groups: res, TotalCount: total}
 }
 
-func buildLinksMeta(c *gin.Context) PageMeta {
+func buildLinksMeta(c *gin.Context) page.Meta {
 	lang := requestLang(c)
-	return PageMeta{
+	return page.Meta{
 		Title:       pageTitle(i18n.T(lang, "friendLinks")),
 		Description: i18n.T(lang, "meta.friendLinksDesc", "site", siteTitle()),
 		Canonical:   component.GetBaseUri(c) + "/links",
 	}
 }
 
-func buildSponsorsPageProps(config pageConfig.SponsorsConfig, lang string) SponsorsPageProps {
+func buildSponsorsPageProps(config pageConfig.SponsorsConfig, lang string) page.SponsorsPageProps {
 	defaultConfig := defaultconfig.GetDefaultSponsorsConfig()
-	sections := []SponsorSectionPayload{
+	sections := []page.SponsorSectionPayload{
 		{Key: "diamond", Label: i18n.T(lang, "sponsors.tiers.diamond"), Tone: "diamond", Sponsors: buildSponsorPayloads(config.Sponsors.Level0)},
 		{Key: "gold", Label: i18n.T(lang, "sponsors.tiers.gold"), Tone: "gold", Sponsors: buildSponsorPayloads(config.Sponsors.Level1)},
 		{Key: "silver", Label: i18n.T(lang, "sponsors.tiers.silver"), Tone: "silver", Sponsors: buildSponsorPayloads(config.Sponsors.Level2)},
 		{Key: "supporter", Label: i18n.T(lang, "sponsors.tiers.supporter"), Tone: "supporter", Sponsors: buildSponsorPayloads(config.Sponsors.Level3)},
 	}
-	visibleSections := make([]SponsorSectionPayload, 0, len(sections))
+	visibleSections := make([]page.SponsorSectionPayload, 0, len(sections))
 	total := 0
 	for _, section := range sections {
 		if len(section.Sponsors) == 0 {
@@ -2204,14 +1592,14 @@ func buildSponsorsPageProps(config pageConfig.SponsorsConfig, lang string) Spons
 		total += len(section.Sponsors)
 		visibleSections = append(visibleSections, section)
 	}
-	return SponsorsPageProps{
+	return page.SponsorsPageProps{
 		Sections:   visibleSections,
 		TotalCount: total,
-		Content: SponsorsPageIntroPayload{
+		Content: page.SponsorsPageIntroPayload{
 			Title:       sponsorText(config.Content.Title, defaultConfig.Content.Title),
 			Description: sponsorText(config.Content.Description, defaultConfig.Content.Description),
 		},
-		Contact: SponsorsContactPayload{
+		Contact: page.SponsorsContactPayload{
 			Title:       sponsorText(config.Contact.Title, defaultConfig.Contact.Title),
 			Description: sponsorText(config.Contact.Description, defaultConfig.Contact.Description),
 			ButtonText:  sponsorText(config.Contact.ButtonText, defaultConfig.Contact.ButtonText),
@@ -2228,27 +1616,27 @@ func sponsorText(value string, fallback string) string {
 	return fallback
 }
 
-func buildSponsorsRules(items []pageConfig.SponsorsRule) []SponsorsRulePayload {
+func buildSponsorsRules(items []pageConfig.SponsorsRule) []page.SponsorsRulePayload {
 	if len(items) == 0 {
 		items = defaultconfig.GetDefaultSponsorsConfig().Rules
 	}
-	res := make([]SponsorsRulePayload, 0, len(items))
+	res := make([]page.SponsorsRulePayload, 0, len(items))
 	for _, item := range items {
 		if item.Content == "" {
 			continue
 		}
-		res = append(res, SponsorsRulePayload{Content: item.Content})
+		res = append(res, page.SponsorsRulePayload{Content: item.Content})
 	}
 	return res
 }
 
-func buildSponsorPayloads(items []pageConfig.SponsorItem) []SponsorPayload {
-	res := make([]SponsorPayload, 0, len(items))
+func buildSponsorPayloads(items []pageConfig.SponsorItem) []page.SponsorPayload {
+	res := make([]page.SponsorPayload, 0, len(items))
 	for _, item := range items {
 		if item.Name == "" {
 			continue
 		}
-		res = append(res, SponsorPayload{
+		res = append(res, page.SponsorPayload{
 			Name:      item.Name,
 			Message:   item.Message,
 			Link:      item.Link,
@@ -2265,29 +1653,29 @@ func sponsorAvatar(avatar string) string {
 	return "/static/pic/default-avatar.webp"
 }
 
-func buildSponsorsMeta(c *gin.Context) PageMeta {
+func buildSponsorsMeta(c *gin.Context) page.Meta {
 	lang := requestLang(c)
-	return PageMeta{
+	return page.Meta{
 		Title:       pageTitle(i18n.T(lang, "sponsors")),
 		Description: i18n.T(lang, "meta.sponsorsDesc", "site", siteTitle()),
 		Canonical:   component.GetBaseUri(c) + "/sponsors",
 	}
 }
 
-func buildNotificationsPageProps(c *gin.Context) NotificationsPageProps {
+func buildNotificationsPageProps(c *gin.Context) page.NotificationsPageProps {
 	userID := component.LoginUserId(c)
 	snapshot, ok := requestAccessSnapshot(c)
 	if !ok {
-		return NotificationsPageProps{Notifications: []NotificationPayload{}}
+		return page.NotificationsPageProps{Notifications: []page.NotificationPayload{}}
 	}
 	notifications, nextCursor, hasNext, _ := notificationservice.GetNotificationCursorListForAudience(userID, notificationservice.DefaultNotificationPageSize, 0, false, snapshot.ReadableCategoryIDs(), !snapshot.HasGlobalManage())
 	unreadCount, _ := eventNotification.GetUnreadCountForAudience(userID, snapshot.ReadableCategoryIDs(), !snapshot.HasGlobalManage())
 	items := BuildNotificationPayloads(notifications)
-	return NotificationsPageProps{
+	return page.NotificationsPageProps{
 		Total:         int64(len(items)),
 		UnreadCount:   unreadCount,
 		Notifications: items,
-		Pagination: PaginationPayload{
+		Pagination: page.PaginationPayload{
 			Page:     1,
 			NextPage: lo.Ternary(hasNext, 2, 0),
 			HasNext:  hasNext,
@@ -2296,27 +1684,27 @@ func buildNotificationsPageProps(c *gin.Context) NotificationsPageProps {
 	}
 }
 
-func buildDraftPayloads(entities []*topics.Entity) []DraftPayload {
+func buildDraftPayloads(entities []*topics.Entity) []page.DraftPayload {
 	categoryMap := hotdataserve.CategoryMap()
-	items := make([]DraftPayload, 0, len(entities))
+	items := make([]page.DraftPayload, 0, len(entities))
 	for _, entity := range entities {
 		if entity == nil {
 			continue
 		}
-		categories := make([]TopicCategoryPayload, 0, len(entity.CategoryIds))
+		categories := make([]page.TopicCategoryPayload, 0, len(entity.CategoryIds))
 		for _, categoryID := range entity.CategoryIds {
 			category, ok := categoryMap[categoryID]
 			if !ok || category == nil {
 				continue
 			}
-			categories = append(categories, TopicCategoryPayload{
+			categories = append(categories, page.TopicCategoryPayload{
 				ID:    categoryID,
 				Name:  category.Name,
 				URL:   categoryURL(category),
 				Color: category.Color,
 			})
 		}
-		items = append(items, DraftPayload{
+		items = append(items, page.DraftPayload{
 			ID:            entity.Id,
 			Title:         entity.Title,
 			Description:   entity.Excerpt,
@@ -2332,13 +1720,13 @@ func buildDraftPayloads(entities []*topics.Entity) []DraftPayload {
 	return items
 }
 
-func buildDraftsPageProps(c *gin.Context) DraftsPageProps {
+func buildDraftsPageProps(c *gin.Context) page.DraftsPageProps {
 	userID := component.LoginUserId(c)
 	drafts, _ := topics.GetDraftsByUserId(userID, 100)
-	return DraftsPageProps{
+	return page.DraftsPageProps{
 		Total:  int64(len(drafts)),
 		Drafts: buildDraftPayloads(drafts),
-		Pagination: PaginationPayload{
+		Pagination: page.PaginationPayload{
 			Page:     1,
 			NextPage: 0,
 			HasNext:  false,
@@ -2347,8 +1735,8 @@ func buildDraftsPageProps(c *gin.Context) DraftsPageProps {
 	}
 }
 
-func BuildNotificationPayloads(notifications []*eventNotification.Entity) []NotificationPayload {
-	items := make([]NotificationPayload, 0, len(notifications))
+func BuildNotificationPayloads(notifications []*eventNotification.Entity) []page.NotificationPayload {
+	items := make([]page.NotificationPayload, 0, len(notifications))
 	for _, notification := range notifications {
 		if notification == nil {
 			continue
@@ -2358,16 +1746,16 @@ func BuildNotificationPayloads(notifications []*eventNotification.Entity) []Noti
 	return items
 }
 
-func BuildNotificationPayload(notification *eventNotification.Entity) NotificationPayload {
+func BuildNotificationPayload(notification *eventNotification.Entity) page.NotificationPayload {
 	payload := notification.Payload
-	item := NotificationPayload{
+	item := page.NotificationPayload{
 		ID:        notification.Id,
 		EventType: notification.EventType,
 		IsRead:    notification.IsRead,
 		CreatedAt: notification.CreatedAt.Format(time.DateTime),
 		Title:     notificationTitle(notification.EventType, payload),
 		Content:   payload.Content,
-		Actor: TopicAuthorPayload{
+		Actor: page.TopicAuthorPayload{
 			ID:       payload.ActorId,
 			Username: payload.ActorName,
 		},
@@ -2378,7 +1766,7 @@ func BuildNotificationPayload(notification *eventNotification.Entity) Notificati
 	}
 	if payload.TopicId > 0 {
 		topicURL := urlconfig.PostDetailAt(payload.TopicId, payload.PostNo)
-		item.Topic = &NotificationTopicPayload{
+		item.Topic = &page.NotificationTopicPayload{
 			ID:    payload.TopicId,
 			Title: payload.TopicTitle,
 			URL:   topicURL,
@@ -2408,32 +1796,32 @@ func notificationTitle(eventType string, payload eventNotification.NotificationP
 	}
 }
 
-func buildMessagesPageProps(c *gin.Context) MessagesPageProps {
+func buildMessagesPageProps(c *gin.Context) page.MessagesPageProps {
 	userID := component.LoginUserId(c)
 	list, _ := chatservice.GetChatList(userID)
-	return MessagesPageProps{
+	return page.MessagesPageProps{
 		Conversations:  list,
 		SuggestedUsers: buildUserConnections(userFollow.GetFollowingList(userID, 1, 12)),
 	}
 }
 
-func buildSettingsPageProps(user users.EntityComplete) SettingsPageProps {
+func buildSettingsPageProps(user users.EntityComplete) page.SettingsPageProps {
 	stats := userStatistics.Get(user.Id)
 	files := hotdataserve.GetSiteSettingsConfigCache().EnabledAvatarFiles()
-	presets := make([]AvatarPreset, 0, len(files))
+	presets := make([]page.AvatarPreset, 0, len(files))
 	currentPreset := ""
 	for _, file := range files {
-		presets = append(presets, AvatarPreset{File: file, URL: users.AvatarFileURL(file)})
+		presets = append(presets, page.AvatarPreset{File: file, URL: users.AvatarFileURL(file)})
 		if file == user.AvatarUrl {
 			currentPreset = file
 		}
 	}
-	return SettingsPageProps{
+	return page.SettingsPageProps{
 		AvatarPresets:     presets,
 		CurrentPresetFile: currentPreset,
-		Privacy:           PrivacySettingsPayload{ShowActivity: !user.HideActivity, ShowTopics: !user.HideTopics, ShowFollowing: !user.HideFollowing},
+		Privacy:           page.PrivacySettingsPayload{ShowActivity: !user.HideActivity, ShowTopics: !user.HideTopics, ShowFollowing: !user.HideFollowing},
 		User:              transform.User2UserDetailedVo(user),
-		Stats: SettingsStatsPayload{
+		Stats: page.SettingsStatsPayload{
 			TopicCount:        stats.TopicCount,
 			ReplyCount:        stats.ReplyCount,
 			FollowerCount:     stats.FollowerCount,
@@ -2443,7 +1831,7 @@ func buildSettingsPageProps(user users.EntityComplete) SettingsPageProps {
 			CollectionCount:   stats.CollectionCount,
 			CreatedAt:         user.CreatedAt.Format(time.DateTime),
 		},
-		Tabs: []TabPayload{
+		Tabs: []page.TabPayload{
 			{Key: "profile", URL: "/settings", Active: true},
 			{Key: "appearance", URL: "/settings?tab=appearance"},
 			{Key: "account", URL: "/settings?tab=account"},
@@ -2458,20 +1846,20 @@ func buildSettingsPageProps(user users.EntityComplete) SettingsPageProps {
 	}
 }
 
-func buildPublishPageProps(c *gin.Context, topicID uint64) (PublishPageProps, error) {
+func buildPublishPageProps(c *gin.Context, topicID uint64) (page.PublishPageProps, error) {
 	userID := component.LoginUserId(c)
 	actor, ok := requestAccessSnapshot(c)
 	if !ok {
-		return PublishPageProps{}, errors.New("access control unavailable")
+		return page.PublishPageProps{}, errors.New("access control unavailable")
 	}
 	everyone, err := accesscontrol.Resolve(0)
 	if err != nil {
-		return PublishPageProps{}, err
+		return page.PublishPageProps{}, err
 	}
-	props := PublishPageProps{
+	props := page.PublishPageProps{
 		TopicID:   topicID,
 		IsEditing: topicID > 0,
-		Topic:     PublishTopicPayload{},
+		Topic:     page.PublishTopicPayload{},
 	}
 	if topicID == 0 {
 		props.Categories = buildPublishCategories(actor, everyone, nil)
@@ -2486,7 +1874,7 @@ func buildPublishPageProps(c *gin.Context, topicID uint64) (PublishPageProps, er
 	if firstPost.Id == 0 {
 		firstPost, _ = posts.GetByTopicPostNoAtOrAfter(topic.Id, 1)
 	}
-	props.Topic = PublishTopicPayload{
+	props.Topic = page.PublishTopicPayload{
 		PostID:        firstPost.Id,
 		OneboxHTML:    oneboxservice.EditorCards(&topic, &firstPost, userID),
 		SourceVersion: firstPost.SourceVersion,
@@ -2500,10 +1888,10 @@ func buildPublishPageProps(c *gin.Context, topicID uint64) (PublishPageProps, er
 	return props, nil
 }
 
-func buildPublishCategories(actor accesscontrol.Snapshot, everyone accesscontrol.Snapshot, includeIDs []uint64) []PublishCategoryPayload {
+func buildPublishCategories(actor accesscontrol.Snapshot, everyone accesscontrol.Snapshot, includeIDs []uint64) []page.PublishCategoryPayload {
 	include := lo.SliceToMap(includeIDs, func(id uint64) (uint64, struct{}) { return id, struct{}{} })
 	categories := hotdataserve.GetCategory()
-	res := make([]PublishCategoryPayload, 0, len(categories))
+	res := make([]page.PublishCategoryPayload, 0, len(categories))
 	for _, category := range categories {
 		if category == nil {
 			continue
@@ -2512,7 +1900,7 @@ func buildPublishCategories(actor accesscontrol.Snapshot, everyone accesscontrol
 		if !actor.CanCreateCategory(category.Id) && !selected {
 			continue
 		}
-		res = append(res, PublishCategoryPayload{
+		res = append(res, page.PublishCategoryPayload{
 			IsQuestion:   category.IsQuestion(),
 			ID:           category.Id,
 			Name:         category.Name,
@@ -2524,24 +1912,24 @@ func buildPublishCategories(actor accesscontrol.Snapshot, everyone accesscontrol
 	return res
 }
 
-func buildSearchPageProps(c *gin.Context, query string, page int, sort string) SearchPageProps {
+func buildSearchPageProps(c *gin.Context, query string, pageNum int, sort string) page.SearchPageProps {
 	const pageSize = 10
-	props := SearchPageProps{
+	props := page.SearchPageProps{
 		QuestionFilter: questionFilter(c),
 		Matches:        map[uint64]*searchservice.SearchMatch{},
 		Query:          query,
 		Sort:           sort,
-		Topics:         []TopicPayload{},
-		Pagination: PaginationPayload{
-			Page: page,
+		Topics:         []page.TopicPayload{},
+		Pagination: page.PaginationPayload{
+			Page: pageNum,
 		},
 	}
 	if query == "" {
 		return props
 	}
 
-	if page < 1 {
-		page = 1
+	if pageNum < 1 {
+		pageNum = 1
 	}
 	snapshot, ok := requestAccessSnapshot(c)
 	if !ok {
@@ -2564,7 +1952,7 @@ func buildSearchPageProps(c *gin.Context, query string, page int, sort string) S
 		Categories:         snapshot.ReadableCategoryIDs(),
 		FilterByCategories: !snapshot.HasGlobalManage(),
 		Limit:              pageSize,
-		Offset:             (page - 1) * pageSize,
+		Offset:             (pageNum - 1) * pageSize,
 	})
 	if err != nil || result == nil {
 		return props
@@ -2579,7 +1967,7 @@ func buildSearchPageProps(c *gin.Context, query string, page int, sort string) S
 	})
 	orderedTopics := filterCurrentSearchTopics(ids, topicMap, readableCategoryIDs, snapshot.HasGlobalManage())
 	totalPageCount := totalPages(result.Total, pageSize)
-	hasNext := page < totalPageCount
+	hasNext := pageNum < totalPageCount
 
 	rows := transform.Topics2Vo(orderedTopics, hotdataserve.CategoryMap())
 	hotdataserve.PopulateSolutionStatus(rows, "all")
@@ -2599,7 +1987,7 @@ func buildSearchPageProps(c *gin.Context, query string, page int, sort string) S
 	}
 	props.Total = result.Total
 	props.TotalPages = totalPageCount
-	props.Pagination = buildPagePagination(page, hasNext, func(nextPage int) string {
+	props.Pagination = buildPagePagination(pageNum, hasNext, func(nextPage int) string {
 		return buildSearchURL(query, nextPage, sort)
 	})
 	applyQuestionFilter(props.QuestionFilter, nil, &props.Pagination)
@@ -2621,7 +2009,7 @@ func filterCurrentSearchTopics(ids []uint64, topicMap map[uint64]*topics.Entity,
 	})
 }
 
-func buildSearchURL(query string, page int, sort string) string {
+func buildSearchURL(query string, pageNum int, sort string) string {
 	values := url.Values{}
 	if sort == "new" || sort == "updated" {
 		values.Set("sort", sort)
@@ -2629,8 +2017,8 @@ func buildSearchURL(query string, page int, sort string) string {
 	if query != "" {
 		values.Set("q", query)
 	}
-	if page > 1 {
-		values.Set("page", strconv.Itoa(page))
+	if pageNum > 1 {
+		values.Set("page", strconv.Itoa(pageNum))
 	}
 	encoded := values.Encode()
 	if encoded == "" {
@@ -2655,7 +2043,7 @@ func questionFilter(c *gin.Context) string {
 	return "all"
 }
 
-func applyQuestionFilter(filter string, tabs []TabPayload, p *PaginationPayload) {
+func applyQuestionFilter(filter string, tabs []page.TabPayload, p *page.PaginationPayload) {
 	if filter == "all" {
 		return
 	}

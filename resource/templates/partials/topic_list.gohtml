@@ -1,5 +1,5 @@
 {{define "partials/topic_list.gohtml"}}
-{{if .Topics}}
+{{with .Payload.Props.Topics}}
 {{- $topics := t $.Lang "topics"}}
 {{- $replies := t $.Lang "replies"}}
 {{- $views := t $.Lang "views"}}
@@ -12,7 +12,7 @@
         <span>{{$activity}}</span>
     </div>
     <ol class="gf-crawler-topic-items">
-    {{range .Topics}}
+    {{range .}}
     <li class="gf-crawler-topic-row">
         <article class="gf-crawler-topic-main">
             <h2 class="gf-crawler-topic-title"><a href="{{.URL}}" rel="bookmark">{{.Title}}</a></h2>

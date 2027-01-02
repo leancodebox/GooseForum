@@ -17,6 +17,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/bundles/pageutil"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/http/controllers/transform"
+	"github.com/leancodebox/GooseForum/app/http/page"
 	"github.com/leancodebox/GooseForum/app/models/forum/moderationLog"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
 	"github.com/leancodebox/GooseForum/app/models/forum/reports"
@@ -41,7 +42,7 @@ func Moderation(c *gin.Context) {
 		renderNotFound(c)
 		return
 	}
-	page := moderationPage(c)
+	pageNum := moderationPage(c)
 	availableCategories := moderationCategories(global, categoryIDs)
 	if len(availableCategories) == 0 {
 		renderNotFound(c)
@@ -50,38 +51,35 @@ func Moderation(c *gin.Context) {
 	categoryID := moderationCategoryID(c, availableCategories)
 
 	pageData := topics.PageForModeration(topics.ModerationPageQuery{
-		Page:                page,
+		Page:                pageNum,
 		PageSize:            moderationPageSize,
 		FilterProcessStatus: true,
 		ProcessStatus:       1,
 		CategoryIDs:         []uint64{categoryID},
 	})
-	payload := PagePayload{
-		Component: PageComponentModeration,
-		Props: ModerationPageProps{
+	renderPage(c, Page{
+		Component: page.Moderation,
+		Props: page.ModerationPageProps{
 			CategoryTabs: buildModerationCategoryTabs(availableCategories, categoryID),
 			Topics:       buildTopicPayloads(transform.Topics2Vo(moderationEntityPointers(pageData.Data), hotdataserve.CategoryMap())),
 			Pagination: buildPagePagination(pageData.Page, pageData.HasNext, func(nextPage int) string {
 				return buildModerationPageURL(categoryID, nextPage)
 			}),
 		},
-		Meta: PageMeta{
+		Meta: page.Meta{
 			Title:       pageTitle(i18n.T(requestLang(c), "meta.moderation")),
 			Description: i18n.T(requestLang(c), "meta.moderationDesc"),
 		},
-		Layout:  buildLayout(c, "moderation"),
-		URL:     buildPageURL(c),
-		Version: payloadVersion,
-	}
-	renderAppShell(c, payload)
+		ActiveKey: "moderation",
+	})
 }
 
 func moderationPage(c *gin.Context) int {
-	page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
-	if err != nil || page < 1 {
+	pageNum, err := strconv.Atoi(c.DefaultQuery("page", "1"))
+	if err != nil || pageNum < 1 {
 		return 1
 	}
-	return page
+	return pageNum
 }
 
 type ModerationTopicStatusReq struct {
@@ -131,32 +129,32 @@ type ModerationReportListResponse struct {
 }
 
 type ModerationReportItem struct {
-	ID         uint64                 `json:"id"`
-	TargetType string                 `json:"targetType"`
-	TargetID   uint64                 `json:"targetId"`
-	TargetURL  string                 `json:"targetUrl"`
-	Title      string                 `json:"title"`
-	Excerpt    string                 `json:"excerpt"`
-	Reason     string                 `json:"reason"`
-	Note       string                 `json:"note"`
-	Status     string                 `json:"status"`
-	Resolution string                 `json:"resolution"`
-	Reporter   TopicAuthorPayload     `json:"reporter"`
-	Handler    TopicAuthorPayload     `json:"handler"`
-	Categories []TopicCategoryPayload `json:"categories"`
-	CreatedAt  string                 `json:"createdAt"`
-	HandledAt  string                 `json:"handledAt,omitempty"`
+	ID         uint64                      `json:"id"`
+	TargetType string                      `json:"targetType"`
+	TargetID   uint64                      `json:"targetId"`
+	TargetURL  string                      `json:"targetUrl"`
+	Title      string                      `json:"title"`
+	Excerpt    string                      `json:"excerpt"`
+	Reason     string                      `json:"reason"`
+	Note       string                      `json:"note"`
+	Status     string                      `json:"status"`
+	Resolution string                      `json:"resolution"`
+	Reporter   page.TopicAuthorPayload     `json:"reporter"`
+	Handler    page.TopicAuthorPayload     `json:"handler"`
+	Categories []page.TopicCategoryPayload `json:"categories"`
+	CreatedAt  string                      `json:"createdAt"`
+	HandledAt  string                      `json:"handledAt,omitempty"`
 }
 
 type ModerationLogItem struct {
-	ID          uint64                 `json:"id"`
-	Action      string                 `json:"action"`
-	Actor       TopicAuthorPayload     `json:"actor"`
-	Subject     ModerationLogSubject   `json:"subject"`
-	Categories  []TopicCategoryPayload `json:"categories"`
-	MessageCode string                 `json:"messageCode"`
-	Params      map[string]any         `json:"params"`
-	CreatedAt   string                 `json:"createdAt"`
+	ID          uint64                      `json:"id"`
+	Action      string                      `json:"action"`
+	Actor       page.TopicAuthorPayload     `json:"actor"`
+	Subject     ModerationLogSubject        `json:"subject"`
+	Categories  []page.TopicCategoryPayload `json:"categories"`
+	MessageCode string                      `json:"messageCode"`
+	Params      map[string]any              `json:"params"`
+	CreatedAt   string                      `json:"createdAt"`
 }
 
 type ModerationLogSubject struct {
@@ -449,7 +447,7 @@ func reportTargetCategories(targetType string, targetID uint64) ([]uint64, bool)
 	}
 }
 
-func moderationCategoryID(c *gin.Context, categories []TopicCategoryPayload) uint64 {
+func moderationCategoryID(c *gin.Context, categories []page.TopicCategoryPayload) uint64 {
 	requested, err := strconv.ParseUint(c.Query("category"), 10, 64)
 	if err == nil && requested > 0 {
 		for _, category := range categories {
@@ -469,10 +467,10 @@ func moderationAccessScope(userID uint64) (global bool, categoryIDs []uint64, ok
 	return global, categoryIDs, true
 }
 
-func buildModerationCategoryTabs(categories []TopicCategoryPayload, activeID uint64) []TabPayload {
-	tabs := make([]TabPayload, 0, len(categories))
+func buildModerationCategoryTabs(categories []page.TopicCategoryPayload, activeID uint64) []page.TabPayload {
+	tabs := make([]page.TabPayload, 0, len(categories))
 	for _, category := range categories {
-		tabs = append(tabs, TabPayload{
+		tabs = append(tabs, page.TabPayload{
 			Key:    strconv.FormatUint(category.ID, 10),
 			Label:  category.Name,
 			Color:  category.Color,
@@ -483,13 +481,13 @@ func buildModerationCategoryTabs(categories []TopicCategoryPayload, activeID uin
 	return tabs
 }
 
-func buildModerationPageURL(categoryID uint64, page int) string {
+func buildModerationPageURL(categoryID uint64, pageNum int) string {
 	values := url.Values{}
 	if categoryID > 0 {
 		values.Set("category", strconv.FormatUint(categoryID, 10))
 	}
-	if page > 1 {
-		values.Set("page", strconv.Itoa(page))
+	if pageNum > 1 {
+		values.Set("page", strconv.Itoa(pageNum))
 	}
 	if encoded := values.Encode(); encoded != "" {
 		return "/moderation?" + encoded
@@ -497,7 +495,7 @@ func buildModerationPageURL(categoryID uint64, page int) string {
 	return "/moderation"
 }
 
-func moderationCategories(global bool, categoryIDs []uint64) []TopicCategoryPayload {
+func moderationCategories(global bool, categoryIDs []uint64) []page.TopicCategoryPayload {
 	categories := hotdataserve.GetCategory()
 	allowed := map[uint64]bool{}
 	if global {
@@ -511,12 +509,12 @@ func moderationCategories(global bool, categoryIDs []uint64) []TopicCategoryPayl
 			allowed[categoryID] = true
 		}
 	}
-	res := make([]TopicCategoryPayload, 0, len(allowed))
+	res := make([]page.TopicCategoryPayload, 0, len(allowed))
 	for _, category := range categories {
 		if category == nil || !allowed[category.Id] {
 			continue
 		}
-		res = append(res, TopicCategoryPayload{
+		res = append(res, page.TopicCategoryPayload{
 			ID:    category.Id,
 			Name:  category.Name,
 			URL:   categoryURL(category),
@@ -643,12 +641,12 @@ func moderationLogCategoryIDs(record moderationLog.Entity, params map[string]any
 	return nil
 }
 
-func moderationLogCategories(record moderationLog.Entity, params map[string]any, topicMap map[uint64]*topics.Entity) []TopicCategoryPayload {
+func moderationLogCategories(record moderationLog.Entity, params map[string]any, topicMap map[uint64]*topics.Entity) []page.TopicCategoryPayload {
 	categoryIDs := moderationLogCategoryIDs(record, params, topicMap)
 	if len(categoryIDs) > 0 {
 		return categoryPayloads(categoryIDs, hotdataserve.CategoryMap())
 	}
-	return []TopicCategoryPayload{}
+	return []page.TopicCategoryPayload{}
 }
 
 func moderationLogSubject(record moderationLog.Entity, params map[string]any, topicMap map[uint64]*topics.Entity) ModerationLogSubject {

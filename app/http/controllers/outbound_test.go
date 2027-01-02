@@ -36,7 +36,11 @@ func TestOutboundPolicy(t *testing.T) {
 			if response.Code != tc.status {
 				t.Fatalf("status %d: %s", response.Code, response.Body.String())
 			}
-			if tc.status == 200 && !strings.Contains(response.Result().Header.Get("Content-Security-Policy"), "frame-ancestors 'none'") {
+			h := response.Result().Header
+			if h.Get("Referrer-Policy") != "no-referrer" || h.Get("X-Robots-Tag") != "noindex, nofollow" {
+				t.Errorf("missing outbound policy: %v", h)
+			}
+			if tc.status == 200 && (h.Get("X-Frame-Options") != "DENY" || !strings.Contains(h.Get("Content-Security-Policy"), "frame-ancestors 'none'")) {
 				t.Error("missing outbound frame restriction")
 			}
 			if tc.status == 302 && response.Header().Get("Location") != tc.target {

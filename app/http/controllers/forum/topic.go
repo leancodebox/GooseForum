@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
+	"github.com/leancodebox/GooseForum/app/http/page"
 	"github.com/leancodebox/GooseForum/app/models/forum/posts"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
@@ -90,15 +90,12 @@ func TopicDetail(c *gin.Context) {
 	} else if requestedPostNo > 1 {
 		setReplyShareMeta(&meta, requestLang(c), props.Topic.Title, requestedPostNo, props.PostStream.Posts)
 	}
-	payload := PagePayload{
-		Component: PageComponentTopic,
+	renderPage(c, Page{
+		Component: page.Topic,
 		Props:     props,
 		Meta:      meta,
-		Layout:    buildLayout(c, activeKeyForTopic(props.Topic)),
-		URL:       buildPageURL(c),
-		Version:   payloadVersion,
-	}
-	renderPage(c, "topic.gohtml", payload)
+		ActiveKey: activeKeyForTopic(props.Topic),
+	})
 	if shouldCountTopicView(&topic) {
 		topicviewservice.RecordView(topic.Id)
 	}
@@ -296,30 +293,7 @@ func shouldCountTopicView(entity *topics.Entity) bool {
 	return entity.IsPublished()
 }
 
-func renderNotFound(c *gin.Context) {
-	renderNotFoundWithMessage(c, component.MessagePageNotFound)
-}
-
-func renderNotFoundWithMessage(c *gin.Context, messageCode component.MessageCode) {
-	payload := PagePayload{
-		Component: PageComponentError,
-		Props: ErrorPageProps{
-			Code:        "404",
-			Title:       i18n.T(requestLang(c), "meta.notFound"),
-			MessageCode: messageCode,
-		},
-		Meta: PageMeta{
-			Title: pageTitle(i18n.T(requestLang(c), "meta.notFound")),
-		},
-		Layout:  buildLayout(c, "topics"),
-		URL:     buildPageURL(c),
-		Version: payloadVersion,
-	}
-
-	renderPageWithStatus(c, http.StatusNotFound, "error.gohtml", payload)
-}
-
-func activeKeyForTopic(topic TopicDetailPayload) string {
+func activeKeyForTopic(topic page.TopicDetailPayload) string {
 	if len(topic.Categories) > 0 {
 		return "category_" + cast.ToString(topic.Categories[0].ID)
 	}

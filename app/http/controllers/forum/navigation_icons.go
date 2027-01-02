@@ -4,13 +4,14 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/leancodebox/GooseForum/app/http/page"
 	"github.com/leancodebox/GooseForum/resource/icons"
 )
 
-func pageIcons(page PagePayload) map[string]json.RawMessage {
+func pageIcons(payload page.Payload) map[string]json.RawMessage {
 	result := make(map[string]json.RawMessage)
-	switch page.Component {
-	case PageComponentLogin, PageComponentResetPassword, PageComponentOIDCConsent:
+	switch payload.Component {
+	case page.Login, page.ResetPassword, page.OIDCConsent:
 		return result
 	}
 	add := func(name string) {
@@ -18,7 +19,7 @@ func pageIcons(page PagePayload) map[string]json.RawMessage {
 			result[name] = icon
 		}
 	}
-	addMenu := func(items []NavItemPayload) {
+	addMenu := func(items []page.NavItemPayload) {
 		for _, item := range items {
 			add(item.Icon)
 		}
@@ -28,9 +29,9 @@ func pageIcons(page PagePayload) map[string]json.RawMessage {
 			add(name)
 		}
 	}
-	sidebar := page.Layout.Sidebar
-	addMenu(page.Layout.Header)
-	if page.Component == PageComponentAdmin {
+	sidebar := payload.Layout.Sidebar
+	addMenu(payload.Layout.Header)
+	if payload.Component == page.Admin {
 		return result
 	}
 	addMenu(sidebar.Main)
@@ -41,10 +42,10 @@ func pageIcons(page PagePayload) map[string]json.RawMessage {
 	for _, category := range sidebar.Categories {
 		addCategory(category.Icon)
 	}
-	switch props := page.Props.(type) {
-	case CategoryPageProps:
+	switch props := payload.Props.(type) {
+	case page.CategoryPageProps:
 		addCategory(props.Category.Icon)
-	case CategoriesPageProps:
+	case page.CategoriesPageProps:
 		for _, category := range props.Categories {
 			addCategory(category.Icon)
 		}

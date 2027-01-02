@@ -3,6 +3,7 @@ package api
 import (
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	forumcontroller "github.com/leancodebox/GooseForum/app/http/controllers/forum"
+	"github.com/leancodebox/GooseForum/app/http/page"
 	"github.com/leancodebox/GooseForum/app/models/forum/eventNotification"
 	"github.com/leancodebox/GooseForum/app/service/notificationservice"
 	"github.com/leancodebox/GooseForum/app/service/unreadservice"
@@ -15,10 +16,10 @@ type NotificationListReq struct {
 }
 
 type NotificationListResp struct {
-	Items       []forumcontroller.NotificationPayload `json:"items"`
-	NextCursor  uint64                                `json:"nextCursor"`
-	HasNext     bool                                  `json:"hasNext"`
-	UnreadCount int64                                 `json:"unreadCount"`
+	Items       []page.NotificationPayload `json:"items"`
+	NextCursor  uint64                     `json:"nextCursor"`
+	HasNext     bool                       `json:"hasNext"`
+	UnreadCount int64                      `json:"unreadCount"`
 }
 
 func NotificationList(req component.BetterRequest[NotificationListReq]) component.Response {

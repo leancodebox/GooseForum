@@ -31,15 +31,8 @@ func SiteMaintenance(c *gin.Context) {
 			return
 		}
 		httputil.SetDocumentSecurityHeaders(c.Writer.Header())
-		// 设置HTTP状态码为503 Service Unavailable
-		c.Writer.WriteHeader(http.StatusServiceUnavailable)
-
-		// 返回优化后的维护页面
-		c.Writer.Header().Set("Content-Type", "text/html; charset=utf-8")
-		if _, err := c.Writer.Write(maintenanceHTML); err != nil {
-			c.Abort()
-			return
-		}
+		c.Header("Cache-Control", "no-store")
+		c.Data(http.StatusServiceUnavailable, "text/html; charset=utf-8", maintenanceHTML)
 		// 中止后续处理
 		c.Abort()
 		return

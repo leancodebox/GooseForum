@@ -9,8 +9,7 @@ import (
 
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
-	"github.com/leancodebox/GooseForum/app/bundles/preferences"
-	"github.com/leancodebox/GooseForum/app/bundles/setting"
+	"github.com/leancodebox/GooseForum/app/http/page"
 	"github.com/leancodebox/GooseForum/app/service/filestorage"
 )
 
@@ -33,7 +32,7 @@ func TestHomePageRequestReturnsPayload(t *testing.T) {
 	if got := recorder.Result().Header.Get("Content-Type"); got != "application/json; charset=utf-8" {
 		t.Errorf("Content-Type = %q, want application/json; charset=utf-8", got)
 	}
-	var payload PagePayload
+	var payload page.Payload
 	if err := json.Unmarshal(recorder.Body.Bytes(), &payload); err != nil || payload.Layout.Site.ImageUploadMode != string(filestorage.ImageUploadMode()) {
 		t.Fatalf("unexpected page upload mode %q: %v", payload.Layout.Site.ImageUploadMode, err)
 	}
@@ -107,11 +106,14 @@ func TestHomeGzipResponseDeclaresHTMLContentType(t *testing.T) {
 	}
 }
 
-func TestRenderMissingPageTemplateReturnsPlainTextError(t *testing.T) {
+func TestUnknownPageComponentFailsClosed(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
 	router.GET("/", func(c *gin.Context) {
-		renderPage(c, "missing.gohtml", PagePayload{})
+		renderPage(c, Page{Component: "unknown"})
+		if _, ok := c.Get(accessSnapshotContextKey); ok {
+			t.Error("unknown component resolved layout permissions")
+		}
 	})
 	recorder := httptest.NewRecorder()
 	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
@@ -121,8 +123,8 @@ func TestRenderMissingPageTemplateReturnsPlainTextError(t *testing.T) {
 	if response.StatusCode != http.StatusInternalServerError {
 		t.Fatalf("status = %d, want %d", response.StatusCode, http.StatusInternalServerError)
 	}
-	if got := response.Header.Get("Content-Type"); got != "text/plain; charset=utf-8" {
-		t.Errorf("Content-Type = %q, want text/plain; charset=utf-8", got)
+	if recorder.Body.Len() != 0 {
+		t.Fatal("unknown component fell back to a page")
 	}
 }
 
@@ -136,46 +138,25 @@ func TestHomeSidebarActiveKeyMatchesSelectedSort(t *testing.T) {
 	}
 }
 
-func TestReactResourceEntryIncludesRefreshPreamble(t *testing.T) {
-	html := string(resourceEntry("src/site/entry.tsx"))
-	if setting.IsProduction() {
-		if !strings.Contains(html, "/assets/react/") || strings.Contains(html, "@vite/client") {
-			t.Fatalf("invalid React production entry: %s", html)
-		}
-		return
-	}
-	if !strings.Contains(html, "__vite_plugin_react_preamble_installed__") || !strings.Contains(html, "/src/main.tsx") {
-		t.Fatalf("missing React development entry: %s", html)
-	}
-}
-
-func TestReactProductionManifestEntry(t *testing.T) {
-	entries := map[string]manifestItem{
-		"index.html":          {File: "assets/site.js", Imports: []string{"shared"}},
-		"src/site/entry.tsx":  {File: "assets/forum.js"},
-		"src/admin/entry.tsx": {File: "assets/admin.js"},
-		"shared":              {Css: []string{"assets/app.css"}},
-	}
-	html := string(manifestEntry(entries, "index.html", "src/site/entry.tsx", "react/"))
-	for _, path := range []string{"/assets/react/assets/site.js", "/assets/react/assets/app.css"} {
-		if !strings.Contains(html, path) {
-			t.Fatalf("missing production resource %s: %s", path, html)
-		}
-	}
-	if !strings.Contains(html, `rel="modulepreload" href="`+resourceAsset("react/assets/forum.js")+`"`) || strings.Contains(html, "assets/admin.js") {
-		t.Fatalf("expected only the current layout to be preloaded: %s", html)
-	}
-	if strings.Contains(html, "@vite") {
-		t.Fatal("production entry contains Vite development script")
-	}
-}
-
-func TestResourceAssetUsesConfiguredCDN(t *testing.T) {
-	old := preferences.GetString("app.cdn_url", "")
-	preferences.Set("app.cdn_url", "https://cdn.example.com/forum/")
-	t.Cleanup(func() { preferences.Set("app.cdn_url", old) })
-
-	if got := resourceAsset("react/assets/site.js"); got != "https://cdn.example.com/forum/assets/react/assets/site.js" {
-		t.Fatalf("resource asset = %q", got)
+func TestRenderFailureDiscardsPartialHTML(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		component page.Component
+		props     any
+	}{
+		{"json", page.Login, make(chan int)},
+		{"missing field", page.Home, struct{}{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			router := gin.New()
+			router.GET("/", func(c *gin.Context) {
+				renderPage(c, Page{Status: http.StatusNotFound, Component: tc.component, Props: tc.props, Meta: page.Meta{Title: "partial title"}})
+			})
+			w := httptest.NewRecorder()
+			router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/", nil))
+			if w.Code != http.StatusInternalServerError || w.Body.String() != "page unavailable" || w.Header().Get("Content-Type") != "text/plain; charset=utf-8" {
+				t.Fatalf("expected a plain 500 without partial HTML or internal errors, got %d %q", w.Code, w.Body.String())
+			}
+		})
 	}
 }

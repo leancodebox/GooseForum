@@ -1,0 +1,8 @@
+{{define "partials/pagination.gohtml"}}
+{{if or .Payload.Meta.PrevURL .Payload.Meta.NextURL}}
+<nav aria-label="{{ t .Lang "pagination" }}">
+    {{if .Payload.Meta.PrevURL}}<a href="{{.Payload.Meta.PrevURL}}" rel="prev">{{ t .Lang "prevPage" }}</a>{{end}}
+    {{if .Payload.Meta.NextURL}}<a href="{{.Payload.Meta.NextURL}}" rel="next">{{ t .Lang "nextPage" }}</a>{{end}}
+</nav>
+{{end}}
+{{end}}

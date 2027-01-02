@@ -16,7 +16,7 @@
     {{if .Payload.Layout.Theme.Href}}<link id="goose-site-theme-link" rel="stylesheet" href="{{.Payload.Layout.Theme.Href}}">{{end}}
 </head>
 <body class="antialiased">
-    <script id="goose-payload" type="application/json">{{json .Payload}}</script>
+    {{template "partials/payload.gohtml" .}}
     <div id="goose-app"></div>
     <noscript>
         {{block "noscript" .}}{{end}}

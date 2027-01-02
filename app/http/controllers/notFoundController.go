@@ -6,6 +6,7 @@ import (
 
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/http/controllers/forum"
+	"github.com/leancodebox/GooseForum/app/http/httputil"
 
 	"github.com/gin-gonic/gin"
 )
@@ -21,6 +22,7 @@ func NotFound(c *gin.Context) {
 		forum.RenderNotFoundPage(c, component.MessageRouteNotFound)
 		return
 	}
+	httputil.SetPageHeaders(c.Writer.Header())
 	c.JSON(http.StatusNotFound, component.DataMap{
 		"code":        errorCodeNotFound,
 		"msg":         errorMessageNotFound,

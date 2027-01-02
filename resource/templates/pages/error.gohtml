@@ -1,10 +1,6 @@
 {{template "layout/app.gohtml" .}}
 
 {{define "noscript"}}
-{{template "page" .}}
-{{end}}
-
-{{define "page"}}
 <main>
     <section>
         <p>{{.Payload.Props.Code}}</p>

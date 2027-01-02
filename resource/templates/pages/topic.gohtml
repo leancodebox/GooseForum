@@ -1,10 +1,6 @@
 {{template "layout/app.gohtml" .}}
 
 {{define "noscript"}}
-{{template "page" .}}
-{{end}}
-
-{{define "page"}}
 {{- $topic := .Payload.Props.Topic}}
 <main class="gf-crawler-topic-page">
     <article class="gf-crawler-topic-head">

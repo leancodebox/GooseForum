@@ -7,6 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
+	"github.com/leancodebox/GooseForum/app/http/page"
 	"github.com/leancodebox/GooseForum/app/models/forum/topics"
 	"github.com/leancodebox/GooseForum/app/models/forum/userActivities"
 	"github.com/leancodebox/GooseForum/app/models/forum/userFollow"
@@ -52,7 +53,7 @@ func TestProfilePrivacyBlocksDirectURLsWithoutExtraQueries(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Callback().Query().Remove(callback)
-	build := func(viewer uint64, section, tab string) (UserProfileProps, int) {
+	build := func(viewer uint64, section, tab string) (page.UserProfileProps, int) {
 		c.Set("userId", viewer)
 		queries = 0
 		result := buildUserProfileProps(c, snapshot, user, section, tab)

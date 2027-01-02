@@ -6,6 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
+	"github.com/leancodebox/GooseForum/app/http/page"
 	"github.com/leancodebox/GooseForum/app/models/hotdataserve"
 	"github.com/samber/lo"
 	"github.com/spf13/cast"
@@ -32,7 +33,7 @@ func Category(c *gin.Context) {
 	}
 
 	sort, _ := lo.Coalesce(c.Param("sort"), "latest")
-	page, ok := requestTopicListPage(c)
+	pageNum, ok := requestTopicListPage(c)
 	if !ok {
 		return
 	}
@@ -41,7 +42,7 @@ func Category(c *gin.Context) {
 	topicPage, err := hotdataserve.GetTopicsByCategorySimpleVo(
 		id,
 		sort,
-		page,
+		pageNum,
 		audience,
 		snapshot.ReadableCategoryIDs(),
 		!snapshot.HasGlobalManage(),
@@ -53,15 +54,12 @@ func Category(c *gin.Context) {
 		return
 	}
 
-	props := buildCategoryPageProps(component.LoginUserId(c), category, page, sort, topicPage.Topics, topicPage.HasNext)
+	props := buildCategoryPageProps(component.LoginUserId(c), category, pageNum, sort, topicPage.Topics, topicPage.HasNext)
 	applyQuestionFilter(filter, props.Tabs, &props.Pagination)
-	payload := PagePayload{
-		Component: PageComponentCategory,
+	renderPage(c, Page{
+		Component: page.Category,
 		Props:     props,
-		Meta:      buildCategoryMeta(c, category, page, sort, props.Pagination.HasNext),
-		Layout:    buildLayout(c, "category_"+cast.ToString(category.Id)),
-		URL:       buildPageURL(c),
-		Version:   payloadVersion,
-	}
-	renderPage(c, "category.gohtml", payload)
+		Meta:      buildCategoryMeta(c, category, pageNum, sort, props.Pagination.HasNext),
+		ActiveKey: "category_" + cast.ToString(category.Id),
+	})
 }

@@ -156,10 +156,10 @@ describe('page client', () => {
 
   it('matches the public page components declared by the Go server', () => {
     const source = readFileSync(
-      new URL('../../../../app/http/controllers/forum/page_component.go', import.meta.url),
+      new URL('../../../../app/http/page/component.go', import.meta.url),
       'utf8',
     )
-    const serverComponents = [...source.matchAll(/PageComponent\w+\s+PageComponent\s*=\s*"([^"]+)"/g)]
+    const serverComponents = [...source.matchAll(/^\s*\w+\s+Component\s*=\s*"([^"]+)"/gm)]
       .map((match) => match[1])
       .filter((component) => component !== 'admin.shell')
 

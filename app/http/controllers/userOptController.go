@@ -2,8 +2,7 @@ package controllers
 
 import (
 	"html/template"
-	"log/slog"
-	"net/http"
+	"io"
 	"net/mail"
 	"net/url"
 	"strings"
@@ -11,6 +10,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
+	"github.com/leancodebox/GooseForum/app/bundles/templateengine"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/http/httputil"
 	"github.com/leancodebox/GooseForum/app/models/defaultconfig"
@@ -22,7 +22,7 @@ import (
 )
 
 var activationTemplate = sync.OnceValues(func() (*template.Template, error) {
-	return template.ParseFS(resource.GetTemplateFS(), "templates/view/activate.gohtml")
+	return templateengine.ParseFile(resource.GetTemplateFS(), "templates/view/activate.gohtml")
 })
 
 // ActivateAccount 激活处理函数
@@ -91,13 +91,6 @@ func renderActivationPage(c *gin.Context, success bool, messageKey string) {
 		description = tr("activationDescSuccess")
 	}
 
-	tmpl, err := activationTemplate()
-	if err != nil {
-		slog.Error("parse activation template failed", "err", err)
-		c.String(http.StatusInternalServerError, "activation page unavailable")
-		return
-	}
-
 	site := hotdataserve.GetSiteSettingsConfigCache()
 	chrome := hotdataserve.GetSiteChromeConfigCache()
 	siteName := strings.TrimSpace(site.SiteName)
@@ -109,10 +102,7 @@ func renderActivationPage(c *gin.Context, success bool, messageKey string) {
 		contactURL = "mailto:" + url.PathEscape(address.Address)
 	}
 
-	httputil.SetDocumentSecurityHeaders(c.Writer.Header())
-	c.Header("Content-Type", "text/html; charset=utf-8")
-	c.Header("Referrer-Policy", "no-referrer")
-	if err = tmpl.Execute(c.Writer, struct {
+	data := struct {
 		Data ActivateAccountData
 		T    func(string, ...any) string
 		Lang string
@@ -130,7 +120,15 @@ func renderActivationPage(c *gin.Context, success bool, messageKey string) {
 		},
 		T:    tr,
 		Lang: lang,
+	}
+	doc := httputil.Document{Policy: httputil.DocumentSensitive}
+	if err := httputil.WriteDocument(c.Writer, doc, func(w io.Writer) error {
+		tmpl, err := activationTemplate()
+		if err != nil {
+			return err
+		}
+		return tmpl.Execute(w, data)
 	}); err != nil {
-		slog.Error("render activation template failed", "err", err)
+		httputil.DocumentError(c, "activate.gohtml", err)
 	}
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
 	"github.com/leancodebox/GooseForum/app/http/controllers/vo"
+	"github.com/leancodebox/GooseForum/app/http/page"
 	"github.com/leancodebox/GooseForum/app/models/forum/accessGroupMembers"
 	"github.com/leancodebox/GooseForum/app/models/forum/accessGroups"
 	"github.com/leancodebox/GooseForum/app/models/forum/category"
@@ -31,12 +32,12 @@ func TestTopicMetaJSONLDIncludesForumRequiredFields(t *testing.T) {
 	c, _ := gin.CreateTestContext(nil)
 	c.Request = httptest.NewRequest(http.MethodGet, "https://example.com/p/post/1", nil)
 
-	meta := buildTopicMeta(c, TopicDetailPayload{
+	meta := buildTopicMeta(c, page.TopicDetailPayload{
 		ID:          1,
 		Title:       "讨论标题",
 		Description: "讨论描述",
 		URL:         "/p/post/1",
-		Author:      TopicAuthorPayload{ID: 12, Username: "author"},
+		Author:      page.TopicAuthorPayload{ID: 12, Username: "author"},
 		CreatedAt:   time.Now().Format(time.DateTime),
 		UpdatedAt:   time.Now().Format(time.DateTime),
 	})
@@ -61,13 +62,13 @@ func TestTopicMetaJSONLDIncludesImageForImageOnlyTopic(t *testing.T) {
 	c, _ := gin.CreateTestContext(nil)
 	c.Request = httptest.NewRequest(http.MethodGet, "https://example.com/p/post/440", nil)
 
-	meta := buildTopicMeta(c, TopicDetailPayload{
+	meta := buildTopicMeta(c, page.TopicDetailPayload{
 		ID:            440,
 		Title:         "叮叮叮～又得到一个徽章",
 		Description:   "",
 		URL:           "/p/post/440",
 		FirstImageURL: "/file/badges/earned.webp",
-		Author:        TopicAuthorPayload{ID: 1, Username: "abandon1a2b"},
+		Author:        page.TopicAuthorPayload{ID: 1, Username: "abandon1a2b"},
 		CreatedAt:     time.Now().Format(time.DateTime),
 		UpdatedAt:     time.Now().Format(time.DateTime),
 	})
@@ -96,17 +97,17 @@ func TestTopicMetaJSONLDIncludesVisiblePostStreamComments(t *testing.T) {
 	c, _ := gin.CreateTestContext(nil)
 	c.Request = httptest.NewRequest(http.MethodGet, "https://example.com/p/post/440", nil)
 
-	meta := buildTopicMeta(c, TopicDetailPayload{
+	meta := buildTopicMeta(c, page.TopicDetailPayload{
 		ID:          440,
 		Title:       "Topic with replies",
 		Description: "Topic description",
 		URL:         "/p/post/440",
-		Author:      TopicAuthorPayload{ID: 1, Username: "author"},
+		Author:      page.TopicAuthorPayload{ID: 1, Username: "author"},
 		CreatedAt:   time.Now().Format(time.DateTime),
 		UpdatedAt:   time.Now().Format(time.DateTime),
-	}, []PostPayload{
-		{ID: 100, PostNo: 1, Content: "first post", Author: TopicAuthorPayload{ID: 1, Username: "author"}, CreatedAt: "2026-07-08 10:00:00"},
-		{ID: 101, PostNo: 2, Content: "reply body", Author: TopicAuthorPayload{ID: 2, Username: "replyer"}, CreatedAt: "2026-07-08 10:01:00"},
+	}, []page.PostPayload{
+		{ID: 100, PostNo: 1, Content: "first post", Author: page.TopicAuthorPayload{ID: 1, Username: "author"}, CreatedAt: "2026-07-08 10:00:00"},
+		{ID: 101, PostNo: 2, Content: "reply body", Author: page.TopicAuthorPayload{ID: 2, Username: "replyer"}, CreatedAt: "2026-07-08 10:01:00"},
 	})
 
 	jsonLD, ok := meta.JSONLD.(vo.ArticleJSONLD)
@@ -126,23 +127,23 @@ func TestTopicMetaJSONLDLimitsPostStreamComments(t *testing.T) {
 	c, _ := gin.CreateTestContext(nil)
 	c.Request = httptest.NewRequest(http.MethodGet, "https://example.com/p/post/440", nil)
 
-	postStream := []PostPayload{{ID: 100, PostNo: 1, Content: "first post", Author: TopicAuthorPayload{ID: 1, Username: "author"}, CreatedAt: "2026-07-08 10:00:00"}}
+	postStream := []page.PostPayload{{ID: 100, PostNo: 1, Content: "first post", Author: page.TopicAuthorPayload{ID: 1, Username: "author"}, CreatedAt: "2026-07-08 10:00:00"}}
 	for i := range topicJSONLDCommentLimit + 3 {
-		postStream = append(postStream, PostPayload{
+		postStream = append(postStream, page.PostPayload{
 			ID:        uint64(101 + i),
 			PostNo:    uint64(2 + i),
 			Content:   strings.Repeat("x", topicJSONLDCommentTextLimit+100),
-			Author:    TopicAuthorPayload{ID: uint64(2 + i), Username: "replyer"},
+			Author:    page.TopicAuthorPayload{ID: uint64(2 + i), Username: "replyer"},
 			CreatedAt: "2026-07-08 10:01:00",
 		})
 	}
 
-	meta := buildTopicMeta(c, TopicDetailPayload{
+	meta := buildTopicMeta(c, page.TopicDetailPayload{
 		ID:          440,
 		Title:       "Topic with many replies",
 		Description: "Topic description",
 		URL:         "/p/post/440",
-		Author:      TopicAuthorPayload{ID: 1, Username: "author"},
+		Author:      page.TopicAuthorPayload{ID: 1, Username: "author"},
 		CreatedAt:   time.Now().Format(time.DateTime),
 		UpdatedAt:   time.Now().Format(time.DateTime),
 	}, postStream)
@@ -249,7 +250,7 @@ func TestBuildTopicDetailPropsReadsTopicPostTables(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	c, _ := gin.CreateTestContext(nil)
 	c.Request = httptest.NewRequest(http.MethodGet, "/p/post/990010", nil)
-	var props TopicDetailProps
+	var props page.TopicDetailProps
 	if total, qa := measureReads(t, "ordinary detail", func() { props = buildTopicDetailProps(c, &topic, loadTopicWindow(&topic, 0)) }); total > 3 || qa != 0 {
 		t.Fatalf("ordinary detail: got %d SELECTs (%d on Q&A tables)", total, qa)
 	}
@@ -293,7 +294,7 @@ func TestBuildTopicDetailPropsReadsTopicPostTables(t *testing.T) {
 		t.Fatalf("off-window author lookup: %d reads, %d authors, participants %v", total, len(relations.authors), relations.participants)
 	}
 
-	var anchoredProps TopicDetailProps
+	var anchoredProps page.TopicDetailProps
 	if total, qa := measureReads(t, "ordinary anchored detail", func() { anchoredProps = buildTopicDetailProps(c, &topic, loadTopicWindow(&topic, 3)) }); total > 3 || qa != 0 {
 		t.Fatalf("ordinary anchored detail: got %d SELECTs (%d on Q&A tables)", total, qa)
 	}
@@ -402,9 +403,9 @@ func TestPostWindowDefaultLoadsFromFirstPost(t *testing.T) {
 			Limit:   1,
 		},
 	})
-	payload, ok := res.Data.Result.(PostWindowPayload)
+	payload, ok := res.Data.Result.(page.PostWindowPayload)
 	if !ok {
-		t.Fatalf("result type = %T, want PostWindowPayload", res.Data.Result)
+		t.Fatalf("result type = %T, want page.PostWindowPayload", res.Data.Result)
 	}
 	if len(payload.Posts) != 1 || payload.Posts[0].ID != firstPostID || payload.Posts[0].PostNo != 1 {
 		t.Fatalf("posts = %#v, want default first post window", payload.Posts)
@@ -462,9 +463,9 @@ func TestPostWindowAnchorPostNoCanLoadFirstPost(t *testing.T) {
 			Limit:        20,
 		},
 	})
-	payload, ok := res.Data.Result.(PostWindowPayload)
+	payload, ok := res.Data.Result.(page.PostWindowPayload)
 	if !ok {
-		t.Fatalf("result type = %T, want PostWindowPayload", res.Data.Result)
+		t.Fatalf("result type = %T, want page.PostWindowPayload", res.Data.Result)
 	}
 	if len(payload.Posts) != 2 || payload.Posts[0].PostNo != 1 || payload.Posts[1].PostNo != 2 {
 		t.Fatalf("payload posts = %#v, want first post and reply", payload.Posts)
@@ -519,9 +520,9 @@ func TestPostWindowAnchorPostNoFallsForwardAcrossDeletedReplies(t *testing.T) {
 			Limit:        20,
 		},
 	})
-	payload, ok := res.Data.Result.(PostWindowPayload)
+	payload, ok := res.Data.Result.(page.PostWindowPayload)
 	if !ok {
-		t.Fatalf("result type = %T, want PostWindowPayload", res.Data.Result)
+		t.Fatalf("result type = %T, want page.PostWindowPayload", res.Data.Result)
 	}
 	if len(payload.Posts) != 2 || payload.Posts[0].PostNo != 1 || payload.Posts[1].PostNo != 4 || payload.BeforePostNo != 1 || payload.AfterPostNo != 4 || payload.MaxPostNo != 4 {
 		t.Fatalf("payload = %#v, want first post plus nearest remaining post no 4", payload)
@@ -570,13 +571,13 @@ func ensureForumTestAccessCategory(t testing.TB, categoryID uint64) {
 }
 
 func TestReplyShareMetaUsesOnlyExactVisibleReply(t *testing.T) {
-	stream := []PostPayload{
+	stream := []page.PostPayload{
 		{PostNo: 2, Content: "internal", IsHidden: true},
 		{PostNo: 3, Content: "pending", ProcessStatus: 1},
-		{PostNo: 5, Content: "**Useful** reply", Author: TopicAuthorPayload{Username: "alice"}},
+		{PostNo: 5, Content: "**Useful** reply", Author: page.TopicAuthorPayload{Username: "alice"}},
 	}
 	for _, no := range []uint64{2, 3, 4, 5, 99} {
-		meta := PageMeta{Canonical: "https://example.com/p/post/1", OpenGraph: &OpenGraphMeta{Title: "Topic"}, Twitter: &TwitterMeta{Title: "Topic"}}
+		meta := page.Meta{Canonical: "https://example.com/p/post/1", OpenGraph: &page.OpenGraphMeta{Title: "Topic"}, Twitter: &page.TwitterMeta{Title: "Topic"}}
 		setReplyShareMeta(&meta, "en", "Topic", no, stream)
 		if no != 5 {
 			if meta.OpenGraph.Title != "Topic" || meta.Twitter.Title != "Topic" || meta.OpenGraph.Description != "" {

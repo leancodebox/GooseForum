@@ -8,6 +8,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
+	"github.com/leancodebox/GooseForum/app/http/page"
 	"github.com/leancodebox/GooseForum/app/models/forum/accessGroups"
 	"github.com/leancodebox/GooseForum/app/models/forum/category"
 	"github.com/leancodebox/GooseForum/app/models/forum/categoryGroupPermissions"
@@ -98,7 +99,7 @@ func TestBuildTopicHotTopicsShowsSolvedStatusForReadableTopics(t *testing.T) {
 	}
 	hotdataserve.ClearTopicCategoryCache()
 
-	var hotTopics []TopicPayload
+	var hotTopics []page.TopicPayload
 	_, qa := measureReads(t, "question recommendations cold", func() {
 		hotTopics = buildTopicHotTopics(c, 0)
 	})

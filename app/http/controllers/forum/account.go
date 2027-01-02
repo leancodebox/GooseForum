@@ -6,44 +6,36 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
+	"github.com/leancodebox/GooseForum/app/http/page"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 	"github.com/spf13/cast"
 )
 
 func Notifications(c *gin.Context) {
-	payload := PagePayload{
-		Component: PageComponentNotifications,
+	renderPage(c, Page{
+		Component: page.Notifications,
 		Props:     buildNotificationsPageProps(c),
 		Meta:      buildSimpleMeta(c, "meta.notifications"),
-		Layout:    buildLayout(c, "notifications"),
-		URL:       buildPageURL(c),
-		Version:   payloadVersion,
-	}
-	renderAppShell(c, payload)
+		ActiveKey: "notifications",
+	})
 }
 
 func Messages(c *gin.Context) {
-	payload := PagePayload{
-		Component: PageComponentMessages,
+	renderPage(c, Page{
+		Component: page.Messages,
 		Props:     buildMessagesPageProps(c),
 		Meta:      buildSimpleMeta(c, "meta.messages"),
-		Layout:    buildLayout(c, "messages"),
-		URL:       buildPageURL(c),
-		Version:   payloadVersion,
-	}
-	renderAppShell(c, payload)
+		ActiveKey: "messages",
+	})
 }
 
 func Drafts(c *gin.Context) {
-	payload := PagePayload{
-		Component: PageComponentDrafts,
+	renderPage(c, Page{
+		Component: page.Drafts,
 		Props:     buildDraftsPageProps(c),
 		Meta:      buildSimpleMeta(c, "meta.drafts"),
-		Layout:    buildLayout(c, "drafts"),
-		URL:       buildPageURL(c),
-		Version:   payloadVersion,
-	}
-	renderAppShell(c, payload)
+		ActiveKey: "drafts",
+	})
 }
 
 func Settings(c *gin.Context) {
@@ -52,27 +44,21 @@ func Settings(c *gin.Context) {
 		c.String(http.StatusUnauthorized, "unauthorized")
 		return
 	}
-	payload := PagePayload{
-		Component: PageComponentSettings,
+	renderPage(c, Page{
+		Component: page.Settings,
 		Props:     buildSettingsPageProps(user),
 		Meta:      buildSimpleMeta(c, "meta.settings"),
-		Layout:    buildLayout(c, "settings"),
-		URL:       buildPageURL(c),
-		Version:   payloadVersion,
-	}
-	renderAppShell(c, payload)
+		ActiveKey: "settings",
+	})
 }
 
 func AccessGroups(c *gin.Context) {
-	payload := PagePayload{
-		Component: PageComponentAccessGroups,
+	renderPage(c, Page{
+		Component: page.AccessGroups,
 		Props:     struct{}{},
 		Meta:      buildSimpleMeta(c, "accessGroups.title"),
-		Layout:    buildLayout(c, "access-groups"),
-		URL:       buildPageURL(c),
-		Version:   payloadVersion,
-	}
-	renderAppShell(c, payload)
+		ActiveKey: "access-groups",
+	})
 }
 
 func Publish(c *gin.Context) {
@@ -86,15 +72,12 @@ func Publish(c *gin.Context) {
 	if topicID > 0 {
 		title = "meta.editTopic"
 	}
-	payload := PagePayload{
-		Component: PageComponentPublish,
+	renderPage(c, Page{
+		Component: page.Publish,
 		Props:     props,
 		Meta:      buildSimpleMeta(c, title),
-		Layout:    buildLayout(c, "topics"),
-		URL:       buildPageURL(c),
-		Version:   payloadVersion,
-	}
-	renderAppShell(c, payload)
+		ActiveKey: "topics",
+	})
 }
 
 func Login(c *gin.Context) {
@@ -103,27 +86,19 @@ func Login(c *gin.Context) {
 		return
 	}
 
-	payload := PagePayload{
-		Component: PageComponentLogin,
+	renderPage(c, Page{
+		Component: page.Login,
 		Props:     buildLoginPageProps(c),
 		Meta:      buildSimpleMeta(c, "meta.loginRegister"),
-		Layout:    buildLayout(c, ""),
-		URL:       buildPageURL(c),
-		Version:   payloadVersion,
-	}
-	renderAppShell(c, payload)
+	})
 }
 
 func ResetPassword(c *gin.Context) {
-	payload := PagePayload{
-		Component: PageComponentResetPassword,
-		Props:     ResetPasswordPageProps{Token: c.Query("token")},
+	renderPage(c, Page{
+		Component: page.ResetPassword,
+		Props:     page.ResetPasswordPageProps{Token: c.Query("token")},
 		Meta:      buildSimpleMeta(c, "meta.resetPassword"),
-		Layout:    buildLayout(c, ""),
-		URL:       buildPageURL(c),
-		Version:   payloadVersion,
-	}
-	renderAppShell(c, payload)
+	})
 }
 
 func OIDCConsent(c *gin.Context) {
@@ -132,14 +107,17 @@ func OIDCConsent(c *gin.Context) {
 		c.String(http.StatusBadRequest, "invalid authorization interaction")
 		return
 	}
-	payload := PagePayload{Component: PageComponentOIDCConsent, Props: map[string]string{"interaction": interaction}, Meta: buildSimpleMeta(c, "meta.loginRegister"), Layout: buildLayout(c, ""), URL: buildPageURL(c), Version: payloadVersion}
-	renderAppShell(c, payload)
+	renderPage(c, Page{
+		Component: page.OIDCConsent,
+		Props:     map[string]string{"interaction": interaction},
+		Meta:      buildSimpleMeta(c, "meta.loginRegister"),
+	})
 }
 
 // buildSimpleMeta builds page metadata whose title is a translation key
 // resolved in the request locale.
-func buildSimpleMeta(c *gin.Context, titleKey string) PageMeta {
-	return PageMeta{
+func buildSimpleMeta(c *gin.Context, titleKey string) page.Meta {
+	return page.Meta{
 		Title:     pageTitle(i18n.T(requestLang(c), titleKey)),
 		Canonical: buildPageURL(c),
 	}

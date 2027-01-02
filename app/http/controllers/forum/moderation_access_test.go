@@ -6,6 +6,7 @@ import (
 
 	"github.com/leancodebox/GooseForum/app/bundles/connect/dbconnect"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
+	"github.com/leancodebox/GooseForum/app/http/page"
 	"github.com/leancodebox/GooseForum/app/models/forum/accessGroupMembers"
 	"github.com/leancodebox/GooseForum/app/models/forum/accessGroups"
 	"github.com/leancodebox/GooseForum/app/models/forum/category"
@@ -18,7 +19,7 @@ import (
 )
 
 func TestModerationCategoryTabsPreserveCategoryColor(t *testing.T) {
-	tabs := buildModerationCategoryTabs([]TopicCategoryPayload{
+	tabs := buildModerationCategoryTabs([]page.TopicCategoryPayload{
 		{ID: 12, Name: "Coding", Color: "#8241d6"},
 		{ID: 13, Name: "HelpMe", Color: "#16a34a"},
 	}, 13)

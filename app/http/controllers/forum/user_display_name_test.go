@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/leancodebox/GooseForum/app/http/controllers/vo"
+	"github.com/leancodebox/GooseForum/app/http/page"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
 )
 
@@ -21,7 +22,7 @@ func TestTopicUserNamesPreserveAccountIdentity(t *testing.T) {
 		t.Fatalf("participants = %#v", participants)
 	}
 	for _, nickname := range []string{"", " \t "} {
-		if got := (TopicAuthorPayload{Username: "account", Nickname: nickname}).DisplayName(); got != "account" {
+		if got := (page.TopicAuthorPayload{Username: "account", Nickname: nickname}).DisplayName(); got != "account" {
 			t.Fatalf("blank nickname should fall back to account, got %q", got)
 		}
 	}

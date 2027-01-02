@@ -10,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/leancodebox/GooseForum/app/bundles/i18n"
 	"github.com/leancodebox/GooseForum/app/http/controllers/component"
+	"github.com/leancodebox/GooseForum/app/http/page"
 	"github.com/leancodebox/GooseForum/app/models/forum/category"
 	"github.com/leancodebox/GooseForum/app/models/forum/userStatistics"
 	"github.com/leancodebox/GooseForum/app/models/forum/users"
@@ -33,15 +34,12 @@ func Categories(c *gin.Context) {
 		}
 		visible = append(visible, item)
 	}
-	payload := PagePayload{
-		Component: PageComponentCategories,
+	renderPage(c, Page{
+		Component: page.Categories,
 		Props:     buildCategoriesPageProps(visible),
 		Meta:      buildDirectoryMeta(c, "meta.categories", "meta.categoriesDesc", "/categories", "", ""),
-		Layout:    buildLayout(c, "categories"),
-		URL:       buildPageURL(c),
-		Version:   payloadVersion,
-	}
-	renderPage(c, "categories.gohtml", payload)
+		ActiveKey: "categories",
+	})
 }
 
 func Members(c *gin.Context) {
@@ -51,24 +49,24 @@ func Members(c *gin.Context) {
 			c.AbortWithStatus(400)
 			return
 		}
-		page := max(1, cast.ToInt(c.Query("page")))
-		if page > 100000 {
+		pageNum := max(1, cast.ToInt(c.Query("page")))
+		if pageNum > 100000 {
 			c.AbortWithStatus(400)
 			return
 		}
-		hits, err := usersearchservice.Search(c.Request.Context(), query, users.DirectorySearch, (page-1)*memberDirectoryPageSize, memberDirectoryPageSize+1)
+		hits, err := usersearchservice.Search(c.Request.Context(), query, users.DirectorySearch, (pageNum-1)*memberDirectoryPageSize, memberDirectoryPageSize+1)
 		if err != nil {
 			c.AbortWithStatus(500)
 			return
 		}
-		props := MembersPageProps{Query: query, Results: hits, Members: []MemberDirectoryPayload{}}
+		props := page.MembersPageProps{Query: query, Results: hits, Members: []page.MemberDirectoryPayload{}}
 		pageURL := func(n int) string { return "/members?" + url.Values{"q": {query}, "page": {strconv.Itoa(n)}}.Encode() }
-		if page > 1 {
-			props.PreviousURL = pageURL(page - 1)
+		if pageNum > 1 {
+			props.PreviousURL = pageURL(pageNum - 1)
 		}
 		if len(hits) > memberDirectoryPageSize {
 			props.Results = hits[:memberDirectoryPageSize]
-			props.Pagination = PaginationPayload{HasNext: true, NextURL: pageURL(page + 1)}
+			props.Pagination = page.PaginationPayload{HasNext: true, NextURL: pageURL(pageNum + 1)}
 		}
 		renderMembers(c, props)
 		return
@@ -99,37 +97,34 @@ func Members(c *gin.Context) {
 	renderMembers(c, props)
 }
 
-func renderMembers(c *gin.Context, props MembersPageProps) {
-	payload := PagePayload{
-		Component: PageComponentMembers,
+func renderMembers(c *gin.Context, props page.MembersPageProps) {
+	renderPage(c, Page{
+		Component: page.Members,
 		Props:     props,
 		Meta:      buildDirectoryMeta(c, "meta.members", "meta.membersDesc", "/members", props.PreviousURL, props.Pagination.NextURL),
-		Layout:    buildLayout(c, "members"),
-		URL:       buildPageURL(c),
-		Version:   payloadVersion,
-	}
-	renderPage(c, "members.gohtml", payload)
+		ActiveKey: "members",
+	})
 }
 
-func buildCategoriesPageProps(items []*category.Entity) CategoriesPageProps {
-	result := make([]CategoryDirectoryPayload, 0, len(items))
+func buildCategoriesPageProps(items []*category.Entity) page.CategoriesPageProps {
+	result := make([]page.CategoryDirectoryPayload, 0, len(items))
 	for _, item := range items {
 		if item == nil {
 			continue
 		}
-		result = append(result, CategoryDirectoryPayload{
+		result = append(result, page.CategoryDirectoryPayload{
 			ID: item.Id, Name: item.Name, Description: item.Desc, Icon: item.Icon,
 			Color: item.Color, URL: categoryURL(item), TopicCount: int64(item.TopicCount),
 		})
 	}
-	return CategoriesPageProps{Categories: result, Total: len(result)}
+	return page.CategoriesPageProps{Categories: result, Total: len(result)}
 }
 
-func buildMembersPageProps(result users.PublicPageResult, stats map[uint64]*userStatistics.Entity, wornBadges map[uint64]*badgeservice.UserBadge) MembersPageProps {
-	members := make([]MemberDirectoryPayload, 0, len(result.Data))
+func buildMembersPageProps(result users.PublicPageResult, stats map[uint64]*userStatistics.Entity, wornBadges map[uint64]*badgeservice.UserBadge) page.MembersPageProps {
+	members := make([]page.MemberDirectoryPayload, 0, len(result.Data))
 	for i := range result.Data {
 		user := &result.Data[i]
-		member := MemberDirectoryPayload{
+		member := page.MemberDirectoryPayload{
 			ID: user.Id, Username: user.Username, Nickname: user.Nickname,
 			AvatarURL: user.GetWebAvatarUrl(), Bio: user.Bio, Prestige: user.Prestige,
 			WornBadge: wornBadges[user.Id],
@@ -157,10 +152,10 @@ func buildMembersPageProps(result users.PublicPageResult, stats map[uint64]*user
 			nextURL = membersCursorURL("before", members[len(members)-1].ID)
 		}
 	}
-	return MembersPageProps{
+	return page.MembersPageProps{
 		Members:     members,
 		PreviousURL: previousURL,
-		Pagination:  PaginationPayload{HasNext: result.HasNext, NextURL: nextURL},
+		Pagination:  page.PaginationPayload{HasNext: result.HasNext, NextURL: nextURL},
 	}
 }
 
@@ -171,9 +166,9 @@ func membersCursorURL(direction string, id uint64) string {
 	return "/members?" + direction + "=" + strconv.FormatUint(id, 10)
 }
 
-func buildDirectoryMeta(c *gin.Context, titleKey, descriptionKey, path, previousURL, nextURL string) PageMeta {
+func buildDirectoryMeta(c *gin.Context, titleKey, descriptionKey, path, previousURL, nextURL string) page.Meta {
 	lang := requestLang(c)
-	meta := PageMeta{
+	meta := page.Meta{
 		Title: pageTitle(i18n.T(lang, titleKey)), Description: i18n.T(lang, descriptionKey, "site", siteTitle()),
 		Canonical: component.GetBaseUri(c) + path,
 		PrevURL:   previousURL,

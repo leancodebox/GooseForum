@@ -4,28 +4,20 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/leancodebox/GooseForum/app/models/forum/pageConfig"
+	"github.com/leancodebox/GooseForum/app/http/page"
 	"github.com/leancodebox/GooseForum/app/service/themeservice"
 )
 
-type ThemePreviewProps struct {
-	Theme    pageConfig.SiteThemeConfig `json:"theme"`
-	Defaults pageConfig.SiteThemeConfig `json:"defaults"`
-}
-
 func ThemePreview(c *gin.Context) {
-	payload := PagePayload{
-		Component: PageComponentThemePreview,
-		Props: ThemePreviewProps{
+	renderPage(c, Page{
+		Component: page.ThemePreview,
+		Props: page.ThemePreviewProps{
 			Theme:    themeservice.LoadConfig(),
 			Defaults: themeservice.Defaults(),
 		},
-		Meta:    buildSimpleMeta(c, "meta.themePreview"),
-		Layout:  buildLayout(c, "theme-preview"),
-		URL:     buildPageURL(c),
-		Version: payloadVersion,
-	}
-	renderAppShell(c, payload)
+		Meta:      buildSimpleMeta(c, "meta.themePreview"),
+		ActiveKey: "theme-preview",
+	})
 }
 
 func SiteThemeCSS(c *gin.Context) {
