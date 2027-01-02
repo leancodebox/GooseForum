@@ -56,6 +56,63 @@ func BenchmarkCacheParallelHits(b *testing.B) {
 	}
 }
 
+func BenchmarkCacheOverwrite(b *testing.B) {
+	c := NewLocal[int]("overwrite", 1)
+	ctx := b.Context()
+	b.ReportAllocs()
+	for b.Loop() {
+		if err := c.Set(ctx, "x", 42, time.Hour); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+// Each iteration is one cold key with 64 callers waiting on the same load.
+func BenchmarkCacheWaiters(b *testing.B) {
+	const waiters = 64
+	c := NewLocal[int]("waiters", 1)
+	ctx := b.Context()
+	wait := &joinedContext{ctx, make(chan struct{}, waiters)}
+	start := make(chan struct{})
+	defer close(start)
+	done := make(chan struct{}, waiters)
+	unexpected := func(context.Context) (int, error) {
+		b.Error("duplicate load")
+		return 0, nil
+	}
+	for range waiters {
+		go func() {
+			for range start {
+				if v, err := c.GetOrLoad(wait, "x", time.Hour, unexpected); v != 1 || err != nil {
+					b.Errorf("waiter got %d, %v", v, err)
+				}
+				done <- struct{}{}
+			}
+		}()
+	}
+	load := func(context.Context) (int, error) {
+		for range waiters {
+			start <- struct{}{}
+		}
+		for range waiters {
+			<-wait.joined
+		}
+		return 1, nil
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		if err := c.Delete(ctx, "x"); err != nil {
+			b.Fatal(err)
+		}
+		if _, err := c.GetOrLoad(ctx, "x", time.Hour, load); err != nil {
+			b.Fatal(err)
+		}
+		for range waiters {
+			<-done
+		}
+	}
+}
+
 func BenchmarkCacheParallelInvalidation(b *testing.B) {
 	silenceBenchmarkLogs(b)
 	c := New[int]("benchmark-invalidation", 1024)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"runtime"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/jellydator/ttlcache/v3"
@@ -15,12 +16,19 @@ type memoryBackend[V any] struct {
 	mu         sync.RWMutex
 	indexed    uint64
 	groups     map[string]map[string]struct{}
-	pending    map[string]*operation
+	pending    map[string]*operation[V]
 	fenced     bool
-	loads      loadGroup[*operation, V]
 	maxEntries uint64
 	once       sync.Once
-	cache      *ttlcache.Cache[string, *V]
+	cache      *ttlcache.Cache[string, *atomic.Pointer[V]]
+}
+
+// Replace publishes a new value on the same entry, without resetting its
+// deadline or recreating an entry concurrently evicted by ttlcache.
+func memoryValue[V any](v V) *atomic.Pointer[V] {
+	p := new(atomic.Pointer[V])
+	p.Store(&v)
+	return p
 }
 
 func (b *memoryBackend[V]) init() {
@@ -29,9 +37,9 @@ func (b *memoryBackend[V]) init() {
 		if capacity == 0 {
 			capacity = cacheconfig.Current().DefaultLocal
 		}
-		b.cache = ttlcache.New[string, *V](
-			ttlcache.WithCapacity[string, *V](capacity),
-			ttlcache.WithDisableTouchOnHit[string, *V](),
+		b.cache = ttlcache.New[string, *atomic.Pointer[V]](
+			ttlcache.WithCapacity[string, *atomic.Pointer[V]](capacity),
+			ttlcache.WithDisableTouchOnHit[string, *atomic.Pointer[V]](),
 		)
 		b.maxEntries = capacity
 		go b.cache.Start()
@@ -81,18 +89,19 @@ func (b *memoryBackend[V]) unindexIfIdle(key string) {
 
 // Each active generation lives only as long as its loaders and optimistic
 // updates. Removing it invalidates work in progress without waiting for it.
-type operation struct {
-	users int
+type operation[V any] struct {
+	users  int
+	flight *flight[V]
 }
 
 // Caller holds mu.
-func (b *memoryBackend[V]) begin(key string) *operation {
+func (b *memoryBackend[V]) begin(key string) *operation[V] {
 	if b.pending == nil {
-		b.pending = make(map[string]*operation)
+		b.pending = make(map[string]*operation[V])
 	}
 	op := b.pending[key]
 	if op == nil {
-		op = &operation{}
+		op = &operation[V]{}
 		b.pending[key] = op
 		b.index(key)
 	}
@@ -100,9 +109,19 @@ func (b *memoryBackend[V]) begin(key string) *operation {
 	return op
 }
 
-func (b *memoryBackend[V]) end(key string, op *operation) {
+func (b *memoryBackend[V]) end(key string, op *operation[V], leader *flight[V]) {
+	if leader != nil {
+		defer close(leader.done)
+		// A successful fill already detached the entire generation.
+		if leader.err == nil {
+			return
+		}
+	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	if leader != nil {
+		op.flight = nil
+	}
 	op.users--
 	if op.users == 0 && b.pending[key] == op {
 		delete(b.pending, key)
@@ -114,11 +133,20 @@ func (b *memoryBackend[V]) GetOrLoad(ctx context.Context, key string, ttl time.D
 	if value, found, err := b.Get(ctx, key); found || err != nil {
 		return value, err
 	}
+	return b.loadMiss(ctx, key, ttl, load, nil)
+}
+
+func (b *memoryBackend[V]) loadMiss(ctx context.Context, key string, ttl time.Duration, load func(context.Context) (V, error), retryOf *operation[V]) (V, error) {
 	b.mu.Lock()
 	item := b.cache.Get(key)
 	if v, ok := itemValue(item); ok {
 		b.mu.Unlock()
 		return v, nil
+	}
+	// A cancelled leader's waiter must not reserve or fill a new generation.
+	if retryOf != nil && (b.pending[key] != retryOf || (b.fenced && item == nil)) {
+		b.mu.Unlock()
+		return *new(V), errLoadChanged
 	}
 	if b.fenced && item == nil {
 		// Set may reuse an expired item. Detach the old flight as well.
@@ -127,13 +155,31 @@ func (b *memoryBackend[V]) GetOrLoad(ctx context.Context, key string, ttl time.D
 		item = b.cache.Set(key, nil, ttl)
 	}
 	op := b.begin(key)
+	var leader *flight[V]
+	if op.flight == nil {
+		leader = newFlight[V]()
+		op.flight = leader
+	}
+	f := op.flight
 	b.mu.Unlock()
-	defer b.end(key, op)
-	return b.loads.Do(ctx, op, func(ctx context.Context) (V, error) {
-		// A waiter may enter singleflight after another caller already finished.
-		if value, found, err := b.Get(ctx, key); found || err != nil {
-			return value, err
+
+	// A nested call by the loader cannot wait for itself.
+	if leader == nil && ctx.Value(f) == nil {
+		v, err, cancelled := f.wait(ctx)
+		// On success the leader removed op from pending before waking us.
+		// Only errors need to release a reference on a possibly live op.
+		if err == nil {
+			return v, nil
 		}
+		defer b.end(key, op, nil)
+		if cancelled && retryOf == nil {
+			return b.loadMiss(ctx, key, ttl, load, op)
+		}
+		return v, err
+	}
+
+	defer b.end(key, op, leader)
+	fill := func(ctx context.Context) (V, error) {
 		value, err := load(ctx)
 		if err != nil {
 			return *new(V), err
@@ -147,16 +193,20 @@ func (b *memoryBackend[V]) GetOrLoad(ctx context.Context, key string, ttl time.D
 			return *new(V), errLoadChanged
 		}
 		delete(b.pending, key)
-		b.cache.Set(key, &value, ttl)
+		b.cache.Set(key, memoryValue(value), ttl)
 		return value, nil
-	})
+	}
+	if leader == nil {
+		return fill(ctx)
+	}
+	return f.run(ctx, fill)
 }
 
 // A nil pointer is a reservation, distinct from a cached nil value.
-func itemValue[V any](item *ttlcache.Item[string, *V]) (V, bool) {
+func itemValue[V any](item *ttlcache.Item[string, *atomic.Pointer[V]]) (V, bool) {
 	if item != nil {
 		if v := item.Value(); v != nil {
-			return *v, true
+			return *v.Load(), true
 		}
 	}
 	return *new(V), false
@@ -164,8 +214,11 @@ func itemValue[V any](item *ttlcache.Item[string, *V]) (V, bool) {
 
 func (b *memoryBackend[V]) Get(_ context.Context, key string) (V, bool, error) {
 	b.init()
-	b.mu.RLock()
-	defer b.mu.RUnlock()
+	// Only grouped reads must exclude a multi-key DeleteGroup.
+	if b.groups != nil {
+		b.mu.RLock()
+		defer b.mu.RUnlock()
+	}
 	v, ok := itemValue(b.cache.Get(key))
 	return v, ok, nil
 }
@@ -176,7 +229,7 @@ func (b *memoryBackend[V]) Set(_ context.Context, key string, v V, ttl time.Dura
 	defer b.mu.Unlock()
 	delete(b.pending, key)
 	b.index(key)
-	b.cache.Set(key, &v, ttl)
+	b.cache.Set(key, memoryValue(v), ttl)
 	return nil
 }
 
@@ -247,7 +300,7 @@ func (b *memoryBackend[V]) tryUpdate(ctx context.Context, key string, fn UpdateF
 	item := b.cache.Get(key)
 	v, found := itemValue(item)
 	b.mu.Unlock()
-	defer b.end(key, op)
+	defer b.end(key, op, nil)
 
 	change, err := fn(v, found)
 	if err != nil {
@@ -273,9 +326,9 @@ func (b *memoryBackend[V]) tryUpdate(ctx context.Context, key string, fn UpdateF
 	defer b.unindexIfIdle(key)
 	switch change.kind {
 	case preserveDeadline:
-		*item.Value() = change.value
+		item.Value().Store(&change.value)
 	case newDeadline:
-		b.cache.Set(key, &change.value, change.ttl)
+		b.cache.Set(key, memoryValue(change.value), change.ttl)
 	case deleteEntry:
 		b.cache.Delete(key)
 	default:

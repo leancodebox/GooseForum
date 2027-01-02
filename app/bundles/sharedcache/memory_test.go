@@ -97,7 +97,7 @@ func TestFencedConcurrentLoadFailure(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			b := &memoryBackend[int]{fenced: true}
 			// Keep expired entries in storage so eviction timing cannot mask item reuse.
-			b.once.Do(func() { b.cache = ttlcache.New[string, *int]() })
+			b.once.Do(func() { b.cache = ttlcache.New[string, *atomic.Pointer[int]]() })
 			failure := errors.New("second load failed")
 			value, err := b.GetOrLoad(t.Context(), "key", tc.ttl, func(ctx context.Context) (int, error) {
 				if tc.ttl == time.Nanosecond {
@@ -478,6 +478,135 @@ func memoryForTest[V any](size uint64) Cache[V] {
 
 func bindTestBackend[V any](b backend[V]) *cache[V] {
 	return &cache[V]{resolve: func() (backend[V], error) { return b, nil }}
+}
+
+func TestCancelledLoadCannotHandOffAfterInvalidation(t *testing.T) {
+	c := NewLocalFenced[int]("cancel-invalidated", 1)
+	leader, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	started := make(chan struct{})
+	done := make(chan error, 1)
+	go func() {
+		_, err := c.GetOrLoad(leader, "x", time.Minute, func(ctx context.Context) (int, error) {
+			close(started)
+			<-ctx.Done()
+			return 0, ctx.Err()
+		})
+		done <- err
+	}()
+	<-started
+	waiter := joinedContext{t.Context(), make(chan struct{}, 1)}
+	result := make(chan error, 1)
+	go func() {
+		_, err := c.GetOrLoad(waiter, "x", time.Minute, func(context.Context) (int, error) {
+			return 1, nil
+		})
+		result <- err
+	}()
+	select {
+	case <-waiter.joined:
+	case <-time.After(time.Second):
+		t.Fatal("waiter did not join the load")
+	}
+	if err := c.Delete(t.Context(), "x"); err != nil {
+		t.Fatal(err)
+	}
+	cancel()
+	if err := <-done; !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
+	}
+	if err := <-result; !errors.Is(err, errLoadChanged) {
+		t.Fatalf("invalidated waiter returned %v", err)
+	}
+	if _, found, err := c.Get(t.Context(), "x"); found || err != nil {
+		t.Fatalf("invalidated value restored: found=%v err=%v", found, err)
+	}
+}
+
+func TestSuccessfulWaiterDoesNotReacquireWriteLock(t *testing.T) {
+	b := &memoryBackend[int]{}
+	b.init()
+	b.mu.Lock()
+	op := b.begin("x")
+	f := newFlight[int]()
+	op.flight = f
+	b.mu.Unlock()
+
+	ctx := joinedContext{t.Context(), make(chan struct{}, 1)}
+	done := make(chan int, 1)
+	go func() {
+		v, _ := b.GetOrLoad(ctx, "x", time.Minute, func(context.Context) (int, error) { return -1, nil })
+		done <- v
+	}()
+	select {
+	case <-ctx.joined:
+	case <-time.After(time.Second):
+		t.Fatal("waiter did not join the load")
+	}
+	// Hold the coordination lock across publication and the waiter's return.
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	delete(b.pending, "x")
+	f.value, f.err = 42, nil
+	close(f.done)
+	select {
+	case v := <-done:
+		if v != 42 {
+			t.Fatal(v)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("waiter needed the write lock after publication")
+	}
+}
+
+func TestMemoryHitsDuringWriteCoordination(t *testing.T) {
+	b := &memoryBackend[int]{}
+	ctx := t.Context()
+	if err := b.Set(ctx, "x", 42, time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	done := make(chan int, 1)
+	go func() {
+		v, _ := b.GetOrLoad(ctx, "x", time.Minute, func(context.Context) (int, error) { return -1, nil })
+		done <- v
+	}()
+	select {
+	case v := <-done:
+		if v != 42 {
+			t.Fatal(v)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("cache hit waited for write coordination")
+	}
+}
+
+func TestConcurrentReplacePublishesWholeValues(t *testing.T) {
+	type pair struct{ a, b int }
+	c := NewLocal[pair]("replace", 1)
+	ctx := t.Context()
+	if err := c.Set(ctx, "x", pair{}, time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		for i := range 1000 {
+			if err := c.Update(ctx, "x", func(pair, bool) (Change[pair], error) {
+				return Replace(pair{i, i}), nil
+			}); err != nil {
+				t.Error(err)
+				return
+			}
+		}
+	})
+	for range 1000 {
+		if v, ok, err := c.Get(ctx, "x"); err != nil || !ok || v.a != v.b {
+			t.Errorf("inconsistent read: %v, %v, %v", v, ok, err)
+			break
+		}
+	}
+	wg.Wait()
 }
 
 func TestReplaceKeepsMemoryDeadline(t *testing.T) {

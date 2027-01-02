@@ -280,35 +280,46 @@ type flight[V any] struct {
 	cancelled bool
 }
 
-func (g *loadGroup[K, V]) Do(ctx context.Context, key K, load func(context.Context) (V, error)) (V, error) {
-	return g.do(ctx, key, load, true)
+func newFlight[V any]() *flight[V] {
+	return &flight[V]{done: make(chan struct{}), err: errLoadChanged}
 }
 
-func (g *loadGroup[K, V]) do(ctx context.Context, key K, load func(context.Context) (V, error), retry bool) (V, error) {
-	f := &flight[V]{done: make(chan struct{}), err: errLoadChanged}
-	if existing, ok := g.active.LoadOrStore(key, f); ok {
-		other := existing.(*flight[V])
-		// A nested call by the loader cannot wait for itself.
-		if ctx.Value(other) != nil {
-			return load(ctx)
-		}
-		select {
-		case <-ctx.Done():
-			return *new(V), ctx.Err()
-		case <-other.done:
-			if err := ctx.Err(); err != nil {
-				return *new(V), err
-			}
-			// Only a live waiter can take over. Never replay its own loader.
-			if retry && other.cancelled {
-				return g.do(ctx, key, load, false)
-			}
-			return other.value, other.err
-		}
-	}
-	defer close(f.done)
-	defer g.active.Delete(key)
+// The caller detaches the flight before closing done, including on panic.
+func (f *flight[V]) run(ctx context.Context, load func(context.Context) (V, error)) (V, error) {
 	f.value, f.err = load(context.WithValue(ctx, f, true))
 	f.cancelled = ctx.Err() != nil && errors.Is(f.err, ctx.Err())
 	return f.value, f.err
+}
+
+// Only a live waiter may take over a cancelled load.
+func (f *flight[V]) wait(ctx context.Context) (V, error, bool) {
+	select {
+	case <-ctx.Done():
+		return *new(V), ctx.Err(), false
+	case <-f.done:
+		if err := ctx.Err(); err != nil {
+			return *new(V), err, false
+		}
+		return f.value, f.err, f.cancelled
+	}
+}
+
+func (g *loadGroup[K, V]) Do(ctx context.Context, key K, load func(context.Context) (V, error)) (V, error) {
+	for attempt := 0; ; attempt++ {
+		f := newFlight[V]()
+		existing, ok := g.active.LoadOrStore(key, f)
+		if !ok {
+			defer close(f.done)
+			defer g.active.Delete(key)
+			return f.run(ctx, load)
+		}
+		other := existing.(*flight[V])
+		if ctx.Value(other) != nil {
+			return load(ctx)
+		}
+		v, err, cancelled := other.wait(ctx)
+		if !cancelled || attempt != 0 {
+			return v, err
+		}
+	}
 }
